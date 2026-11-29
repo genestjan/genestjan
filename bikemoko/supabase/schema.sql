@@ -1172,3 +1172,444 @@ begin
   begin alter publication supabase_realtime add table public.stock_levels; exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.work_orders; exception when duplicate_object then null; end;
 end $$;
+
+
+-- =====================================================================================================================
+-- v2: cash flow, supplier terms, mechanic labour split.
+-- Safe on a brand new database (runs straight after everything above) AND on a database where v1 was already run:
+-- ADD COLUMN / CREATE TABLE use IF NOT EXISTS, functions are CREATE OR REPLACE (a changed signature drops the old one first),
+-- policies are dropped and recreated. Re-running this whole file any number of times is fine.
+-- The v1 definitions of create_po, set_po_status, receive_po, approve_estimate_to_job, complete_repair_billing and
+-- app.create_work_order higher up are superseded by the versions below.
+--
+-- Money rules: bills, cash_entries, accounts and planned_expenses are OWNER-ONLY to read (RLS), and written only by the RPCs.
+-- Known limit: staff.labor_share_pct, work_orders.labor_share_pct and sales.labor sit on tables other roles can already read,
+-- so a cashier's device can receive them. Hiding them would need separate tables.
+-- =====================================================================================================================
+
+-- ---------------------------------------------------------------- v2 columns
+alter table public.staff add column if not exists labor_share_pct int not null default 65 check (labor_share_pct between 0 and 100);
+alter table public.suppliers add column if not exists terms text not null default 'cash_on_delivery'
+  check (terms in ('cash_on_order','cash_on_delivery','net30','net60'));
+alter table public.purchase_orders add column if not exists terms text not null default 'cash_on_delivery'
+  check (terms in ('cash_on_order','cash_on_delivery','net30','net60'));
+alter table public.work_orders add column if not exists labor_share_pct int check (labor_share_pct between 0 and 100);   -- null = use the mechanic's default
+alter table public.sales add column if not exists labor jsonb;   -- {mechanicId, pct, net, mechanic, shop}, set at billing, never recalculated
+
+-- ---------------------------------------------------------------- v2 tables (owner only)
+create table if not exists public.accounts (
+  id text primary key check (id in ('cash','gcash','maya','bank')),
+  name text not null default '',
+  opening_balance bigint not null default 0,
+  opening_date timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.bills (   -- money owed to a supplier
+  id text primary key,
+  supplier_id text not null,
+  po_id text,
+  amount bigint not null check (amount > 0),
+  paid bigint not null default 0 check (paid >= 0),
+  due_date timestamptz not null,
+  status text not null default 'open' check (status in ('open','partial','paid')),
+  notes text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists bills_po_idx on public.bills (po_id);
+create index if not exists bills_due_idx on public.bills (status, due_date);
+
+create table if not exists public.planned_expenses (
+  id text primary key,
+  name text not null default '',
+  category text not null default 'other' check (category in
+    ('supplier','utilities','rent','payroll','commission','tax','incentives','marketing','transfer','other')),
+  amount bigint not null default 0 check (amount >= 0),
+  frequency text not null default 'monthly' check (frequency in ('once','weekly','monthly')),
+  next_due timestamptz not null default now(),
+  account_id text not null default 'cash' check (account_id in ('cash','gcash','maya','bank')),
+  active boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.cash_entries (   -- every peso in or out that is not a sale
+  id text primary key,
+  date timestamptz not null default now(),
+  direction text not null check (direction in ('in','out')),
+  account_id text not null check (account_id in ('cash','gcash','maya','bank')),
+  amount bigint not null check (amount > 0),
+  category text not null default 'other' check (category in
+    ('supplier','utilities','rent','payroll','commission','tax','incentives','marketing','transfer','other','deposit','other_income','adjustment')),
+  ref_type text not null default 'manual' check (ref_type in ('bill','expense','payout','deposit','transfer','manual')),
+  ref_id text,
+  note text not null default '',
+  staff_id text,
+  updated_at timestamptz not null default now()
+);
+create index if not exists cash_entries_date_idx on public.cash_entries (date);
+create index if not exists cash_entries_ref_idx on public.cash_entries (ref_type, ref_id);
+-- One deposit per job, whichever of add_cash_entry / approve_estimate_to_job gets there first.
+create unique index if not exists cash_entries_one_deposit_idx on public.cash_entries (ref_id) where ref_type = 'deposit';
+
+-- updated_at stamps (devices pull by it)
+do $$
+declare t text;
+begin
+  foreach t in array array['accounts','bills','planned_expenses','cash_entries'] loop
+    execute format('drop trigger if exists touch on public.%I', t);
+    execute format('create trigger touch before insert or update on public.%I for each row execute function app.touch()', t);
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------- v2 helpers
+-- When a supplier bill falls due. Same rules as billDueDate() in src/domain/cashflow.ts.
+create or replace function app.bill_due_date(p_terms text, p_ordered timestamptz, p_received timestamptz) returns timestamptz
+language sql immutable as $$
+  select case p_terms
+    when 'cash_on_order' then p_ordered
+    when 'cash_on_delivery' then p_received
+    when 'net30' then p_received + 30 * interval '1 day'
+    when 'net60' then p_received + 60 * interval '1 day'
+    else p_received end $$;
+
+-- Labour split for one job. Same maths as laborShare() in src/domain/labor.ts: the bill discount is spread over parts and
+-- labour in proportion, pct = job override, else the mechanic's default, else 65. Null when there is no mechanic or no labour.
+create or replace function app.labor_split(p_wo text, p_discount bigint) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare w public.work_orders; v_labor bigint; v_total bigint; v_ld bigint; v_net bigint; v_pct int; v_mech bigint;
+begin
+  select * into w from public.work_orders where id = p_wo;
+  if not found or w.mechanic_id is null then return null; end if;
+  select coalesce(sum(qty * unit_price) filter (where kind = 'labor'), 0), coalesce(sum(qty * unit_price), 0)
+    into v_labor, v_total from public.work_order_items where work_order_id = w.id;
+  if v_labor <= 0 then return null; end if;
+  v_ld := case when v_total > 0 then round(least(greatest(coalesce(p_discount, 0), 0), v_total)::numeric * v_labor / v_total)::bigint else 0 end;
+  v_net := greatest(0, v_labor - v_ld);
+  v_pct := least(100, greatest(0, coalesce(w.labor_share_pct, (select s.labor_share_pct from public.staff s where s.id = w.mechanic_id), 65)));
+  v_mech := round(v_net::numeric * v_pct / 100)::bigint;
+  return jsonb_build_object('mechanicId', w.mechanic_id, 'pct', v_pct, 'net', v_net, 'mechanic', v_mech, 'shop', v_net - v_mech);
+end $$;
+
+-- Writes a work order and its lines, reserves Store parts (v2: also stores the per-job labour share).
+create or replace function app.create_work_order(p_wo jsonb, p_allow_short boolean, p_at timestamptz) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_id text := p_wo->>'id'; r record; v_any_short boolean := false; v_short boolean; v_status public.job_status;
+begin
+  if exists (select 1 from public.work_orders where id = v_id) then return jsonb_build_object('ok', true, 'id', v_id, 'duplicate', true); end if;
+  v_status := coalesce(nullif(p_wo->>'status', ''), 'scheduled')::public.job_status;
+  begin
+    insert into public.work_orders (id, job_no, estimate_id, customer_id, bike_id, mechanic_id, bay, scheduled_start, scheduled_end,
+      actual_start, actual_end, timer_since, worked_mins, status, checklist, complaint, intake_notes, photos, deposit, labor_share_pct, created_at)
+    values (v_id, p_wo->>'jobNo', nullif(p_wo->>'estimateId', ''), p_wo->>'customerId', nullif(p_wo->>'bikeId', ''),
+      nullif(p_wo->>'mechanicId', ''), coalesce(p_wo->>'bay', ''), (p_wo->>'scheduledStart')::timestamptz, (p_wo->>'scheduledEnd')::timestamptz,
+      (p_wo->>'actualStart')::timestamptz, (p_wo->>'actualEnd')::timestamptz, (p_wo->>'timerSince')::timestamptz,
+      coalesce((p_wo->>'workedMins')::int, 0), v_status, coalesce(p_wo->'checklist', '[]'), coalesce(p_wo->>'complaint', ''),
+      coalesce(p_wo->>'intakeNotes', ''), coalesce(p_wo->'photos', '[]'), coalesce((p_wo->>'deposit')::bigint, 0),
+      nullif(p_wo->>'laborSharePct', '')::int, coalesce((p_wo->>'createdAt')::timestamptz, p_at));
+  exception when exclusion_violation then
+    raise exception 'Time clash: that mechanic or bay is already booked for this time' using errcode = 'BK003';
+  end;
+  for r in select value as l, ord::int as n from jsonb_array_elements(coalesce(p_wo->'lines', '[]')) with ordinality as t(value, ord) order by ord loop
+    v_short := false;
+    if r.l->>'kind' = 'part' then
+      begin
+        perform app.reserve(r.l->>'refId', 'STORE', (r.l->>'qty')::int);
+      exception when sqlstate 'BK001' then
+        if not p_allow_short then raise; end if;
+        v_short := true; v_any_short := true;
+      end;
+    end if;
+    insert into public.work_order_items (id, work_order_id, line_no, kind, ref_id, name, qty, unit_price, duration_mins, short)
+      values (coalesce(r.l->>'id', gen_random_uuid()::text), v_id, r.n, (r.l->>'kind')::public.line_kind, coalesce(r.l->>'refId', ''),
+        coalesce(r.l->>'name', ''), (r.l->>'qty')::int, coalesce((r.l->>'unitPrice')::bigint, 0),
+        coalesce((r.l->>'durationMins')::int, 0), v_short);
+  end loop;
+  if v_any_short then update public.work_orders set status = 'waiting_parts' where id = v_id and status = 'scheduled'; end if;
+  return jsonb_build_object('ok', true, 'id', v_id, 'short', v_any_short);
+end $$;
+
+-- Bills the job, reserved parts leave the shelf. v2: stores the labour split, computed here.
+create or replace function public.complete_repair_billing(p_idem uuid, p_sale jsonb, p_movements jsonb default '[]', p_client_at timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_prev jsonb := app.idem_begin(p_idem, 'complete_repair_billing'); v_sale_id text := p_sale->>'id'; v_at timestamptz := coalesce(p_client_at, now());
+  w public.work_orders; r record; v_subtotal bigint; v_discount bigint := coalesce((p_sale->>'discount')::bigint, 0); v_total bigint; v_due bigint;
+  v_pay jsonb := coalesce(p_sale->'payments', '[]'); v_staff text; v_settle record; v_n int; v_labor jsonb;
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner','cashier','advisor']);
+  select * into w from public.work_orders where id = p_sale->>'workOrderId' for update;
+  if not found then raise exception 'Job not found' using errcode = 'BK005'; end if;
+  if w.status <> 'ready' then raise exception 'Only jobs marked Ready can be billed' using errcode = 'BK004'; end if;
+  v_staff := coalesce(nullif(p_sale->>'staffId', ''), app.my_staff_id());
+
+  select coalesce(sum(qty * unit_price), 0) into v_subtotal from public.work_order_items where work_order_id = w.id;
+  v_total := greatest(0, v_subtotal - v_discount);
+  v_due := greatest(0, v_total - w.deposit);
+  -- The app prepends the deposit as a first payment line; settle only what is paid now.
+  if w.deposit > 0 and v_pay->0->>'ref' = 'Deposit' then v_pay := v_pay - 0; end if;
+  select * into v_settle from app.settle(v_due, v_pay);
+  if not v_settle.ok then raise exception 'Payment is short or non-cash is over the balance' using errcode = 'BK007'; end if;
+
+  -- Labour split is computed here, never trusted from the device (same maths as src/domain/labor.ts).
+  v_labor := app.labor_split(w.id, v_discount);
+  insert into public.sales (id, receipt_no, subtotal, discount, total, change, work_order_id, customer_id, staff_id, shift_id, voided, created_at, labor)
+    values (v_sale_id, p_sale->>'receiptNo', v_subtotal, v_discount, v_total, v_settle.change, w.id, w.customer_id, v_staff,
+      nullif(p_sale->>'shiftId', ''), false, coalesce((p_sale->>'createdAt')::timestamptz, v_at), v_labor);
+  insert into public.sale_items (sale_id, line_no, product_id, name, qty, unit_price, serial, kind)
+    select v_sale_id, line_no, case when kind = 'part' then ref_id end, name, qty, unit_price, '', kind from public.work_order_items where work_order_id = w.id;
+  insert into public.payments (sale_id, line_no, method, amount, ref)
+    select v_sale_id, ord::int, (p->>'method')::public.pay_method, (p->>'amount')::bigint, coalesce(p->>'ref', '')
+    from jsonb_array_elements(coalesce(p_sale->'payments', '[]')) with ordinality as t(p, ord);
+
+  for r in select i.ref_id, i.qty, i.short,
+      (select m->>'id' from jsonb_array_elements(coalesce(p_movements, '[]')) m where m->>'productId' = i.ref_id and (m->>'qty')::int = i.qty limit 1) as mv_id
+    from public.work_order_items i where i.work_order_id = w.id and i.kind = 'part' order by i.ref_id, i.line_no
+  loop
+    -- A movement id can only be used once, so a repeated product gets a fresh id after the first.
+    perform app.apply_move(case when exists (select 1 from public.stock_movements where id = r.mv_id) then gen_random_uuid()::text else coalesce(r.mv_id, gen_random_uuid()::text) end,
+      r.ref_id, 'STORE', null, r.qty, 'repair', v_sale_id, v_staff, w.job_no, v_at, not r.short, false);
+  end loop;
+  update public.work_orders set status = 'completed' where id = w.id;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true, 'id', v_sale_id, 'total', v_total, 'change', v_settle.change, 'labor', v_labor));
+end $$;
+
+-- Receive a delivery. v2: bills what arrived and is not yet billed, due per the PO's terms.
+create or replace function public.receive_po(p_idem uuid, p_po_id text, p_movements jsonb, p_client_at timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_prev jsonb := app.idem_begin(p_idem, 'receive_po'); v_at timestamptz := coalesce(p_client_at, now()); v_po public.purchase_orders;
+  m record; v_line public.purchase_order_items; v_done boolean; v_on_time numeric; v_total numeric;
+  v_value bigint; v_billed bigint;
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner','warehouse']);
+  select * into v_po from public.purchase_orders where id = p_po_id for update;
+  if not found then raise exception 'PO not found' using errcode = 'BK005'; end if;
+  if v_po.status in ('cancelled') then raise exception 'This PO was cancelled' using errcode = 'BK004'; end if;
+  for m in select value as j from jsonb_array_elements(p_movements) order by value->>'productId' loop
+    select * into v_line from public.purchase_order_items where po_id = p_po_id and product_id = m.j->>'productId' order by line_no limit 1 for update;
+    if not found then raise exception 'Item not on this PO' using errcode = 'BK005'; end if;
+    update public.purchase_order_items set received_qty = received_qty + (m.j->>'qty')::int where po_id = p_po_id and line_no = v_line.line_no;
+    perform app.apply_move(coalesce(m.j->>'id', gen_random_uuid()::text), m.j->>'productId', null, 'WAREHOUSE', (m.j->>'qty')::int,
+      'po_receive', p_po_id, coalesce(nullif(m.j->>'staffId', ''), app.my_staff_id()), coalesce(m.j->>'note', ''),
+      coalesce((m.j->>'createdAt')::timestamptz, v_at));
+    update public.products set cost = v_line.unit_cost where id = m.j->>'productId';   -- keep cost at the latest buy price
+  end loop;
+  select bool_and(received_qty >= qty) into v_done from public.purchase_order_items where po_id = p_po_id;
+  update public.purchase_orders set status = case when coalesce(v_done, false) then 'received' else 'partial' end::public.po_status,
+    received_date = case when coalesce(v_done, false) then v_at else received_date end where id = p_po_id;
+  -- Bill what has arrived but is not billed yet. A current app sends add_bill first, so the gap is 0 and nothing is added here;
+  -- this only fills in for an older client or an add_bill that was rejected. Cash-on-order POs were billed when sent.
+  if v_po.terms <> 'cash_on_order' then
+    select coalesce(sum(received_qty * unit_cost), 0) into v_value from public.purchase_order_items where po_id = p_po_id;
+    select coalesce(sum(amount), 0) into v_billed from public.bills where po_id = p_po_id;
+    if v_value > v_billed then
+      insert into public.bills (id, supplier_id, po_id, amount, paid, due_date, status, notes, created_at)
+        values (gen_random_uuid()::text, v_po.supplier_id, p_po_id, v_value - v_billed, 0,
+          app.bill_due_date(v_po.terms, v_po.created_at, v_at), 'open', v_po.po_no, v_at);
+    end if;
+  end if;
+  if coalesce(v_done, false) then   -- supplier reliability = share of received POs delivered on or before the expected date
+    select count(*) filter (where received_date::date <= expected_date::date), count(*) into v_on_time, v_total
+      from public.purchase_orders where supplier_id = v_po.supplier_id and status = 'received' and expected_date is not null and received_date is not null;
+    if v_total > 0 then update public.suppliers set reliability = round(v_on_time / v_total, 2) where id = v_po.supplier_id; end if;
+  end if;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true, 'complete', coalesce(v_done, false)));
+end $$;
+
+-- ---------------------------------------------------------------- v2 RPCs
+-- Purchase orders now carry payment terms (the PO's own terms, else the supplier's, else cash on delivery).
+create or replace function public.create_po(p_idem uuid, p_po jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'create_po'); v_id text := p_po->>'id'; v_terms text;
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner','warehouse']);
+  v_terms := coalesce(nullif(p_po->>'terms', ''), (select s.terms from public.suppliers s where s.id = p_po->>'supplierId'), 'cash_on_delivery');
+  insert into public.purchase_orders (id, po_no, supplier_id, status, notes, created_at, expected_date, received_date, terms)
+    values (v_id, p_po->>'poNo', p_po->>'supplierId', coalesce(p_po->>'status', 'draft')::public.po_status, coalesce(p_po->>'notes', ''),
+      coalesce((p_po->>'createdAt')::timestamptz, now()), (p_po->>'expectedDate')::timestamptz, (p_po->>'receivedDate')::timestamptz, v_terms)
+    on conflict (id) do nothing;
+  insert into public.purchase_order_items (po_id, line_no, product_id, qty, unit_cost, received_qty)
+    select v_id, ord::int, i->>'productId', (i->>'qty')::int, coalesce((i->>'unitCost')::bigint, 0), coalesce((i->>'receivedQty')::int, 0)
+    from jsonb_array_elements(coalesce(p_po->'items', '[]')) with ordinality as t(i, ord)
+    on conflict do nothing;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true, 'id', v_id));
+end $$;
+
+-- Sending a cash-on-order PO starts its bill (only if the app has not already sent one); cancelling removes bills nobody has paid.
+create or replace function public.set_po_status(p_idem uuid, p_id text, p_status public.po_status) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'set_po_status'); v_po public.purchase_orders; v_amount bigint;
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner','warehouse']);
+  if p_status not in ('sent','cancelled') then raise exception 'A PO can only be sent or cancelled here' using errcode = 'BK006'; end if;
+  select * into v_po from public.purchase_orders where id = p_id for update;
+  if not found then raise exception 'PO not found' using errcode = 'BK005'; end if;
+  if v_po.status in ('received','cancelled') then raise exception 'This PO is already %', v_po.status using errcode = 'BK004'; end if;
+  update public.purchase_orders set status = p_status where id = p_id;
+  if p_status = 'sent' and v_po.terms = 'cash_on_order' and not exists (select 1 from public.bills where po_id = p_id) then
+    select coalesce(sum(qty * unit_cost), 0) into v_amount from public.purchase_order_items where po_id = p_id;
+    if v_amount > 0 then
+      insert into public.bills (id, supplier_id, po_id, amount, paid, due_date, status, notes)
+        values (gen_random_uuid()::text, v_po.supplier_id, p_id, v_amount, 0, now(), 'open', v_po.po_no);
+    end if;
+  end if;
+  if p_status = 'cancelled' then delete from public.bills where po_id = p_id and paid = 0; end if;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true));
+end $$;
+
+-- Approve an estimate and book the calendar. v2: a deposit also lands in the cash book (account = p_deposit_account), unless the
+-- app already sent that deposit as its own add_cash_entry. The signature changed, so the old one is dropped to avoid an overload clash.
+drop function if exists public.approve_estimate_to_job(uuid, jsonb, timestamptz);
+create or replace function public.approve_estimate_to_job(p_idem uuid, p_wo jsonb, p_client_at timestamptz default null,
+  p_deposit_account text default 'cash') returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_prev jsonb := app.idem_begin(p_idem, 'approve_estimate_to_job'); v_est text := nullif(p_wo->>'estimateId', ''); v_status public.estimate_status;
+  v_res jsonb; v_at timestamptz := coalesce(p_client_at, now()); v_dep bigint := coalesce((p_wo->>'deposit')::bigint, 0);
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner','cashier','advisor']);
+  if v_est is not null then
+    select status into v_status from public.work_estimates where id = v_est for update;
+    if not found then raise exception 'Estimate not found' using errcode = 'BK005'; end if;
+    if v_status = 'converted' then raise exception 'Already converted' using errcode = 'BK004'; end if;
+  end if;
+  v_res := app.create_work_order(p_wo, true, v_at);
+  if v_est is not null then update public.work_estimates set status = 'converted' where id = v_est; end if;
+  if v_dep > 0 and not coalesce((v_res->>'duplicate')::boolean, false) then
+    insert into public.cash_entries (id, date, direction, account_id, amount, category, ref_type, ref_id, note, staff_id)
+      values (gen_random_uuid()::text, v_at, 'in', coalesce(nullif(p_deposit_account, ''), 'cash'), v_dep, 'deposit', 'deposit', p_wo->>'id',
+        'Deposit ' || coalesce(p_wo->>'jobNo', ''), app.my_staff_id())
+      on conflict do nothing;   -- already there when the app's own deposit entry arrived first
+  end if;
+  return app.idem_end(p_idem, v_res);
+end $$;
+
+-- Owner: change the mechanic's share on one job (0..100), or null to use the mechanic's default. Bills already issued keep their snapshot.
+create or replace function public.set_job_labor_share(p_idem uuid, p_id text, p_pct int) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'set_job_labor_share');
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner']);
+  if p_pct is not null and (p_pct < 0 or p_pct > 100) then raise exception 'Share must be between 0 and 100' using errcode = 'BK006'; end if;
+  update public.work_orders set labor_share_pct = p_pct where id = p_id;
+  if not found then raise exception 'Job not found' using errcode = 'BK005'; end if;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true));
+end $$;
+
+-- A supplier bill. p_bill = the app's Bill row. Replays and duplicates change nothing.
+create or replace function public.add_bill(p_idem uuid, p_bill jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'add_bill'); v_amount bigint := (p_bill->>'amount')::bigint; v_paid bigint := coalesce((p_bill->>'paid')::bigint, 0);
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner','warehouse']);
+  if v_amount is null or v_amount <= 0 then raise exception 'Amount must be more than zero' using errcode = 'BK002'; end if;
+  insert into public.bills (id, supplier_id, po_id, amount, paid, due_date, status, notes, created_at)
+    values (p_bill->>'id', p_bill->>'supplierId', nullif(p_bill->>'poId', ''), v_amount, v_paid,
+      coalesce((p_bill->>'dueDate')::timestamptz, now()),
+      case when v_paid >= v_amount then 'paid' when v_paid > 0 then 'partial' else 'open' end,
+      coalesce(p_bill->>'notes', ''), coalesce((p_bill->>'createdAt')::timestamptz, now()))
+    on conflict (id) do nothing;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true, 'id', p_bill->>'id'));
+end $$;
+
+-- Money in or out. p_entry = the app's CashEntry row. Owner only, except that a deposit taken at the front desk may be sent by
+-- cashier or advisor (they cannot read the cash book back). A bill payment raises the bill's paid / status, an expense payment rolls
+-- the expense to its next due date (or switches a one-off off). Applied once per entry id, whatever idempotency key it arrives under.
+create or replace function public.add_cash_entry(p_idem uuid, p_entry jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_prev jsonb := app.idem_begin(p_idem, 'add_cash_entry'); v_id text := p_entry->>'id'; v_amount bigint := (p_entry->>'amount')::bigint;
+  v_ref_type text := coalesce(p_entry->>'refType', 'manual'); v_ref text := nullif(p_entry->>'refId', ''); v_dir text := p_entry->>'direction';
+  v_n int; e public.planned_expenses;
+begin
+  if v_prev is not null then return v_prev; end if;
+  if v_ref_type = 'deposit' and v_dir = 'in' then perform app.require_role(array['owner','cashier','advisor']);
+  else perform app.require_role(array['owner']); end if;
+  if v_id is null then raise exception 'Row has no id' using errcode = 'BK011'; end if;
+  if v_amount is null or v_amount <= 0 then raise exception 'Amount must be more than zero' using errcode = 'BK002'; end if;
+  insert into public.cash_entries (id, date, direction, account_id, amount, category, ref_type, ref_id, note, staff_id)
+    values (v_id, coalesce((p_entry->>'date')::timestamptz, now()), v_dir, p_entry->>'accountId', v_amount, coalesce(p_entry->>'category', 'other'),
+      v_ref_type, v_ref, coalesce(p_entry->>'note', ''), coalesce(nullif(p_entry->>'staffId', ''), app.my_staff_id()))
+    on conflict do nothing;
+  get diagnostics v_n = row_count;
+  if v_n = 0 then return app.idem_end(p_idem, jsonb_build_object('ok', true, 'duplicate', true)); end if;
+  if v_ref_type = 'bill' and v_ref is not null then
+    update public.bills set paid = paid + v_amount, status = case when paid + v_amount >= amount then 'paid' else 'partial' end where id = v_ref;
+  elsif v_ref_type = 'expense' and v_ref is not null then
+    select * into e from public.planned_expenses where id = v_ref for update;
+    if found then
+      if e.frequency = 'once' then update public.planned_expenses set active = false where id = v_ref;
+      else update public.planned_expenses set next_due = e.next_due + case e.frequency when 'weekly' then interval '7 days' else interval '1 month' end where id = v_ref; end if;
+    end if;
+  end if;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true, 'id', v_id));
+end $$;
+
+-- Opening balance of one account (cash drawer, GCash, Maya, bank).
+create or replace function public.save_account(p_idem uuid, p_row jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'save_account'); v_id text := p_row->>'id';
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner']);
+  insert into public.accounts (id, name, opening_balance, opening_date)
+    values (v_id, coalesce(nullif(p_row->>'name', ''), case v_id when 'cash' then 'Cash drawer' when 'gcash' then 'GCash' when 'maya' then 'Maya' when 'bank' then 'Bank' else v_id end),
+      coalesce((p_row->>'openingBalance')::bigint, 0), coalesce((p_row->>'openingDate')::timestamptz, now()))
+  on conflict (id) do update set name = excluded.name, opening_balance = excluded.opening_balance, opening_date = excluded.opening_date;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true));
+end $$;
+
+-- A planned or recurring expense (utilities, payroll, tax ...). Paying it goes through add_cash_entry.
+create or replace function public.save_expense(p_idem uuid, p_row jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'save_expense'); v_id text := p_row->>'id';
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner']);
+  if v_id is null then raise exception 'Row has no id' using errcode = 'BK011'; end if;
+  insert into public.planned_expenses (id, name, category, amount, frequency, next_due, account_id, active)
+    values (v_id, coalesce(p_row->>'name', ''), coalesce(p_row->>'category', 'other'), coalesce((p_row->>'amount')::bigint, 0),
+      coalesce(p_row->>'frequency', 'monthly'), coalesce((p_row->>'nextDue')::timestamptz, now()), coalesce(p_row->>'accountId', 'cash'),
+      coalesce((p_row->>'active')::boolean, true))
+  on conflict (id) do update set name = excluded.name, category = excluded.category, amount = excluded.amount, frequency = excluded.frequency,
+    next_due = excluded.next_due, account_id = excluded.account_id, active = excluded.active;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true, 'id', v_id));
+end $$;
+
+-- ---------------------------------------------------------------- v2 privileges
+-- The grant block in v1 ran before these tables existed: give signed-in users read access (RLS then limits it to the owner),
+-- and keep every write behind the RPCs.
+revoke all on public.accounts, public.bills, public.planned_expenses, public.cash_entries from anon, authenticated;
+grant select on public.accounts, public.bills, public.planned_expenses, public.cash_entries to authenticated;
+
+revoke all on all functions in schema app from public, anon, authenticated;
+grant execute on function app.my_role(), app.my_staff_id() to authenticated;
+do $$
+declare r record;
+begin
+  for r in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.prokind = 'f' and p.prosecdef loop
+    execute format('revoke all on function %s from public, anon', r.sig);
+    execute format('grant execute on function %s to authenticated', r.sig);
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------- v2 row level security: owner only, read and write
+do $$
+declare t text;
+begin
+  foreach t in array array['accounts','bills','planned_expenses','cash_entries'] loop
+    execute format('alter table public.%I enable row level security', t);
+    call app.pol(t, 'owner_all', 'all', array['owner']);
+  end loop;
+end $$;
+
+notify pgrst, 'reload schema';

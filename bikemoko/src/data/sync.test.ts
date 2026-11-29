@@ -75,6 +75,35 @@ describe('toRpc: outbox action to RPC', () => {
     expect(toRpc('close_shift', { id: 'sh1', countedCash: 5000 }, IDEM, AT)!.args).toEqual({ p_idem: IDEM, p_id: 'sh1', p_counted: 5000, p_client_at: AT });
   });
 
+  it('maps the money actions (bills, cash entries, accounts, expenses, labour share)', () => {
+    const bill = { id: 'b1', supplierId: 's1', poId: 'po1', amount: 500, paid: 0, dueDate: AT, status: 'open', notes: 'PO-1', createdAt: AT };
+    expect(toRpc('add_bill', bill, IDEM, AT)).toEqual({ fn: 'add_bill', args: { p_idem: IDEM, p_bill: bill } });
+    // payBill, payExpense, recordCash, transferCash and payMechanic all log add_cash_entry
+    for (const refType of ['bill', 'expense', 'payout', 'deposit', 'transfer', 'manual']) {
+      const entry = { id: `ce-${refType}`, date: AT, direction: 'out', accountId: 'bank', amount: 100, category: 'other', refType, refId: 'x', note: '', staffId: null };
+      expect(toRpc('add_cash_entry', entry, IDEM, AT)).toEqual({ fn: 'add_cash_entry', args: { p_idem: IDEM, p_entry: entry } });
+    }
+    const acct = { id: 'cash', openingBalance: 25000, openingDate: AT };
+    expect(toRpc('save_account', acct, IDEM, AT)).toEqual({ fn: 'save_account', args: { p_idem: IDEM, p_row: acct } });
+    const exp = { id: 'ex1', name: 'Rent', category: 'rent', amount: 9000, frequency: 'monthly', nextDue: AT, accountId: 'bank', active: true };
+    expect(toRpc('save_expense', exp, IDEM, AT)).toEqual({ fn: 'save_expense', args: { p_idem: IDEM, p_row: exp } });
+    expect(toRpc('set_job_labor_share', { id: 'w1', pct: 100 }, IDEM, AT)).toEqual({ fn: 'set_job_labor_share', args: { p_idem: IDEM, p_id: 'w1', p_pct: 100 } });
+    expect(toRpc('set_job_labor_share', { id: 'w1', pct: null }, IDEM, AT)!.args.p_pct).toBeNull();
+  });
+
+  it('sends terms, labour share and the split in the payloads the server reads', () => {
+    const po = { id: 'po1', terms: 'net30', items: [] };
+    expect(toRpc('create_po', po, IDEM, AT)!.args.p_po).toBe(po);
+    const wo = { id: 'w1', deposit: 500, laborSharePct: 100 };
+    expect(toRpc('approve_estimate_to_job', { wo }, IDEM, AT)!.args.p_wo).toBe(wo);
+    expect(toRpc('create_job', wo, IDEM, AT)!.args.p_wo).toBe(wo);
+    const sale = { id: 's1', workOrderId: 'w1', labor: { mechanicId: 'm', pct: 65, net: 889, mechanic: 578, shop: 311 } };
+    expect(toRpc('complete_repair_billing', { sale, movements: [] }, IDEM, AT)!.args.p_sale).toBe(sale);
+    // staff and supplier edits carry laborSharePct / terms through the generic upsert
+    expect(toRpc('upsert_staff', { id: 'm', laborSharePct: 100 }, IDEM, AT)!.args.p_row).toEqual({ id: 'm', laborSharePct: 100 });
+    expect(toRpc('update_supplier', { id: 's1', terms: 'net60' }, IDEM, AT)!.args.p_row).toEqual({ id: 's1', terms: 'net60' });
+  });
+
   it('maps catalogue edits to upsert_row and supplier price deletes to delete_row', () => {
     const cases: [string, string][] = [
       ['upsert_customer', 'customers'], ['save_customer', 'customers'], ['upsert_bike', 'customer_bikes'], ['save_bike', 'customer_bikes'],
@@ -297,11 +326,63 @@ describe('pull row mapping', () => {
     });
     expect(sale.lines[0]).toMatchObject({ productId: null, kind: 'labor' });
     expect(sale.payments).toEqual([{ method: 'cash', amount: 100, ref: '' }]);
+    const wo0 = t('work_orders').fromRow({ id: 'w0', job_no: 'J-0', deposit: 0, labor_share_pct: 100, work_order_items: [] });
+    expect(wo0.laborSharePct).toBe(100);
+    expect(t('work_orders').fromRow({ id: 'w9', job_no: 'J-9', deposit: 0, labor_share_pct: null, work_order_items: [] }).laborSharePct).toBeNull();
     const wo = t('work_orders').fromRow({
       id: 'w', job_no: 'J-1', deposit: 5, scheduled_start: AT,
       work_order_items: [{ id: 'l1', line_no: 1, kind: 'part', ref_id: 'p', name: 'Chain', qty: 1, unit_price: 9, duration_mins: 0, short: true }],
     });
     expect(wo.lines[0]).toEqual({ id: 'l1', kind: 'part', refId: 'p', name: 'Chain', qty: 1, unitPrice: 9, durationMins: 0, short: true });
     expect(wo.scheduledStart).toBe(AT);
+  });
+
+  it('maps the new columns: labour share, terms and the sale split', () => {
+    expect(t('staff').fromRow({ id: 'm', user_id: 'u', name: 'M', role: 'mechanic', labor_share_pct: 100 })).toMatchObject({ id: 'm', laborSharePct: 100 });
+    expect(t('suppliers').fromRow({ id: 's', name: 'S', reliability: '0.9', terms: 'net30' })).toMatchObject({ terms: 'net30', reliability: 0.9 });
+    expect(t('purchase_orders').fromRow({ id: 'po', po_no: 'PO-1', terms: 'cash_on_order', purchase_order_items: [] })).toMatchObject({ terms: 'cash_on_order', items: [] });
+    const labor = { mechanicId: 'm', pct: 65, net: 889, mechanic: 578, shop: 311 };
+    expect(t('sales').fromRow({ id: 's', receipt_no: 'R-1', subtotal: 1, discount: 0, total: 1, change: 0, labor, sale_items: [], payments: [] }).labor).toEqual(labor);
+    expect(t('sales').fromRow({ id: 's', receipt_no: 'R-2', subtotal: 1, discount: 0, total: 1, change: 0, labor: null, sale_items: [], payments: [] }).labor).toBeNull();
+  });
+
+  it('pulls the owner-only money tables into the local tables, with camelCase keys, ISO dates and number money', () => {
+    const at = '2026-03-01T09:00:00+00:00';
+    const iso = '2026-03-01T09:00:00.000Z';
+    expect(t('accounts')).toMatchObject({ local: 'accounts' });
+    expect(t('accounts').fromRow({ id: 'cash', name: 'Cash drawer', opening_balance: '25000', opening_date: at, updated_at: at })).toEqual({
+      id: 'cash', name: 'Cash drawer', openingBalance: 25000, openingDate: iso,
+    });
+    expect(t('bills').local).toBe('bills');
+    expect(t('bills').fromRow({ id: 'b1', supplier_id: 's1', po_id: 'po1', amount: '500', paid: '200', due_date: at, status: 'partial', notes: 'PO-1', created_at: at, updated_at: at })).toEqual({
+      id: 'b1', supplierId: 's1', poId: 'po1', amount: 500, paid: 200, dueDate: iso, status: 'partial', notes: 'PO-1', createdAt: iso,
+    });
+    expect(t('planned_expenses').local).toBe('expenses');
+    expect(t('planned_expenses').fromRow({ id: 'ex1', name: 'Rent', category: 'rent', amount: '9000', frequency: 'monthly', next_due: at, account_id: 'bank', active: true, updated_at: at })).toEqual({
+      id: 'ex1', name: 'Rent', category: 'rent', amount: 9000, frequency: 'monthly', nextDue: iso, accountId: 'bank', active: true,
+    });
+    expect(t('cash_entries').local).toBe('cashEntries');
+    expect(t('cash_entries').fromRow({ id: 'ce1', date: at, direction: 'out', account_id: 'bank', amount: '1000', category: 'supplier', ref_type: 'bill', ref_id: 'b1', note: '', staff_id: null, updated_at: at })).toEqual({
+      id: 'ce1', date: iso, direction: 'out', accountId: 'bank', amount: 1000, category: 'supplier', refType: 'bill', refId: 'b1', note: '', staffId: null,
+    });
+  });
+
+  it('writes pulled money rows into Dexie', async () => {
+    useTestDb(`sync-${Math.random()}`);
+    const at = '2026-03-01T09:00:00+00:00';
+    const client = {
+      from: (table: string) => ({
+        select: () => ({ gte: () => ({ order: () => ({ order: () => ({ range: async () => ({
+          data: table === 'bills' ? [{ id: 'b1', supplier_id: 's1', po_id: null, amount: 500, paid: 0, due_date: at, status: 'open', notes: '', created_at: at, updated_at: at }]
+            : table === 'cash_entries' ? [{ id: 'ce1', date: at, direction: 'in', account_id: 'cash', amount: 100, category: 'deposit', ref_type: 'deposit', ref_id: 'w1', note: '', staff_id: null, updated_at: at }]
+            : [],
+          error: null,
+        }) }) }) }) }),
+      }),
+    };
+    const res = await pullAll(client as unknown as Parameters<typeof pullAll>[0]);
+    expect(res.error).toBeUndefined();
+    expect((await db.bills.get('b1'))?.amount).toBe(500);
+    expect((await db.cashEntries.get('ce1'))?.accountId).toBe('cash');
   });
 });

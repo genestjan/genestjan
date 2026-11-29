@@ -100,6 +100,18 @@ export function toRpc(action: string, payload: unknown, idem: string, clientAt: 
       return { fn: 'open_shift', args: { ...base, p_row: p } };
     case 'close_shift':
       return { fn: 'close_shift', args: { ...base, p_id: p.id, p_counted: p.countedCash, p_client_at: clientAt } };
+    // Money (owner screens). payBill / payExpense / recordCash / transferCash / payMechanic all arrive as add_cash_entry rows;
+    // the server updates the bill or rolls the expense from the entry's refType.
+    case 'add_bill':
+      return { fn: 'add_bill', args: { ...base, p_bill: p } };
+    case 'add_cash_entry':
+      return { fn: 'add_cash_entry', args: { ...base, p_entry: p } };
+    case 'save_account':
+      return { fn: 'save_account', args: { ...base, p_row: p } };
+    case 'save_expense':
+      return { fn: 'save_expense', args: { ...base, p_row: p } };
+    case 'set_job_labor_share':
+      return { fn: 'set_job_labor_share', args: { ...base, p_id: p.id, p_pct: p.pct ?? null } };
     case 'delete_supplier_product':
       return { fn: 'delete_row', args: { ...base, p_table: 'supplier_products', p_id: p.id } };
     default:
@@ -224,6 +236,7 @@ type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 
 const DATE_KEYS = new Set([
   'createdAt', 'expectedDate', 'receivedDate', 'scheduledStart', 'scheduledEnd', 'actualStart', 'actualEnd', 'timerSince', 'openedAt', 'closedAt',
+  'date', 'dueDate', 'nextDue', 'openingDate',
 ]);
 
 const camelKey = (k: string) => k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -256,7 +269,7 @@ function jobLines(items: Row[] = []) {
 
 export interface PullTable {
   remote: string;
-  local: 'staff' | 'products' | 'stock' | 'movements' | 'suppliers' | 'supplierProducts' | 'purchaseOrders' | 'customers' | 'bikes' | 'services' | 'estimates' | 'workOrders' | 'sales' | 'shifts' | 'notifications' | 'settings';
+  local: 'staff' | 'products' | 'stock' | 'movements' | 'suppliers' | 'supplierProducts' | 'purchaseOrders' | 'customers' | 'bikes' | 'services' | 'estimates' | 'workOrders' | 'sales' | 'shifts' | 'notifications' | 'settings' | 'accounts' | 'bills' | 'expenses' | 'cashEntries';
   select: string;
   fromRow: (r: Row) => Row;
   order: string; // tie-breaker column for stable paging
@@ -329,6 +342,11 @@ export const PULL_TABLES: PullTable[] = [
   { remote: 'shifts', local: 'shifts', select: '*', order: 'id', fromRow: camelRow },
   { remote: 'notification_logs', local: 'notifications', select: '*', order: 'id', fromRow: camelRow },
   { remote: 'settings', local: 'settings', select: '*', order: 'id', fromRow: camelRow },
+  // Owner-only money tables. Other roles get zero rows back (row level security), not an error.
+  { remote: 'accounts', local: 'accounts', select: '*', order: 'id', fromRow: (r) => ({ ...camelRow(r), openingBalance: Number(r.opening_balance) }) },
+  { remote: 'bills', local: 'bills', select: '*', order: 'id', fromRow: (r) => ({ ...camelRow(r), amount: Number(r.amount), paid: Number(r.paid) }) },
+  { remote: 'planned_expenses', local: 'expenses', select: '*', order: 'id', fromRow: (r) => ({ ...camelRow(r), amount: Number(r.amount) }) },
+  { remote: 'cash_entries', local: 'cashEntries', select: '*', order: 'id', fromRow: (r) => ({ ...camelRow(r), amount: Number(r.amount) }) },
 ];
 
 /** Re-read a few seconds before the last cursor, so a row committed late (or with an equal timestamp) is never missed. */

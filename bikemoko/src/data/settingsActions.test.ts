@@ -144,6 +144,43 @@ describe('backup, restore, reset', () => {
     expect(await db.customers.get('extra')).toBeUndefined();
   });
 
+  const bill = { id: 'b1', supplierId: 's1', poId: null, amount: 5000, paid: 0, dueDate: '2026-04-01T00:00:00.000Z', status: 'open' as const, notes: 'PO-1', createdAt: '2026-03-01T00:00:00.000Z' };
+  const entry = { id: 'ce1', date: '2026-03-02T00:00:00.000Z', direction: 'out' as const, accountId: 'bank' as const, amount: 1000, category: 'supplier' as const, refType: 'bill' as const, refId: 'b1', note: '', staffId: null };
+  const account = { id: 'cash' as const, name: 'Cash drawer', openingBalance: 25000, openingDate: '2026-03-01T00:00:00.000Z' };
+  const expense = { id: 'ex1', name: 'Rent', category: 'rent' as const, amount: 9000, frequency: 'monthly' as const, nextDue: '2026-04-01T00:00:00.000Z', accountId: 'bank' as const, active: true };
+
+  it('backs up and restores bills, cash entries, accounts and expenses', async () => {
+    await db.bills.add(bill);
+    await db.cashEntries.add(entry);
+    await db.accounts.add(account);
+    await db.expenses.add(expense);
+    const backup = JSON.parse(JSON.stringify(await exportBackup()));
+    expect(backup.tables.bills).toEqual([bill]);
+    expect(backup.tables.cashEntries).toEqual([entry]);
+    expect(validateBackup(backup)).toBeNull();
+
+    await db.bills.clear();
+    await db.cashEntries.clear();
+    await db.accounts.clear();
+    await db.expenses.clear();
+    await db.bills.add({ ...bill, id: 'other' });
+    await restoreBackup(backup);
+    expect(await db.bills.toArray()).toEqual([bill]);
+    expect(await db.cashEntries.toArray()).toEqual([entry]);
+    expect(await db.accounts.toArray()).toEqual([account]);
+    expect(await db.expenses.toArray()).toEqual([expense]);
+  });
+
+  it('restores a backup made before the money tables existed, leaving them empty', async () => {
+    const backup = JSON.parse(JSON.stringify(await exportBackup()));
+    for (const t of ['accounts', 'bills', 'expenses', 'cashEntries']) delete backup.tables[t];
+    expect(validateBackup(backup)).toBeNull();
+    await db.bills.add(bill);
+    await restoreBackup(backup);
+    expect(await db.bills.count()).toBe(0);
+    expect(await db.products.count()).toBeGreaterThan(5);
+  });
+
   it('refuses a bad file and leaves data alone', async () => {
     const before = await db.products.count();
     expect(validateBackup({ hello: 1 })).toMatch(/not a Bikemoko backup/);
@@ -181,5 +218,19 @@ describe('startFresh', () => {
     const staff = await db.staff.toArray();
     expect(staff.length).toBeGreaterThan(0);
     expect(staff.every((s) => s.role === 'owner')).toBe(true);
+  });
+
+  it('clears bills, expenses, cash entries and accounts too', async () => {
+    const { startFresh } = await import('./settingsActions');
+    const { db } = await import('./db');
+    await db.bills.add({ id: 'b1', supplierId: 's1', poId: null, amount: 5000, paid: 0, dueDate: '2026-04-01T00:00:00.000Z', status: 'open', notes: '', createdAt: '2026-03-01T00:00:00.000Z' });
+    await db.cashEntries.add({ id: 'ce1', date: '2026-03-02T00:00:00.000Z', direction: 'in', accountId: 'cash', amount: 100, category: 'other_income', refType: 'manual', refId: null, note: '', staffId: null });
+    await db.accounts.add({ id: 'cash', name: 'Cash drawer', openingBalance: 100, openingDate: '2026-03-01T00:00:00.000Z' });
+    await db.expenses.add({ id: 'ex1', name: 'Rent', category: 'rent', amount: 9000, frequency: 'monthly', nextDue: '2026-04-01T00:00:00.000Z', accountId: 'bank', active: true });
+    await startFresh();
+    expect(await db.bills.count()).toBe(0);
+    expect(await db.cashEntries.count()).toBe(0);
+    expect(await db.accounts.count()).toBe(0);
+    expect(await db.expenses.count()).toBe(0);
   });
 });
