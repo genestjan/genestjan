@@ -267,7 +267,7 @@ export default function JobDetail() {
             <Stat label="Balance due" value={<Money value={balance} />} tone={balance ? 'warn' : 'ok'} />
           </div>
 
-          {job.mechanicId && totals.labor > 0 && (role === 'owner' || job.status === 'completed') && (
+          {job.mechanicId && totals.labor > 0 && role === 'owner' && (
             <LaborSplit job={job} mechDefault={mech?.laborSharePct ?? 65} mechName={mech?.name ?? 'Mechanic'} owner={role === 'owner'} sale={sale ?? null} />
           )}
 

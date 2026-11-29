@@ -64,7 +64,7 @@ async function validate(input: ProductInput, selfId: ID | null) {
 export async function createProduct(input: ProductInput, opening: OpeningStock = {}, staffId?: ID | null): Promise<Product> {
   const data = clean(input);
   return db.transaction('rw', [db.products, db.stock, db.movements, db.outbox], async () => {
-    if (!data.sku) data.sku = nextItemCode(data.category, (await db.products.toArray()).map((p) => p.sku));
+    if (!data.sku) data.sku = nextItemCode(data.category || 'General', (await db.products.toArray()).map((p) => p.sku));
     await validate(data, null);
     const product: Product = { ...data, id: uid(), active: true, createdAt: nowISO() };
     const tx = new LedgerTx([]);

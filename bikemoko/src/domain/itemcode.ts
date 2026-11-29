@@ -12,7 +12,8 @@ export function categoryPrefix(category: string): string {
   const c = category.trim().toLowerCase();
   if (KNOWN[c]) return KNOWN[c];
   const letters = c.replace(/[^a-z]/g, '').toUpperCase();
-  return (letters + 'XXX').slice(0, 3) || 'GEN';
+  if (!letters) return 'GEN';
+  return (letters + 'XXX').slice(0, 3);
 }
 
 /** Next free code for the category, checked against every existing code. */

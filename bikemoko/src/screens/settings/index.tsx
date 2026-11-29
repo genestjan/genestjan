@@ -333,7 +333,7 @@ function ImportCard() {
   const view = useMemo(() => {
     if (!parsed) return null;
     const rows = parsed.rows.map((r) => {
-      const dup = r.row && have.has(r.row.sku.toLowerCase());
+      const dup = r.row && r.row.sku && have.has(r.row.sku.toLowerCase());
       return { ...r, dup: !!dup };
     });
     const ready = rows.filter((r) => r.row && !r.dup);
@@ -411,7 +411,8 @@ function ImportCard() {
 function ItemCodesCard() {
   const products = useProducts();
   const [left, setLeft] = useState<{ id: string; name: string; sku: string }[] | null>(null);
-  const needs = products.filter((p) => !ITEM_CODE_FORMAT.test(p.sku)).length;
+  const [done, setDone] = useState(false);
+  const needs = done ? 0 : products.filter((p) => !ITEM_CODE_FORMAT.test(p.sku)).length;
   return (
     <Section title="Item codes">
       <Card className="space-y-3">
@@ -422,12 +423,13 @@ function ItemCodesCard() {
             onClick={() => run(async () => {
               const res = await assignItemCodes();
               setLeft(res.locked);
+              setDone(true);
               return res;
             }, 'Item codes done')}
           >
             Give every item a code
           </Button>
-          <span className="text-sm text-muted">{needs === 0 ? 'Every item already has a code.' : `${needs} item${needs === 1 ? '' : 's'} without a standard code.`}</span>
+          <span className="text-sm text-muted">{needs === 0 ? (done ? 'Done. Items listed below keep their old code.' : 'Every item already has a code.') : `${needs} item${needs === 1 ? '' : 's'} without a standard code.`}</span>
         </div>
         {left && left.length > 0 && (
           <div className="rounded-xl border border-line p-3 text-sm">

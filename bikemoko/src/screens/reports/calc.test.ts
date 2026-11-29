@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { summariseSales, rangeFor, followUpsDue, deadStock, salesByDay, topProducts } from './calc';
+import { summariseSales, rangeFor, followUpsDue, deadStock, salesByDay, topProducts, mechanicLabor } from './calc';
 import type { Customer, Product, Sale, StockLevel, WorkOrder } from '@/domain/types';
 
 const prod = (id: string, cost: number): Product => ({ id, sku: id, barcode: '', name: id, category: '', brand: '', isSerialized: false, isBundle: false, bundleItems: [], cost, price: cost * 2, unit: 'pc', active: true, createdAt: '2020-01-01T00:00:00Z' });
@@ -55,5 +55,24 @@ describe('dead stock and follow-ups', () => {
     const job = (customerId: string, status: WorkOrder['status'], end: string) => ({ customerId, status, actualEnd: end, scheduledEnd: end }) as WorkOrder;
     const r = followUpsDue([c('old'), c('recent'), c('open'), c('none')], [job('old', 'completed', '2026-06-01T00:00:00Z'), job('recent', 'completed', '2026-11-01T00:00:00Z'), job('open', 'completed', '2026-01-01T00:00:00Z'), job('open', 'in_repair', '2026-11-20T00:00:00Z')], 90, now);
     expect(r.map((x) => x.customer.id)).toEqual(['old']);
+  });
+});
+
+describe('mechanicLabor', () => {
+  const lab = (mechanicId: string, net: number, mechanic: number) => ({ mechanicId, pct: 65, net, mechanic, shop: net - mechanic });
+  it('counts the range for shares and all time for paid and due', () => {
+    const inRange = new Date('2026-03-10T05:00:00Z').toISOString();
+    const old = new Date('2026-01-10T05:00:00Z').toISOString();
+    const sales = [
+      sale({ createdAt: inRange, labor: lab('m1', 10000, 6500) }),
+      sale({ createdAt: old, labor: lab('m1', 20000, 13000) }),
+      sale({ createdAt: inRange, labor: lab('m2', 5000, 5000) }),
+      sale({ createdAt: inRange, voided: true, labor: lab('m2', 9999, 9999) }),
+      sale({ createdAt: inRange, labor: null }),
+    ];
+    const rows = mechanicLabor(sales, [{ refId: 'm1', amount: 10000 }], new Date('2026-03-01T00:00:00Z'), new Date('2026-04-01T00:00:00Z'));
+    const m1 = rows.find((r) => r.mechanicId === 'm1')!;
+    expect(m1).toMatchObject({ jobs: 1, net: 10000, mechanic: 6500, shop: 3500, paid: 10000, due: 19500 - 10000 });
+    expect(rows.find((r) => r.mechanicId === 'm2')).toMatchObject({ jobs: 1, mechanic: 5000, shop: 0, paid: 0, due: 5000 });
   });
 });

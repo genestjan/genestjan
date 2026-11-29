@@ -167,7 +167,7 @@ export function Workbench({ jobId, onClose }: { jobId: string; onClose: () => vo
               <SearchBox
                 autoFocus
                 value={q}
-                placeholder="Search name, SKU or scan barcode"
+                placeholder="Search name, item code or scan barcode"
                 onChange={(e) => setQ(e.target.value)}
                 onClear={() => setQ('')}
                 onKeyDown={(e) => {

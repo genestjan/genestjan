@@ -37,9 +37,9 @@ function FormBody({ onClose, product, initial, onSaved }: { onClose: () => void;
   const candidates = products.filter((p) => p.id !== product?.id && !p.isBundle && !f.bundleItems.some((b) => b.productId === p.id));
 
   const allCodes = useMemo(() => products.filter((p) => p.id !== product?.id).map((p) => p.sku), [products, product?.id]);
-  const newCode = () => nextItemCode(f.category, allCodes);
+  const newCode = () => nextItemCode(f.category || 'General', allCodes);
   useEffect(() => {
-    if (!codeEdited && !product) setF((x) => (x.sku === nextItemCode(x.category, allCodes) ? x : { ...x, sku: nextItemCode(x.category, allCodes) }));
+    if (!codeEdited && !product) setF((x) => (x.sku === nextItemCode(x.category || 'General', allCodes) ? x : { ...x, sku: nextItemCode(x.category || 'General', allCodes) }));
   }, [codeEdited, product, f.category, allCodes]);
 
   const dupSku = f.sku.trim() && products.find((p) => p.id !== product?.id && p.sku.toLowerCase() === f.sku.trim().toLowerCase());

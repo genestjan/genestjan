@@ -1,5 +1,6 @@
 // Pure report maths. No database access here, so it is easy to test.
 import { jobTotals } from '@/domain/jobs';
+import { mechanicBalances } from '@/domain/labor';
 import type { JobStatus, Customer, PayMethod, Product, PurchaseOrder, Sale, StockLevel, StockMovement, Supplier, WorkOrder } from '@/domain/types';
 
 export const startOfDay = (d: Date) => {
@@ -220,3 +221,46 @@ export const JOB_TONE: Record<JobStatus, 'neutral' | 'info' | 'brand' | 'warn' |
   completed: 'neutral',
   cancelled: 'bad',
 };
+
+export interface MechanicLaborRow {
+  mechanicId: string;
+  jobs: number; // bills with labour in the date range
+  net: number; // labour after its share of any discount
+  mechanic: number;
+  shop: number;
+  paid: number; // all time
+  due: number; // all time: earned minus paid
+}
+
+/**
+ * Labour split per mechanic. Jobs and shares count sales inside `from` to `to`;
+ * paid and due are all time, so the owner sees what is really still owed.
+ */
+export function mechanicLabor(
+  allSales: Pick<Sale, 'voided' | 'labor' | 'createdAt'>[],
+  payouts: { refId: string | null; amount: number }[],
+  from: Date,
+  to: Date,
+): MechanicLaborRow[] {
+  const bal = mechanicBalances(allSales, payouts);
+  const rows = new Map<string, MechanicLaborRow>();
+  const get = (id: string) => rows.get(id) ?? (rows.set(id, { mechanicId: id, jobs: 0, net: 0, mechanic: 0, shop: 0, paid: 0, due: 0 }), rows.get(id)!);
+  const f = from.getTime();
+  const t = to.getTime();
+  for (const s of allSales) {
+    if (s.voided || !s.labor) continue;
+    const at = new Date(s.createdAt).getTime();
+    if (at < f || at >= t) continue;
+    const r = get(s.labor.mechanicId);
+    r.jobs++;
+    r.net += s.labor.net;
+    r.mechanic += s.labor.mechanic;
+    r.shop += s.labor.shop;
+  }
+  for (const [id, b] of bal) {
+    const r = get(id);
+    r.paid = b.paid;
+    r.due = b.due;
+  }
+  return [...rows.values()].sort((a, b) => b.net - a.net);
+}

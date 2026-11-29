@@ -21,4 +21,11 @@ describe('labels', () => {
     expect(labelsDocument([{ product: p, copies: 1 }], 'sticker', 'X')).toContain('size:50mm 30mm');
     expect(labelsDocument([{ product: p, copies: 1 }], 'sheet', 'X')).toContain('repeat(3,1fr)');
   });
+  it('still prints a label when the code cannot be drawn', () => {
+    for (const sku of ['', 'BRK–0012']) {
+      const html = labelsDocument([{ product: { ...p, sku }, copies: 1 }, { product: p, copies: 1 }], 'sheet', 'Bikemoko');
+      expect(html.match(/class="l"/g)).toHaveLength(2);
+      expect(html).toContain('Give this item a code');
+    }
+  });
 });

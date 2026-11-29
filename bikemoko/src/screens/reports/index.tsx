@@ -5,11 +5,11 @@ import { db } from '@/data/db';
 import { byId, useLiveQuery, useProducts, useSettings, useStaff, useStock, useSuppliers } from '@/data/hooks';
 import { useSession } from '@/app/session';
 import { minsLabel, moneyShort } from '@/domain/util';
-import type { PayMethod, PurchaseOrder, Sale, StockMovement, WorkOrder } from '@/domain/types';
+import type { CashEntry, PayMethod, PurchaseOrder, Sale, StockMovement, WorkOrder } from '@/domain/types';
 import { Meter } from '../dashboard/charts';
 import { downloadText } from '../settings/files';
 import { toCsv } from '../settings/csv';
-import { deadStock, mechanicProductivity, rangeFor, summariseSales, supplierPerformance, topProducts, type RangeKey } from './calc';
+import { deadStock, mechanicLabor, mechanicProductivity, rangeFor, summariseSales, supplierPerformance, topProducts, type RangeKey } from './calc';
 
 const METHOD: Record<PayMethod, string> = { cash: 'Cash', gcash: 'GCash', maya: 'Maya', bank: 'Bank transfer', card: 'Card' };
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -37,6 +37,8 @@ function OwnerReports() {
 
   const sales = (useLiveQuery(() => db.sales.where('createdAt').between(fromISO, toISO, true, false).toArray(), [fromISO, toISO]) ?? []) as Sale[];
   const jobs = (useLiveQuery(() => db.workOrders.where('status').equals('completed').toArray(), []) ?? []) as WorkOrder[];
+  const laborSales = (useLiveQuery(() => db.sales.filter((x) => !!x.labor).toArray(), []) ?? []) as Sale[];
+  const payouts = (useLiveQuery(() => db.cashEntries.where('refType').equals('payout').toArray(), []) ?? []) as CashEntry[];
   const pos = (useLiveQuery(() => db.purchaseOrders.toArray(), []) ?? []) as PurchaseOrder[];
   const recent = (useLiveQuery(() => db.movements.where('createdAt').aboveOrEqual(deadCutoff).toArray(), [deadCutoff]) ?? []) as StockMovement[];
 
@@ -46,6 +48,7 @@ function OwnerReports() {
   const top = useMemo(() => topProducts(sales, pmap), [sales, pmap]);
   const dead = useMemo(() => deadStock(products, stock, recent, deadDays), [products, stock, recent, deadDays]);
   const mech = useMemo(() => mechanicProductivity(jobs, from, to), [jobs, from, to]);
+  const labor = useMemo(() => mechanicLabor(laborSales, payouts, from, to), [laborSales, payouts, from, to]);
   const sup = useMemo(() => supplierPerformance(suppliers, pos, from, to), [suppliers, pos, from, to]);
 
   const methodTotal = Object.values(sum.byMethod).reduce((a, b) => a + b, 0);
@@ -178,6 +181,24 @@ function OwnerReports() {
             { key: 'e', label: 'Estimated', align: 'right', cell: (r) => minsLabel(r.estimatedMins) },
           ]}
         />
+      </Section>
+
+      <Section title="Mechanic labour">
+        <Table
+          rows={labor}
+          rowKey={(r) => r.mechanicId}
+          empty={<Empty title="No labour billed yet" sub="Billed repair jobs with a mechanic show up here." />}
+          cols={[
+            { key: 'n', label: 'Mechanic', cell: (r) => <span className="font-semibold">{smap.get(r.mechanicId)?.name ?? 'Unknown'}</span> },
+            { key: 'j', label: 'Jobs billed', align: 'right', cell: (r) => r.jobs },
+            { key: 'l', label: 'Labour net', align: 'right', cell: (r) => <Money value={r.net} /> },
+            { key: 'm', label: 'Mechanic share', align: 'right', cell: (r) => <Money value={r.mechanic} /> },
+            { key: 's', label: 'Shop share', align: 'right', cell: (r) => <Money value={r.shop} /> },
+            { key: 'p', label: 'Paid out (all time)', align: 'right', cell: (r) => <Money value={r.paid} /> },
+            { key: 'd', label: 'Still due (all time)', align: 'right', cell: (r) => <Money value={r.due} strong /> },
+          ]}
+        />
+        <p className="mt-2 text-xs text-faint">Jobs and shares follow the date range above. Paid out and still due count everything since the start.</p>
       </Section>
 
       <Section title="Supplier performance">

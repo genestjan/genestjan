@@ -91,7 +91,7 @@ export async function importProducts(rows: ImportRow[], staffId?: string | null)
     for (const r of rows) {
       if (!r.sku.trim()) {
         // No code given: make one that is free now, including codes made earlier in this import.
-        const sku = nextItemCode(r.category, codes);
+        const sku = nextItemCode(r.category || 'General', codes);
         codes.push(sku);
         existing.add(sku.toLowerCase());
         fresh.push({ ...r, sku });
@@ -158,7 +158,7 @@ export async function assignItemCodes(): Promise<ItemCodeResult> {
         locked.push({ id: p.id, name: p.name, sku: p.sku });
         continue;
       }
-      const sku = nextItemCode(p.category, codes);
+      const sku = nextItemCode(p.category || 'General', codes);
       codes.push(sku);
       changed.push({ ...p, sku });
     }
@@ -176,7 +176,11 @@ const TABLES = [
   'staff', 'products', 'stock', 'movements', 'suppliers', 'supplierProducts', 'purchaseOrders',
   'customers', 'bikes', 'services', 'estimates', 'workOrders', 'sales', 'shifts',
   'notifications', 'settings', 'counters', 'outbox',
+  'accounts', 'bills', 'expenses', 'cashEntries',
 ] as const satisfies readonly (keyof BikemokoDB)[];
+
+/** Money tables added after the first backups were made. A backup without them still restores (they come back empty). */
+const OPTIONAL_TABLES: readonly (typeof TABLES)[number][] = ['accounts', 'bills', 'expenses', 'cashEntries'];
 
 export const BACKUP_FORMAT = 'bikemoko-backup';
 
@@ -204,6 +208,7 @@ export function validateBackup(data: unknown): string | null {
   if (b.version !== 1) return 'This backup is from a different version of the app.';
   if (!b.tables || typeof b.tables !== 'object') return 'The backup has no data in it.';
   for (const t of TABLES) {
+    if (OPTIONAL_TABLES.includes(t)) continue;
     if (!Array.isArray((b.tables as Record<string, unknown>)[t])) return `The backup is missing the "${t}" table.`;
   }
   return null;
@@ -217,7 +222,7 @@ export async function restoreBackup(data: unknown) {
   await db.transaction('rw', TABLES.map(tableOf), async () => {
     for (const t of TABLES) {
       await tableOf(t).clear();
-      await tableOf(t).bulkAdd(b.tables[t]);
+      await tableOf(t).bulkAdd(b.tables[t] ?? []);
     }
   });
 }
@@ -231,8 +236,8 @@ export async function resetDemoData() {
 }
 
 /**
- * Go live: erase the sample products, stock, suppliers, customers, sales and jobs,
- * but keep shop settings, the labour price list and the owner login.
+ * Go live: erase the sample products, stock, suppliers, customers, sales and jobs, and the money records
+ * (accounts, bills, expenses, cash entries), but keep shop settings, the labour price list and the owner login.
  */
 export async function startFresh() {
   await db.transaction('rw', TABLES.map(tableOf), async () => {

@@ -175,7 +175,7 @@ function ManualTransfer() {
     <Section title="Manual transfer">
       <Card className="space-y-3">
         <Field label="Product">
-          <SearchBox value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Search name, SKU or barcode" />
+          <SearchBox value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Search name, item code or barcode" />
         </Field>
         <Select aria-label="Choose product" value={productId} onChange={(e) => setProductId(e.target.value)}>
           <option value="">Choose a product</option>

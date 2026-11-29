@@ -20,7 +20,14 @@ export function code128Svg(text: string, opts: { height?: number } = {}): string
 
 /** HTML for one label. */
 export function labelHtml(p: Product, shopName: string): string {
-  return `<div class="l"><div class="s">${esc(shopName)}</div><div class="n">${esc(p.name)}</div><div class="p">${esc(money(p.price))}</div><div class="bc">${code128Svg(p.sku)}</div><div class="c">${esc(p.sku)}</div></div>`;
+  let bars: string;
+  try {
+    bars = code128Svg(p.sku);
+  } catch {
+    // Blank or unusual characters cannot be drawn. Keep the rest of the sheet printable.
+    bars = '<div class="x">Give this item a code</div>';
+  }
+  return `<div class="l"><div class="s">${esc(shopName)}</div><div class="n">${esc(p.name)}</div><div class="p">${esc(money(p.price))}</div><div class="bc">${bars}</div><div class="c">${esc(p.sku)}</div></div>`;
 }
 
 const STYLE: Record<LabelSize, string> = {
@@ -32,14 +39,17 @@ const STYLE: Record<LabelSize, string> = {
     .n{font-size:10pt;font-weight:600;margin:1mm 0;max-height:2.6em;overflow:hidden}
     .p{font-size:18pt;font-weight:700}
     .bc{margin:2mm 0 1mm;padding:0 2mm}.bc svg{width:100%;height:14mm}
+    .x{font-size:8pt;font-style:italic;padding:3mm 0}
     .c{font-size:10pt;font-weight:600;letter-spacing:1px}`,
   // single 50 x 30 mm sticker per page
   sticker: `@page{size:50mm 30mm;margin:0}
     .l{width:50mm;height:30mm;padding:1.5mm 2mm;box-sizing:border-box;text-align:center;overflow:hidden;page-break-after:always;break-after:page}
+    .l:last-child{break-after:auto;page-break-after:auto}
     .s{font-size:5pt;letter-spacing:.4px;text-transform:uppercase;line-height:1.1}
     .n{font-size:6.5pt;font-weight:600;line-height:1.1;height:1.1em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
     .p{font-size:11pt;font-weight:700;line-height:1.1}
     .bc{margin-top:.5mm;padding:0 1mm}.bc svg{width:100%;height:8mm}
+    .x{font-size:6pt;font-style:italic}
     .c{font-size:6pt;font-weight:600;letter-spacing:.8px;line-height:1.1}`,
 };
 

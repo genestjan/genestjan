@@ -35,6 +35,7 @@ describe('item codes', () => {
     expect(categoryPrefix('Brakes')).toBe('BRK');
     expect(categoryPrefix('Tyres & Tubes')).toBe('TYR');
     expect(categoryPrefix('Grips')).toBe('GRI');
+    expect(categoryPrefix('')).toBe('GEN');
   });
   it('picks the next free number', () => {
     expect(nextItemCode('Brakes', [])).toBe('BRK-0001');
