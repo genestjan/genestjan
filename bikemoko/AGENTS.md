@@ -41,6 +41,9 @@ without asking the lead.
 - Big bold numbers, calm surfaces, one orange accent for the main action on each screen. Do not add
   gradients, emojis or decorative clutter.
 
+## Instructions for the owner
+Any step the owner must do by hand is written for a 7-year-old: one action per step, say where each button is and what it looks like, and what they should see next.
+
 ## Before you finish
 Run `npx tsc -b` and `npx vitest run` from `bikemoko/` and fix everything you caused.
 Do not run `npm install` (ask the lead). Do not commit; the lead commits.
