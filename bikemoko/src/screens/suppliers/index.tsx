@@ -4,8 +4,9 @@ import { db } from '@/data/db';
 import { byId, useLiveQuery, useProducts, useSuppliers } from '@/data/hooks';
 import { openStatus } from '../purchasing/helpers';
 import { money, nowISO, uid } from '@/domain/util';
-import type { Supplier, SupplierProduct } from '@/domain/types';
-import { Badge, Button, Drawer, Empty, Field, Input, MoneyInput, PageHeader, SearchBox, Select, Stepper, Table, Toggle, run } from '@/ui/kit';
+import { TERMS_LABEL, type PaymentTerms, type Supplier, type SupplierProduct } from '@/domain/types';
+import { owedBySupplier } from '../cashflow/helpers';
+import { Badge, Button, Drawer, Empty, Field, Input, Money, MoneyInput, PageHeader, SearchBox, Select, Stepper, Table, Toggle, run } from '@/ui/kit';
 
 const BLANK = (): Supplier => ({ id: uid(), name: '', contact: '', phone: '', avgLeadDays: 3, reliability: 0.9, active: true, terms: 'cash_on_delivery' });
 
@@ -18,6 +19,8 @@ export default function Suppliers() {
   const suppliers = useSuppliers();
   const offers = useLiveQuery(() => db.supplierProducts.toArray(), [], []);
   const pos = useLiveQuery(() => db.purchaseOrders.toArray(), [], []);
+  const bills = useLiveQuery(() => db.bills.toArray(), [], []);
+  const owed = useMemo(() => owedBySupplier(bills), [bills]);
   const [editing, setEditing] = useState<Supplier | null>(null);
   const [isNew, setIsNew] = useState(false);
   const rows = useMemo(() => [...suppliers].sort((a, b) => a.name.localeCompare(b.name)), [suppliers]);
@@ -66,6 +69,8 @@ export default function Suppliers() {
               </div>
             ),
           },
+          { key: 't', label: 'Terms', cell: (s) => TERMS_LABEL[s.terms] ?? TERMS_LABEL.cash_on_delivery },
+          { key: 'ow', label: 'Owed', align: 'right', cell: (s) => <Money value={owed.get(s.id) ?? 0} className={owed.get(s.id) ? 'font-semibold text-warn' : 'text-faint'} /> },
           { key: 'pc', label: 'Products', align: 'right', cell: (s) => offers.filter((o) => o.supplierId === s.id).length },
           { key: 'o', label: 'Open POs', align: 'right', cell: (s) => pos.filter((p) => p.supplierId === s.id && openStatus(p.status)).length },
         ]}
@@ -131,6 +136,13 @@ function SupplierDrawer({ initial, isNew, onSaved, onClose }: { initial: Supplie
             <Stepper value={Math.round(f.reliability * 100)} min={0} max={100} onChange={(n) => set('reliability', n / 100)} />
           </Field>
         </div>
+        <Field label="Payment terms" hint="When you pay this supplier">
+          <Select value={f.terms ?? 'cash_on_delivery'} onChange={(e) => set('terms', e.target.value as PaymentTerms)}>
+            {(Object.keys(TERMS_LABEL) as PaymentTerms[]).map((k) => (
+              <option key={k} value={k}>{TERMS_LABEL[k]}</option>
+            ))}
+          </Select>
+        </Field>
         <Toggle checked={f.active} onChange={(v) => set('active', v)} label="Active supplier" />
         <PriceList supplierId={f.id} saved={!isNew} />
       </div>

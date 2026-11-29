@@ -22,6 +22,7 @@ const Suppliers = lazy(() => import('@/screens/suppliers'));
 const Customers = lazy(() => import('@/screens/customers'));
 const Reports = lazy(() => import('@/screens/reports'));
 const Settings = lazy(() => import('@/screens/settings'));
+const CashFlow = lazy(() => import('@/screens/cashflow'));
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -57,6 +58,7 @@ export default function App() {
               <Route path="/customers" element={<Customers />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="/settings" element={<Settings />} />
+              <Route path="/cashflow" element={<CashFlow />} />
               <Route path="*" element={<Dashboard />} />
             </Routes>
           </Suspense>

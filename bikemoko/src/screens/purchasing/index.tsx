@@ -6,9 +6,12 @@ import { byId, useLiveQuery, useProducts, useStock, useSuppliers, useSettings } 
 import { compareSuppliers, pickSupplier, poTotal, type POMode } from '@/domain/po';
 import { needsReorder } from '@/domain/stock';
 import { money } from '@/domain/util';
-import type { PurchaseOrder } from '@/domain/types';
+import { TERMS_LABEL, type PaymentTerms, type PurchaseOrder } from '@/domain/types';
+import { impactOf } from '@/domain/cashflow';
 import { useSession } from '@/app/session';
-import { Badge, Button, Card, Drawer, Empty, Modal, PageHeader, Segmented, Stat, Stepper, Table, cx, run, toast, Money, type Tone } from '@/ui/kit';
+import { Badge, Button, Card, Drawer, Empty, Modal, PageHeader, Segmented, Select, Stat, Stepper, Table, cx, run, toast, Money, type Tone } from '@/ui/kit';
+import { fmtDay, poDueDate, withPayment, TERMS_DAYS } from '../cashflow/helpers';
+import { useForecast } from '../cashflow/useForecast';
 import { groupBySupplier, isOverdue, mergeReorder, outstanding, poText } from './helpers';
 import { esc, printHtml } from './print';
 
@@ -56,6 +59,8 @@ function Reorder({ onCreated }: { onCreated: () => void }) {
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [qtys, setQtys] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
+  const [termsBy, setTermsBy] = useState<Record<string, PaymentTerms>>({});
+  const cf = useForecast(120);
 
   const pById = useMemo(() => byId(products), [products]);
   const sById = useMemo(() => byId(suppliers), [suppliers]);
@@ -83,7 +88,7 @@ function Reorder({ onCreated }: { onCreated: () => void }) {
   const create = async () => {
     setBusy(true);
     const ok = await run(async () => {
-      for (const g of groups) await createPO(g.supplierId, g.items, g.leadDays);
+      for (const g of groups) await createPO(g.supplierId, g.items, g.leadDays, '', termsBy[g.supplierId]);
       return true;
     }, groups.length === 1 ? 'PO created' : `${groups.length} POs created`);
     setBusy(false);
@@ -91,9 +96,34 @@ function Reorder({ onCreated }: { onCreated: () => void }) {
       setSkipped(new Set());
       setOverrides({});
       setQtys({});
+      setTermsBy({});
       onCreated();
     }
   };
+
+  // Cash check: each planned PO is added on top of the one before it, so the checks add up.
+  const checks = useMemo(() => {
+    let fc = cf.fc;
+    return groups.map((g) => {
+      const supplier = sById.get(g.supplierId);
+      const terms = termsBy[g.supplierId] ?? supplier?.terms ?? 'cash_on_delivery';
+      const amount = g.items.reduce((s, i) => s + i.qty * i.unitCost, 0);
+      const due = poDueDate(terms, g.leadDays);
+      const impact = impactOf(fc, due, amount, cf.buffer);
+      fc = withPayment(fc, due, amount, cf.buffer);
+      // A slower-paying offer for the same item from another supplier.
+      let later: { name: string; terms: PaymentTerms } | null = null;
+      for (const r of rows) {
+        if (r.chosen?.supplierId !== g.supplierId) continue;
+        for (const o of r.options) {
+          const t = sById.get(o.supplierId)?.terms;
+          if (o.supplierId !== g.supplierId && t && TERMS_DAYS[t] && (!later || TERMS_DAYS[t]! > TERMS_DAYS[later.terms]!)) later = { name: o.supplierName, terms: t };
+        }
+      }
+      return { g, supplier, terms, amount, due, impact, later, left: impact.lowestBalance };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groups, termsBy, cf.fc, cf.buffer, sById]);
 
   if (!rows.length) return <Empty icon={<PackageCheck className="h-6 w-6" />} title="Nothing to reorder" sub="Stock is healthy and no repair jobs are waiting on parts." />;
 
@@ -157,6 +187,7 @@ function Reorder({ onCreated }: { onCreated: () => void }) {
                             {o.supplierName}
                           </span>
                           <span className="mt-1 flex flex-wrap gap-1">
+                            {sById.get(o.supplierId) && <Badge tone="neutral" className="!px-2 !py-0 !text-[11px]">Pay: {TERMS_LABEL[sById.get(o.supplierId)!.terms]}</Badge>}
                             {o.badges.map((b) => (
                               <Badge key={b} tone={b === 'Best value' ? 'brand' : 'ok'} className="!px-2 !py-0 !text-[11px]">{b}</Badge>
                             ))}
@@ -179,6 +210,39 @@ function Reorder({ onCreated }: { onCreated: () => void }) {
           </Card>
         );
       })}
+      {cf.hasAccounts ? (
+        checks.length > 0 && (
+          <Card>
+            <h3 className="mb-2 text-sm font-semibold">Cash check before you order</h3>
+            <div className="space-y-2">
+              {checks.map((c) => (
+                <div key={c.g.supplierId} className="rounded-xl bg-raised p-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-semibold">{c.supplier?.name ?? 'Supplier'} <Money value={c.amount} className="ml-1 font-normal text-muted" /></div>
+                    <Select aria-label={`Payment terms for ${c.supplier?.name ?? 'supplier'}`} className="!h-9 !w-auto text-sm" value={c.terms} onChange={(e) => setTermsBy((t) => ({ ...t, [c.g.supplierId]: e.target.value as PaymentTerms }))}>
+                      {(Object.keys(TERMS_LABEL) as PaymentTerms[]).map((k) => (
+                        <option key={k} value={k}>{TERMS_LABEL[k]}</option>
+                      ))}
+                    </Select>
+                  </div>
+                  <div className="mt-1 text-xs text-muted">Bill due {fmtDay(c.due)}</div>
+                  {c.impact.firstShort ? (
+                    <div className="mt-1.5 font-semibold text-bad">
+                      You'd be <Money value={c.impact.firstShort.short} /> short on {fmtDay(c.impact.firstShort.date)}
+                      {c.later && <span className="mt-0.5 block font-normal text-warn">Choose {c.later.name} ({TERMS_LABEL[c.later.terms]}) to pay later</span>}
+                    </div>
+                  ) : (
+                    <div className="mt-1.5 font-semibold text-ok">OK: you'll still have <Money value={Math.max(0, c.left)} /></div>
+                  )}
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-faint">Uses your balances, planned bills and an estimate of sales. Safety buffer {money(cf.buffer)}.</p>
+          </Card>
+        )
+      ) : (
+        <p className="rounded-xl bg-raised px-3 py-3 text-sm text-muted">Set your opening balances in Cash Flow to see if you can afford these orders.</p>
+      )}
       <div className="sticky bottom-20 z-10 md:bottom-4">
         <Card className="flex flex-wrap items-center justify-between gap-3 shadow-pop">
           <div className="text-sm">

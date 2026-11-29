@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, ScanBarcode, ShoppingCart, Boxes, ArrowLeftRight, Truck, CalendarClock, Wrench, Users, BarChart3, Settings, ClipboardList, Factory,
+  LayoutDashboard, ScanBarcode, ShoppingCart, Boxes, ArrowLeftRight, Truck, CalendarClock, Wrench, Users, BarChart3, Settings, ClipboardList, Factory, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@/domain/types';
@@ -27,6 +27,7 @@ export const NAV: NavItem[] = [
   { to: '/purchasing', label: 'Smart POs', icon: Truck, roles: ['owner', 'warehouse'], group: 'Stock', key: '7' },
   { to: '/suppliers', label: 'Suppliers', icon: Factory, roles: ['owner', 'warehouse'], group: 'Stock' },
   { to: '/customers', label: 'Customers & Bikes', icon: Users, roles: FRONT, group: 'Shop', key: '8' },
+  { to: '/cashflow', label: 'Cash Flow', icon: Wallet, roles: ['owner'], group: 'Shop', key: '0' },
   { to: '/reports', label: 'Reports', icon: BarChart3, roles: ['owner'], group: 'Shop', key: '9' },
   { to: '/settings', label: 'Settings', icon: Settings, roles: ['owner'], group: 'Shop' },
 ];

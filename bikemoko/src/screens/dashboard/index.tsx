@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, Banknote, Boxes, CalendarClock, CheckCircle2, ChevronRight, Clock, PackageX, PhoneCall, ScanBarcode, ShoppingCart, Truck, Wrench, FilePlus2, PackagePlus,
+  AlertTriangle, Banknote, Wallet, Boxes, CalendarClock, CheckCircle2, ChevronRight, Clock, PackageX, PhoneCall, ScanBarcode, ShoppingCart, Truck, Wrench, FilePlus2, PackagePlus,
 } from 'lucide-react';
 import { Badge, Button, Card, Empty, Section, Stat } from '@/ui/kit';
 import { db } from '@/data/db';
@@ -12,6 +12,8 @@ import { JOB_STATUS } from '@/domain/jobs';
 import { moneyShort } from '@/domain/util';
 import type { PurchaseOrder, Role, Sale, WorkOrder } from '@/domain/types';
 import { BarChart, Sparkline } from './charts';
+import { useForecast } from '../cashflow/useForecast';
+import { fmtDay } from '../cashflow/helpers';
 import { JOB_TONE, addDays, deadStock, followUpsDue, overduePOs, salesByDay, salesByHour, startOfDay } from '../reports/calc';
 
 const OPEN_STATES = ['checked_in', 'in_repair', 'waiting_parts', 'quality_check'];
@@ -96,7 +98,7 @@ export default function Dashboard() {
   };
   const order = stockFocus
     ? [tiles.low, tiles.value, tiles.ready, tiles.progress]
-    : [tiles.sales, tiles.progress, tiles.ready, tiles.low, ...(showCost ? [tiles.value] : [])];
+    : [tiles.sales, tiles.progress, tiles.ready, tiles.low, ...(showCost ? [tiles.value] : []), ...(role === 'owner' ? [<CashTile key="cash" />] : [])];
 
   const attention = (
     <Section title="Needs attention">
@@ -260,4 +262,14 @@ function AttnRow({ icon, tone, title, count, to, children }: { icon: React.React
       </div>
     </Link>
   );
+}
+
+/** Owner-only: money on hand and what is due next. */
+function CashTile() {
+  const nav = useNavigate();
+  const f = useForecast(30);
+  const next = f.fc.days.find((d) => d.outflow > 0);
+  const short = f.fc.firstShort;
+  const hint = !f.hasAccounts ? 'Set your balances' : short ? `Short on ${fmtDay(short.date)}` : next ? `Next due: ${moneyShort(next.outflow)} on ${fmtDay(next.date)}` : 'Nothing due in 30 days';
+  return <Stat label="Cash on hand" value={moneyShort(f.total)} hint={hint} icon={<Wallet className="h-4 w-4" />} tone={short ? 'warn' : 'ok'} onClick={() => nav('/cashflow')} />;
 }
