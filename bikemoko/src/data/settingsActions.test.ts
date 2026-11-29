@@ -75,7 +75,7 @@ describe('saveSettings, staff, services', () => {
     await expect(saveStaff({ ...owner, role: 'cashier' })).rejects.toThrow(/at least one active owner/);
     await saveStaff({ ...cashier, pin: '9021', skills: [' till ', ''] });
     expect(await db.staff.get(cashier.id)).toMatchObject({ pin: '9021', skills: ['till'] });
-    const added = await saveStaff({ name: 'New Mech', role: 'mechanic', pin: '5566', skills: [], dailyCapacityMins: 480, color: '#22c55e', active: true });
+    const added = await saveStaff({ name: 'New Mech', role: 'mechanic', pin: '5566', skills: [], dailyCapacityMins: 480, laborSharePct: 65, color: '#22c55e', active: true });
     expect(await db.staff.get(added.id)).toBeDefined();
   });
 

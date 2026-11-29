@@ -74,11 +74,11 @@ async function doSeed() {
   };
 
   const staff: Staff[] = [
-    { id: uid(), name: 'Owner', role: 'owner', pin: '1234', skills: [], dailyCapacityMins: 0, color: '#f97316', active: true },
-    { id: uid(), name: 'Cashier', role: 'cashier', pin: '1111', skills: [], dailyCapacityMins: 0, color: '#38bdf8', active: true },
-    { id: uid(), name: 'Jun (Mekaniko)', role: 'mechanic', pin: '2222', skills: ['tune-up', 'brakes', 'drivetrain'], dailyCapacityMins: 480, color: '#22c55e', active: true },
-    { id: uid(), name: 'Ronnie (Mekaniko)', role: 'mechanic', pin: '3333', skills: ['suspension', 'wheel truing', 'builds'], dailyCapacityMins: 480, color: '#a78bfa', active: true },
-    { id: uid(), name: 'Bodega', role: 'warehouse', pin: '4444', skills: [], dailyCapacityMins: 0, color: '#facc15', active: true },
+    { id: uid(), name: 'Owner', role: 'owner', pin: '1234', skills: [], dailyCapacityMins: 0, color: '#f97316', active: true, laborSharePct: 65 },
+    { id: uid(), name: 'Cashier', role: 'cashier', pin: '1111', skills: [], dailyCapacityMins: 0, color: '#38bdf8', active: true, laborSharePct: 65 },
+    { id: uid(), name: 'Jun (Mekaniko)', role: 'mechanic', pin: '2222', skills: ['tune-up', 'brakes', 'drivetrain'], dailyCapacityMins: 480, color: '#22c55e', active: true, laborSharePct: 65 },
+    { id: uid(), name: 'Ronnie (Mekaniko)', role: 'mechanic', pin: '3333', skills: ['suspension', 'wheel truing', 'builds'], dailyCapacityMins: 480, color: '#a78bfa', active: true, laborSharePct: 65 },
+    { id: uid(), name: 'Bodega', role: 'warehouse', pin: '4444', skills: [], dailyCapacityMins: 0, color: '#facc15', active: true, laborSharePct: 65 },
   ];
 
   const products: Product[] = [];
@@ -99,9 +99,9 @@ async function doSeed() {
   });
 
   const suppliers: Supplier[] = [
-    { id: uid(), name: 'Davao Cycle Supply', contact: 'Ma. Santos', phone: '0917 000 0001', avgLeadDays: 2, reliability: 0.92, active: true },
-    { id: uid(), name: 'Manila Bike Parts Trading', contact: 'R. Cruz', phone: '0918 000 0002', avgLeadDays: 6, reliability: 0.8, active: true },
-    { id: uid(), name: 'GenSan Bike Hub Wholesale', contact: 'L. Reyes', phone: '0919 000 0003', avgLeadDays: 1, reliability: 0.75, active: true },
+    { id: uid(), name: 'Davao Cycle Supply', contact: 'Ma. Santos', phone: '0917 000 0001', avgLeadDays: 2, reliability: 0.92, active: true, terms: 'net30' },
+    { id: uid(), name: 'Manila Bike Parts Trading', contact: 'R. Cruz', phone: '0918 000 0002', avgLeadDays: 6, reliability: 0.8, active: true, terms: 'net60' },
+    { id: uid(), name: 'GenSan Bike Hub Wholesale', contact: 'L. Reyes', phone: '0919 000 0003', avgLeadDays: 1, reliability: 0.75, active: true, terms: 'cash_on_delivery' },
   ];
   const sp: SupplierProduct[] = [];
   products.filter((p) => !p.isBundle).forEach((p, i) => {

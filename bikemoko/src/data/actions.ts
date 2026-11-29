@@ -6,6 +6,8 @@ import { LedgerTx, expandBundles, levelId } from '@/domain/stock';
 import { jobTotals, canMove, findConflicts } from '@/domain/jobs';
 import { settle } from '@/domain/payments';
 import { reliabilityFrom } from '@/domain/po';
+import { laborShare, DEFAULT_SHARE } from '@/domain/labor';
+import { billDueDate, advanceDue, ACCOUNTS } from '@/domain/cashflow';
 import { docNo, nowISO, uid } from '@/domain/util';
 import type {
   Centavos,
@@ -21,12 +23,18 @@ import type {
   Sale,
   SaleLine,
   WorkOrder,
+  AccountId,
+  Bill,
+  CashEntry,
+  ExpenseCategory,
+  PaymentTerms,
+  PlannedExpense,
 } from '@/domain/types';
 
 const ALL = () => [
   db.staff, db.products, db.stock, db.movements, db.suppliers, db.supplierProducts, db.purchaseOrders,
   db.customers, db.bikes, db.services, db.estimates, db.workOrders, db.sales, db.shifts,
-  db.notifications, db.settings, db.counters, db.outbox,
+  db.notifications, db.settings, db.counters, db.outbox, db.accounts, db.bills, db.expenses, db.cashEntries,
 ];
 
 async function logOutbox(action: string, payload: unknown) {
@@ -101,6 +109,7 @@ export async function recordSale(input: SaleInput): Promise<Sale> {
       shiftId: input.shiftId ?? null,
       voided: false,
       createdAt: nowISO(),
+      labor: null,
     };
     await commit(tx);
     await db.sales.add(sale);
@@ -147,8 +156,9 @@ export async function updateLevelSettings(productId: ID, location: LocationCode,
 
 // ---------- Purchase orders ----------
 
-export async function createPO(supplierId: ID, items: Omit<POItem, 'receivedQty'>[], leadDays: number, notes = '') {
+export async function createPO(supplierId: ID, items: Omit<POItem, 'receivedQty'>[], leadDays: number, notes = '', terms?: PaymentTerms) {
   return db.transaction('rw', ALL(), async () => {
+    const supplier = await db.suppliers.get(supplierId);
     const expected = new Date(Date.now() + leadDays * 86_400_000).toISOString();
     const po = {
       id: uid(),
@@ -160,6 +170,7 @@ export async function createPO(supplierId: ID, items: Omit<POItem, 'receivedQty'
       createdAt: nowISO(),
       expectedDate: expected,
       receivedDate: null,
+      terms: terms ?? supplier?.terms ?? ('cash_on_delivery' as PaymentTerms),
     };
     await db.purchaseOrders.add(po);
     await logOutbox('create_po', po);
@@ -168,8 +179,29 @@ export async function createPO(supplierId: ID, items: Omit<POItem, 'receivedQty'
 }
 
 export async function setPOStatus(id: ID, status: 'sent' | 'cancelled') {
-  await db.purchaseOrders.update(id, { status });
-  await logOutbox('set_po_status', { id, status });
+  return db.transaction('rw', ALL(), async () => {
+    const po = await db.purchaseOrders.get(id);
+    if (!po) throw new Error('PO not found');
+    await db.purchaseOrders.update(id, { status });
+    // Cash-on-order suppliers are paid when the order goes out, so the bill starts now.
+    if (status === 'sent' && po.terms === 'cash_on_order') {
+      const amount = po.items.reduce((s, i) => s + i.qty * i.unitCost, 0);
+      await addBill({ supplierId: po.supplierId, poId: po.id, amount, dueDate: nowISO(), notes: po.poNo });
+    }
+    if (status === 'cancelled') {
+      const open = await db.bills.where('poId').equals(id).filter((b) => b.paid === 0).toArray();
+      for (const b of open) await db.bills.delete(b.id);
+    }
+    await logOutbox('set_po_status', { id, status });
+  });
+}
+
+async function addBill(b: Pick<Bill, 'supplierId' | 'poId' | 'amount' | 'dueDate' | 'notes'>) {
+  if (b.amount <= 0) return null;
+  const bill: Bill = { ...b, id: uid(), paid: 0, status: 'open', createdAt: nowISO() };
+  await db.bills.add(bill);
+  await logOutbox('add_bill', bill);
+  return bill;
 }
 
 /** Receive a delivery into the warehouse. Partial deliveries are fine. */
@@ -178,11 +210,13 @@ export async function receivePO(id: ID, received: { productId: ID; qty: number }
     const po = await db.purchaseOrders.get(id);
     if (!po) throw new Error('PO not found');
     const tx = new LedgerTx(await snapshot(received.map((r) => r.productId)));
+    let value = 0;
     for (const r of received) {
       if (r.qty <= 0) continue;
       const item = po.items.find((i) => i.productId === r.productId);
       if (!item) throw new Error('Item not on this PO');
       item.receivedQty += r.qty;
+      value += r.qty * item.unitCost;
       tx.in(r.productId, 'WAREHOUSE', r.qty, { reason: 'po_receive', refId: po.id, staffId });
       // Keep product cost current with the latest buy price.
       await db.products.update(r.productId, { cost: item.unitCost });
@@ -192,6 +226,11 @@ export async function receivePO(id: ID, received: { productId: ID; qty: number }
     if (done) po.receivedDate = nowISO();
     await commit(tx);
     await db.purchaseOrders.put(po);
+    // Bill only what actually arrived. Cash-on-order POs were billed when sent.
+    const terms = po.terms ?? 'cash_on_delivery';
+    if (terms !== 'cash_on_order') {
+      await addBill({ supplierId: po.supplierId, poId: po.id, amount: value, dueDate: billDueDate(terms, po.createdAt, nowISO()), notes: po.poNo });
+    }
     if (done) await refreshReliability(po.supplierId);
     await logOutbox('receive_po', { po, movements: tx.movements });
     return po;
@@ -229,7 +268,7 @@ export interface ScheduleInput {
  * Approve & convert: books the calendar, reserves Store parts, assigns the mechanic.
  * Parts that are short are not reserved; the job goes to "Waiting for parts" instead.
  */
-export async function approveEstimateToJob(estimateId: ID, sched: ScheduleInput, deposit: Centavos = 0) {
+export async function approveEstimateToJob(estimateId: ID, sched: ScheduleInput, deposit: Centavos = 0, depositAccount: AccountId = 'cash') {
   return db.transaction('rw', ALL(), async () => {
     const est = await db.estimates.get(estimateId);
     if (!est) throw new Error('Estimate not found');
@@ -276,24 +315,26 @@ export async function approveEstimateToJob(estimateId: ID, sched: ScheduleInput,
       intakeNotes: '',
       photos: [],
       deposit,
+      laborSharePct: null,
       createdAt: nowISO(),
     };
     await db.stock.bulkPut(tx.changed());
     await db.workOrders.add(wo);
     await db.estimates.update(est.id, { status: 'converted' });
+    if (deposit > 0) await addEntry({ direction: 'in', accountId: depositAccount, amount: deposit, category: 'deposit', refType: 'deposit', refId: wo.id, note: `Deposit ${wo.jobNo}` });
     await logOutbox('approve_estimate_to_job', { wo });
     return wo;
   });
 }
 
 /** Walk-in job without a formal estimate. */
-export async function createJob(input: Omit<WorkOrder, 'id' | 'jobNo' | 'createdAt' | 'actualStart' | 'actualEnd' | 'timerSince' | 'workedMins'>) {
+export async function createJob(input: Omit<WorkOrder, 'id' | 'jobNo' | 'createdAt' | 'actualStart' | 'actualEnd' | 'timerSince' | 'workedMins' | 'laborSharePct'> & { laborSharePct?: number | null }) {
   return db.transaction('rw', ALL(), async () => {
     const clash = findConflicts(await db.workOrders.toArray(), { mechanicId: input.mechanicId, bay: input.bay, start: input.scheduledStart, end: input.scheduledEnd });
     if (clash.length) throw new Error(`Time clash with job ${clash[0].jobNo}`);
     const tx = new LedgerTx(await snapshot(input.lines.filter((l) => l.kind === 'part').map((l) => l.refId)));
     for (const l of input.lines) if (l.kind === 'part') tx.reserve(l.refId, 'STORE', l.qty);
-    const wo: WorkOrder = { ...input, id: uid(), jobNo: docNo('J', await nextNo('job')), createdAt: nowISO(), actualStart: null, actualEnd: null, timerSince: null, workedMins: 0 };
+    const wo: WorkOrder = { ...input, laborSharePct: input.laborSharePct ?? null, id: uid(), jobNo: docNo('J', await nextNo('job')), createdAt: nowISO(), actualStart: null, actualEnd: null, timerSince: null, workedMins: 0 };
     await db.stock.bulkPut(tx.changed());
     await db.workOrders.add(wo);
     await logOutbox('create_job', wo);
@@ -388,6 +429,9 @@ export async function completeRepairBilling(id: ID, payments: Payment[], discoun
     const totals = jobTotals(wo.lines);
     const total = Math.max(0, totals.total - discount);
     const due = Math.max(0, total - wo.deposit);
+    const mech = wo.mechanicId ? await db.staff.get(wo.mechanicId) : undefined;
+    const pct = wo.laborSharePct ?? mech?.laborSharePct ?? DEFAULT_SHARE;
+    const labor = laborShare(wo.lines, discount, wo.mechanicId, pct);
     const st = settle(due, payments);
     if (!st.ok) throw new Error(st.balance > 0 ? 'Payment is short' : 'Only cash can be more than the balance');
     const sale: Sale = {
@@ -405,6 +449,7 @@ export async function completeRepairBilling(id: ID, payments: Payment[], discoun
       shiftId: shiftId ?? null,
       voided: false,
       createdAt: nowISO(),
+      labor,
     };
     await commit(tx);
     await db.sales.add(sale);
@@ -434,4 +479,78 @@ export async function openShift(staffId: ID, openingCash: Centavos) {
 export async function closeShift(id: ID, countedCash: Centavos) {
   await db.shifts.update(id, { closedAt: nowISO(), countedCash });
   await logOutbox('close_shift', { id, countedCash });
+}
+
+// ---------- Labour split ----------
+
+/** Owner override of the mechanic's share on one job (e.g. 100 when it is the mechanic's own customer). */
+export async function setJobLaborShare(id: ID, pct: number | null) {
+  await db.workOrders.update(id, { laborSharePct: pct });
+  await logOutbox('set_job_labor_share', { id, pct });
+}
+
+// ---------- Cash flow ----------
+
+async function addEntry(e: Omit<CashEntry, 'id' | 'date' | 'staffId'> & { date?: string; staffId?: ID | null }) {
+  if (!(e.amount > 0)) throw new Error('Amount must be more than zero');
+  const row: CashEntry = { ...e, id: uid(), date: e.date ?? nowISO(), staffId: e.staffId ?? null };
+  await db.cashEntries.add(row);
+  await logOutbox('add_cash_entry', row);
+  return row;
+}
+
+export async function saveAccount(id: AccountId, openingBalance: Centavos, openingDate: string) {
+  const name = ACCOUNTS.find((a) => a.id === id)?.name ?? id;
+  await db.accounts.put({ id, name, openingBalance, openingDate });
+  await logOutbox('save_account', { id, openingBalance, openingDate });
+}
+
+/** Pay all or part of a supplier bill. */
+export async function payBill(id: ID, amount: Centavos, accountId: AccountId, staffId?: ID | null) {
+  return db.transaction('rw', ALL(), async () => {
+    const b = await db.bills.get(id);
+    if (!b) throw new Error('Bill not found');
+    const left = b.amount - b.paid;
+    if (amount > left) throw new Error('That is more than the bill balance');
+    await addEntry({ direction: 'out', accountId, amount, category: 'supplier', refType: 'bill', refId: id, note: b.notes, staffId });
+    const paid = b.paid + amount;
+    await db.bills.update(id, { paid, status: paid >= b.amount ? 'paid' : 'partial' });
+  });
+}
+
+export async function saveExpense(e: Omit<PlannedExpense, 'id'> & { id?: ID }) {
+  const row: PlannedExpense = { ...e, id: e.id ?? uid() };
+  await db.expenses.put(row);
+  await logOutbox('save_expense', row);
+  return row;
+}
+
+/** Pay a planned expense now; recurring ones roll forward to their next due date. */
+export async function payExpense(id: ID, amount: Centavos, accountId?: AccountId, staffId?: ID | null) {
+  return db.transaction('rw', ALL(), async () => {
+    const e = await db.expenses.get(id);
+    if (!e) throw new Error('Expense not found');
+    await addEntry({ direction: 'out', accountId: accountId ?? e.accountId, amount, category: e.category, refType: 'expense', refId: id, note: e.name, staffId });
+    const next = advanceDue(e);
+    await db.expenses.update(id, next ? { nextDue: next } : { active: false });
+  });
+}
+
+/** One-off money in or out that is not a sale (e.g. owner adds cash, buys supplies). */
+export async function recordCash(direction: 'in' | 'out', accountId: AccountId, amount: Centavos, category: ExpenseCategory | 'other_income' | 'adjustment', note: string, staffId?: ID | null) {
+  return db.transaction('rw', ALL(), () => addEntry({ direction, accountId, amount, category, refType: 'manual', refId: null, note, staffId }));
+}
+
+/** Move money between accounts, e.g. deposit the cash drawer to the bank. */
+export async function transferCash(from: AccountId, to: AccountId, amount: Centavos, note = '', staffId?: ID | null) {
+  if (from === to) throw new Error('Pick two different accounts');
+  return db.transaction('rw', ALL(), async () => {
+    await addEntry({ direction: 'out', accountId: from, amount, category: 'transfer', refType: 'transfer', refId: null, note, staffId });
+    await addEntry({ direction: 'in', accountId: to, amount, category: 'transfer', refType: 'transfer', refId: null, note, staffId });
+  });
+}
+
+/** Pay a mechanic their labour share. */
+export async function payMechanic(mechanicId: ID, amount: Centavos, accountId: AccountId, note = '', staffId?: ID | null) {
+  return db.transaction('rw', ALL(), () => addEntry({ direction: 'out', accountId, amount, category: 'commission', refType: 'payout', refId: mechanicId, note, staffId }));
 }

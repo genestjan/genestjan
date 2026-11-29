@@ -19,6 +19,7 @@ export interface Staff {
   dailyCapacityMins: number;
   color: string; // calendar lane colour
   active: boolean;
+  laborSharePct: number; // mechanic's share of labour: 65 (shop keeps 35) or 100
 }
 
 export interface Product {
@@ -79,7 +80,17 @@ export interface Supplier {
   avgLeadDays: number;
   reliability: number; // 0..1, share of POs delivered on time
   active: boolean;
+  terms: PaymentTerms;
 }
+
+/** When a supplier must be paid. */
+export type PaymentTerms = 'cash_on_order' | 'cash_on_delivery' | 'net30' | 'net60';
+export const TERMS_LABEL: Record<PaymentTerms, string> = {
+  cash_on_order: 'Cash when ordering',
+  cash_on_delivery: 'Cash on delivery',
+  net30: '30 days',
+  net60: '60 days',
+};
 
 export interface SupplierProduct {
   id: ID;
@@ -110,6 +121,7 @@ export interface PurchaseOrder {
   createdAt: ISODate;
   expectedDate: ISODate | null;
   receivedDate: ISODate | null;
+  terms: PaymentTerms; // copied from the supplier when the PO is made, can be changed per PO
 }
 
 export type Channel = 'sms' | 'messenger' | 'viber';
@@ -208,6 +220,7 @@ export interface WorkOrder {
   intakeNotes: string;
   photos: string[]; // data URLs or storage paths
   deposit: Centavos;
+  laborSharePct: number | null; // per-job override of the mechanic's share; null = use mechanic default
   createdAt: ISODate;
 }
 
@@ -243,6 +256,16 @@ export interface Sale {
   shiftId: ID | null;
   voided: boolean;
   createdAt: ISODate;
+  labor: LaborShare | null; // snapshot taken at billing, never recalculated
+}
+
+/** How the labour on one bill is split. Snapshot so rate changes never rewrite history. */
+export interface LaborShare {
+  mechanicId: ID;
+  pct: number; // mechanic's share, e.g. 65 or 100
+  net: Centavos; // labour after its part of any discount
+  mechanic: Centavos;
+  shop: Centavos;
 }
 
 export interface Shift {
@@ -283,4 +306,82 @@ export interface Settings {
   followUpDays: number;
   openHour: number;
   closeHour: number;
+}
+
+// ---------- Cash flow ----------
+
+export type AccountId = 'cash' | 'gcash' | 'maya' | 'bank';
+
+export interface Account {
+  id: AccountId;
+  name: string;
+  openingBalance: Centavos;
+  openingDate: ISODate; // money before this date is in the opening balance
+}
+
+export type ExpenseCategory =
+  | 'supplier'
+  | 'utilities'
+  | 'rent'
+  | 'payroll'
+  | 'commission'
+  | 'tax'
+  | 'incentives'
+  | 'marketing'
+  | 'transfer'
+  | 'other';
+
+export const EXPENSE_LABEL: Record<ExpenseCategory, string> = {
+  supplier: 'Supplier bills',
+  utilities: 'Utilities',
+  rent: 'Rent',
+  payroll: 'Payroll',
+  commission: 'Mechanic labour share',
+  tax: 'Tax',
+  incentives: 'Sales incentives',
+  marketing: 'Marketing',
+  transfer: 'Transfer between accounts',
+  other: 'Other',
+};
+
+/** Money owed to a supplier for goods received (or ordered, for cash-on-order suppliers). */
+export interface Bill {
+  id: ID;
+  supplierId: ID;
+  poId: ID | null;
+  amount: Centavos;
+  paid: Centavos;
+  dueDate: ISODate;
+  status: 'open' | 'partial' | 'paid';
+  notes: string;
+  createdAt: ISODate;
+}
+
+/** A planned or recurring cost: utilities, payroll, tax, incentives, marketing. */
+export interface PlannedExpense {
+  id: ID;
+  name: string;
+  category: ExpenseCategory;
+  amount: Centavos;
+  frequency: 'once' | 'weekly' | 'monthly';
+  nextDue: ISODate; // next date it must be paid
+  accountId: AccountId;
+  active: boolean;
+}
+
+/**
+ * Every peso in or out that is not a sale. Sales money is read from Sales
+ * (one source of truth); deposits, bill payments, expenses and payouts live here.
+ */
+export interface CashEntry {
+  id: ID;
+  date: ISODate;
+  direction: 'in' | 'out';
+  accountId: AccountId;
+  amount: Centavos; // always positive
+  category: ExpenseCategory | 'deposit' | 'other_income' | 'adjustment';
+  refType: 'bill' | 'expense' | 'payout' | 'deposit' | 'transfer' | 'manual';
+  refId: ID | null;
+  note: string;
+  staffId: ID | null;
 }

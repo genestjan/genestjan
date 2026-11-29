@@ -3,6 +3,10 @@
 // to the cloud when the shop is online, so all devices share one truth.
 import Dexie, { type Table } from 'dexie';
 import type {
+  Account,
+  Bill,
+  CashEntry,
+  PlannedExpense,
   Customer,
   CustomerBike,
   Estimate,
@@ -54,6 +58,10 @@ export class BikemokoDB extends Dexie {
   settings!: Table<Settings, string>;
   counters!: Table<Counter, string>;
   outbox!: Table<OutboxRow, number>;
+  accounts!: Table<Account, string>;
+  bills!: Table<Bill, string>;
+  expenses!: Table<PlannedExpense, string>;
+  cashEntries!: Table<CashEntry, string>;
 
   constructor(name = 'bikemoko') {
     super(name);
@@ -77,6 +85,31 @@ export class BikemokoDB extends Dexie {
       counters: 'id',
       outbox: '++id, syncedAt, createdAt',
     });
+    // v2: cash flow, supplier terms, mechanic labour split, category item codes.
+    this.version(2)
+      .stores({
+        accounts: 'id',
+        bills: 'id, supplierId, poId, status, dueDate',
+        expenses: 'id, category, nextDue',
+        cashEntries: 'id, date, accountId, category, refType, refId',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('staff').toCollection().modify((s) => {
+          if (s.laborSharePct == null) s.laborSharePct = 65;
+        });
+        await tx.table('suppliers').toCollection().modify((s) => {
+          if (!s.terms) s.terms = 'cash_on_delivery';
+        });
+        await tx.table('purchaseOrders').toCollection().modify((p) => {
+          if (!p.terms) p.terms = 'cash_on_delivery';
+        });
+        await tx.table('workOrders').toCollection().modify((w) => {
+          if (w.laborSharePct === undefined) w.laborSharePct = null;
+        });
+        await tx.table('sales').toCollection().modify((x) => {
+          if (x.labor === undefined) x.labor = null;
+        });
+      });
   }
 }
 

@@ -7,7 +7,7 @@ import { money, nowISO, uid } from '@/domain/util';
 import type { Supplier, SupplierProduct } from '@/domain/types';
 import { Badge, Button, Drawer, Empty, Field, Input, MoneyInput, PageHeader, SearchBox, Select, Stepper, Table, Toggle, run } from '@/ui/kit';
 
-const BLANK = (): Supplier => ({ id: uid(), name: '', contact: '', phone: '', avgLeadDays: 3, reliability: 0.9, active: true });
+const BLANK = (): Supplier => ({ id: uid(), name: '', contact: '', phone: '', avgLeadDays: 3, reliability: 0.9, active: true, terms: 'cash_on_delivery' });
 
 async function saveSupplier(s: Supplier, isNew: boolean) {
   await db.suppliers.put(s);

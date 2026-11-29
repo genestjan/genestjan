@@ -1,0 +1,31 @@
+// Unique item codes made from the category, e.g. BRK-0012 for brakes.
+
+const KNOWN: Record<string, string> = {
+  bikes: 'BIK', bike: 'BIK', frames: 'FRM', frame: 'FRM', brakes: 'BRK', brake: 'BRK',
+  drivetrain: 'DRV', 'tyres & tubes': 'TYR', tyres: 'TYR', tires: 'TYR', tubes: 'TUB',
+  wheels: 'WHL', accessories: 'ACC', workshop: 'WRK', kits: 'KIT', suspension: 'SUS',
+  cockpit: 'CKP', saddles: 'SAD', pedals: 'PED', lights: 'LGT', helmets: 'HLM', apparel: 'APP',
+};
+
+/** Three-letter prefix for a category. Unknown categories use their first three letters. */
+export function categoryPrefix(category: string): string {
+  const c = category.trim().toLowerCase();
+  if (KNOWN[c]) return KNOWN[c];
+  const letters = c.replace(/[^a-z]/g, '').toUpperCase();
+  return (letters + 'XXX').slice(0, 3) || 'GEN';
+}
+
+/** Next free code for the category, checked against every existing code. */
+export function nextItemCode(category: string, existing: string[]): string {
+  const prefix = categoryPrefix(category);
+  const taken = new Set(existing.map((c) => c.toUpperCase()));
+  let max = 0;
+  const re = new RegExp(`^${prefix}-(\\d+)$`);
+  for (const c of taken) {
+    const m = re.exec(c);
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  }
+  let n = max + 1;
+  while (taken.has(`${prefix}-${String(n).padStart(4, '0')}`)) n++;
+  return `${prefix}-${String(n).padStart(4, '0')}`;
+}

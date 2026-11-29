@@ -3,7 +3,7 @@ import { summariseSales, rangeFor, followUpsDue, deadStock, salesByDay, topProdu
 import type { Customer, Product, Sale, StockLevel, WorkOrder } from '@/domain/types';
 
 const prod = (id: string, cost: number): Product => ({ id, sku: id, barcode: '', name: id, category: '', brand: '', isSerialized: false, isBundle: false, bundleItems: [], cost, price: cost * 2, unit: 'pc', active: true, createdAt: '2020-01-01T00:00:00Z' });
-const sale = (o: Partial<Sale>): Sale => ({ id: 's', receiptNo: 'R', lines: [], payments: [], subtotal: 0, discount: 0, total: 0, change: 0, workOrderId: null, customerId: null, staffId: null, shiftId: null, voided: false, createdAt: new Date().toISOString(), ...o });
+const sale = (o: Partial<Sale>): Sale => ({ id: 's', receiptNo: 'R', lines: [], payments: [], subtotal: 0, discount: 0, total: 0, change: 0, workOrderId: null, customerId: null, staffId: null, shiftId: null, voided: false, createdAt: new Date().toISOString(), labor: null, ...o });
 
 describe('summariseSales', () => {
   const products = new Map([['p1', prod('p1', 4000)]]);

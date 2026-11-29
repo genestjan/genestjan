@@ -162,7 +162,7 @@ function StaffModal({ initial, onClose }: { initial: Partial<Staff>; onClose: ()
         <>
           <Button className="flex-1" onClick={onClose}>Cancel</Button>
           <Button variant="primary" className="flex-1" onClick={() => run(async () => {
-            await saveStaff({ ...f, id: initial.id, skills: f.skills.split(',') });
+            await saveStaff({ laborSharePct: 65, ...f, id: initial.id, skills: f.skills.split(',') });
             onClose();
           }, 'Staff saved')}>Save</Button>
         </>

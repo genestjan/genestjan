@@ -35,7 +35,7 @@ describe('billTotals', () => {
 describe('reading', () => {
   const sale = (o: Partial<Sale>): Sale => ({
     id: 'x', receiptNo: 'R', lines: [], payments: [], subtotal: 0, discount: 0, total: 0, change: 0, workOrderId: null,
-    customerId: null, staffId: null, shiftId: 's1', voided: false, createdAt: '', ...o,
+    customerId: null, staffId: null, shiftId: 's1', voided: false, createdAt: '', labor: null, ...o,
   });
   it('computes expected cash net of change and ignores other shifts, voids and deposits', () => {
     const r = reading({ id: 's1', openingCash: 200_000 }, [

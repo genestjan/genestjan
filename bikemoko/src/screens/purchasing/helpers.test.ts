@@ -45,7 +45,7 @@ describe('isOverdue and poText', () => {
   const po: PurchaseOrder = {
     id: '1', poNo: 'PO-000001', supplierId: 's', status: 'sent', notes: '',
     items: [{ productId: 'a', qty: 2, unitCost: 500, receivedQty: 0 }],
-    createdAt: '2026-01-01T00:00:00Z', expectedDate: '2026-01-05T00:00:00Z', receivedDate: null,
+    createdAt: '2026-01-01T00:00:00Z', expectedDate: '2026-01-05T00:00:00Z', receivedDate: null, terms: 'net30',
   };
   it('flags late open orders only', () => {
     expect(isOverdue(po, new Date('2026-01-10'))).toBe(true);

@@ -108,3 +108,67 @@ describe('end-to-end actions', () => {
     expect((await db.suppliers.get(s.id))!.reliability).toBe(1);
   });
 });
+
+describe('money flows', () => {
+  it('billing snapshots the mechanic share (job override wins)', async () => {
+    const svc = (await db.services.toArray()).find((s) => s.name === 'Basic Tune-Up')!;
+    const cust = (await db.customers.toArray())[0];
+    const mech = (await db.staff.where('role').equals('mechanic').first())!;
+    const wo = await A.createJob({ customerId: cust.id, bikeId: null, mechanicId: mech.id, bay: 'Bay 1', status: 'scheduled', estimateId: null, checklist: [], complaint: '', intakeNotes: '', photos: [], deposit: 0, scheduledStart: '2026-12-03T01:00:00Z', scheduledEnd: '2026-12-03T02:00:00Z', lines: [{ id: 'l', kind: 'labor', refId: svc.id, name: svc.name, qty: 1, unitPrice: 100000, durationMins: 45 }] });
+    for (const s of ['checked_in', 'in_repair', 'quality_check', 'ready'] as const) await A.setJobStatus(wo.id, s);
+    let sale = await A.completeRepairBilling(wo.id, [{ method: 'cash', amount: 100000, ref: '' }]);
+    expect(sale.labor).toMatchObject({ mechanicId: mech.id, pct: 65, mechanic: 65000, shop: 35000 });
+
+    const wo2 = await A.createJob({ customerId: cust.id, bikeId: null, mechanicId: mech.id, bay: 'Bay 2', status: 'scheduled', estimateId: null, checklist: [], complaint: '', intakeNotes: '', photos: [], deposit: 0, scheduledStart: '2026-12-04T01:00:00Z', scheduledEnd: '2026-12-04T02:00:00Z', lines: [{ id: 'l', kind: 'labor', refId: svc.id, name: svc.name, qty: 1, unitPrice: 100000, durationMins: 45 }] });
+    await A.setJobLaborShare(wo2.id, 100);
+    for (const s of ['checked_in', 'in_repair', 'quality_check', 'ready'] as const) await A.setJobStatus(wo2.id, s);
+    sale = await A.completeRepairBilling(wo2.id, [{ method: 'cash', amount: 100000, ref: '' }]);
+    expect(sale.labor).toMatchObject({ pct: 100, mechanic: 100000, shop: 0 });
+  });
+
+  it('receiving bills only what arrived; cash-on-order bills on send', async () => {
+    const p = await bySku('TB-275-AV');
+    const net = (await db.suppliers.toArray()).find((s) => s.terms === 'net30')!;
+    const po = await A.createPO(net.id, [{ productId: p.id, qty: 10, unitCost: 9000 }], 2);
+    await A.setPOStatus(po.id, 'sent');
+    expect(await db.bills.count()).toBe(0);
+    await A.receivePO(po.id, [{ productId: p.id, qty: 4 }]);
+    const bills = await db.bills.toArray();
+    expect(bills).toHaveLength(1);
+    expect(bills[0].amount).toBe(36000);
+    expect(new Date(bills[0].dueDate).getTime() - Date.now()).toBeGreaterThan(29 * 86_400_000);
+
+    const cash = (await db.suppliers.toArray())[0];
+    const po2 = await A.createPO(cash.id, [{ productId: p.id, qty: 2, unitCost: 9000 }], 1, '', 'cash_on_order');
+    await A.setPOStatus(po2.id, 'sent');
+    expect((await db.bills.where('poId').equals(po2.id).toArray())[0].amount).toBe(18000);
+    await A.receivePO(po2.id, [{ productId: p.id, qty: 2 }]);
+    expect(await db.bills.where('poId').equals(po2.id).count()).toBe(1);
+  });
+
+  it('paying bills and expenses writes cash entries; recurring rolls forward', async () => {
+    const s = (await db.suppliers.toArray())[0];
+    const p = await bySku('TB-275-AV');
+    const po = await A.createPO(s.id, [{ productId: p.id, qty: 1, unitCost: 10000 }], 1, '', 'cash_on_delivery');
+    await A.receivePO(po.id, [{ productId: p.id, qty: 1 }]);
+    const bill = (await db.bills.toArray())[0];
+    await A.payBill(bill.id, 4000, 'cash');
+    expect((await db.bills.get(bill.id))!.status).toBe('partial');
+    await expect(A.payBill(bill.id, 99999, 'cash')).rejects.toThrow();
+    await A.payBill(bill.id, 6000, 'bank');
+    expect((await db.bills.get(bill.id))!.status).toBe('paid');
+    const e = await A.saveExpense({ name: 'Electricity', category: 'utilities', amount: 300000, frequency: 'monthly', nextDue: '2026-12-15T00:00:00.000Z', accountId: 'bank', active: true });
+    await A.payExpense(e.id, 312000);
+    expect((await db.expenses.get(e.id))!.nextDue.slice(0, 7)).toBe('2027-01');
+    expect(await db.cashEntries.count()).toBe(3);
+  });
+
+  it('a deposit is recorded as money in on the day it is taken', async () => {
+    const pads = await bySku('BP-RES');
+    const cust = (await db.customers.toArray())[0];
+    const est = await A.saveEstimate({ customerId: cust.id, bikeId: null, status: 'draft', complaint: '', lines: [{ id: 'p', kind: 'part', refId: pads.id, name: 'pads', qty: 1, unitPrice: pads.price, durationMins: 0 }] });
+    const wo = await A.approveEstimateToJob(est.id, { mechanicId: null, bay: 'Bay 3', start: '2026-12-09T01:00:00Z' }, 20000, 'gcash');
+    const dep = await db.cashEntries.where('refId').equals(wo.id).toArray();
+    expect(dep).toMatchObject([{ direction: 'in', accountId: 'gcash', amount: 20000, category: 'deposit' }]);
+  });
+});
