@@ -2,6 +2,8 @@
 import { db, type BikemokoDB } from './db';
 import { seedIfEmpty } from './seed';
 import { LedgerTx } from '@/domain/stock';
+import { nextItemCode } from '@/domain/itemcode';
+import { productHasHistory } from './inventoryActions';
 import { nowISO, uid } from '@/domain/util';
 import type { Product, Service, Settings, Staff, StockLevel } from '@/domain/types';
 import type { ImportRow } from '@/screens/settings/csv';
@@ -71,7 +73,8 @@ export async function saveService(input: Omit<Service, 'id'> & { id?: string }):
 
 export interface ImportResult {
   created: number;
-  skippedSkus: string[]; // SKUs that already existed
+  skippedSkus: string[]; // item codes that already existed
+  generated: number; // rows that had no code and were given one
 }
 
 /**
@@ -80,14 +83,26 @@ export interface ImportResult {
  */
 export async function importProducts(rows: ImportRow[], staffId?: string | null): Promise<ImportResult> {
   return db.transaction('rw', [db.products, db.stock, db.movements, db.outbox], async () => {
-    const existing = new Set((await db.products.toArray()).map((p) => p.sku.toLowerCase()));
+    const codes = (await db.products.toArray()).map((p) => p.sku);
+    const existing = new Set(codes.map((c) => c.toLowerCase()));
     const fresh: ImportRow[] = [];
     const skippedSkus: string[] = [];
+    let generated = 0;
     for (const r of rows) {
+      if (!r.sku.trim()) {
+        // No code given: make one that is free now, including codes made earlier in this import.
+        const sku = nextItemCode(r.category, codes);
+        codes.push(sku);
+        existing.add(sku.toLowerCase());
+        fresh.push({ ...r, sku });
+        generated++;
+        continue;
+      }
       const key = r.sku.toLowerCase();
       if (existing.has(key)) skippedSkus.push(r.sku);
       else {
         existing.add(key);
+        codes.push(r.sku);
         fresh.push(r);
       }
     }
@@ -114,7 +129,44 @@ export async function importProducts(rows: ImportRow[], staffId?: string | null)
     await db.stock.bulkPut(levels);
     await db.movements.bulkAdd(tx.movements);
     if (products.length) await out('import_products', { products, levels, movements: tx.movements });
-    return { created: products.length, skippedSkus };
+    return { created: products.length, skippedSkus, generated };
+  });
+}
+
+// ---------- Item codes ----------
+
+export const ITEM_CODE_FORMAT = /^[A-Z]{3}-\d{4}$/;
+
+export interface ItemCodeResult {
+  assigned: number;
+  locked: { id: string; name: string; sku: string }[]; // have stock history, left alone
+}
+
+/**
+ * One-time helper: give products without a proper item code (like BRK-0012) a new one.
+ * Products that already have stock movements or sales keep their code and are listed instead.
+ */
+export async function assignItemCodes(): Promise<ItemCodeResult> {
+  return db.transaction('rw', [db.products, db.movements, db.sales, db.workOrders, db.outbox], async () => {
+    const all = await db.products.toArray();
+    const codes = all.map((p) => p.sku);
+    const locked: ItemCodeResult['locked'] = [];
+    const changed: Product[] = [];
+    for (const p of all) {
+      if (ITEM_CODE_FORMAT.test(p.sku)) continue;
+      if (await productHasHistory(p.id)) {
+        locked.push({ id: p.id, name: p.name, sku: p.sku });
+        continue;
+      }
+      const sku = nextItemCode(p.category, codes);
+      codes.push(sku);
+      changed.push({ ...p, sku });
+    }
+    if (changed.length) {
+      await db.products.bulkPut(changed);
+      for (const p of changed) await out('update_product', p);
+    }
+    return { assigned: changed.length, locked };
   });
 }
 

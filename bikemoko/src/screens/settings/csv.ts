@@ -53,7 +53,7 @@ export const PRODUCT_COLUMNS = [
   'store_qty', 'warehouse_qty', 'store_reorder', 'warehouse_reorder', 'serialized',
 ] as const;
 
-const REQUIRED = ['sku', 'name', 'price'] as const;
+const REQUIRED = ['name', 'price'] as const;
 
 export interface ImportRow {
   sku: string;
@@ -84,12 +84,15 @@ export interface ParsedImport {
 const MONEY = /^\s*₱?\s*\d[\d,]*(\.\d{1,2})?\s*$|^\s*₱?\s*\.\d{1,2}\s*$/;
 const WHOLE = /^\s*\d+\s*$/;
 
-/** Parse and validate a product CSV. Existing SKUs in the database are checked by the caller. */
+/** Parse and validate a product CSV. Existing item codes in the database are checked by the caller. */
 export function parseProductCsv(text: string): ParsedImport {
   const table = parseCsv(text);
   if (!table.length) return { rows: [], fatal: 'The file is empty.' };
   const header = table[0].map((h) => h.trim().toLowerCase().replace(/\s+/g, '_'));
-  const missing = REQUIRED.filter((c) => !header.includes(c));
+  // The item code column is called sku, but item_code is accepted too. Leave it blank to get a code made for you.
+  const codeCol = header.includes('sku') ? 'sku' : header.includes('item_code') ? 'item_code' : null;
+  const missing: string[] = REQUIRED.filter((c) => !header.includes(c));
+  if (!codeCol) missing.unshift('sku (or item_code)');
   if (missing.length) return { rows: [], fatal: `Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}.` };
   const idx = (name: string) => header.indexOf(name);
   const seen = new Set<string>();
@@ -101,10 +104,9 @@ export function parseProductCsv(text: string): ParsedImport {
       return j < 0 ? '' : (cells[j] ?? '').trim();
     };
     const errors: string[] = [];
-    const sku = get('sku');
+    const sku = codeCol ? get(codeCol) : '';
     const name = get('name');
-    if (!sku) errors.push('SKU is missing');
-    else if (seen.has(sku.toLowerCase())) errors.push('SKU appears twice in this file');
+    if (sku && seen.has(sku.toLowerCase())) errors.push('Item code appears twice in this file');
     if (sku) seen.add(sku.toLowerCase());
     if (!name) errors.push('Name is missing');
 

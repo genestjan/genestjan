@@ -6,7 +6,24 @@ export type ScanMode = 'native' | 'web' | 'manual';
 interface DetectorLike {
   detect(source: CanvasImageSource): Promise<{ rawValue: string }[]>;
 }
-type DetectorCtor = new (opts?: { formats?: string[] }) => DetectorLike;
+type DetectorCtor = (new (opts?: { formats?: string[] }) => DetectorLike) & { getSupportedFormats?: () => Promise<string[]> };
+
+/** Ordinary shop barcodes only. */
+export const WEB_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf'];
+
+/** The wanted formats this browser can actually read (all of them when it cannot say). */
+export async function supportedWebFormats(ctor: Pick<DetectorCtor, 'getSupportedFormats'>): Promise<string[]> {
+  try {
+    const have = await ctor.getSupportedFormats?.();
+    if (have?.length) {
+      const f = WEB_FORMATS.filter((x) => have.includes(x));
+      if (f.length) return f;
+    }
+  } catch {
+    /* fall through to the full list */
+  }
+  return WEB_FORMATS;
+}
 
 const detectorCtor = (): DetectorCtor | undefined => (globalThis as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
 
@@ -18,11 +35,13 @@ export function scanMode(): ScanMode {
 
 /** Native full-screen scanner. Returns the code, or null if cancelled. Throws a readable error if not allowed. */
 export async function scanNative(): Promise<string | null> {
-  const { BarcodeScanner } = await import('@capacitor-mlkit/barcode-scanning');
+  const { BarcodeScanner, BarcodeFormat } = await import('@capacitor-mlkit/barcode-scanning');
   let perm = await BarcodeScanner.checkPermissions();
   if (perm.camera !== 'granted') perm = await BarcodeScanner.requestPermissions();
   if (perm.camera !== 'granted' && perm.camera !== 'limited') throw new Error('Camera access is off. Allow the camera in Settings, or type the code instead.');
-  const { barcodes } = await BarcodeScanner.scan();
+  const { barcodes } = await BarcodeScanner.scan({
+    formats: [BarcodeFormat.Ean13, BarcodeFormat.Ean8, BarcodeFormat.UpcA, BarcodeFormat.UpcE, BarcodeFormat.Code128, BarcodeFormat.Code39, BarcodeFormat.Itf],
+  });
   return barcodes[0]?.rawValue ?? null;
 }
 
@@ -41,7 +60,7 @@ export async function startWebScan(video: HTMLVideoElement, onCode: (code: strin
   }
   video.srcObject = stream;
   await video.play().catch(() => undefined);
-  const detector = new Ctor();
+  const detector = new Ctor({ formats: await supportedWebFormats(Ctor) });
   let stopped = false;
   let timer = 0;
   const tick = async () => {

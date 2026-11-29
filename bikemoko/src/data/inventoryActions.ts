@@ -3,6 +3,7 @@
 import { db } from './db';
 import { LedgerTx } from '@/domain/stock';
 import { nowISO, uid } from '@/domain/util';
+import { nextItemCode } from '@/domain/itemcode';
 import type { Centavos, ID, LocationCode, Product } from '@/domain/types';
 
 export interface ProductInput {
@@ -38,12 +39,12 @@ function clean(input: ProductInput): ProductInput {
 
 async function validate(input: ProductInput, selfId: ID | null) {
   if (!input.name) throw new Error('Enter a product name');
-  if (!input.sku) throw new Error('Enter a SKU');
+  if (!input.sku) throw new Error('Enter an item code');
   if (input.cost < 0 || input.price < 0) throw new Error('Cost and price cannot be negative');
   const all = await db.products.toArray();
   const others = all.filter((p) => p.id !== selfId);
   const sku = others.find((p) => norm(p.sku) === norm(input.sku));
-  if (sku) throw new Error(`SKU ${input.sku} is already used by ${sku.name}`);
+  if (sku) throw new Error(`Item code ${input.sku} is already used by ${sku.name}`);
   if (input.barcode) {
     const bc = others.find((p) => p.barcode && norm(p.barcode) === norm(input.barcode));
     if (bc) throw new Error(`Barcode ${input.barcode} is already used by ${bc.name}`);
@@ -63,6 +64,7 @@ async function validate(input: ProductInput, selfId: ID | null) {
 export async function createProduct(input: ProductInput, opening: OpeningStock = {}, staffId?: ID | null): Promise<Product> {
   const data = clean(input);
   return db.transaction('rw', [db.products, db.stock, db.movements, db.outbox], async () => {
+    if (!data.sku) data.sku = nextItemCode(data.category, (await db.products.toArray()).map((p) => p.sku));
     await validate(data, null);
     const product: Product = { ...data, id: uid(), active: true, createdAt: nowISO() };
     const tx = new LedgerTx([]);
@@ -87,19 +89,29 @@ export async function createProduct(input: ProductInput, opening: OpeningStock =
   });
 }
 
+/** True once the product has any stock movement, sale or job line. Its item code is then locked. */
+export async function productHasHistory(id: ID): Promise<boolean> {
+  if ((await db.movements.where('productId').equals(id).count()) > 0) return true;
+  if (await db.sales.filter((s) => s.lines.some((l) => l.productId === id)).count()) return true;
+  return (await db.workOrders.filter((w) => w.lines.some((l) => l.kind === 'part' && l.refId === id)).count()) > 0;
+}
+
 /** Edit catalogue details. Stock is never touched here. */
 export async function updateProduct(id: ID, input: ProductInput): Promise<void> {
   const data = clean(input);
-  await db.transaction('rw', [db.products, db.outbox], async () => {
+  await db.transaction('rw', [db.products, db.movements, db.sales, db.workOrders, db.outbox], async () => {
     const cur = await db.products.get(id);
     if (!cur) throw new Error('Product not found');
+    if (norm(cur.sku) !== norm(data.sku) && (await productHasHistory(id))) {
+      throw new Error('The item code is locked because this item already has stock history');
+    }
     await validate(data, id);
     await db.products.put({ ...cur, ...data });
     await db.outbox.add({ action: 'update_product', payload: { id, ...data }, createdAt: nowISO(), syncedAt: null, error: null });
   });
 }
 
-/** Find a product by barcode or SKU (exact, case-insensitive). Barcode wins over SKU. */
+/** Find a product by barcode or item code (sku) (exact, case-insensitive). Barcode wins over SKU. */
 export async function findProductByCode(code: string): Promise<Product | undefined> {
   const c = norm(code);
   if (!c) return undefined;

@@ -32,6 +32,12 @@ describe('parseProductCsv', () => {
   it('reports missing required columns', () => {
     expect(parseProductCsv('sku,name\nA,B').fatal).toMatch(/price/);
   });
+  it('accepts an item_code column in place of sku', () => {
+    const r = parseProductCsv('item_code,name,price\nBRK-0001,Pads,150');
+    expect(r.fatal).toBeNull();
+    expect(r.rows[0].row?.sku).toBe('BRK-0001');
+    expect(parseProductCsv('name,price\nA,1').fatal).toMatch(/sku \(or item_code\)/);
+  });
   it('reports empty file and header-only file', () => {
     expect(parseProductCsv('').fatal).toBeTruthy();
     expect(parseProductCsv(HEAD).fatal).toBeTruthy();
@@ -43,8 +49,9 @@ describe('parseProductCsv', () => {
     expect(r.rows[0].errors.join(' ')).toMatch(/store_qty must be a whole number/);
     expect(r.rows[0].errors.join(' ')).toMatch(/serialized/);
     expect(r.rows[1].row).toMatchObject({ sku: 'B', cost: 0, category: 'General', serialized: false });
-    expect(r.rows[2].errors).toContain('SKU appears twice in this file');
-    expect(r.rows[3].errors).toContain('SKU is missing');
+    expect(r.rows[2].errors).toContain('Item code appears twice in this file');
+    expect(r.rows[3].errors).toEqual([]);
+    expect(r.rows[3].row?.sku).toBe('');
     expect(r.rows.map((x) => x.line)).toEqual([2, 3, 4, 5]);
   });
   it('rejects negative amounts and quantities', () => {

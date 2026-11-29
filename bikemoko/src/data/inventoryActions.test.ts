@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useTestDb, db } from './db';
 import { seedIfEmpty } from './seed';
-import { createProduct, updateProduct, findProductByCode, type ProductInput } from './inventoryActions';
+import { createProduct, updateProduct, findProductByCode, productHasHistory, type ProductInput } from './inventoryActions';
 import { levelId } from '@/domain/stock';
 
 let n = 0;
@@ -36,7 +36,7 @@ describe('createProduct', () => {
   it('rejects a duplicate SKU or barcode and writes nothing', async () => {
     const existing = (await db.products.toArray())[0];
     const products = await db.products.count();
-    await expect(createProduct({ ...base, sku: existing.sku.toLowerCase() })).rejects.toThrow(/SKU/);
+    await expect(createProduct({ ...base, sku: existing.sku.toLowerCase() })).rejects.toThrow(/Item code/);
     await createProduct(base);
     await expect(createProduct({ ...base, sku: 'OTHER' })).rejects.toThrow(/Barcode/);
     expect(await db.products.count()).toBe(products + 1);
@@ -70,7 +70,7 @@ describe('updateProduct', () => {
   it('cannot take another product\'s SKU', async () => {
     const p = await createProduct(base);
     const other = (await db.products.toArray()).find((x) => x.id !== p.id)!;
-    await expect(updateProduct(p.id, { ...base, sku: other.sku })).rejects.toThrow(/SKU/);
+    await expect(updateProduct(p.id, { ...base, sku: other.sku })).rejects.toThrow(/Item code/);
   });
 });
 
@@ -81,5 +81,33 @@ describe('findProductByCode', () => {
     expect((await findProductByCode('new-1'))?.id).toBe(p.id);
     expect(await findProductByCode('000')).toBeUndefined();
     expect(await findProductByCode('  ')).toBeUndefined();
+  });
+});
+
+describe('item codes', () => {
+  it('generates a category code when the code is blank, then the next free one', async () => {
+    const a = await createProduct({ ...base, sku: '', barcode: '', category: 'Brakes' });
+    const b = await createProduct({ ...base, sku: '  ', barcode: '', category: 'Brakes' });
+    expect(a.sku).toMatch(/^BRK-\d{4}$/);
+    expect(b.sku).toMatch(/^BRK-\d{4}$/);
+    expect(b.sku).not.toBe(a.sku);
+  });
+
+  it('locks the code once the product has stock history, but not before', async () => {
+    const free = await createProduct({ ...base, sku: 'FREE-1', barcode: '' });
+    expect(await productHasHistory(free.id)).toBe(false);
+    await updateProduct(free.id, { ...base, sku: 'FREE-2', barcode: '' });
+    expect((await db.products.get(free.id))!.sku).toBe('FREE-2');
+
+    const used = await createProduct({ ...base, sku: 'USED-1', barcode: '' }, { STORE: 3 });
+    expect(await productHasHistory(used.id)).toBe(true);
+    await expect(updateProduct(used.id, { ...base, sku: 'USED-2', barcode: '' })).rejects.toThrow(/locked/);
+    await updateProduct(used.id, { ...base, sku: 'used-1', barcode: '', name: 'Renamed' });
+    expect((await db.products.get(used.id))!.name).toBe('Renamed');
+  });
+
+  it('finds a product by its item code, ignoring case', async () => {
+    const p = await createProduct({ ...base, sku: 'BRK-0042', barcode: '' });
+    expect((await findProductByCode('brk-0042'))?.id).toBe(p.id);
   });
 });

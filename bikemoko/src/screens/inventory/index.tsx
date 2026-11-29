@@ -8,7 +8,7 @@ import { moneyShort } from '@/domain/util';
 import type { Product } from '@/domain/types';
 import { ProductDrawer } from './ProductDrawer';
 import { ProductForm } from './ProductForm';
-import { printLabels } from './labels';
+import { printLabels, type LabelSize } from './labels';
 
 type View = 'all' | 'low' | 'dead' | 'bundles';
 const DAY = 86_400_000;
@@ -63,8 +63,8 @@ export default function Inventory() {
   const stockBadge = (p: Product) =>
     p.isBundle ? <Badge tone="violet">Bundle</Badge> : lowIds.has(p.id) ? <Badge tone="warn" dot>Low</Badge> : avail(p, 'STORE') + avail(p, 'WAREHOUSE') <= 0 ? <Badge tone="bad" dot>Out</Badge> : null;
 
-  const labels = () => {
-    try { printLabels(rows.map((product) => ({ product, copies: 1 }))); } catch (e) { toast.error(e); }
+  const labels = (size: LabelSize) => {
+    try { printLabels(rows.map((product) => ({ product, copies: 1 })), size, settings?.shopName); } catch (e) { toast.error(e); }
   };
 
   return (
@@ -74,7 +74,8 @@ export default function Inventory() {
         sub="Everything in the store and warehouse"
         actions={
           <>
-            <Button icon={<Printer className="h-4 w-4" />} disabled={!rows.length} onClick={labels} className="hidden md:inline-flex">Print labels</Button>
+            <Button icon={<Printer className="h-4 w-4" />} disabled={!rows.length} onClick={() => labels('sheet')} className="hidden md:inline-flex">Print A4 labels</Button>
+            <Button icon={<Printer className="h-4 w-4" />} disabled={!rows.length} onClick={() => labels('sticker')} className="hidden md:inline-flex">Print 50x30 stickers</Button>
             <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setForm({})}>New product</Button>
           </>
         }
@@ -88,7 +89,7 @@ export default function Inventory() {
       </div>
 
       <div className="mb-3 flex flex-col gap-3 md:flex-row md:items-center">
-        <SearchBox className="md:max-w-sm md:flex-1" placeholder="Search name, SKU, barcode or brand" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />
+        <SearchBox className="md:max-w-sm md:flex-1" placeholder="Search name, item code, barcode or brand" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />
         <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
           <Segmented<View>
             value={view}
@@ -128,9 +129,10 @@ export default function Inventory() {
                 { key: 'p', label: 'Product', cell: (p) => (
                   <div>
                     <div className="flex items-center gap-2 font-semibold">{p.name} {stockBadge(p)}</div>
-                    <div className="text-xs text-faint">{p.sku}{p.brand ? ` · ${p.brand}` : ''}</div>
+                    {p.brand && <div className="text-xs text-faint">{p.brand}</div>}
                   </div>
                 ) },
+                { key: 'code', label: 'Item code', cell: (p) => <span className="num text-muted">{p.sku}</span> },
                 { key: 'c', label: 'Category', cell: (p) => <span className="text-muted">{p.category}</span> },
                 { key: 'so', label: 'Store on hand', align: 'right', cell: (p) => (p.isBundle ? '-' : get(p.id, 'STORE')?.quantity ?? 0) },
                 { key: 'sr', label: 'Reserved', align: 'right', cell: (p) => (p.isBundle ? '-' : get(p.id, 'STORE')?.reserved ?? 0) },
@@ -149,7 +151,7 @@ export default function Inventory() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="truncate font-semibold">{p.name}</div>
-                    <div className="truncate text-xs text-faint">{p.sku}{p.brand ? ` · ${p.brand}` : ''}</div>
+                    <div className="num truncate text-xs text-faint">{p.sku}{p.brand ? ` · ${p.brand}` : ''}</div>
                   </div>
                   <Money value={p.price} strong />
                 </div>

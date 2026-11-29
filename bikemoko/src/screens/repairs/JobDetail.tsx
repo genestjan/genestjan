@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Camera, Check, Pause, Play, Plus, Receipt, X } from 'lucide-react';
 import { db } from '@/data/db';
-import { addJobPart, setJobStatus, toggleTimer, updateJob } from '@/data/actions';
+import { addJobPart, setJobLaborShare, setJobStatus, toggleTimer, updateJob } from '@/data/actions';
 import { byId, useLiveQuery, useProducts, useStaff, useStockMap } from '@/data/hooks';
+import { useSession } from '@/app/session';
+import { laborShare } from '@/domain/labor';
 import { JOB_STATUS, NEXT_STATUS, jobTotals, workedMins } from '@/domain/jobs';
 import { available } from '@/domain/stock';
 import { minsLabel } from '@/domain/util';
-import type { JobStatus, NotifyTrigger } from '@/domain/types';
-import { Badge, Button, Card, Empty, Field, Modal, Money, PageHeader, SearchBox, Section, Stat, Stepper, Textarea, cx, run, toast } from '@/ui/kit';
+import type { JobStatus, NotifyTrigger, Sale, WorkOrder } from '@/domain/types';
+import { Badge, Button, Card, Empty, Field, Modal, Money, PageHeader, SearchBox, Section, Segmented, Stat, Stepper, Textarea, cx, run, toast } from '@/ui/kit';
 import { FLOW, JOB_TONE, bikeLabel, flowIndex, isOverdue, matchProduct, promptTrigger } from './helpers';
 import { Confirm, MechAvatar, useNow } from './parts';
 import { NotifyModal, NotifyPanel } from './NotifyPanel';
@@ -21,6 +23,8 @@ export default function JobDetail() {
   const customer = useLiveQuery(async () => (job ? await db.customers.get(job.customerId) : undefined), [job?.customerId]);
   const bike = useLiveQuery(async () => (job?.bikeId ? await db.bikes.get(job.bikeId) : undefined), [job?.bikeId]);
   const staff = useStaff();
+  const { role } = useSession();
+  const sale = useLiveQuery(async () => (await db.sales.filter((s) => s.workOrderId === id && !s.voided).first()) ?? null, [id]);
   const now = useNow(10_000);
   const [notify, setNotify] = useState<NotifyTrigger | null>(null);
   const [cancel, setCancel] = useState(false);
@@ -263,6 +267,10 @@ export default function JobDetail() {
             <Stat label="Balance due" value={<Money value={balance} />} tone={balance ? 'warn' : 'ok'} />
           </div>
 
+          {job.mechanicId && totals.labor > 0 && (role === 'owner' || job.status === 'completed') && (
+            <LaborSplit job={job} mechDefault={mech?.laborSharePct ?? 65} mechName={mech?.name ?? 'Mechanic'} owner={role === 'owner'} sale={sale ?? null} />
+          )}
+
           <Section title="Messages">
             <Card>
               <NotifyPanel workOrderId={job.id} customerId={job.customerId} />
@@ -282,6 +290,49 @@ export default function JobDetail() {
     </div>
   );
 }
+
+function LaborSplit({ job, mechDefault, mechName, owner, sale }: { job: WorkOrder; mechDefault: number; mechName: string; owner: boolean; sale: Sale | null }) {
+  if (job.status === 'completed') {
+    // What was saved when the job was billed. Never recalculated.
+    const l = sale?.labor;
+    return (
+      <Section title="Labour share">
+        <Card>
+          {l ? (
+            <p className="text-sm"><span className="font-semibold">{mechName}</span> {l.pct}% / shop {100 - l.pct}% · Mechanic <Money value={l.mechanic} strong />, shop <Money value={l.shop} strong /></p>
+          ) : (
+            <p className="text-sm text-muted">No labour split was saved for this job.</p>
+          )}
+        </Card>
+      </Section>
+    );
+  }
+  if (!owner || !isOpen(job)) return null;
+  const effective = job.laborSharePct ?? mechDefault;
+  const split = laborShare(job.lines, 0, job.mechanicId, effective);
+  const value = job.laborSharePct === null ? 'default' : String(job.laborSharePct);
+  return (
+    <Section title="Labour share for this job">
+      <Card className="space-y-3">
+        <div className="overflow-x-auto">
+          <Segmented<string>
+            value={value}
+            onChange={(v) => run(() => setJobLaborShare(job.id, v === 'default' ? null : Number(v)))}
+            options={[{ value: 'default', label: `Default (${mechDefault}%)` }, { value: '65', label: '65 / 35' }, { value: '100', label: '100 / 0' }]}
+          />
+        </div>
+        {split && (
+          <p className="text-sm">
+            Mechanic <Money value={split.mechanic} strong />, shop <Money value={split.shop} strong />
+            <span className="ml-1 text-xs text-faint">({effective}% / {100 - effective}%, before any bill discount)</span>
+          </p>
+        )}
+      </Card>
+    </Section>
+  );
+}
+
+const isOpen = (j: WorkOrder) => j.status !== 'cancelled';
 
 function AddPart({ open, onClose, jobId }: { open: boolean; onClose: () => void; jobId: string }) {
   const products = useProducts();

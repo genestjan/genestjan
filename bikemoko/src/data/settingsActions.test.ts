@@ -4,7 +4,7 @@ import { useTestDb, db } from './db';
 import { seedIfEmpty } from './seed';
 import { recordSale } from './actions';
 import {
-  countUnsynced, exportBackup, importProducts, resetDemoData, restoreBackup, saveService, saveSettings, saveStaff, validateBackup,
+  assignItemCodes, countUnsynced, exportBackup, importProducts, resetDemoData, restoreBackup, saveService, saveSettings, saveStaff, validateBackup,
 } from './settingsActions';
 import { levelId } from '@/domain/stock';
 import type { ImportRow } from '@/screens/settings/csv';
@@ -24,7 +24,7 @@ describe('importProducts', () => {
   it('creates products, both stock levels and opening movements in one go', async () => {
     const before = await db.products.count();
     const res = await importProducts([row(), row({ sku: 'NEW-2', storeQty: 0, warehouseQty: 0 })], 'staff-1');
-    expect(res).toEqual({ created: 2, skippedSkus: [] });
+    expect(res).toMatchObject({ created: 2, skippedSkus: [] });
     expect(await db.products.count()).toBe(before + 2);
     const p = (await db.products.where('sku').equals('NEW-1').first())!;
     expect(p.price).toBe(15000);
@@ -50,8 +50,48 @@ describe('importProducts', () => {
 
   it('adds nothing and no outbox row for an empty import', async () => {
     const out = await db.outbox.count();
-    expect(await importProducts([])).toEqual({ created: 0, skippedSkus: [] });
+    expect(await importProducts([])).toMatchObject({ created: 0, skippedSkus: [] });
     expect(await db.outbox.count()).toBe(out);
+  });
+});
+
+describe('item codes in import', () => {
+  it('generates codes for blank rows, unique within the file and against the catalogue', async () => {
+    const res = await importProducts([
+      row({ sku: '', name: 'Pads A', category: 'Brakes', barcode: 'b1' }),
+      row({ sku: '', name: 'Pads B', category: 'Brakes', barcode: 'b2' }),
+      row({ sku: 'BRK-9001', name: 'Given', category: 'Brakes', barcode: 'b3' }),
+      row({ sku: '', name: 'Pads C', category: 'Brakes', barcode: 'b4' }),
+    ]);
+    expect(res.created).toBe(4);
+    expect(res.generated).toBe(3);
+    const skus = (await db.products.toArray()).map((p) => p.sku.toLowerCase());
+    expect(new Set(skus).size).toBe(skus.length);
+    const gen = (await db.products.filter((p) => p.name.startsWith('Pads')).toArray()).map((p) => p.sku);
+    expect(gen).toHaveLength(3);
+    expect(gen.every((c) => /^BRK-\d{4}$/.test(c))).toBe(true);
+    expect(gen).not.toContain('BRK-9001');
+  });
+});
+
+describe('assignItemCodes', () => {
+  it('codes products without movements and lists the ones it cannot touch', async () => {
+    const [a] = (await db.products.toArray());
+    await db.products.clear();
+    await db.movements.clear();
+    await db.products.add(a);
+    await db.movements.add({ id: 'm1', productId: a.id, from: null, to: 'STORE', qty: 1, reason: 'opening', createdAt: new Date().toISOString() } as never);
+    await db.products.update(a.id, { sku: 'old-code' });
+    await db.products.add({ ...a, id: 'free1', sku: '', barcode: 'x1', name: 'No code', category: 'Lights' });
+    await db.products.add({ ...a, id: 'free2', sku: 'weird', barcode: 'x2', name: 'Odd code', category: 'Lights' });
+    const res = await assignItemCodes();
+    expect(res.assigned).toBe(2);
+    expect(res.locked.some((l) => l.id === a.id && l.sku === 'old-code')).toBe(true);
+    expect((await db.products.get('free1'))!.sku).toMatch(/^LGT-\d{4}$/);
+    expect((await db.products.get('free2'))!.sku).toMatch(/^LGT-\d{4}$/);
+    expect((await db.products.get('free1'))!.sku).not.toBe((await db.products.get('free2'))!.sku);
+    expect((await db.products.get(a.id))!.sku).toBe('old-code');
+    expect((await assignItemCodes()).assigned).toBe(0);
   });
 });
 

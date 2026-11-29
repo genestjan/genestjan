@@ -3,7 +3,7 @@ import { ArrowLeftRight, ClipboardCheck, Pencil, Printer } from 'lucide-react';
 import { Badge, Button, Drawer, Field, Input, Modal, Money, Section, Select, Stepper, run, toast, type Tone } from '@/ui/kit';
 import { adjustCount, transferStock, updateLevelSettings } from '@/data/actions';
 import { db } from '@/data/db';
-import { byId, useLiveQuery, useStaff, useStockMap } from '@/data/hooks';
+import { byId, useLiveQuery, useSettings, useStaff, useStockMap } from '@/data/hooks';
 import { useSession } from '@/app/session';
 import { available } from '@/domain/stock';
 import type { LocationCode, MovementReason, Product, StockMovement } from '@/domain/types';
@@ -22,6 +22,7 @@ const REASON: Record<MovementReason, { label: string; tone: Tone }> = {
 
 export function ProductDrawer({ product, onClose, onEdit }: { product: Product | null; onClose: () => void; onEdit: (p: Product) => void }) {
   const [modal, setModal] = useState<'transfer' | 'count' | null>(null);
+  const shopName = useSettings()?.shopName;
   if (!product) return null;
   return (
     <>
@@ -29,11 +30,12 @@ export function ProductDrawer({ product, onClose, onEdit }: { product: Product |
         open
         onClose={onClose}
         title={product.name}
-        sub={`${product.sku}${product.brand ? ` · ${product.brand}` : ''}`}
+        sub={`Item code ${product.sku}${product.brand ? ` · ${product.brand}` : ''}`}
         footer={
           <>
             <Button block icon={<Pencil className="h-4 w-4" />} onClick={() => onEdit(product)}>Edit</Button>
-            <Button block icon={<Printer className="h-4 w-4" />} onClick={() => { try { printLabels([{ product, copies: 1 }]); } catch (e) { toast.error(e); } }}>Label</Button>
+            <Button block icon={<Printer className="h-4 w-4" />} onClick={() => { try { printLabels([{ product, copies: 1 }], 'sticker', shopName); } catch (e) { toast.error(e); } }}>Sticker</Button>
+            <Button block icon={<Printer className="h-4 w-4" />} onClick={() => { try { printLabels([{ product, copies: 1 }], 'sheet', shopName); } catch (e) { toast.error(e); } }}>A4 label</Button>
           </>
         }
       >

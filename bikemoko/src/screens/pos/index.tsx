@@ -8,8 +8,9 @@ import { useCustomers, useLiveQuery, useProducts, useSettings, useStaff, useStoc
 import { useSession } from '@/app/session';
 import { applyDiscount } from '@/domain/payments';
 import { jobTotals } from '@/domain/jobs';
+import { laborShare } from '@/domain/labor';
 import { StockError } from '@/domain/stock';
-import type { Customer, Payment, Product, Sale, WorkOrder } from '@/domain/types';
+import type { Customer, LaborShare, Payment, Product, Sale, WorkOrder } from '@/domain/types';
 import { billTotals, findByCode, matchesQuery, storeAvailable } from './helpers';
 import { PayModal } from './PayModal';
 import { ShiftPanel } from './ShiftPanel';
@@ -40,7 +41,7 @@ const readSize = (): ReceiptSize => {
 };
 
 export default function Screen() {
-  const { staff, shift } = useSession();
+  const { staff, shift, role } = useSession();
   const products = useProducts();
   const stock = useStock();
   const customers = useCustomers();
@@ -80,6 +81,12 @@ export default function Screen() {
   const subtotal = repair ? jobTotals(repair.lines).total : cart.reduce((s, l) => s + l.qty * (byProduct.get(l.productId)?.price ?? 0), 0);
   const discountC = applyDiscount(subtotal, discount);
   const { total, due } = billTotals(subtotal, discountC, repair?.deposit ?? 0);
+  // Owner only, never on the customer receipt.
+  const labor = useMemo(() => {
+    if (!repair || role !== 'owner') return null;
+    const pct = repair.laborSharePct ?? staffList.find((s) => s.id === repair.mechanicId)?.laborSharePct ?? 65;
+    return laborShare(repair.lines, discountC, repair.mechanicId, pct);
+  }, [repair, role, staffList, discountC]);
   const count = repair ? repair.lines.length : cart.reduce((s, l) => s + l.qty, 0);
   const hasItems = repair ? true : cart.length > 0;
 
@@ -260,6 +267,7 @@ export default function Screen() {
       subtotal={subtotal}
       discountC={discountC}
       deposit={repair?.deposit ?? 0}
+      labor={labor}
       total={total}
       due={due}
       noShift={!shift}
@@ -303,7 +311,7 @@ export default function Screen() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), onScan())}
-              placeholder="Scan barcode or type a name or SKU, then Enter"
+              placeholder="Scan barcode or type a name or item code, then Enter"
               aria-label="Scan or search products"
               className="h-14 w-full rounded-2xl border border-line bg-raised pl-14 pr-12 text-lg text-ink placeholder:text-faint transition focus:border-brand/60 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-brand/15"
             />
@@ -520,6 +528,7 @@ interface CartProps {
   subtotal: number;
   discountC: number;
   deposit: number;
+  labor: LaborShare | null;
   total: number;
   due: number;
   noShift: boolean;
@@ -651,6 +660,11 @@ function CartPanel(p: CartProps) {
           <span className="text-sm font-medium text-muted">{p.deposit > 0 ? 'To pay' : 'Total'}</span>
           <Money value={p.due} className="font-display text-4xl font-bold leading-none" />
         </div>
+        {p.labor && (
+          <div className="text-xs text-muted">
+            Labour split ({p.labor.pct}% / {100 - p.labor.pct}%): mechanic <Money value={p.labor.mechanic} />, shop <Money value={p.labor.shop} />
+          </div>
+        )}
         <Button variant="primary" size="xl" block disabled={empty} onClick={p.onPay}>
           Pay <Kbd>F4</Kbd>
         </Button>

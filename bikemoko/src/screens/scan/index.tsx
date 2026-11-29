@@ -49,7 +49,7 @@ export default function Scan() {
         <Button block size="xl" variant="primary" icon={<Camera className="h-6 w-6" />} onClick={start}>Scan barcode</Button>
       )}
       <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void handle(manual); setManual(''); }}>
-        <Input value={manual} onChange={(e) => setManual(e.target.value)} placeholder={mode === 'manual' ? 'Type or scan a barcode or SKU' : 'Or type a barcode or SKU'} aria-label="Barcode or SKU" autoFocus={mode === 'manual'} className="h-12" />
+        <Input value={manual} onChange={(e) => setManual(e.target.value)} placeholder={mode === 'manual' ? 'Type or scan a barcode or item code' : 'Or type a barcode or item code'} aria-label="Barcode or item code" autoFocus={mode === 'manual'} className="h-12" />
         <Button size="lg" type="submit" icon={<Keyboard className="h-4 w-4" />} disabled={!manual.trim()}>Find</Button>
       </form>
       {mode === 'manual' && <p className="mt-2 text-xs text-faint">This device cannot use the camera for scanning. A barcode gun works here too.</p>}
@@ -131,7 +131,7 @@ function ResultSheet({ found, onClose, onCreate }: { found: { code: string; prod
     <Modal open onClose={onClose} title={step === 'menu' ? product.name : STEP_TITLE[step]}>
       {step === 'menu' ? (
         <div>
-          <div className="mb-4 text-xs text-faint">{product.sku}{product.brand ? ` · ${product.brand}` : ''}</div>
+          <div className="mb-4 text-xs text-faint">Item code {product.sku}{product.brand ? ` · ${product.brand}` : ''}</div>
           {product.isBundle ? (
             <p className="mb-4 text-sm text-muted">This is a bundle. Stock is counted on its parts.</p>
           ) : (

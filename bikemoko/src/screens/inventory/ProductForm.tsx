@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Lock, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { Button, Field, Input, Modal, MoneyInput, Select, Stepper, Toggle, run } from '@/ui/kit';
-import { useProducts } from '@/data/hooks';
-import { createProduct, updateProduct, type ProductInput } from '@/data/inventoryActions';
+import { useLiveQuery, useProducts } from '@/data/hooks';
+import { createProduct, productHasHistory, updateProduct, type ProductInput } from '@/data/inventoryActions';
+import { nextItemCode } from '@/domain/itemcode';
 import { useSession } from '@/app/session';
 import type { Product } from '@/domain/types';
 
@@ -25,12 +26,21 @@ function FormBody({ onClose, product, initial, onSaved }: { onClose: () => void;
   const [openStore, setOpenStore] = useState(0);
   const [openWh, setOpenWh] = useState(0);
   const [pick, setPick] = useState('');
+  // The code follows the category until the person types their own.
+  const [codeEdited, setCodeEdited] = useState(!!product || !!initial?.sku);
+  const locked = useLiveQuery(() => (product ? productHasHistory(product.id) : Promise.resolve(false)), [product?.id]) ?? false;
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof ProductInput>(k: K, v: ProductInput[K]) => setF((x) => ({ ...x, [k]: v }));
 
   const categories = useMemo(() => [...new Set(products.map((p) => p.category).filter(Boolean))].sort(), [products]);
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const candidates = products.filter((p) => p.id !== product?.id && !p.isBundle && !f.bundleItems.some((b) => b.productId === p.id));
+
+  const allCodes = useMemo(() => products.filter((p) => p.id !== product?.id).map((p) => p.sku), [products, product?.id]);
+  const newCode = () => nextItemCode(f.category, allCodes);
+  useEffect(() => {
+    if (!codeEdited && !product) setF((x) => (x.sku === nextItemCode(x.category, allCodes) ? x : { ...x, sku: nextItemCode(x.category, allCodes) }));
+  }, [codeEdited, product, f.category, allCodes]);
 
   const dupSku = f.sku.trim() && products.find((p) => p.id !== product?.id && p.sku.toLowerCase() === f.sku.trim().toLowerCase());
   const dupBar = f.barcode.trim() && products.find((p) => p.id !== product?.id && p.barcode && p.barcode.toLowerCase() === f.barcode.trim().toLowerCase());
@@ -71,8 +81,20 @@ function FormBody({ onClose, product, initial, onSaved }: { onClose: () => void;
         <Field label="Name" className="md:col-span-2">
           <Input value={f.name} onChange={(e) => set('name', e.target.value)} autoFocus placeholder="Chain 11-speed" />
         </Field>
-        <Field label="SKU" error={dupSku ? `Already used by ${dupSku.name}` : undefined}>
-          <Input value={f.sku} onChange={(e) => set('sku', e.target.value)} placeholder="CH-KMC-11" />
+        <Field
+          label="Item code"
+          error={dupSku ? `Already used by ${dupSku.name}` : undefined}
+          hint={locked ? undefined : 'Made from the category. It is printed on the label so the part can be scanned.'}
+        >
+          <div className="flex gap-2">
+            <Input value={f.sku} readOnly={locked} onChange={(e) => { setCodeEdited(true); set('sku', e.target.value.toUpperCase()); }} placeholder="BRK-0012" className="num" />
+            {!locked && (
+              <Button type="button" icon={<RefreshCw className="h-4 w-4" />} onClick={() => { setCodeEdited(false); set('sku', newCode()); }}>New code</Button>
+            )}
+          </div>
+          {locked && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted"><Lock className="h-3.5 w-3.5" /> Locked because this item already has stock history. Labels already printed stay correct.</p>
+          )}
         </Field>
         <Field label="Barcode" error={dupBar ? `Already used by ${dupBar.name}` : undefined} hint="Scan it with a barcode gun, or type it">
           <Input value={f.barcode} onChange={(e) => set('barcode', e.target.value)} inputMode="numeric" />

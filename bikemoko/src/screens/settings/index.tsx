@@ -3,7 +3,7 @@ import { AlertTriangle, Cloud, CloudOff, Download, FileUp, Lock, Pencil, Plus, R
 import { Badge, Button, Card, Empty, Field, Input, Modal, MoneyInput, PageHeader, Section, Segmented, Select, Table, Textarea, Toggle, run, toast, cx } from '@/ui/kit';
 import { db } from '@/data/db';
 import { useLiveQuery, useProducts, useServices, useSettings, useStaff } from '@/data/hooks';
-import { countUnsynced, exportBackup, importProducts, resetDemoData, startFresh, restoreBackup, saveService, saveSettings, saveStaff, validateBackup, type Backup } from '@/data/settingsActions';
+import { assignItemCodes, countUnsynced, exportBackup, importProducts, ITEM_CODE_FORMAT, resetDemoData, startFresh, restoreBackup, saveService, saveSettings, saveStaff, validateBackup, type Backup } from '@/data/settingsActions';
 import { useSession } from '@/app/session';
 import { getDevicePrefix, money, setDevicePrefix } from '@/domain/util';
 import type { Role, Service, Settings, Staff } from '@/domain/types';
@@ -132,6 +132,7 @@ function StaffTab() {
           { key: 'n', label: 'Name', cell: (s) => <span className="flex items-center gap-2.5 font-semibold"><span className="h-3 w-3 rounded-full" style={{ background: s.color }} />{s.name}</span> },
           { key: 'r', label: 'Role', cell: (s) => roleLabel(s.role) },
           { key: 's', label: 'Skills', cell: (s) => <span className="text-muted">{s.skills.join(', ') || '-'}</span> },
+          { key: 'ls', label: 'Labour share', cell: (s) => (s.role === 'mechanic' ? <span className="num">{s.laborSharePct}% / {100 - s.laborSharePct}% shop</span> : <span className="text-muted">-</span>) },
           { key: 'c', label: 'Daily capacity', align: 'right', cell: (s) => (s.dailyCapacityMins ? `${s.dailyCapacityMins} min` : '-') },
           { key: 'p', label: 'PIN', cell: (s) => (STARTER_PINS.has(s.pin) ? <Badge tone="warn">Starter PIN</Badge> : <span className="text-muted">Set</span>) },
           { key: 'a', label: 'Status', cell: (s) => <Badge tone={s.active ? 'ok' : 'neutral'}>{s.active ? 'Active' : 'Inactive'}</Badge> },
@@ -149,6 +150,7 @@ function StaffModal({ initial, onClose }: { initial: Partial<Staff>; onClose: ()
     pin: initial.pin ?? '',
     skills: (initial.skills ?? []).join(', '),
     dailyCapacityMins: initial.dailyCapacityMins ?? 0,
+    laborSharePct: initial.laborSharePct ?? 65,
     color: initial.color ?? LANE_COLORS[0],
     active: initial.active ?? true,
   });
@@ -162,7 +164,7 @@ function StaffModal({ initial, onClose }: { initial: Partial<Staff>; onClose: ()
         <>
           <Button className="flex-1" onClick={onClose}>Cancel</Button>
           <Button variant="primary" className="flex-1" onClick={() => run(async () => {
-            await saveStaff({ laborSharePct: 65, ...f, id: initial.id, skills: f.skills.split(',') });
+            await saveStaff({ ...f, id: initial.id, skills: f.skills.split(',') });
             onClose();
           }, 'Staff saved')}>Save</Button>
         </>
@@ -179,6 +181,19 @@ function StaffModal({ initial, onClose }: { initial: Partial<Staff>; onClose: ()
           </Field>
         </div>
         <Field label="Skills" hint="Separate with commas, e.g. brakes, wheel truing"><Input value={f.skills} onChange={(e) => set('skills', e.target.value)} /></Field>
+        {f.role === 'mechanic' && (
+          <div>
+            <span className="mb-1.5 block text-[13px] font-medium text-muted">Labour share</span>
+            <div className="overflow-x-auto">
+              <Segmented<'65' | '100'>
+                value={f.laborSharePct === 100 ? '100' : '65'}
+                onChange={(v) => set('laborSharePct', Number(v))}
+                options={[{ value: '65', label: '65% mechanic / 35% shop' }, { value: '100', label: '100% mechanic / 0% shop' }]}
+              />
+            </div>
+            <span className="mt-1 block text-xs text-faint">The default for this mechanic. You can change it on a single job.</span>
+          </div>
+        )}
         <Field label="Daily capacity (minutes)" hint="Mechanics only. 480 is an 8 hour day."><Input inputMode="numeric" value={f.dailyCapacityMins || ''} onChange={(e) => set('dailyCapacityMins', parseInt(e.target.value, 10) || 0)} /></Field>
         <div>
           <span className="mb-1.5 block text-[13px] font-medium text-muted">Calendar colour</span>
@@ -278,6 +293,7 @@ function DataTab() {
     <div className="space-y-8">
       <SyncCard />
       <ImportCard />
+      <ItemCodesCard />
       <BackupCard />
     </div>
   );
@@ -333,7 +349,7 @@ function ImportCard() {
   return (
     <Section title="Import products from CSV">
       <Card className="space-y-4">
-        <p className="text-sm text-muted">Columns: sku, barcode, name, category, brand, cost, price, store_qty, warehouse_qty, store_reorder, warehouse_reorder, serialized. Only sku, name and price are required. Products whose SKU already exists are skipped.</p>
+        <p className="text-sm text-muted">Columns: sku (the item code, also accepted as item_code), barcode, name, category, brand, cost, price, store_qty, warehouse_qty, store_reorder, warehouse_reorder, serialized. Only name and price are required. Leave sku empty to get a new item code made for you. Products whose item code already exists are skipped.</p>
         <div className="flex flex-wrap gap-2">
           <input ref={input} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
           <Button icon={<FileUp className="h-4 w-4" />} onClick={() => input.current?.click()}>Choose CSV file</Button>
@@ -351,13 +367,13 @@ function ImportCard() {
             <div className="max-h-80 overflow-auto rounded-xl border border-line">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-raised text-left text-xs uppercase tracking-wider text-faint">
-                  <tr>{['Line', 'SKU', 'Name', 'Price', 'Store', 'Warehouse', 'Check'].map((h) => <th key={h} className="whitespace-nowrap px-3 py-2">{h}</th>)}</tr>
+                  <tr>{['Line', 'Item code', 'Name', 'Price', 'Store', 'Warehouse', 'Check'].map((h) => <th key={h} className="whitespace-nowrap px-3 py-2">{h}</th>)}</tr>
                 </thead>
                 <tbody>
                   {view.rows.slice(0, 200).map((r) => (
                     <tr key={r.line} className="border-t border-line/70">
                       <td className="num px-3 py-2 text-muted">{r.line}</td>
-                      <td className="px-3 py-2">{r.row?.sku ?? ''}</td>
+                      <td className="px-3 py-2">{r.row ? r.row.sku || <span className="text-faint">auto</span> : ''}</td>
                       <td className="px-3 py-2">{r.row?.name ?? ''}</td>
                       <td className="num px-3 py-2">{r.row ? money(r.row.price) : ''}</td>
                       <td className="num px-3 py-2">{r.row?.storeQty ?? ''}</td>
@@ -377,7 +393,7 @@ function ImportCard() {
                   const res = await importProducts(view.ready.map((r) => r.row!), staff?.id);
                   setParsed(null);
                   setFileName('');
-                  if (res.skippedSkus.length) toast.info(`${res.skippedSkus.length} skipped because the SKU already exists`);
+                  if (res.skippedSkus.length) toast.info(`${res.skippedSkus.length} skipped because the item code already exists`);
                 }, `Imported ${view.ready.length} product${view.ready.length === 1 ? '' : 's'}`)}
               >
                 Import {view.ready.length} product{view.ready.length === 1 ? '' : 's'}
@@ -386,6 +402,40 @@ function ImportCard() {
             </div>
             {view.bad > 0 && <p className="text-xs text-faint">Rows with problems are left out. Fix them in the file and import again.</p>}
           </>
+        )}
+      </Card>
+    </Section>
+  );
+}
+
+function ItemCodesCard() {
+  const products = useProducts();
+  const [left, setLeft] = useState<{ id: string; name: string; sku: string }[] | null>(null);
+  const needs = products.filter((p) => !ITEM_CODE_FORMAT.test(p.sku)).length;
+  return (
+    <Section title="Item codes">
+      <Card className="space-y-3">
+        <p className="text-sm text-muted">Every part gets a code like BRK-0012. This gives a code to items that have none, or an odd one. Items that already have stock history keep their code, because it is on their labels and records.</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            disabled={needs === 0}
+            onClick={() => run(async () => {
+              const res = await assignItemCodes();
+              setLeft(res.locked);
+              return res;
+            }, 'Item codes done')}
+          >
+            Give every item a code
+          </Button>
+          <span className="text-sm text-muted">{needs === 0 ? 'Every item already has a code.' : `${needs} item${needs === 1 ? '' : 's'} without a standard code.`}</span>
+        </div>
+        {left && left.length > 0 && (
+          <div className="rounded-xl border border-line p-3 text-sm">
+            <div className="mb-1 font-semibold">Left as they are ({left.length})</div>
+            <ul className="max-h-48 space-y-0.5 overflow-auto text-muted">
+              {left.map((l) => <li key={l.id}><span className="num">{l.sku || '(no code)'}</span> · {l.name}</li>)}
+            </ul>
+          </div>
         )}
       </Card>
     </Section>

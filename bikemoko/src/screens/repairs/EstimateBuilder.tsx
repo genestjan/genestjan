@@ -187,7 +187,7 @@ function Catalogue({ onAdd, disabled }: { onAdd: (l: JobLine) => void; disabled?
     <Section title="Add to quote">
       <div className="grid gap-3">
         <Segmented value={tab} onChange={setTab} options={[{ value: 'labor', label: 'Labour' }, { value: 'parts', label: 'Parts' }]} />
-        <SearchBox value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder={tab === 'labor' ? 'Search services' : 'Search parts by name, SKU or brand'} />
+        <SearchBox value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder={tab === 'labor' ? 'Search services' : 'Search parts by name, item code or brand'} />
         <div className="grid max-h-[480px] gap-2 overflow-y-auto pr-1">
           {tab === 'labor' &&
             svc.map((s) => (
