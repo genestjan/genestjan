@@ -1,0 +1,307 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Grade 4 Exam Reviewer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: one column "pad paper" sheet, big tap targets, explainer slides in as torn-paper cards */
+:root{
+  --bg:#eaf3fb; --paper:#ffffff; --line:#c9def2; --margin:#e65a5a;
+  --ink:#1f2a44; --muted:#5b6785; --accent:#ffb703; --accent-ink:#3a2a00;
+  --good:#2a9d58; --bad:#d64545; --chip:#f1f6fc;
+  --display:"Baloo 2",system-ui,sans-serif; --body:"Nunito",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1626; --paper:#18223a; --line:#26365a; --margin:#ff7a7a;
+  --ink:#eef3ff; --muted:#a3b0cf; --accent:#ffc533; --accent-ink:#2a1e00;
+  --good:#4cd38a; --bad:#ff6b6b; --chip:#1f2c4a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1626; --paper:#18223a; --line:#26365a; --margin:#ff7a7a;
+  --ink:#eef3ff; --muted:#a3b0cf; --accent:#ffc533; --accent-ink:#2a1e00;
+  --good:#4cd38a; --bad:#ff6b6b; --chip:#1f2c4a; color-scheme:dark}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+.wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:2rem}
+.sheet{background:var(--paper);border-radius:14px;padding:20px 20px 20px 44px;position:relative;
+  background-image:repeating-linear-gradient(var(--paper) 0 31px,var(--line) 31px 32px);box-shadow:0 2px 0 var(--line)}
+.sheet::before{content:"";position:absolute;left:28px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.6}
+.muted{color:var(--muted)}
+.days{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.days{grid-template-columns:1fr}}
+.day h3{font-size:1.1rem;margin-bottom:8px}
+.subs{display:flex;flex-direction:column;gap:8px}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sub{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--chip);
+  border-radius:12px;padding:14px 16px;font-weight:800;text-align:left;min-height:56px}
+.sub small{font-weight:700;color:var(--muted)}
+.big{background:var(--accent);color:var(--accent-ink);font-family:var(--display);font-size:1.3rem;border-radius:14px;padding:14px 20px;min-height:56px}
+.ghost{background:var(--chip);border-radius:12px;padding:10px 14px;font-weight:800}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top .sp{flex:1}
+.bar{height:10px;background:var(--chip);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.q{font-size:1.35rem;font-weight:800;line-height:1.35}
+.choices{display:grid;gap:10px}
+.ch{background:var(--chip);border-radius:14px;padding:14px 16px;text-align:left;font-weight:700;font-size:1.1rem;min-height:56px;
+  border:3px solid transparent;transition:transform .1s}
+.ch:active{transform:scale(.98)}
+.ch.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 18%,var(--chip))}
+.ch.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--chip))}
+.ch[disabled]{cursor:default}
+.tag{display:inline-block;background:var(--chip);border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.verdict{font-family:var(--display);font-size:1.5rem}
+.verdict.ok{color:var(--good)} .verdict.no{color:var(--bad)}
+.stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:6px;padding:14px;text-align:center;
+  clip-path:polygon(0 4%,6% 0,20% 3%,40% 0,62% 4%,80% 0,100% 3%,98% 40%,100% 70%,97% 100%,70% 96%,45% 100%,20% 97%,0 100%,3% 60%);
+  opacity:.25;transform:rotate(var(--r)) scale(.9);transition:opacity .4s,transform .5s cubic-bezier(.3,1.6,.5,1)}
+.card.on{opacity:1;transform:rotate(var(--r)) scale(1)}
+.card.now{box-shadow:0 0 0 4px var(--accent)}
+.card .em{font-size:2.6rem;line-height:1.2}
+.card p{margin:6px 0 0;font-weight:800;font-size:.95rem}
+.expl{font-size:1.05rem;line-height:1.5}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.score{font-family:var(--display);font-size:3rem}
+.miss{border-top:2px dashed var(--line);padding-top:10px}
+@media (prefers-reduced-motion:reduce){.card,.bar i,.ch{transition:none}}
+</style>
+
+<div class="wrap" id="app"></div>
+
+<script>
+// Data: s=subject, q=question, c=choices, a=correct index, e=spoken explanation, v="emoji|caption;..." frames, fil=1 speak in Filipino
+const SUBJECTS={English:"📘",Filipino:"📕",GMRC:"💛",Science:"🔬",MAPEH:"🎨",EPP:"🧺",AP:"🇵🇭",Math:"➗"};
+const DAY1=["English","Filipino","GMRC","Science"],DAY2=["MAPEH","EPP","AP","Math"];
+const Q=[
+// ENGLISH
+{s:"English",q:"\"Her smile is as bright as the sun.\" What is this?",c:["Simile","Fact","Opinion","Possessive noun"],a:0,e:"A simile compares two different things using the words as or like. Here her smile is compared to the sun using as bright as.",v:"😊|her smile;🟰|as ... as;☀️|the sun"},
+{s:"English",q:"Which sentence uses a simile?",c:["He runs like the wind.","He runs every day.","He is my brother.","He ran home."],a:0,e:"He runs like the wind compares his running to the wind using the word like. That makes it a simile.",v:"🏃|he runs;🔗|like;🌬️|the wind"},
+{s:"English",q:"The children ___ playing in the yard.",c:["is","are","was","has"],a:1,e:"Children is the plural of child. It is an irregular plural, so it needs the plural verb are. One child is, many children are.",v:"🧒|one child IS;👧👦🧒|many children ARE"},
+{s:"English",q:"The mice ___ in the old barn.",c:["lives","live","living","is living"],a:1,e:"Mice is the irregular plural of mouse. A plural subject takes a verb without s, so the mice live.",v:"🐭|a mouse lives;🐭🐭🐭|mice live"},
+{s:"English",q:"Which is a collective noun?",c:["school (of fish)","fish","swim","blue"],a:0,e:"A collective noun names a group as one. A school of fish is a group of fish. Other examples are a flock of birds and a herd of cows.",v:"🐟🐟🐟|many fish;🏫|one group called a school"},
+{s:"English",q:"Which is an abstract noun?",c:["happiness","table","mango","teacher"],a:0,e:"An abstract noun is something you cannot see or touch, like a feeling or idea. Happiness is a feeling. Table, mango and teacher are concrete nouns because you can see and touch them.",v:"🍋|concrete: can touch;💭|abstract: a feeling or idea;😄|happiness"},
+{s:"English",q:"How do you say \"the bag of Ana\" using a possessive noun?",c:["Ana's bag","Anas bag","Anas' bag","bag Ana"],a:0,e:"To show that something belongs to one person, add apostrophe s. The bag of Ana becomes Ana's bag.",v:"👧|Ana;➕|'s;🎒|Ana's bag"},
+{s:"English",q:"\"The bags of the girls\" becomes...",c:["the girls' bags","the girl's bags","the girls's bags","the girls bag's"],a:0,e:"Girls already ends in s because it is plural. For a plural noun ending in s, add only the apostrophe after the s. So it is the girls' bags.",v:"👧👧|girls (plural);✏️|add only ';🎒🎒|the girls' bags"},
+{s:"English",q:"\"She is singing a song.\" Which word is the helping verb?",c:["is","singing","song","She"],a:0,e:"A helping verb helps the main verb. Singing is the main action, and is helps it. Other helping verbs are am, are, was, were, has, have and will.",v:"🤝|helping verb: is;🎤|main verb: singing"},
+{s:"English",q:"Which word is an action verb? \"Ben kicked the ball.\"",c:["kicked","Ben","ball","the"],a:0,e:"An action verb shows what someone does. Ben did something: he kicked. So kicked is the action verb.",v:"👦|Ben;🦵|kicked = action;⚽|the ball"},
+{s:"English",q:"Tomorrow we ___ to Davao.",c:["will go","went","go","gone"],a:0,e:"Tomorrow tells us the action will happen in the future. The future tense uses will plus the verb, so we will go.",v:"⬅️|yesterday: went;⏺️|today: go;➡️|tomorrow: will go"},
+{s:"English",q:"What is the past tense of \"eat\"?",c:["ate","eated","eaten","eats"],a:0,e:"Eat is an irregular verb, so we do not add e d. Today I eat, yesterday I ate.",v:"🍚|today: eat;⏪|yesterday: ate"},
+{s:"English",q:"Good, better, ___",c:["best","goodest","more good","gooder"],a:0,e:"Good is an irregular adjective. Its degrees are good, better and best. We never say gooder or goodest.",v:"🙂|good;😊|better;🤩|best"},
+{s:"English",q:"Of the three girls, Lea is the ___.",c:["tallest","taller","tall","more tall"],a:0,e:"When we compare three or more, we use the superlative, which usually ends in e s t. Taller is only for comparing two.",v:"🧍|tall;🧍‍♀️|taller (2 people);🦒|tallest (3 or more)"},
+{s:"English",q:"Which is a FACT?",c:["Manila is the capital of the Philippines.","Mangoes are the best fruit.","Blue is the nicest colour.","Math is boring."],a:0,e:"A fact can be checked and proven true. Manila being the capital can be checked in a book. The others are opinions, which are feelings or beliefs.",v:"✅|fact: can be proven;💬|opinion: a feeling or belief"},
+{s:"English",q:"A toothpaste advertisement says \"Buy it now!\" What is the author's purpose?",c:["To persuade","To inform","To entertain","To describe"],a:0,e:"When a writer wants you to buy or do something, the purpose is to persuade. To inform is to teach facts, and to entertain is to make you enjoy or laugh.",v:"📢|persuade: buy or do;📰|inform: teach facts;🎭|entertain: enjoy"},
+{s:"English",q:"A text that tells how a place looks, sounds and smells is a...",c:["Description","Narration","Exposition","Recipe"],a:0,e:"A description paints a picture with words using the senses. Narration tells a story with events, and exposition explains facts.",v:"👀|looks;👂|sounds;👃|smells;🖼️|description"},
+{s:"English",q:"\"The cat talked to the king and wore a crown.\" This is...",c:["Fantasy","Real","A fact","A recipe"],a:0,e:"Real cats cannot talk or wear crowns. Things that cannot happen in real life are fantasy.",v:"🐱|real cat: meows;👑|talking cat with crown: fantasy"},
+{s:"English",q:"Which signal word shows the LAST event?",c:["Finally","First","Next","Then"],a:0,e:"Sequencing words show order: first, next, then, and finally for the last event.",v:"1️⃣|first;2️⃣|next;3️⃣|then;🏁|finally"},
+{s:"English",q:"The sky is dark and the wind is strong. What will most likely happen?",c:["It will rain.","It will be very sunny.","It will snow candy.","Nothing will change."],a:0,e:"Making a prediction means using clues to guess what will happen next. Dark clouds and strong wind are clues that rain is coming.",v:"☁️|dark sky;🌬️|strong wind;🌧️|prediction: rain"},
+{s:"English",q:"\"Waves crashed and the sand felt warm under my feet.\" Where is the setting?",c:["A beach","A school","A forest","A market"],a:0,e:"The setting is where and when a story happens. Waves and sand are clues that it is a beach.",v:"🌊|waves;🏖️|sand;📍|setting: beach"},
+{s:"English",q:"What does the prefix \"un\" in \"unhappy\" mean?",c:["not","again","before","very"],a:0,e:"This is structural analysis: breaking a word into parts. The prefix u n means not, so unhappy means not happy. R e means again, like redo.",v:"🧩|un + happy;🚫|un = not;😞|not happy"},
+{s:"English",q:"\"For example, cats, dogs and birds are pets.\" The words \"for example\" signal...",c:["Exemplification","Definition","Sequence","Opinion"],a:0,e:"Exemplification means giving examples. Signal words are for example, such as and like. Definition tells what something means, using words like is or means.",v:"📖|definition: X means...;👉|exemplification: for example..."},
+{s:"English",q:"\"Everyone laughed, cheered and danced.\" What is the mood?",c:["Happy","Sad","Scary","Angry"],a:0,e:"Mood is the feeling a story gives the reader. Laughing, cheering and dancing make us feel happy.",v:"😂|laughed;🎉|cheered;💃|danced;😊|mood: happy"},
+// FILIPINO
+{s:"Filipino",fil:1,q:"Ano ang anekdota?",c:["Maikling kuwento ng tunay at nakatatawang pangyayari","Talaan ng araw-araw na karanasan","Kuwento ng buhay ng isang tao","Isang babala"],a:0,e:"Ang anekdota ay maikling kuwento ng tunay na pangyayari na kadalasang nakatatawa o may aral. Halimbawa, ang nakakatawang nangyari sa unang araw mo sa paaralan.",v:"😂|nakatatawa;✅|tunay na nangyari;📖|anekdota"},
+{s:"Filipino",fil:1,q:"Ang tayutay na may paulit-ulit na tunog ng patinig (a, e, i, o, u) ay...",c:["Asonansiya","Pagtutulad","Denotasyon","Talambuhay"],a:0,e:"Ang asonansiya ay ang pag-uulit ng tunog ng patinig sa isang salita o pangungusap. Halimbawa: Ang bata ay masaya sa dagat. Pansinin ang paulit-ulit na tunog na a.",v:"🅰️|a, a, a;🎵|paulit-ulit na tunog;📝|asonansiya"},
+{s:"Filipino",fil:1,q:"Ang talaarawan ay tinatawag ding...",c:["Diary","Indeks","Babala","Patalastas"],a:0,e:"Ang talaarawan o diary ay tala ng sariling karanasan, damdamin at pangyayari sa isang araw. May petsa ito sa itaas, gaya ng Hunyo 12.",v:"📔|talaarawan;📅|may petsa;💭|damdamin at karanasan"},
+{s:"Filipino",fil:1,q:"Ang \"Talambuhay ni Dr. Jose Rizal\" ay halimbawa ng...",c:["Tekstong impormatibo: talambuhay","Anekdota","Talaarawan","Tekstong biswal"],a:0,e:"Ang talambuhay ay kuwento ng buhay ng isang mahalagang tao. Nagbibigay ito ng impormasyon tulad ng kapanganakan, pag-aaral at mga nagawa niya.",v:"👨‍🎓|buhay ng tao;📚|impormasyon;📝|talambuhay"},
+{s:"Filipino",fil:1,q:"\"Si Lola ay may pusong ginto.\" Ang \"pusong ginto\" ay...",c:["Konotasyon: mabait","Denotasyon: pusong gawa sa ginto","Pandiwa","Pamilang"],a:0,e:"Ang konotasyon ay malalim o simbolikong kahulugan. Ang pusong ginto ay nangangahulugang mabait at matulungin. Ang denotasyon naman ay literal na kahulugan na makikita sa diksiyonaryo.",v:"❤️|literal: puso (denotasyon);✨|simboliko: mabait (konotasyon)"},
+{s:"Filipino",fil:1,q:"Ang \"bituin\" bilang simbolo ng pag-asa ay...",c:["Konotasyon","Denotasyon","Panghalip","Pang-abay"],a:0,e:"Literal na ang bituin ay bagay sa langit. Iyan ang denotasyon. Kapag ginamit itong simbolo ng pag-asa, iyan ang konotasyon.",v:"⭐|bagay sa langit: denotasyon;🌈|pag-asa: konotasyon"},
+{s:"Filipino",fil:1,q:"Ang \"General Santos\" ay anong uri ng pangngalan?",c:["Pantangi (tiyak na lugar)","Pambalana","Pandiwa","Pang-uri"],a:0,e:"Ang pangngalang pantangi ay tiyak na pangalan ng tao, lugar o bagay at nagsisimula sa malaking titik, gaya ng General Santos. Ang pambalana ay pangkalahatan, gaya ng lungsod.",v:"🏙️|lungsod: pambalana;📍|General Santos: pantangi"},
+{s:"Filipino",fil:1,q:"Ang salitang \"bahaghari\" ay anong kayarian?",c:["Tambalan","Payak","Maylapi","Inuulit"],a:0,e:"Ang tambalan ay pinagsamang dalawang salita. Bahay at hari ang bumuo sa bahaghari. Ang payak ay salitang-ugat lang, ang maylapi ay may panlapi, at ang inuulit ay inuulit ang salita gaya ng bahay-bahay.",v:"🏠|bahay;👑|hari;🌈|bahaghari: tambalan"},
+{s:"Filipino",fil:1,q:"Alin ang panghalip na pananong?",c:["Sino","Lahat","Tatlo","Maganda"],a:0,e:"Ang panghalip na pananong ay ginagamit sa pagtatanong: sino, ano, saan, kanino, ilan. Ang lahat naman ay panghalip na panaklaw.",v:"❓|pananong: Sino? Ano?;👥|panaklaw: lahat, bawat isa"},
+{s:"Filipino",fil:1,q:"\"Lahat ay masaya sa pista.\" Ang \"lahat\" ay panghalip na...",c:["Panaklaw","Pananong","Pamilang","Pamaraan"],a:0,e:"Ang panaklaw ay sumasaklaw sa marami o sa kabuuan, gaya ng lahat, sinuman at bawat isa.",v:"👨‍👩‍👧‍👦|lahat;🫂|sumasaklaw sa marami;📝|panaklaw"},
+{s:"Filipino",fil:1,q:"\"Bumili ako ng tatlong mangga.\" Ang \"tatlo\" ay pang-uring...",c:["Pamilang","Panlarawan","Pananong","Pandiwa"],a:0,e:"Ang pang-uring pamilang ay nagsasaad ng bilang o dami. Ang panlarawan naman ay naglalarawan ng hugis, kulay o anyo, gaya ng maganda.",v:"🥭🥭🥭|tatlo = bilang;🌹|maganda = panlarawan"},
+{s:"Filipino",fil:1,q:"Alin ang pandiwa?",c:["tumakbo","bata","mabilis","sila"],a:0,e:"Ang pandiwa ay salitang nagsasaad ng kilos o galaw. Ang tumakbo ay kilos. Ang bata ay pangngalan, ang mabilis ay pang-uri o pang-abay, at ang sila ay panghalip.",v:"🏃|tumakbo = kilos;📝|pandiwa"},
+{s:"Filipino",fil:1,q:"\"Mabilis na tumakbo ang aso.\" Ang \"mabilis\" ay pang-abay na...",c:["Pamaraan","Panggaano","Pamanahon","Pamilang"],a:0,e:"Ang pang-abay na pamaraan ay nagsasaad kung paano ginawa ang kilos. Paano tumakbo ang aso? Mabilis.",v:"🐕|tumakbo;❔|paano?;💨|mabilis: pamaraan"},
+{s:"Filipino",fil:1,q:"\"Halos naubos ang kanin.\" Ang \"halos\" ay pang-abay na...",c:["Panggaano","Pamaraan","Pananong","Pamilang"],a:0,e:"Ang panggaano ay nagsasaad ng dami, sukat o lawak. Sumasagot ito sa tanong na gaano. Halimbawa: halos, kaunti, nang isang kilo.",v:"🍚|kanin;📏|gaano karami?;🔢|halos: panggaano"},
+{s:"Filipino",fil:1,q:"Saang bahagi ng aklat makikita ang listahan ng paksa na nakaayos ayon sa alpabeto, sa hulihan ng aklat?",c:["Indeks","Pabalat","Talaan ng nilalaman","Kabanata"],a:0,e:"Ang indeks ay nasa hulihan ng aklat at nakaayos ayon sa alpabeto. Ang talaan ng nilalaman ay nasa unahan at nakaayos ayon sa pahina. Ang pabalat ang takip ng aklat.",v:"📕|pabalat: takip;📑|talaan ng nilalaman: unahan;🔤|indeks: hulihan, A hanggang Z"},
+{s:"Filipino",fil:1,q:"Ang karatulang \"MAG-INGAT! Madulas ang sahig\" ay halimbawa ng...",c:["Babala","Anunsiyo","Patalastas","Talaarawan"],a:0,e:"Ang babala ay tekstong biswal na nagpapaalala ng panganib. Ang anunsiyo ay nagbabalita ng mahalagang impormasyon, at ang patalastas ay nag-aanunsiyo ng produkto para bilhin.",v:"⚠️|babala: ingat;📣|anunsiyo: balita;🛒|patalastas: produkto"},
+// GMRC
+{s:"GMRC",fil:1,q:"Binigyan ka ng baon na ₱50 pero ₱30 lang ang nagastos mo. Ano ang mabuting gawin?",c:["Ipunin ang ₱20 sa alkansiya","Bumili ng kendi","Itapon","Ibigay lahat sa kaklase para sa laro"],a:0,e:"Ang pagiging matipid ay pag-iipon at pag-iimpok. Ang natirang pera ay inilalagay sa alkansiya para magamit sa mahalagang bagay o pantulong sa kapuwa.",v:"💰|natirang pera;🐷|alkansiya;😊|matipid"},
+{s:"GMRC",fil:1,q:"May kaklase kang naka-wheelchair. Paano mo maipapakita ang pagpapahalaga?",c:["Tulungan at isali siya sa gawain","Pagtawanan siya","Iwasan siya","Huwag pansinin"],a:0,e:"Ang mga taong may kapansanan o PWD ay dapat igalang at isali. Ang pagtulong at pakikipagkaibigan ay pagpapakita ng pasasalamat at malasakit.",v:"♿|kaklaseng PWD;🤝|tumulong;❤️|pagpapahalaga"},
+{s:"GMRC",fil:1,q:"Nagkaroon kayo ng tampuhan ng kapatid mo. Ano ang gagawin ng mapagpasensiya?",c:["Makinig, unawain at magpatawad","Sigawan siya","Huwag siyang kausapin kahit kailan","Isumbong agad nang galit"],a:0,e:"Ang mapagpasensiya ay may maayos na komunikasyon. Nakikinig, umuunawa at nagpapatawad.",v:"👂|makinig;🧠|unawain;🤗|magpatawad"},
+{s:"GMRC",fil:1,q:"Pinapatulog ka na ng nanay mo dahil may pasok bukas. Ano ang tamang gawin?",c:["Sumunod nang maayos","Magtampo","Magkunwaring tulog at maglaro","Sumagot nang pabalang"],a:0,e:"Ang pagiging masunurin ay pagsunod sa tamang gabay ng magulang nang may paggalang. Ito ay mabuting pakikitungo sa mga kasapi ng pamilya.",v:"👩|gabay ni nanay;🛏️|sumunod;🏠|masunurin"},
+{s:"GMRC",fil:1,q:"Paano ka magiging mabuting katiwala ng tubig?",c:["Huwag magtapon ng basura sa ilog at isara ang gripo","Maglaro sa tubig nang matagal","Itapon ang plastik sa kanal","Iwanang bukas ang gripo"],a:0,e:"Ang mabuting katiwala ng kalikasan ay nag-iingat sa tubig. Hindi nagtatapon ng basura sa ilog o kanal at nagtitipid sa tubig.",v:"🚰|isara ang gripo;🗑️|tamang tapunan;💧|malinis na tubig"},
+{s:"GMRC",fil:1,q:"Alin ang nagpapakita ng pagmamahal sa bayan?",c:["Tumayo nang tuwid habang inaawit ang Lupang Hinirang","Makipagkuwentuhan habang inaawit ito","Tapakan ang watawat","Kutyain ang kaugaliang Pilipino"],a:0,e:"Ang pagmamahal sa bayan ay paggalang sa watawat, sa pambansang awit at sa mga kaugaliang Pilipino tulad ng pagmamano at po at opo.",v:"🇵🇭|watawat;🧍|tumayo nang tuwid;❤️|mahal ko ang Pilipinas"},
+{s:"GMRC",fil:1,q:"May bagyo at nawalan ng bahay ang ilang pamilya. Ano ang gagawin ng mapagmalasakit?",c:["Magbigay ng donasyon na pagkain o damit","Pagtawanan sila","Huwag pansinin","Itago ang lumang damit"],a:0,e:"Ang mapagmalasakit ay bukas-palad sa nangangailangan at nakikiramay sa panahon ng krisis. Tumutulong sa oras ng pangangailangan.",v:"🌀|bagyo;📦|donasyon;🤲|malasakit"},
+{s:"GMRC",fil:1,q:"May bago kang kaklaseng Muslim. Paano ka magiging magalang?",c:["Igalang ang kaniyang kultura at maging kaibigan","Pagtawanan ang kaniyang suot","Huwag siyang isali","Pag-usapan siya nang masama"],a:0,e:"Ang magalang ay pantay-pantay ang pakikitungo sa kapuwa kahit magkaiba ang relihiyon, kultura o kakayahan. Pantay ang halaga ng bawat isa.",v:"🧕|ibang kultura;🧒|kaibigan;⚖️|pantay ang halaga"},
+// SCIENCE
+{s:"Science",q:"What is the correct order of a butterfly's life cycle?",c:["egg → larva → pupa → adult","egg → pupa → larva → adult","larva → egg → adult → pupa","egg → tadpole → adult"],a:0,e:"A butterfly starts as an egg, hatches into a larva which is a caterpillar, turns into a pupa inside a chrysalis, and comes out as an adult butterfly.",v:"🥚|egg;🐛|larva;🫘|pupa;🦋|adult"},
+{s:"Science",q:"A young frog that lives in water and has a tail is called a...",c:["Tadpole","Larva","Chick","Pupa"],a:0,e:"A frog's life cycle is egg, tadpole, froglet, then adult frog. The tadpole lives in water, breathes with gills, and has a tail.",v:"🫧|eggs;🐟|tadpole;🐸|frog"},
+{s:"Science",q:"Which part of the digestive system absorbs most of the nutrients from food?",c:["Small intestine","Mouth","Gullet","Lungs"],a:0,e:"Food goes from the mouth, down the gullet, into the stomach, then the small intestine. The small intestine absorbs nutrients into the blood. The large intestine absorbs water.",v:"👄|mouth: chew;⬇️|gullet;🫃|stomach: mix;🌀|small intestine: nutrients;💧|large intestine: water"},
+{s:"Science",q:"Where does digestion START?",c:["Mouth","Stomach","Large intestine","Nose"],a:0,e:"Digestion starts in the mouth. Teeth chew the food and saliva makes it soft and wet.",v:"🦷|teeth chew;💦|saliva softens;👄|digestion starts here"},
+{s:"Science",q:"Air goes in through the nose, then down the windpipe to the...",c:["Lungs","Stomach","Heart","Small intestine"],a:0,e:"The respiratory system helps us breathe. Air enters the nose, travels down the windpipe, and fills the lungs, where oxygen goes into the blood.",v:"👃|nose;🌬️|windpipe;🫁|lungs"},
+{s:"Science",q:"Which organs in the female reproductive system produce egg cells?",c:["Ovaries","Lungs","Stomach","Windpipe"],a:0,e:"In the female reproductive system, the ovaries produce egg cells and the uterus is where a baby grows. In the male system, the testes produce sperm cells.",v:"🔬|reproductive system;🥚|ovaries make egg cells"},
+{s:"Science",q:"A cow eats only grass and plants. It is a...",c:["Herbivore","Carnivore","Omnivore","Producer"],a:0,e:"Herbivores eat only plants. Carnivores eat only meat. Omnivores eat both plants and meat.",v:"🐄|cow;🌿|plants only;📝|herbivore"},
+{s:"Science",q:"A lion eats other animals. It is a...",c:["Carnivore","Herbivore","Omnivore","Producer"],a:0,e:"Carnivores are meat eaters. Lions hunt and eat other animals.",v:"🦁|lion;🥩|meat only;📝|carnivore"},
+{s:"Science",q:"A bear eats fish, berries and honey. It is an...",c:["Omnivore","Herbivore","Carnivore","Producer"],a:0,e:"An omnivore eats both plants and animals. Fish is meat, berries and honey come from plants and insects, so the bear is an omnivore. People are omnivores too.",v:"🐻|bear;🐟|fish;🍓|berries;📝|omnivore"},
+{s:"Science",q:"In the food chain rice plant → grasshopper → frog → hawk, which is the PRODUCER?",c:["Rice plant","Grasshopper","Frog","Hawk"],a:0,e:"A producer makes its own food using sunlight. Plants are producers, so every food chain starts with a plant. The grasshopper eats the rice, the frog eats the grasshopper, and the hawk eats the frog.",v:"🌾|producer;🦗|eats plant;🐸|eats grasshopper;🦅|eats frog"},
+{s:"Science",q:"When you squeeze a ball of clay, it changes shape. What changed it?",c:["A force","A magnet","Sunlight","Sound"],a:0,e:"A force is a push or a pull. Forces can change the shape of soft objects when we push, pull, stretch, bend, twist or squeeze them.",v:"🤲|squeeze = force;🟤|clay changes shape"},
+{s:"Science",q:"How far an object moves in a given time is called...",c:["Speed","Force","Weight","Size"],a:0,e:"Speed tells how far something moves in a certain time. If a car goes 60 kilometres in 1 hour, its speed is 60 kilometres per hour.",v:"📏|distance;⏱️|time;🚗|speed"},
+{s:"Science",q:"On a distance-time graph, a flat line means the object is...",c:["Not moving (stationary)","Moving very fast","Moving slowly","Flying"],a:0,e:"If the distance stays the same as time passes, the object is not moving. A steep line means fast, a gentle line means slow, and a flat line means stationary.",v:"📈|steep: fast;📉|gentle: slow;➖|flat: stationary"},
+{s:"Science",q:"Which object will a magnet attract?",c:["Iron paper clip","Plastic ruler","Wooden pencil","Rubber eraser"],a:0,e:"Magnets attract things made of iron, steel, nickel and cobalt. Paper clips are made of steel, which has iron. Plastic, wood and rubber are not attracted.",v:"🧲|magnet;📎|iron clip: attracted;📏|plastic: not attracted"},
+{s:"Science",q:"What happens when two NORTH poles of magnets face each other?",c:["They push apart (repel)","They stick together","Nothing happens","They melt"],a:0,e:"Like poles repel, which means they push apart. Unlike poles, north and south, attract each other.",v:"🧲🧲|N facing N: repel;🧲|N facing S: attract"},
+{s:"Science",q:"Which affects an object WITHOUT touching it?",c:["A magnet pulling a nail","Kicking a ball","Pushing a cart","Squeezing clay"],a:0,e:"Some things act without contact. A magnet can pull a nail from a distance, sunlight can affect our eyes and skin, and loud noise can hurt our ears. Kicking, pushing and squeezing need touch.",v:"🧲|magnet;☀️|sunlight;📢|loud noise;🙌|no touching needed"},
+// MAPEH
+{s:"MAPEH",q:"Line, shape, colour, texture and space are...",c:["Visual elements of art","Musical notes","Nutrients","Food groups"],a:0,e:"The visual elements of art are the building blocks of any artwork: line, shape, colour, texture, form, space and value.",v:"〰️|line;🔺|shape;🎨|colour;🧶|texture"},
+{s:"MAPEH",q:"How the surface of an artwork feels, like rough or smooth, is...",c:["Texture","Colour","Line","Space"],a:0,e:"Texture is how something feels or looks like it feels: rough, smooth, soft or bumpy.",v:"🪨|rough;🧸|soft;🪞|smooth;✋|texture"},
+{s:"MAPEH",q:"The Sarimanok is a legendary bird from the...",c:["Maranao of Lanao","Ifugao of the Cordillera","Tagalog of Manila","Ilocano of Ilocos"],a:0,e:"The Sarimanok is a colourful legendary bird of the Maranao people of Lanao in Mindanao. It is a symbol of good luck and is often shown holding a fish in its beak.",v:"🐓|Sarimanok;🐟|fish in its beak;🌈|colourful okir designs;🍀|good luck"},
+{s:"MAPEH",q:"Carbohydrates, proteins and fats are called...",c:["Macronutrients","Micronutrients","Glow foods","Vitamins"],a:0,e:"Macronutrients are needed in big amounts: carbohydrates, proteins and fats. Micronutrients, which are vitamins and minerals, are needed in small amounts.",v:"🍚|carbohydrates;🍗|proteins;🧈|fats;🔢|big amounts = macro"},
+{s:"MAPEH",q:"Rice, bread and root crops are...",c:["Go foods","Grow foods","Glow foods","Junk foods"],a:0,e:"Go foods give us energy to move and play. Grow foods like meat, fish, eggs and milk help us grow. Glow foods like fruits and vegetables keep us healthy.",v:"🍚|Go: energy;🥚|Grow: body;🥕|Glow: healthy"},
+{s:"MAPEH",q:"Fish, eggs and milk are ___ foods that help build muscles.",c:["Grow","Go","Glow","Sweet"],a:0,e:"Grow foods are rich in protein. They build and repair our muscles and body.",v:"🐟|fish;🥚|eggs;🥛|milk;💪|Grow foods"},
+{s:"MAPEH",q:"Fruits and vegetables are Glow foods. What do they do?",c:["Protect us from sickness","Give only energy","Build muscles only","Make us sleepy"],a:0,e:"Glow foods are rich in vitamins and minerals. They help protect us from sickness and keep our skin, eyes and hair healthy.",v:"🥦|vegetables;🍌|fruits;🛡️|protect from sickness"},
+{s:"MAPEH",q:"Which nutrient makes bones and teeth strong?",c:["Calcium","Sugar","Fat","Salt"],a:0,e:"Calcium is a mineral that makes bones and teeth strong. Milk, cheese and small fish are good sources.",v:"🥛|milk;🦴|strong bones;🦷|strong teeth"},
+{s:"MAPEH",q:"Vitamin A, found in carrots, is good for the...",c:["Eyes","Hair only","Nails only","Ears"],a:0,e:"Vitamin A helps us see well, especially in the dark. Carrots, squash and green leafy vegetables have vitamin A.",v:"🥕|carrot;🅰️|vitamin A;👀|good eyesight"},
+// EPP
+{s:"EPP",fil:1,q:"Alin ang pagbabagong pisikal sa panahon ng puberty?",c:["Pagtangkad at paglaki ng katawan","Pagbabago ng pangalan","Paglipat ng bahay","Pagbili ng sapatos"],a:0,e:"Sa puberty, nagbabago ang katawan: tumatangkad, lumalaki ang katawan, maaaring magkatigyawat, at nagbabago ang boses lalo na sa lalaki.",v:"📏|tumatangkad;🗣️|nagbabago ang boses;🧒|puberty"},
+{s:"EPP",fil:1,q:"Alin ang kagamitang consumable sa pangangalaga sa sarili?",c:["Sabon at shampoo","Suklay","Nail cutter","Tuwalya"],a:0,e:"Ang consumable ay nauubos kapag ginagamit, gaya ng sabon, shampoo at toothpaste. Ang suklay, nail cutter at tuwalya ay kagamitan na paulit-ulit na nagagamit.",v:"🧼|sabon: nauubos;🪮|suklay: nagagamit ulit"},
+{s:"EPP",fil:1,q:"Gaano kadalas dapat magsipilyo ng ngipin?",c:["Pagkatapos kumain, o tatlong beses sa isang araw","Isang beses sa isang linggo","Kapag may okasyon lang","Hindi na kailangan"],a:0,e:"Magsipilyo pagkatapos kumain para matanggal ang tirang pagkain at maiwasan ang pagkasira ng ngipin.",v:"🍽️|pagkatapos kumain;🪥|magsipilyo;😁|malinis na ngipin"},
+{s:"EPP",fil:1,q:"Ano ang angkop na pananamit kapag mainit ang panahon?",c:["Maluwag at manipis na damit na koton","Makapal na jacket","Damit na pantulog sa paaralan","Basang damit"],a:0,e:"Sa mainit na panahon, magsuot ng maluwag, manipis at sumisipsip ng pawis na damit tulad ng koton. Magpalit ng damit kapag pawisan.",v:"☀️|mainit;👕|maluwag at koton;😌|presko"},
+{s:"EPP",fil:1,q:"Ano ang ginagamit para sukatin ang bigas at tubig sa pagsasaing?",c:["Panukat o measuring cup","Plantsa","Walis","Dustpan"],a:0,e:"Sa pagsasaing, ginagamit ang panukat o takal para sa tamang dami ng bigas at tubig, kaldero o rice cooker para lutuin, at sandok para hanguin.",v:"🥣|panukat;🍚|bigas at tubig;🍲|kaldero"},
+{s:"EPP",fil:1,q:"Sa paghuhugas ng pinagkainan, alin ang UNANG hinuhugasan?",c:["Baso","Kaldero at kawali","Plato","Kutsara"],a:0,e:"Unahin ang pinakamalinis: baso, sunod ang kubyertos tulad ng kutsara at tinidor, pagkatapos ang plato at mangkok, at huli ang kaldero at kawali na pinakamamantika.",v:"🥛|1 baso;🍴|2 kubyertos;🍽️|3 plato;🍳|4 kaldero at kawali"},
+{s:"EPP",fil:1,q:"Ano ang ginagamit sa pagdakot ng dumi pagkatapos magwalis?",c:["Dustpan","Plantsa","Sandok","Panukat"],a:0,e:"Ang dustpan ay pandakot ng dumi pagkatapos magwalis gamit ang walis tambo. Ang walis tingting naman ay para sa labas ng bahay.",v:"🧹|walis;🗑️|dustpan;🏠|malinis na tahanan"},
+{s:"EPP",fil:1,q:"Bago maglaba, ano ang dapat gawin sa mga damit?",c:["Paghiwalayin ang puti at de-kolor","Pagsamahin lahat","Plantsahin muna","Itapon ang luma"],a:0,e:"Paghiwalayin ang puti at de-kolor para hindi mamantsahan ang puting damit. Tingnan din ang bulsa at ibabad ang may mantsa.",v:"👕|puti;👚|de-kolor;↔️|paghiwalayin"},
+{s:"EPP",fil:1,q:"Ano ang dapat gawin sa plantsa pagkatapos gamitin?",c:["Hugutin sa saksakan at hayaang lumamig","Iwanang nakasaksak","Hawakan agad ang mainit na bahagi","Basain agad ng tubig"],a:0,e:"Para sa kaligtasan, hugutin ang plantsa sa saksakan, itayo nang patayo, at hayaang lumamig bago itago. Iwasang hawakan ang mainit na bahagi.",v:"🔌|hugutin sa saksakan;⏳|palamigin;🦺|ligtas"},
+{s:"EPP",fil:1,q:"Sa word document, ano ang pindot para i-save ang file?",c:["Ctrl + S","Ctrl + B","Ctrl + P","Ctrl + Z"],a:0,e:"Ang Control S ay para i-save. Ang Control B ay para gawing bold, ang Control P ay para mag-print, at ang Control Z ay para i-undo.",v:"💾|Ctrl+S: save;🅱️|Ctrl+B: bold;↩️|Ctrl+Z: undo"},
+// AP
+{s:"AP",fil:1,q:"Ano ang apat na elemento ng pagkabansa?",c:["Tao, teritoryo, pamahalaan, soberanya","Tao, hayop, halaman, tubig","Pangulo, senador, mayor, kapitan","Bundok, ilog, dagat, lawa"],a:0,e:"Para maging bansa, kailangan ang apat na elemento: tao na naninirahan, teritoryo o lupain, pamahalaan na namamahala, at soberanya o kalayaan.",v:"👥|tao;🗺️|teritoryo;🏛️|pamahalaan;🗽|soberanya"},
+{s:"AP",fil:1,q:"Ang kapangyarihan ng bansa na pamahalaan ang sarili nang walang nakikialam na ibang bansa ay...",c:["Soberanya","Teritoryo","Tao","Lokal"],a:0,e:"Ang soberanya ay ang ganap na kalayaan at kapangyarihan ng bansa na pamahalaan ang sarili. Ito ang nagpapakita na malaya ang Pilipinas.",v:"🇵🇭|Pilipinas;🗽|malaya;👑|soberanya"},
+{s:"AP",fil:1,q:"Ang Pangulo ay pinuno ng anong sangay ng pamahalaan?",c:["Tagapagpaganap","Tagapagbatas","Tagahukom","Lokal"],a:0,e:"Tatlo ang sangay ng pamahalaan. Ang tagapagpaganap, pinamumunuan ng Pangulo, ang nagpapatupad ng batas. Ang tagapagbatas, ang Kongreso, ang gumagawa ng batas. Ang tagahukom, ang Korte Suprema, ang nagpapasya sa kaso.",v:"🧑‍💼|Pangulo: nagpapatupad;📜|Kongreso: gumagawa ng batas;⚖️|Korte Suprema: humuhukom"},
+{s:"AP",fil:1,q:"Aling sangay ang GUMAGAWA ng batas?",c:["Tagapagbatas (Kongreso)","Tagapagpaganap","Tagahukom","Barangay"],a:0,e:"Ang sangay na tagapagbatas, ang Kongreso, ang gumagawa ng batas. Binubuo ito ng Senado at ng Kapulungan ng mga Kinatawan.",v:"📜|batas;🏛️|Senado;🏛️|Kapulungan ng mga Kinatawan"},
+{s:"AP",fil:1,q:"Ang Korte Suprema ay bahagi ng sangay na...",c:["Tagahukom","Tagapagbatas","Tagapagpaganap","Lokal"],a:0,e:"Ang sangay na tagahukom ang nagpapasya kung may lumabag sa batas at nagbibigay ng hatol. Ang pinakamataas na hukuman ay ang Korte Suprema.",v:"⚖️|tagahukom;👨‍⚖️|Korte Suprema;🔨|hatol"},
+{s:"AP",fil:1,q:"Sino ang pinuno ng pamahalaang lungsod tulad ng General Santos?",c:["Punong Lungsod o Mayor","Pangulo","Punong Mahistrado","Senador"],a:0,e:"Ang pamahalaang lokal ay namamahala sa lalawigan, lungsod, bayan at barangay. Ang Mayor ang pinuno ng lungsod, at ang Punong Barangay o Kapitan ang pinuno ng barangay.",v:"🏙️|lungsod: Mayor;🏘️|barangay: Kapitan;🏛️|pamahalaang lokal"},
+{s:"AP",fil:1,q:"Ang libreng bakuna sa health center ay halimbawa ng programang...",c:["Pangkalusugan","Pang-imprastruktura","Pang-ekonomiya","Pangkapayapaan"],a:0,e:"Ang programang pangkalusugan ay para sa kalusugan ng mamamayan, gaya ng libreng bakuna, check-up at PhilHealth.",v:"💉|bakuna;🏥|health center;❤️|pangkalusugan"},
+{s:"AP",fil:1,q:"Ang paggawa ng tulay at kalsada ay programang...",c:["Pang-imprastruktura","Pangkalusugan","Pang-edukasyon","Pangkapayapaan"],a:0,e:"Ang imprastruktura ay mga pisikal na istruktura tulad ng tulay, kalsada, paaralan at paliparan. Nakatutulong ito sa paglalakbay at negosyo.",v:"🌉|tulay;🛣️|kalsada;🏗️|pang-imprastruktura"},
+{s:"AP",fil:1,q:"Ang libreng pag-aaral sa pampublikong paaralan ay programang...",c:["Pang-edukasyon","Pang-ekonomiya","Pangkalusugan","Pang-imprastruktura"],a:0,e:"Ang programang pang-edukasyon ay tumutulong sa pag-aaral ng kabataan, gaya ng libreng edukasyon sa pampublikong paaralan at iskolarship.",v:"🏫|paaralan;📚|libreng pag-aaral;🎓|pang-edukasyon"},
+{s:"AP",fil:1,q:"Aling ahensiya ang tumutugon sa sunog?",c:["BFP","PNP","BJMP","DILG"],a:0,e:"Ang BFP o Bureau of Fire Protection ang pumapatay ng sunog at nagtuturo ng pag-iingat sa sunog.",v:"🔥|sunog;🚒|BFP;🧯|pag-apula"},
+{s:"AP",fil:1,q:"Aling ahensiya ang nagpapanatili ng kapayapaan at kaayusan at humuhuli ng lumalabag sa batas?",c:["PNP","BFP","BJMP","LGU"],a:0,e:"Ang PNP o Philippine National Police ang nagpapanatili ng kapayapaan at kaayusan sa komunidad.",v:"👮|PNP;🚓|patrol;🕊️|kapayapaan"},
+{s:"AP",fil:1,q:"Aling ahensiya ang namamahala sa mga bilangguan ng lungsod at bayan?",c:["BJMP","BFP","PNP","DepEd"],a:0,e:"Ang BJMP o Bureau of Jail Management and Penology ang namamahala sa mga bilangguan ng lungsod, bayan at distrito.",v:"🏢|bilangguan;👮‍♂️|BJMP"},
+{s:"AP",fil:1,q:"Aling ahensiya ang namamahala at tumutulong sa mga pamahalaang lokal at nangangasiwa sa PNP at BFP?",c:["DILG","DepEd","DOH","BJMP"],a:0,e:"Ang DILG o Department of the Interior and Local Government ang nangangasiwa sa mga pamahalaang lokal. Nasa ilalim din nito ang PNP, BFP at BJMP.",v:"🏛️|DILG;🏙️|LGU;👮🚒|PNP, BFP, BJMP"},
+// MATH (general practice; no teacher pointers given)
+{s:"Math",q:"What is 24 × 3?",c:["72","62","27","82"],a:0,e:"Multiply the ones: 4 times 3 is 12, write 2 and carry 1. Multiply the tens: 2 times 3 is 6, plus the carried 1 is 7. The answer is 72.",v:"✖️|4 × 3 = 12, carry 1;➕|2 × 3 + 1 = 7;✅|72"},
+{s:"Math",q:"What is 96 ÷ 4?",c:["24","23","34","22"],a:0,e:"Division is the opposite of multiplication. Ask: 4 times what is 96? 4 times 20 is 80, and 4 times 4 is 16. 20 plus 4 is 24.",v:"➗|96 ÷ 4;🔁|4 × 20 = 80;🔁|4 × 4 = 16;✅|24"},
+{s:"Math",q:"What is the value of the digit 5 in 3,541?",c:["500","5","50","5,000"],a:0,e:"The 5 is in the hundreds place, so its value is 5 hundreds, or 500.",v:"3️⃣|thousands;5️⃣|hundreds = 500;4️⃣|tens;1️⃣|ones"},
+{s:"Math",q:"Which fraction is the same as 1/2?",c:["2/4","1/4","2/3","3/4"],a:0,e:"Equivalent fractions show the same amount. If you cut a pizza into 4 pieces and take 2, that is the same as half the pizza.",v:"🍕|1/2;🍕|2/4;🟰|same amount"},
+{s:"Math",q:"Which is bigger: 3/8 or 5/8?",c:["5/8","3/8","They are equal","Cannot tell"],a:0,e:"When the denominators are the same, compare the numerators. 5 pieces out of 8 is more than 3 pieces out of 8.",v:"🍫|3/8;🍫|5/8;👆|more pieces = bigger"},
+{s:"Math",q:"Mama bought 4 packs of pandesal with 12 pieces each. How many pieces in all?",c:["48","16","36","52"],a:0,e:"Equal groups means multiply. 4 packs times 12 pieces is 48 pieces.",v:"🥖|12 per pack;📦|4 packs;✖️|4 × 12 = 48"},
+{s:"Math",q:"Round 467 to the nearest hundred.",c:["500","400","470","460"],a:0,e:"Look at the tens digit, which is 6. Since 6 is 5 or more, round up. 467 becomes 500.",v:"🔍|look at tens: 6;⬆️|5 or more: round up;✅|500"},
+{s:"Math",q:"What is 1,250 + 375?",c:["1,625","1,525","1,725","1,615"],a:0,e:"Add the ones: 0 plus 5 is 5. Tens: 5 plus 7 is 12, write 2 carry 1. Hundreds: 2 plus 3 plus 1 is 6. Thousands: 1. The answer is 1,625.",v:"➕|ones: 5;➕|tens: 12, carry 1;➕|hundreds: 6;✅|1,625"},
+];
+
+// ---------- state ----------
+const $=s=>document.querySelector(s), app=$("#app");
+let round=[],i=0,score=0,missed=[],answered=false,curSub="";
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let voiceOn=store.get("voiceOn",true);
+
+// ---------- voice ----------
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices()}catch{}}
+if("speechSynthesis"in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function pickVoice(fil){
+  const by=p=>voices.find(v=>p.test(v.lang));
+  return fil?(by(/^(fil|tl)/i)||by(/^en-PH/i)||by(/^en/i)):(by(/^en-PH/i)||by(/^en-(US|GB)/i)||by(/^en/i));
+}
+function speak(parts,fil,onPart){
+  if(!voiceOn||!("speechSynthesis"in window)){onPart&&parts.forEach((_,k)=>onPart(k));return}
+  speechSynthesis.cancel();
+  const v=pickVoice(fil);
+  parts.forEach((t,k)=>{const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}u.rate=.92;u.pitch=1.05;
+    u.onstart=()=>onPart&&onPart(k);speechSynthesis.speak(u)});
+}
+function stopVoice(){try{speechSynthesis.cancel()}catch{}}
+
+// ---------- helpers ----------
+const shuffle=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+const esc=s=>s.replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+function prep(q){const idx=shuffle(q.c.map((_,k)=>k));return{...q,c:idx.map(k=>q.c[k]),a:idx.indexOf(q.a)}}
+
+// ---------- screens ----------
+function home(){
+  stopVoice();
+  const best=store.get("best",{});
+  const btn=s=>{const n=Q.filter(q=>q.s===s).length;return `<button class="sub" data-s="${s}"><span>${SUBJECTS[s]} ${s}</span><small>${n} questions${best[s]!=null?` · best ${best[s]}%`:""}</small></button>`};
+  app.innerHTML=`
+  <div class="sheet"><h1>Grade 4 Exam Reviewer</h1>
+    <p class="muted">2nd Term Examination · 6:30 to 11:00 am. Tap a subject, then tap your answer. If you miss one, I will explain it out loud with pictures.</p>
+    <div class="row"><button class="big" data-s="ALL">Mixed practice: 15 questions</button>
+    <button class="ghost" id="vt">${voiceOn?"🔊 Voice on":"🔇 Voice off"}</button></div></div>
+  <div class="days">
+    <div class="sheet day"><h3>Day 1 · Dec 1</h3><div class="subs">${DAY1.map(btn).join("")}</div></div>
+    <div class="sheet day"><h3>Day 2 · Dec 2</h3><div class="subs">${DAY2.map(btn).join("")}</div></div>
+  </div>
+  <p class="muted" style="font-size:.85rem">Bring: 2 to 3 black ballpens, Grade 4 paper, reminder notebook, long folder, snack and water. Math has no teacher pointers yet, so those questions are general Grade 4 practice.</p>`;
+  app.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>start(b.dataset.s));
+  $("#vt").onclick=()=>{voiceOn=!voiceOn;store.set("voiceOn",voiceOn);home()};
+}
+function start(s,list){
+  curSub=s;
+  const pool=list||(s==="ALL"?shuffle(Q).slice(0,15):shuffle(Q.filter(q=>q.s===s)));
+  round=pool.map(prep);i=0;score=0;missed=[];show();
+}
+function show(){
+  answered=false;stopVoice();
+  const q=round[i];
+  app.innerHTML=`
+  <div class="top"><button class="ghost" id="back">← Subjects</button><span class="sp"></span>
+    <span class="tag">${SUBJECTS[q.s]} ${q.s}</span><b>${i+1}/${round.length}</b></div>
+  <div class="bar"><i style="width:${i/round.length*100}%"></i></div>
+  <div class="sheet"><div class="q">${esc(q.q)}</div>
+    <div style="margin-top:6px"><button class="ghost" id="rd">🔊 Read it</button></div></div>
+  <div class="choices">${q.c.map((c,k)=>`<button class="ch" data-k="${k}">${"ABCD"[k]}. ${esc(c)}</button>`).join("")}</div>
+  <div id="fb"></div>`;
+  $("#back").onclick=home;
+  $("#rd").onclick=()=>speak([q.q.replace(/___/g,"blank"),...q.c.map((c,k)=>"ABCD"[k]+". "+c)],q.fil);
+  app.querySelectorAll(".ch").forEach(b=>b.onclick=()=>pick(+b.dataset.k));
+}
+function pick(k){
+  if(answered)return;answered=true;
+  const q=round[i],ok=k===q.a;
+  app.querySelectorAll(".ch").forEach((b,n)=>{b.disabled=true;if(n===q.a)b.classList.add("ok");else if(n===k)b.classList.add("no")});
+  if(ok)score++;else missed.push(q);
+  const frames=q.v.split(";").map(f=>f.split("|"));
+  const ans=q.c[q.a];
+  const open=ok?(q.fil?"Tama! Magaling!":"Correct! Great job!"):(q.fil?`Hindi iyan. Ang tamang sagot ay ${ans}.`:`Not quite. The correct answer is ${ans}.`);
+  $("#fb").innerHTML=`<div class="sheet">
+    <div class="verdict ${ok?"ok":"no"}">${ok?"⭐ "+(q.fil?"Tama!":"Correct!"):"✏️ "+(q.fil?"Subukan nating unawain":"Let's learn this one")}</div>
+    ${ok?"":`<p><b>Answer:</b> ${esc(ans)}</p>`}
+    <div class="stage" id="stage">${frames.map((f,n)=>`<div class="card" style="--r:${[-3,2,-1.5,3,-2][n%5]}deg"><div class="em">${f[0]}</div><p>${esc(f[1]||"")}</p></div>`).join("")}</div>
+    <p class="expl">${esc(q.e)}</p>
+    <div class="row"><button class="ghost" id="again">🔁 Explain again</button>
+    <button class="big" id="next">${i+1<round.length?"Next →":"See my score"}</button></div></div>`;
+  const cards=[...document.querySelectorAll(".card")];
+  const play=(withOpen)=>{
+    cards.forEach(c=>c.classList.remove("on","now"));
+    const sentences=q.e.match(/[^.!?]+[.!?]*/g)||[q.e];
+    const parts=withOpen?[open,...sentences]:sentences;
+    // Reveal frames spread across the spoken sentences, like a collage building up
+    speak(parts,q.fil,p=>{const s=withOpen?p-1:p;if(s<0)return;
+      const upto=Math.min(cards.length-1,Math.floor((s+1)/sentences.length*cards.length-0.001));
+      cards.forEach((c,n)=>{c.classList.toggle("on",n<=upto);c.classList.toggle("now",n===upto)})});
+    if(!voiceOn||!("speechSynthesis"in window))cards.forEach((c,n)=>setTimeout(()=>c.classList.add("on"),250*n));
+  };
+  if(ok){speak([open],q.fil);cards.forEach(c=>c.classList.add("on"))}else play(true);
+  $("#again").onclick=()=>play(false);
+  $("#next").onclick=()=>{i++;i<round.length?show():done()};
+  $("#fb").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function done(){
+  stopVoice();
+  const pct=Math.round(score/round.length*100);
+  if(curSub!=="ALL"){const best=store.get("best",{});best[curSub]=Math.max(best[curSub]||0,pct);store.set("best",best)}
+  const msg=pct>=90?"Superstar! 🌟":pct>=75?"Very good! Keep it up!":"Good try! Let's practise the missed ones.";
+  speak([`You got ${score} out of ${round.length}. ${msg.replace(/[🌟]/g,"")}`],false);
+  app.innerHTML=`<div class="sheet"><div class="score">${score}/${round.length}</div><h2>${msg}</h2>
+    <div class="row" style="margin-top:12px">
+      ${missed.length?`<button class="big" id="retry">Practise my ${missed.length} missed</button>`:""}
+      <button class="ghost" id="same">Play again</button><button class="ghost" id="hm">Subjects</button></div>
+    ${missed.length?`<div class="miss"><h3>Remember these</h3>${missed.map(q=>`<p><b>${esc(q.q)}</b><br>✅ ${esc(q.c[q.a])}</p>`).join("")}</div>`:""}</div>`;
+  $("#hm").onclick=home;$("#same").onclick=()=>start(curSub);
+  if(missed.length)$("#retry").onclick=()=>start(curSub,shuffle(missed));
+}
+home();
+</script>
+
+</html>
