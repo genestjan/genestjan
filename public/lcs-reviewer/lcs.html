@@ -1,0 +1,230 @@
+<title>LCS Second Term Reviewer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: single column "work immersion logbook"; topic tiles, then one question card at a time */
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#14213d; --muted:#5a6478; --line:#dde2ea;
+  --accent:#0f766e; --accent-soft:#d9f0ed; --good:#15803d; --bad:#b42318; --warn:#b45309;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1320; --surface:#161f31; --ink:#e8edf7; --muted:#9aa6bd; --line:#26324a;
+  --accent:#2dd4bf; --accent-soft:#123b3a; --good:#4ade80; --bad:#f87171; --warn:#fbbf24; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1320; --surface:#161f31; --ink:#e8edf7; --muted:#9aa6bd; --line:#26324a;
+  --accent:#2dd4bf; --accent-soft:#123b3a; --good:#4ade80; --bad:#f87171; --warn:#fbbf24; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:1.9rem} h2{font-size:1.3rem} h3{font-size:1.05rem}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.muted{color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.topics{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.topic{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.topic:hover{border-color:var(--accent)}
+.topic b{font-family:var(--display)}
+.topic small{color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--accent);color:var(--surface);font-weight:700;border-radius:8px;padding:11px 18px}
+.ghost{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 14px;font-weight:600}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.top .sp{flex:1}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.q{font-size:1.12rem;font-weight:600}
+.choices{display:grid;gap:8px;margin-top:14px}
+.ch{border:1.5px solid var(--line);background:var(--surface);border-radius:8px;padding:12px 14px;text-align:left;display:flex;gap:10px}
+.ch .k{font-family:var(--display);font-weight:700;color:var(--muted);min-width:1.2em}
+.ch:hover:not([disabled]){border-color:var(--accent)}
+.ch.sel{border-color:var(--accent);background:var(--accent-soft)}
+.ch.ok{border-color:var(--good)} .ch.no{border-color:var(--bad)}
+.ch[disabled]{cursor:default}
+.fb{border-left:4px solid var(--accent);padding:4px 0 4px 14px;margin-top:14px}
+.fb.no{border-color:var(--bad)} .fb.ok{border-color:var(--good)}
+.fb p{margin:6px 0}
+.tag{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.notes h3{margin-top:14px} .notes ul{margin:6px 0 0;padding-left:20px} .notes li{margin:3px 0}
+.score{font-family:var(--display);font-size:3rem;font-variant-numeric:tabular-nums}
+.timer{font-variant-numeric:tabular-nums;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.tbl{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div class="wrap" id="app"></div>
+<script>
+const TOPICS={
+ ethics:"Work Ethics and Professional Behavior",
+ resource:"Resource Management",
+ comm:"Workplace Communication",
+ privacy:"Data Privacy and Confidentiality",
+ balance:"Work-Life Balance and Physical Activity"
+};
+// t=topic, q, c=choices (first is correct; shuffled at runtime), e=why the answer is right, w=why the most tempting wrong choice fails
+const Q=[
+// ETHICS
+{t:"ethics",q:"At a hardware store, a trainee notices she gave a customer ₱100 too little change. The customer has already left. Her shift ends in five minutes. Which response best reflects accountability rather than just honesty?",c:["Report the shortage to the supervisor, record it, and help arrange to contact the customer","Tell the coworker on the next shift about the error so that someone in the store knows exactly what happened","Put ₱100 of her own money in the drawer without telling anyone","Wait to see if the customer returns before saying anything"],e:"Honesty is telling the truth. Accountability goes further: owning the error through the proper channel, documenting it and helping fix it.",w:"Paying it quietly looks responsible, but it hides the error from the record and does nothing for the customer who was short-changed."},
+{t:"ethics",q:"Which situation shows punctuality but NOT accountability?",c:["A crew member always clocks in early but says \"not my fault\" when his station fails inspection","A crew member arrives 10 minutes late to his shift but immediately reports and cleans a spill that he himself caused","A crew member is on time and redoes his own mislabeled orders","A crew member calls in sick ahead of time and arranges a replacement"],e:"Punctuality is about time. Accountability is owning results. Being early while deflecting blame shows the first without the second.",w:"The late worker who reports his spill shows the opposite pattern: accountability without punctuality."},
+{t:"ethics",q:"In a meeting, a junior staff member strongly disagrees with the team leader's plan. Which response best shows professional decorum?",c:["Wait for her turn, acknowledge the leader's point, then explain her concern with reasons","Stay silent during the meeting to keep harmony, then share her concerns privately with coworkers who feel the same way","Interrupt immediately so the mistake is not approved","Agree publicly but refuse to follow the plan later"],e:"Decorum is not the same as silence. It means disagreeing in a respectful manner, at the right moment, with reasons.",w:"Staying silent avoids rudeness but withholds a valid concern and moves the conflict to gossip, which is also unprofessional."},
+{t:"ethics",q:"A group presentation receives praise. The supervisor credits Marco, but most of the slides were made by Jen. Marco says nothing. What is the most accurate judgment?",c:["Marco's silence is a form of dishonesty because he accepts credit he did not earn","Marco did nothing wrong, since he never actually said that he made the slides and the supervisor made the mistake","Only the supervisor is at fault for giving inaccurate credit","Jen should have put her name on every slide to prevent this"],e:"Integrity includes correcting a false impression that benefits you. Knowingly keeping undeserved credit is dishonest even without saying a false word.",w:"Saying Marco did nothing wrong ignores that silence can still mislead when you know the truth."},
+{t:"ethics",q:"Which BEST explains why employers value work behaviors like honesty and respect as much as technical skill?",c:["Because teams can only rely on and coordinate with people they trust","Because behaviors like honesty and respect are easier for supervisors to observe and measure than technical skills","Because technical skills are no longer needed in most jobs","Because good behavior guarantees promotion"],e:"Career competence combines skill and conduct. Trust is what lets a team delegate, share information and work efficiently.",w:"Promotion is never guaranteed. The real reason is trust and teamwork."},
+{t:"ethics",q:"A trainee will be 20 minutes late because of a flooded road. Which message is the most professional?",c:["\"Good morning, Ma'am. The road on Pioneer Ave. is flooded. I expect to arrive around 8:20. I'm sorry for the delay.\"","\"Good morning po. Sorry, I will be late today because of the flood. I will explain everything properly once I arrive at the office.\"","\"I will be late today.\"","No message; explain once he arrives"],e:"Good notice is early, specific (reason and estimated time), courteous and sent to the right person. That lets the supervisor adjust plans.",w:"\"I will be late today\" is honest but gives no time, so the supervisor still cannot plan."},
+{t:"ethics",q:"A store clerk keeps a found wallet in the drawer \"to return it later\" but never logs it. Which value is most at risk?",c:["Accountability, because there is no record showing who is responsible for the item","Punctuality, because a found item should be returned to its owner as quickly as possible to avoid any delay","Decorum, because the clerk was impolite","Resource optimization, because space was used"],e:"Without a record, nobody can verify custody of the wallet. Accountability depends on traceable responsibility.",w:"Delay matters, but punctuality is about schedules and attendance. The main gap is the missing record of responsibility."},
+{t:"ethics",q:"Which is the clearest example of respect in the workplace?",c:["Calling a coworker by her preferred name and not mocking her accent","Following and agreeing with every opinion and decision of the supervisor without question","Avoiding coworkers to prevent misunderstandings","Using formal English even with customers who prefer Bisaya"],e:"Respect means valuing people's dignity: names, background, and how they speak. It does not mean always agreeing.",w:"Always agreeing with the supervisor is compliance, not respect, and can hide real problems."},
+{t:"ethics",q:"An intern finished on time but copied another group's data table without permission. Which statement best evaluates her work?",c:["She met the deadline but failed in integrity, so the output cannot be trusted","She showed resourcefulness and efficiency by reusing existing work instead of wasting time on it","Copying is acceptable if the data is correct","Only the other group is responsible for protecting their data"],e:"Finishing on time does not cancel out dishonesty. Using work without permission or credit is an integrity issue.",w:"Calling it resourcefulness confuses using resources wisely with using someone else's work without permission."},
+{t:"ethics",q:"Arrange the BEST order when you discover your own error in a submitted report: (1) correct it, (2) inform the supervisor, (3) find what caused it, (4) note how to prevent it next time.",c:["2 → 3 → 1 → 4","1 → 2 → 3 → 4","3 → 1 → 4 → 2","1 → 4 → 3 → 2"],e:"Inform first because the report is already submitted and others may be using it. Then find the cause, fix it, and prevent it from happening again.",w:"Fixing it first feels efficient, but others may already be relying on the wrong data, so the supervisor needs to know right away."},
+{t:"ethics",q:"Which statement about punctuality is MOST accurate?",c:["It includes meeting deadlines and returning from breaks on time, not just arriving early","It mainly applies to arriving at the start of a shift, since that is what the attendance logbook records","It is less important if the work quality is high","It means always staying overtime"],e:"Punctuality covers arrival, breaks, meetings and deadlines, because other people's work depends on your timing.",w:"Many think punctuality is only about arrival. Returning late from breaks or missing deadlines also breaks it."},
+{t:"ethics",q:"A cashier is asked by a friend to give a \"discount\" not allowed by the store. She refuses politely. Which values are shown?",c:["Honesty and loyalty to workplace policy","Resource allocation, prioritization and stewardship of store funds","Netiquette and phone etiquette","Work-life balance and rest"],e:"She protects the employer's resources and follows policy even under social pressure. That is honesty plus loyalty to the organization.",w:"Resource allocation sounds related to money but is about assigning resources to tasks, not resisting unauthorized discounts."},
+// RESOURCE
+{t:"resource",q:"Arrange the resource management process in the correct order.",c:["Prioritize → Allocate → Optimize/Implement → Monitor → Evaluate","Allocate → Prioritize → Monitor → Optimize → Evaluate","Evaluate → Prioritize → Allocate → Monitor → Optimize","Monitor → Allocate → Prioritize → Evaluate → Optimize"],e:"First decide what matters most. Then assign time, people and materials. Use them efficiently, track progress, and finally evaluate results.",w:"Putting allocate first is a common trap. You cannot assign resources well until you know which tasks matter most."},
+{t:"resource",q:"Resource stewardship is BEST described as...",c:["Responsible care and use of resources that are not entirely your own","Buying the cheapest supplies available so the organization can save as much money as possible","Storing all materials until they are needed","Letting each member manage supplies freely"],e:"A steward manages resources on behalf of others, like the company, school or community. That means using them carefully, without waste and for the intended purpose.",w:"Buying cheap is only one part of saving money. Stewardship is about responsible use, not just low price."},
+{t:"resource",q:"A canteen team has ₱3,000 for a school fair booth. They spent ₱2,200 on banners before buying ingredients. Which step did they fail first?",c:["Prioritize","Monitor","Evaluate","Optimize"],e:"They chose spending before ranking needs. Ingredients are essential for a food booth, and banners are optional. The failure happened at the very first step.",w:"Poor monitoring is also present, but the root error happened earlier, when they spent without ranking needs."},
+{t:"resource",q:"Halfway through a project, a leader compares the time used so far with the plan and moves one member to a delayed task. Which step is this?",c:["Monitoring","Prioritizing","Evaluating","Allocating for the first time"],e:"Monitoring is checking progress during the work and adjusting. Evaluation happens after, when you judge the final results.",w:"Evaluating sounds right, but evaluation looks back at the finished output. This adjustment happens during the work."},
+{t:"resource",q:"After the event, the team lists what worked, what wasted money, and what to change next time. This is...",c:["Evaluation","Monitoring","Allocation","Prioritization"],e:"Evaluation reviews results after implementation to improve future plans.",w:"Monitoring happens during the activity. Lessons learned at the end are evaluation."},
+{t:"resource",q:"A leader gives the hardest technical task to the newest member \"so everyone gets an equal share.\" What is wrong with this allocation?",c:["Equal is not always fair; tasks should match skills, workload and need","Hard tasks should always be handled by the leader, since the leader is responsible for the output","Allocation should be random to avoid favoritism","Nothing, because equal distribution is always best"],e:"Good allocation matches people and materials to what each task requires. An equal split can still be inefficient.",w:"Random assignment avoids favoritism but ignores skill, which is the main point of allocation."},
+{t:"resource",q:"Which action is the BEST example of optimization?",c:["Proofreading a document on screen before printing only the final copy","Printing a few extra copies of every draft in case mistakes are found during the final checking","Buying more paper so the team never runs out","Assigning two people to the same simple task"],e:"Optimization means getting the best result with the least waste of time, materials and effort.",w:"Printing extras feels like safe planning, but it wastes paper that a screen review would save."},
+{t:"resource",q:"Time, money, materials, people, and information are all workplace resources. Which is often overlooked but just as limited?",c:["Time","Money","Paper","Equipment"],e:"Time cannot be stored or replaced. Every task uses it, so planning time is part of resource management.",w:"Money is limited too, but it is rarely overlooked. Time is the one people forget to budget."},
+{t:"resource",q:"Your group has 2 hours and must research, write, check facts, and design a poster. Which plan best applies resource management?",c:["Research 40 min, write 30 min, fact-check 20 min, design 20 min, final review 10 min","Design 60 min first so the poster attracts attention, then divide the remaining hour among the other tasks","Everyone works on whatever they like and combines at the end","Skip fact-checking since there is not enough time"],e:"The time is split with the essential tasks first, and a review is built in. Appearance gets time but not the most.",w:"Designing first puts appearance before content, the classic prioritization error."},
+{t:"resource",q:"Which is NOT a sign of good resource stewardship?",c:["Requesting new supplies before checking existing stock","Reusing the back of scratch paper for drafts and rough computations","Turning off equipment not in use","Recording materials taken from storage"],e:"Ordering before checking inventory leads to duplicate supplies and waste. The others conserve or track resources.",w:"Recording materials can look like extra paperwork, but it is exactly how stewardship is tracked."},
+{t:"resource",q:"A fishport office runs out of logbooks every month while unused folders pile up. What should be done FIRST?",c:["Check usage records to see what is actually needed","Buy twice as many logbooks next month so the office never runs short again","Throw away the unused folders","Stop using logbooks"],e:"Decisions should be based on data. Checking actual usage shows what to order more of and what to order less of.",w:"Buying more logbooks treats the symptom and still wastes money on unused folders."},
+// COMM
+{t:"comm",q:"An office must announce a new leave-filing procedure that staff will need to refer to later. Which channel is BEST?",c:["A written memo or email","A short announcement during the morning huddle","A group call","Telling each department head verbally"],e:"Procedures people must review later need a written record that can be revisited and checked.",w:"A huddle is fast and reaches everyone, but it leaves no record to refer back to."},
+{t:"comm",q:"A new trainee is told, \"Check the SKU variance and update the POS before EOD.\" He misunderstands. The main barrier is...",c:["Jargon","Noise","Non-verbal","Emotional"],e:"Jargon is specialized vocabulary that outsiders do not understand. SKU, POS and EOD are workplace terms a new trainee may not know.",w:"Noise means physical or technical interference. Here the trainee heard every word but did not understand them."},
+{t:"comm",q:"A supervisor gives instructions near a running generator, and the trainee mishears the quantity. The barrier is...",c:["Noise","Jargon","Cultural","Semantic"],e:"Noise is anything that physically interferes with the message being heard or received.",w:"Semantic barriers involve word meaning. Here the problem is that the sound itself was blocked."},
+{t:"comm",q:"A manager says \"Good job\" while rolling her eyes. The employee feels insulted. Which barrier occurred?",c:["Non-verbal","Jargon","Noise","Channel overload"],e:"Body language contradicted the spoken words, and receivers usually trust the non-verbal signal.",w:"It may feel emotional, but the specific cause is the eye roll, which is non-verbal."},
+{t:"comm",q:"Which email subject line is MOST professional?",c:["Request: Updated Inventory File for Nov 28","Hello!!!","URGENT URGENT PLEASE READ","(no subject)"],e:"A good subject line is specific and tells the reader what the email is about and what is needed.",w:"\"URGENT\" in all caps reads as shouting and still does not say what the email is about."},
+{t:"comm",q:"Netiquette refers specifically to...",c:["Proper behavior when communicating online","Rules of politeness for phone calls, meetings and other office interactions","Polite table manners at work events","Formal dress codes"],e:"Netiquette means internet etiquette: courteous, clear and responsible online communication.",w:"Etiquette is general politeness. Netiquette is the online version, which is a common mix-up."},
+{t:"comm",q:"Why is typing in ALL CAPS discouraged in professional messages?",c:["It is commonly read as shouting and is harder to read","It uses more data and storage space, making emails slower to send and open","It cannot be printed","It is against the law"],e:"All caps signals anger or urgency and slows reading. It undermines a courteous tone.",w:"Data use is not the issue. The problem is how the message is perceived."},
+{t:"comm",q:"What should you say FIRST when answering an office phone?",c:["A greeting, the company name, your name, and an offer to help","\"Hello, good morning! May I know who is calling, please?\"","\"Wait lang.\"","The caller's account details to confirm"],e:"Standard phone etiquette: greet, identify the organization and yourself, then offer assistance.",w:"Asking \"Who is this?\" first is abrupt and does not tell the caller they reached the right place."},
+{t:"comm",q:"You need to put a caller on hold. What is the proper way?",c:["Ask permission, say why and roughly how long, then thank them when you return","Press hold immediately so the caller is not kept waiting on the line while you look for the answer","Cover the phone with your hand and talk to a coworker","Transfer them without explanation"],e:"Asking first and explaining respects the caller's time and keeps trust.",w:"Covering the mouthpiece still lets callers hear and feels disrespectful."},
+{t:"comm",q:"Your supervisor's group-chat instruction says \"submit the file\" but does not say which file. What is BEST?",c:["Reply with a brief, specific clarification question in the same thread","Submit every file you have worked on so the supervisor can choose the correct one","Wait until someone else asks","Message a coworker to guess together"],e:"Asking for clarification through the proper channel prevents costly errors. Short and specific is respectful of the supervisor's time.",w:"Submitting everything looks proactive but floods the supervisor and does not fix the unclear instruction."},
+{t:"comm",q:"Which part of a professional email identifies the sender's name, position, and contact details?",c:["Signature","Subject line","Salutation","Body"],e:"The signature block identifies who sent it and how to reach them.",w:"The salutation is the greeting, such as \"Dear Ma'am,\" not the sender's details."},
+{t:"comm",q:"A machine fails during a shift and orders will be delayed. Which response is BEST?",c:["Inform the supervisor right away through the proper channel, stating what happened and the expected effect","Post an update on the company's social media page right away so that customers know their orders will be delayed","Try to repair it yourself without authorization","Wait until the end of the shift to report everything at once"],e:"Problems affecting operations should be reported promptly to the right person with clear facts, so decisions can be made.",w:"Repairing it yourself seems helpful but can cause injury or damage when not authorized."},
+{t:"comm",q:"Which pairing of message and channel is LEAST appropriate?",c:["Termination notice → group chat","Meeting reminder → calendar invite","Policy change → memo","Quick question → direct message"],e:"Serious, private matters need a private, formal, documented channel, not a public group chat.",w:"A direct message for a quick question is appropriate. It is informal, but the matter is small."},
+// PRIVACY
+{t:"privacy",q:"Which Philippine law protects personal information in both government and private organizations?",c:["Republic Act 10173 (Data Privacy Act of 2012)","Republic Act 10175 (Cybercrime Prevention Act)","Republic Act 9262","Republic Act 10533"],e:"RA 10173, the Data Privacy Act of 2012, governs how personal data is collected, used and protected. It is enforced by the National Privacy Commission.",w:"RA 10175 covers cybercrimes like hacking. It is related but is not the personal data protection law."},
+{t:"privacy",q:"The government agency that enforces the Data Privacy Act is the...",c:["National Privacy Commission (NPC)","National Bureau of Investigation (NBI)","Department of Information and Communications Technology (DICT)","Commission on Human Rights (CHR)"],e:"The NPC handles data privacy complaints, breach reports and compliance.",w:"DICT handles ICT policy in general, but privacy enforcement belongs to the NPC."},
+{t:"privacy",q:"A coworker asks for a patient's address \"for a delivery\" but is not assigned to that patient. What is BEST?",c:["Decline politely and confirm with the supervisor whether access is authorized","Give it, since you both work in the same clinic and are both bound by the same confidentiality rules","Give only the barangay, not the full address","Ask the patient later if it was okay"],e:"Access to personal data is based on need-to-know and authorization, not on simply being a coworker.",w:"Giving a partial address still discloses personal data without authorization."},
+{t:"privacy",q:"A staff member accidentally emails a client list to the wrong person. What should happen FIRST?",c:["Report it immediately to the supervisor or data protection officer","Delete the email from the sent folder right away so the client list is no longer stored in the account","Wait a few days to see if anyone complains","Ask the wrong recipient to forward it back"],e:"A data breach must be reported right away so it can be contained and the affected people protected. Hiding it makes the harm worse.",w:"Deleting from your sent folder does not remove it from the recipient's inbox. The data is already exposed."},
+{t:"privacy",q:"Which is considered SENSITIVE personal information under the Data Privacy Act?",c:["Health records","A company's business address","The name of a public park","A store's opening hours"],e:"Sensitive personal information includes health, religion, government IDs, age, marital status and similar data. It needs stricter protection.",w:"A company address is business information, not personal data about an individual."},
+{t:"privacy",q:"An intern takes a photo of the team at the front desk. Customer forms with names are visible. Before posting, she should...",c:["Not post it, or remove or blur all personal details and get approval","Post it, since the forms are too blurry and small for anyone to actually read the names on them","Post it in a private story only","Post it and delete it if anyone complains"],e:"Any visible personal data counts as disclosure. Remove it before posting, and follow company rules on posting from the workplace.",w:"A private story still shares the data with people who have no authorization to see it."},
+{t:"privacy",q:"Confidentiality is BEST defined as...",c:["Keeping information accessible only to those authorized to see it","Keeping all company information secret from employees and outsiders so that nothing can be leaked","Deleting old records regularly","Sharing information only during meetings"],e:"Confidential does not mean secret from everyone. It means limited to authorized people with a legitimate need.",w:"Keeping everything from employees would stop work. Authorized staff still need access."},
+{t:"privacy",q:"Which practice BEST protects confidential files on a shared office computer?",c:["Use a personal password, lock the screen when leaving, and log out after use","Save the files in a clearly labeled desktop folder so that they are organized and easy to find quickly","Write the password on a sticky note under the keyboard","Share one login among all staff"],e:"Access control, through personal accounts, screen locks and logging out, prevents unauthorized viewing.",w:"Desktop files are convenient but open to anyone using the computer."},
+{t:"privacy",q:"A coworker shares a customer's complaint and full name in a public Facebook post \"to warn others.\" Which judgment is MOST correct?",c:["It is improper because personal information was disclosed without authorization or consent","It is acceptable because the intention was to protect other customers and the complaint itself is true","It is fine if the post is deleted within an hour","It is only wrong if the customer sues"],e:"Good intentions do not make an unauthorized disclosure acceptable. The harm happens as soon as the data is posted.",w:"Good intentions is the most tempting choice. Privacy is judged by authorization and consent, not by motive."},
+{t:"privacy",q:"Which of these is NOT a right of the data subject under the Data Privacy Act?",c:["The right to access any company's internal financial records","The right to be informed about how personal data is collected and used","The right to object","The right to correct inaccurate data"],e:"Data subjects have rights over their OWN personal data: to be informed, to access, to object, to correct, to erasure and to damages. These rights do not extend to company finances.",w:"The right to object sounds unusual but is real. People can object to how their data is processed."},
+// BALANCE
+{t:"balance",q:"What are the three parts of a structured exercise routine, in order?",c:["Warm-up → main exercise → cool-down","Main exercise → warm-up → stretching","Stretching → main exercise → rest only","Cool-down → main exercise → warm-up"],e:"The warm-up prepares the muscles and heart, the main exercise builds fitness, and the cool-down gradually lowers heart rate and helps recovery.",w:"Starting with main exercise skips preparation and raises injury risk."},
+{t:"balance",q:"Why should a cool-down NOT be skipped?",c:["It gradually brings heart rate and breathing back to normal and reduces stiffness and dizziness","It burns the most calories, since the body is already warm and working at its highest level by then","It replaces the warm-up","It is only for athletes"],e:"Stopping suddenly can cause dizziness and stiffness. Slow movement and light stretching help the body recover.",w:"Calorie burning happens mostly in the main part. The cool-down is for safe recovery."},
+{t:"balance",q:"Which is the BEST warm-up activity before a 7-minute home workout?",c:["One minute of shoulder rolls and slow marching in place","One minute of full-speed jumping jacks to quickly raise the heart rate","Holding deep static stretches on cold muscles","Skipping warm-up since the workout is short"],e:"A warm-up should be light and gradually increasing. Gentle movement raises heart rate and loosens joints.",w:"Deep static stretches on cold muscles can strain them. They work better in the cool-down."},
+{t:"balance",q:"During a routine, a classmate feels dizzy and short of breath beyond normal. What should be done?",c:["Stop the activity, rest, and inform the teacher or an adult","Slow down a little but finish the set, since the routine is only seven minutes long","Drink water and immediately continue at full speed","Switch to a harder movement"],e:"Dizziness, chest pain or unusual shortness of breath are warning signs. Stop, rest, and get help.",w:"Drinking water and continuing seems sensible, but continuing ignores a possible warning sign."},
+{t:"balance",q:"A class needs one exercise plan for learners with different abilities. Which design is MOST inclusive?",c:["Offer seated or slower options for each movement and let learners rest when needed","Everyone does the same movements at the same speed so that the activity is fair and equal for all learners","Only the fittest learners demonstrate and others watch","Exclude learners with health conditions to be safe"],e:"Inclusive plans adapt the activity so everyone can take part safely.",w:"Excluding learners feels safe but denies them the benefits. Adapting the activity is better."},
+{t:"balance",q:"Which BEST describes work-life balance for a senior high student?",c:["Planning time for school, home duties, physical activity, and rest so none is neglected","Using every free hour to study ahead, since good grades now lead to better career opportunities later","Dropping chores to have more time for sports","Resting only after all tasks are perfect"],e:"Balance means fitting several areas of life into realistic time, not maximizing just one.",w:"Studying every free hour feels responsible but neglects rest and health, which hurts performance."},
+{t:"balance",q:"Which of these is a leisure activity rather than an organized sport?",c:["Walking at the park with family","Basketball league game in the barangay","Volleyball tournament","Arnis competition"],e:"Leisure activities are informal and done for enjoyment and relaxation. Sports have rules and competition.",w:"Arnis is a national martial art and sport. In competition it is organized, not leisure."},
+{t:"balance",q:"A student's weekly plan includes 10-minute movement breaks, a 7-minute routine 4 days a week, and lighter activity on exam days. Why is this plan GOOD?",c:["It is realistic, safe, and adjustable to busy days","It is challenging enough to steadily improve the student's fitness","It requires exercise every hour","It removes study time for exercise"],e:"A good plan is sustainable. It fits the student's schedule, stays safe and flexes when the workload changes.",w:"A harder plan is not a better one. Unrealistic plans are usually abandoned."},
+{t:"balance",q:"Which is a SAFETY precaution before exercising at home?",c:["Clear the space of objects and wear proper footwear","Exercise right after eating a full meal so the body has enough energy","Use furniture as weights without checking it","Exercise in a crowded hallway"],e:"Safe space, proper attire and checking your condition prevent avoidable injuries.",w:"Exercising right after a heavy meal can cause cramps and discomfort."},
+{t:"balance",q:"Which sequence is a correctly structured 7-minute routine?",c:["1 min arm circles, 1 min slow march, 2 min jumping jacks, 2 min side steps, 1 min gentle stretching","7 min jumping jacks at full speed","3 min stretching, 4 min sitting","2 min side steps, 4 min sprint, 1 min warm-up"],e:"It starts gently, builds to the main effort, and ends with stretching. That is warm-up, main exercise, then cool-down, adding up to 7 minutes.",w:"The last choice adds up to 7 minutes but puts the warm-up at the end."},
+{t:"balance",q:"How does regular physical activity support career and work performance?",c:["It improves focus, energy, and stress management","It gives enough energy that a student can safely sleep fewer hours","It guarantees a higher salary","It only affects physical appearance"],e:"Exercise improves mood, concentration and stress tolerance, all of which affect productivity.",w:"Exercise cannot replace sleep. Rest is a separate part of balance."},
+{t:"balance",q:"Which suggestion BEST helps manage schoolwork, chores, activity, and rest?",c:["Make a weekly schedule with fixed study blocks, chore slots, short activity breaks, and a set bedtime","Do each task whenever you feel motivated, since forced work is less productive and causes more stress","Finish all schoolwork first, even if it means sleeping at 2 a.m.","Skip chores on school days"],e:"A schedule makes time visible and protects each area, including rest.",w:"Finishing schoolwork first sounds disciplined but sacrifices sleep, which harms health and learning."}
+];
+
+const $=s=>document.querySelector(s),app=$("#app");
+const st={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+const shuffle=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+const prep=q=>{const c=shuffle(q.c);return{...q,c,a:c.indexOf(q.c[0])}};
+let R=[],i=0,mode="practice",ans=[],timerId=null,endAt=0,label="";
+
+const NOTES=`
+<h3>1. Work ethics</h3><ul>
+<li><b>Respect and decorum</b>: courteous words, listening, disagreeing politely and at the right time.</li>
+<li><b>Punctuality</b>: on time for arrival, breaks, meetings and deadlines. Give early notice with an estimated time if you will be late.</li>
+<li><b>Honesty vs accountability</b>: honesty is telling the truth. Accountability is owning the result: reporting, recording, fixing and preventing.</li>
+<li><b>Integrity</b>: giving accurate credit, using only verified figures, never inventing data.</li></ul>
+<h3>2. Resource management</h3><ul>
+<li>Resources: time, money, materials, people, information.</li>
+<li>Process: <b>Prioritize → Allocate → Optimize/Implement → Monitor → Evaluate</b>.</li>
+<li>Monitoring happens <i>during</i> the work. Evaluation happens <i>after</i>.</li>
+<li><b>Stewardship</b>: responsible care of resources that belong to others. Check stock before requesting more.</li>
+<li>Fair allocation matches tasks to skills and need. An equal split is not always fair.</li></ul>
+<h3>3. Workplace communication</h3><ul>
+<li>Channels: written memo or email for anything that needs a record; calls or face-to-face for quick or sensitive talks.</li>
+<li>Barriers: <b>noise</b> (physical interference), <b>jargon</b> (specialized terms), <b>non-verbal</b> (body language that conflicts with the words).</li>
+<li><b>Netiquette</b>: clear subject, polite greeting, concise body, closing, signature, no ALL CAPS.</li>
+<li><b>Phone etiquette</b>: greet, give the company and your name, offer help; ask before putting someone on hold.</li>
+<li>Unclear instruction? Ask a short clarification question through the proper channel before acting.</li></ul>
+<h3>4. Data privacy</h3><ul>
+<li><b>RA 10173, the Data Privacy Act of 2012</b>, enforced by the <b>National Privacy Commission</b>.</li>
+<li>Share personal data only with authorized people who need it. Being a coworker is not enough.</li>
+<li>Sensitive personal information includes health, government IDs, religion and age.</li>
+<li>Report exposed data immediately. Deleting your copy does not undo a disclosure.</li></ul>
+<h3>5. Work-life balance and physical activity</h3><ul>
+<li>Routine structure: <b>warm-up → main exercise → cool-down</b>.</li>
+<li>Equipment-free moves: marching in place, shoulder rolls, arm circles, side steps, gentle stretching.</li>
+<li>Safety: clear space, proper footwear, no heavy meal before. Stop if you feel dizzy, chest pain or unusual breathlessness.</li>
+<li>Inclusive: offer seated or slower versions and allow rest.</li>
+<li>Sports (organized, with rules) vs leisure (informal, for enjoyment).</li>
+<li>Balance plan: a weekly schedule with study blocks, chores, activity breaks and a fixed bedtime.</li></ul>
+<h3>Performance task tip</h3>
+<p>Be ready to make a short booklet, brochure or infographic that covers: simple exercises, the three parts of a routine, examples of sports and leisure activities, safety precautions, and practical tips for balancing schoolwork, home duties, activity and rest. Make it accurate, safe, organized and clearly about balance.</p>`;
+
+function home(){
+  clearInterval(timerId);
+  const best=st.get("lcsBest",{});
+  app.innerHTML=`
+  <div class="panel"><div class="eyebrow">Life and Career Skills · Second Term</div>
+    <h1>LCS Reviewer</h1>
+    <p class="muted">Scenario-based practice. Most choices sound reasonable, so read every option before answering. Each answer explains why it is right and why the most tempting wrong choice is wrong.</p>
+    <div class="row"><button class="btn" id="exam">Mock exam (${Q.length} items, 60 min)</button><button class="ghost" id="all">Practise all with feedback</button><button class="ghost" id="notes">Study notes</button></div></div>
+  <div class="topics">${Object.entries(TOPICS).map(([k,v])=>`<button class="topic" data-t="${k}"><b>${v}</b><small>${Q.filter(q=>q.t===k).length} items${best[k]!=null?` · best ${best[k]}%`:""}</small></button>`).join("")}</div>`;
+  app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>start("practice",b.dataset.t));
+  $("#all").onclick=()=>start("practice","all");
+  $("#exam").onclick=()=>start("exam","all");
+  $("#notes").onclick=notes;
+}
+function notes(){app.innerHTML=`<div class="top"><button class="ghost" id="b">← Back</button></div><div class="panel notes"><h2>Study notes</h2>${NOTES}</div>`;$("#b").onclick=home;window.scrollTo(0,0)}
+function start(m,t,list){
+  mode=m;label=t;R=(list||shuffle(t==="all"?Q:Q.filter(q=>q.t===t))).map(prep);i=0;ans=[];
+  clearInterval(timerId);
+  if(m==="exam"){endAt=Date.now()+60*60e3;timerId=setInterval(()=>{const el=$("#tm");if(!el)return;const s=Math.max(0,(endAt-Date.now())/1e3|0);el.textContent=`${s/60|0}:${String(s%60).padStart(2,"0")}`;if(s<=0)finish()},1e3)}
+  show();
+}
+function show(){
+  const q=R[i];
+  app.innerHTML=`<div class="top"><button class="ghost" id="b">← Exit</button><span class="sp"></span>${mode==="exam"?`<span class="timer" id="tm">60:00</span>`:""}<b>${i+1} / ${R.length}</b></div>
+  <div class="bar"><i style="width:${i/R.length*100}%"></i></div>
+  <div class="panel"><div class="tag">${TOPICS[q.t]}</div><div class="q">${esc(q.q)}</div>
+  <div class="choices">${q.c.map((c,k)=>`<button class="ch${ans[i]===k?" sel":""}" data-k="${k}"><span class="k">${"ABCD"[k]}</span><span>${esc(c)}</span></button>`).join("")}</div><div id="fb"></div></div>
+  ${mode==="exam"?`<div class="row"><button class="ghost" id="pv" ${i?"":"disabled"}>← Previous</button><span style="flex:1"></span><button class="btn" id="nx">${i+1<R.length?"Next →":"Submit exam"}</button></div>`:""}`;
+  $("#b").onclick=home;
+  app.querySelectorAll(".ch").forEach(b=>b.onclick=()=>pick(+b.dataset.k));
+  if(mode==="exam"){$("#pv").onclick=()=>{i--;show()};$("#nx").onclick=()=>{i+1<R.length?(i++,show()):finish()}}
+}
+function pick(k){
+  const q=R[i];
+  if(mode==="exam"){ans[i]=k;app.querySelectorAll(".ch").forEach((b,n)=>b.classList.toggle("sel",n===k));return}
+  if(ans[i]!=null)return;ans[i]=k;const ok=k===q.a;
+  app.querySelectorAll(".ch").forEach((b,n)=>{b.disabled=true;if(n===q.a)b.classList.add("ok");else if(n===k)b.classList.add("no")});
+  $("#fb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><b>${ok?"Correct.":"Not quite. Correct answer: "+"ABCD"[q.a]+"."}</b><p>${esc(q.e)}</p><p class="muted"><b>Trap:</b> ${esc(q.w)}</p></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="nx">${i+1<R.length?"Next →":"See results"}</button></div>`;
+  $("#nx").onclick=()=>{i+1<R.length?(i++,show()):finish()};
+}
+function finish(){
+  clearInterval(timerId);
+  const wrong=R.map((q,n)=>({q,a:ans[n]})).filter(x=>x.a!==x.q.a);
+  const sc=R.length-wrong.length,pct=Math.round(sc/R.length*100);
+  if(label!=="all"){const b=st.get("lcsBest",{});b[label]=Math.max(b[label]||0,pct);st.set("lcsBest",b)}
+  const byT={};R.forEach((q,n)=>{byT[q.t]=byT[q.t]||[0,0];byT[q.t][1]++;if(ans[n]===q.a)byT[q.t][0]++});
+  app.innerHTML=`<div class="panel"><div class="eyebrow">Result</div><div class="score">${sc}/${R.length}</div><p class="muted">${pct}% · ${pct>=85?"Exam ready.":pct>=70?"Solid. Review the topics below.":"Read the study notes, then retry your mistakes."}</p>
+  <div class="tbl"><table><tr><th>Topic</th><th>Score</th></tr>${Object.entries(byT).map(([t,[a,b]])=>`<tr><td>${TOPICS[t]}</td><td>${a}/${b}</td></tr>`).join("")}</table></div>
+  <div class="row" style="margin-top:14px">${wrong.length?`<button class="btn" id="rt">Retry ${wrong.length} missed</button>`:""}<button class="ghost" id="hm">Home</button></div></div>
+  ${wrong.length?`<div class="panel"><h2>Review</h2>${wrong.map(x=>`<div class="fb no"><b>${esc(x.q.q)}</b><p>✓ ${esc(x.q.c[x.q.a])}${x.a!=null?`<br><span class="muted">Your answer: ${esc(x.q.c[x.a])}</span>`:"<br><span class=muted>No answer</span>"}</p><p>${esc(x.q.e)}</p></div>`).join("")}</div>`:""}`;
+  $("#hm").onclick=home;
+  if(wrong.length)$("#rt").onclick=()=>start("practice","all",shuffle(wrong.map(x=>Q.find(o=>o.q===x.q.q))));
+  window.scrollTo(0,0);
+}
+home();
+</script>
