@@ -104,8 +104,11 @@ jobs:
           if [ -n "${KS_B64:-}" ] && [ -n "${KS_PASS:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASS:-}" ]; then
             echo "Signing with the Bikemoko release keystore"
             # Pasted secrets often carry an invisible line break or space; remove them.
-            KS_PASS="$(printf '%s' "$KS_PASS" | tr -d '\r\n\t ')"; export KS_PASS
-            KEY_PASS="$(printf '%s' "$KEY_PASS" | tr -d '\r\n\t ')"; export KEY_PASS
+            # The generated password is letters and numbers only. If the whole line
+            # "NAME=password" was pasted, keep only the part after the last "=".
+            KS_PASS="$(printf '%s' "$KS_PASS" | sed 's/.*=//' | tr -cd 'A-Za-z0-9')"; export KS_PASS
+            KEY_PASS="$(printf '%s' "$KEY_PASS" | sed 's/.*=//' | tr -cd 'A-Za-z0-9')"; export KEY_PASS
+            echo "Password lengths after cleaning: ${#KS_PASS} and ${#KEY_PASS} (expected 24)"
             KEY_ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n\t ')"
             printf '%s' "$KS_B64" | tr -d '\r\n\t ' | base64 -d > "$RUNNER_TEMP/bikemoko.keystore"
             "$BT/apksigner" sign --ks "$RUNNER_TEMP/bikemoko.keystore" --ks-key-alias "$KEY_ALIAS" \
