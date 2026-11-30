@@ -2,7 +2,7 @@
 #
 # Reproducible install for the Claude Code plugin + MCP server set.
 #
-# Installs 3 Claude Code plugins, 1 skill, 1 CLI tool, and 9 MCP servers.
+# Installs 4 Claude Code plugins, 1 skill, 1 CLI tool, and 9 MCP servers.
 # Idempotent: safe to re-run.
 #
 # Usage:  ./setup-plugins.sh
@@ -36,11 +36,13 @@ say "plugin marketplaces"
 claude plugin marketplace add headroomlabs-ai/headroom          || true
 claude plugin marketplace add dietrichgebert/ponytail           || true
 claude plugin marketplace add nextlevelbuilder/ui-ux-pro-max-skill || true
+claude plugin marketplace add obra/superpowers-marketplace     || true
 
 say "plugins"
 claude plugin install headroom@headroom-marketplace       || true
 claude plugin install ponytail@ponytail                   || true
 claude plugin install ui-ux-pro-max@ui-ux-pro-max-skill   || true
+claude plugin install superpowers@superpowers-marketplace || true
 
 # ---------------------------------------------------------------------------
 # Standalone CLI tools
