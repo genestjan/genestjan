@@ -1,21 +1,33 @@
 // Printable labels with a real Code128 barcode of the item code (the product's sku).
 // The barcode always encodes the item code, so parts with no manufacturer barcode become scannable.
 // A manufacturer barcode on the product stays as it is and keeps scanning from the pack.
-import JsBarcode from 'jsbarcode';
+import CODE128AUTO from 'jsbarcode/bin/barcodes/CODE128/CODE128_AUTO.js';
 import { money } from '@/domain/util';
+import { printHtml } from '@/lib/print';
 import type { Product } from '@/domain/types';
 
 export type LabelSize = 'sheet' | 'sticker';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
-/** Code128 as an SVG string. Throws if the text cannot be encoded. */
+/** Code128 as an SVG string. Throws if the text cannot be encoded. Only the Code128 encoder is bundled, not all of JsBarcode. */
 export function code128Svg(text: string, opts: { height?: number } = {}): string {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  JsBarcode(svg, text, { format: 'CODE128', displayValue: false, margin: 0, width: 2, height: opts.height ?? 60, background: 'transparent', lineColor: '#000' });
-  svg.removeAttribute('style');
-  svg.setAttribute('preserveAspectRatio', 'none');
-  return new XMLSerializer().serializeToString(svg);
+  const enc = new CODE128AUTO(text, {});
+  if (!text || !enc.valid()) throw new Error('This text cannot be a barcode');
+  const bits = enc.encode().data; // "1101100..." one character per bar width unit
+  const h = opts.height ?? 60;
+  let rects = '';
+  for (let i = 0; i < bits.length; ) {
+    if (bits[i] !== '1') {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (bits[j] === '1') j++;
+    rects += `<rect x="${i}" y="0" width="${j - i}" height="${h}"/>`;
+    i = j;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${bits.length} ${h}" preserveAspectRatio="none" shape-rendering="crispEdges" fill="#000">${rects}</svg>`;
 }
 
 /** HTML for one label. */
@@ -60,14 +72,10 @@ export function labelsDocument(items: { product: Product; copies: number }[], si
   return `<!doctype html><meta charset="utf-8"><title>Labels</title><style>
     body{font-family:sans-serif;margin:0;color:#000}
     ${STYLE[size]}
-  </style>${body}<script>window.onload=function(){window.print()}</script>`;
+  </style>${body}`;
 }
 
-/** Open the print window. `size` is the A4 sheet (3 per row) or a single 50x30mm sticker. */
+/** Print the labels. `size` is the A4 sheet (3 per row) or a single 50x30mm sticker. Rejects with a readable error. */
 export function printLabels(items: { product: Product; copies: number }[], size: LabelSize = 'sheet', shopName = 'Bikemoko') {
-  const html = labelsDocument(items, size, shopName);
-  const w = window.open('', '_blank');
-  if (!w) throw new Error('Allow pop-ups to print labels');
-  w.document.write(html);
-  w.document.close();
+  return printHtml(labelsDocument(items, size, shopName), { pageSize: size === 'sheet' ? 'A4' : '50mm 30mm', title: 'Labels' });
 }

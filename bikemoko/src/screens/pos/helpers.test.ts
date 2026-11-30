@@ -43,7 +43,7 @@ describe('reading', () => {
       sale({ total: 50_000, payments: [{ method: 'gcash', amount: 50_000, ref: 'abc' }] }),
       sale({ shiftId: 's2', total: 99, payments: [{ method: 'cash', amount: 99, ref: '' }] }),
       sale({ voided: true, total: 99, payments: [{ method: 'cash', amount: 99, ref: '' }] }),
-      sale({ total: 70_000, payments: [{ method: 'cash', amount: 30_000, ref: 'Deposit' }, { method: 'card', amount: 40_000, ref: '' }] }),
+      sale({ total: 70_000, workOrderId: 'w', payments: [{ method: 'cash', amount: 30_000, ref: 'Deposit' }, { method: 'card', amount: 40_000, ref: '' }] }),
     ]);
     expect(r.sales).toBe(3);
     expect(r.byMethod.cash).toBe(100_000);

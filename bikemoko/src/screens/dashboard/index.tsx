@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle, Banknote, Wallet, Boxes, CalendarClock, CheckCircle2, ChevronRight, Clock, PackageX, PhoneCall, ScanBarcode, ShoppingCart, Truck, Wrench, FilePlus2, PackagePlus,
@@ -21,8 +21,19 @@ const OPEN_STATES = ['checked_in', 'in_repair', 'waiting_parts', 'quality_check'
 const greeting = (h: number) => (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening');
 const hourLabel = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'a' : 'p'}`;
 
+/** Changes when the calendar day changes, so "today" numbers roll over at midnight with the screen left open. */
+function useDayKey() {
+  const [key, setKey] = useState(() => new Date().toDateString());
+  useEffect(() => {
+    const t = setInterval(() => setKey(new Date().toDateString()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  return key;
+}
+
 export default function Dashboard() {
   const nav = useNavigate();
+  const dayKey = useDayKey();
   const { staff, role } = useSession();
   const settings = useSettings();
   const products = useProducts();
@@ -74,7 +85,7 @@ export default function Dashboard() {
       followUps: followUpsDue(customers, allJobs, settings?.followUpDays ?? 90, now),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales, jobs, pos, stock, products, customers, recentMoves, settings, productMap]);
+  }, [sales, jobs, pos, stock, products, customers, recentMoves, settings, productMap, dayKey]);
 
   const firstName = (staff?.name ?? 'there').split(/[\s(]/)[0] || 'there';
   const today = new Date().toLocaleDateString('en-PH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -87,7 +98,7 @@ export default function Dashboard() {
     { to: '/scan', label: 'Scan', icon: ScanBarcode, roles: ['owner', 'cashier', 'advisor', 'warehouse', 'mechanic'] },
     { to: '/purchasing', label: 'Receive delivery', icon: PackagePlus, roles: ['owner', 'warehouse'] },
   ];
-  const visibleActions = actions.filter((a) => a.roles.includes(role)).sort((a, b) => (stockFocus ? Number(b.to === '/purchasing') - Number(a.to === '/purchasing') : 0));
+  const visibleActions = actions.filter((a) => role !== 'none' && a.roles.includes(role)).sort((a, b) => (stockFocus ? Number(b.to === '/purchasing') - Number(a.to === '/purchasing') : 0));
 
   const tiles = {
     sales: <Stat key="sales" label="Today's sales" value={moneyShort(d.todaySales)} hint={`${d.todayCount} sale${d.todayCount === 1 ? '' : 's'}`} icon={<Banknote className="h-4 w-4" />} tone="ok" onClick={() => nav('/reports')} />,

@@ -4,9 +4,15 @@ import { db } from '@/data/db';
 import { useLiveQuery } from '@/data/hooks';
 import type { Role, Shift, Staff } from '@/domain/types';
 
+/** `none` means nobody is signed in (or the staff row is still loading): no access to anything. */
+export type SessionRole = Role | 'none';
+export type SessionStatus = 'loading' | 'none' | 'in';
+
 interface SessionValue {
   staff: Staff | null;
-  role: Role;
+  role: SessionRole;
+  /** `loading` while a remembered staff member is being read from the database. */
+  status: SessionStatus;
   shift: Shift | null;
   setStaffId: (id: string | null) => void;
   /** True while the first-run Setup wizard should be showing (stays on until the wizard finishes). */
@@ -38,13 +44,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [staffId, setStaffIdState] = useState<string | null>(() => read('bm.staff'));
   const [theme, setThemeState] = useState<'dark' | 'light'>(() => (read('bm.theme') as 'dark' | 'light') ?? 'dark');
   const [setup, setSetup] = useState(false);
-  const staff = useLiveQuery(() => (staffId ? db.staff.get(staffId) : undefined), [staffId]) ?? null;
+  // undefined while loading, null when the remembered person does not exist.
+  // The result carries the id it was read for, so a stale result from the previous id is never trusted.
+  const read1 = useLiveQuery(async () => ({ id: staffId, row: staffId ? (await db.staff.get(staffId)) ?? null : null }), [staffId]);
+  const row = read1 && read1.id === staffId ? read1.row : undefined;
+  const usable = row && row.active ? row : null;
+  const status: SessionStatus = !staffId ? 'none' : row === undefined ? 'loading' : usable ? 'in' : 'none';
+  const staff = status === 'in' ? usable : null;
+  // A remembered person who was deleted or deactivated is signed out.
+  useEffect(() => {
+    if (staffId && row !== undefined && !usable) {
+      write('bm.staff', null);
+      setStaffIdState(null);
+    }
+  }, [staffId, row, usable]);
   const shift =
     useLiveQuery(async () => {
-      if (!staffId) return null;
+      if (!staff) return null;
       const open = await db.shifts.filter((s) => s.closedAt === null).toArray();
       return open.sort((a, b) => b.openedAt.localeCompare(a.openedAt))[0] ?? null;
-    }, [staffId]) ?? null;
+    }, [staff?.id]) ?? null;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -53,7 +72,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const value: SessionValue = {
     staff,
-    role: staff?.role ?? 'owner',
+    role: staff?.role ?? 'none',
+    status,
     shift,
     setStaffId: (id) => {
       write('bm.staff', id);

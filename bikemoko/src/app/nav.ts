@@ -3,6 +3,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@/domain/types';
+import type { SessionRole } from './session';
 
 export interface NavItem {
   to: string;
@@ -42,4 +43,24 @@ export const MOBILE_TABS: Record<Role, string[]> = {
 };
 
 export const SCAN_ICON = ScanBarcode;
-export const navFor = (role: Role) => NAV.filter((n) => n.roles.includes(role));
+export const navFor = (role: SessionRole) => (role === 'none' ? [] : NAV.filter((n) => n.roles.includes(role)));
+
+/** Screens that are not in the menu but are opened from other screens. */
+const EXTRA: { prefix: string; roles: Role[] }[] = [
+  { prefix: '/repairs/estimate', roles: FRONT },
+  { prefix: '/jobs', roles: ALL },
+  { prefix: '/scan', roles: ALL },
+];
+
+/** Whether this role may open this path (a path from the router, e.g. `/cashflow`). Nobody signed in may open nothing. */
+export function routeAllowed(role: SessionRole, pathname: string): boolean {
+  if (role === 'none') return false;
+  const path = pathname.replace(/\/+$/, '') || '/';
+  const nav = NAV.find((n) => n.to === path);
+  if (nav) return nav.roles.includes(role);
+  const extra = EXTRA.find((e) => path === e.prefix || path.startsWith(e.prefix + '/'));
+  return !!extra && extra.roles.includes(role);
+}
+
+/** Where a role lands when it is sent away from a screen it may not open. */
+export const homeFor = (role: SessionRole): string => (role === 'none' ? '/' : MOBILE_TABS[role][0] ?? navFor(role)[0]?.to ?? '/');

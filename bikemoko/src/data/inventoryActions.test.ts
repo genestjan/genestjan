@@ -68,7 +68,7 @@ describe('createProduct', () => {
   });
 
   it('bundles hold no stock and need valid parts', async () => {
-    const part = (await db.products.toArray())[0];
+    const part = (await db.products.toArray()).find((p) => !p.isSerialized && !p.isBundle)!;
     await expect(createProduct({ ...base, isBundle: true, bundleItems: [] })).rejects.toThrow(/bundle/i);
     await expect(createProduct({ ...base, isBundle: true, bundleItems: [{ productId: 'nope', qty: 1 }] })).rejects.toThrow();
     const b = await createProduct({ ...base, isBundle: true, bundleItems: [{ productId: part.id, qty: 2 }] }, { STORE: 9 });

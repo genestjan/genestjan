@@ -11,7 +11,7 @@ import { available } from '@/domain/stock';
 import type { LocationCode, Product, PurchaseOrder } from '@/domain/types';
 import { ProductThumb } from '../inventory/ProductPhotos';
 import { ProductForm } from '../inventory/ProductForm';
-import { scanMode, scanNative, startWebScan } from './scanner';
+import { ScannerUnavailable, scanMode, scanNative, startWebScan } from './scanner';
 
 interface Recent { code: string; name: string | null; at: number }
 type Step = 'menu' | 'move' | 'receive' | 'adjust';
@@ -38,7 +38,10 @@ export default function Scan() {
         const code = await scanNative();
         if (code) await handle(code);
       } catch (e) {
-        toast.error(e);
+        // No Google scanner on this phone: use the browser camera if it can scan, otherwise typing.
+        if (e instanceof ScannerUnavailable && typeof (globalThis as { BarcodeDetector?: unknown }).BarcodeDetector !== 'undefined' && !!navigator.mediaDevices?.getUserMedia) setCamera(true);
+        else if (e instanceof ScannerUnavailable) toast.bad('Scanning is not available on this phone yet. Type the code below instead.');
+        else toast.error(e);
       }
     } else setCamera(true);
   };

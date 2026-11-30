@@ -1,6 +1,7 @@
 // Pure helpers for the POS screen. No React, no database.
-import type { Centavos, PayMethod, Product, Sale, Shift, StockLevel } from '@/domain/types';
-import { levelId } from '@/domain/stock';
+import type { CashEntry, Centavos, PayMethod, Product, Sale, Shift, StockLevel } from '@/domain/types';
+import { depositRefundOf, isDepositPayment } from '@/domain/cashflow';
+import { MAX_BUNDLE_DEPTH, levelId } from '@/domain/stock';
 
 /** Exact barcode or SKU match (case-insensitive) among active products. */
 export function findByCode(products: Product[], code: string): Product | undefined {
@@ -17,13 +18,19 @@ export function matchesQuery(p: Product, q: string): boolean {
 }
 
 /** Sellable count at the Store (on hand minus reserved). Bundles are limited by their scarcest part. */
-export function storeAvailable(p: Product, products: Map<string, Product>, levels: Map<string, StockLevel>): number {
+export function storeAvailable(p: Product, products: Map<string, Product>, levels: Map<string, StockLevel>, depth = 0): number {
   const own = (id: string) => {
     const l = levels.get(levelId(id, 'STORE'));
     return l ? Math.max(0, l.quantity - l.reserved) : 0;
   };
   if (p.isBundle && p.bundleItems.length) {
-    return Math.min(...p.bundleItems.map((b) => (products.has(b.productId) ? Math.floor(own(b.productId) / Math.max(1, b.qty)) : 0)));
+    if (depth >= MAX_BUNDLE_DEPTH) return 0;
+    return Math.min(
+      ...p.bundleItems.map((b) => {
+        const part = products.get(b.productId);
+        return part ? Math.floor(storeAvailable(part, products, levels, depth + 1) / Math.max(1, b.qty)) : 0;
+      }),
+    );
   }
   return own(p.id);
 }
@@ -46,6 +53,9 @@ export interface Reading {
   byMethod: Record<PayMethod, Centavos>;
   cashSales: Centavos;
   change: Centavos;
+  /** Other cash that crossed the drawer during the shift: deposits taken, supplier bills paid, money banked. */
+  drawerIn: Centavos;
+  drawerOut: Centavos;
   expectedCash: Centavos;
   total: Centavos;
 }
@@ -53,25 +63,37 @@ export interface Reading {
 const EMPTY_METHODS = (): Record<PayMethod, Centavos> => ({ cash: 0, gcash: 0, maya: 0, bank: 0, card: 0 });
 
 /**
- * X-reading for a shift. Expected cash = opening + cash taken - change given.
- * A repair deposit was collected before this shift, so it is left out of the drawer.
+ * X-reading for a shift. Expected cash = opening + cash taken - change given
+ * + other cash that went into the drawer - cash that came out of it (cash book rows from open to close).
+ * A repair deposit is a cash book row when it is taken, so the deposit line on the final bill is left out.
  */
-export function reading(shift: Pick<Shift, 'id' | 'openingCash'>, sales: Sale[]): Reading {
+export function reading(shift: Pick<Shift, 'id' | 'openingCash'> & Partial<Pick<Shift, 'openedAt' | 'closedAt'>>, sales: Sale[], entries: CashEntry[] = []): Reading {
   const mine = sales.filter((s) => s.shiftId === shift.id && !s.voided);
   const byMethod = EMPTY_METHODS();
   let change = 0;
   let total = 0;
   for (const s of mine) {
-    change += s.change;
+    change += s.change - depositRefundOf(s);
     total += s.total;
-    for (const p of s.payments) if (p.ref !== 'Deposit') byMethod[p.method] += p.amount;
+    for (const [i, p] of s.payments.entries()) if (!isDepositPayment(s, p, i)) byMethod[p.method] += p.amount;
+  }
+  let drawerIn = 0;
+  let drawerOut = 0;
+  for (const e of entries) {
+    if (e.accountId !== 'cash') continue;
+    if (shift.openedAt && e.date < shift.openedAt) continue;
+    if (shift.closedAt && e.date > shift.closedAt) continue;
+    if (e.direction === 'in') drawerIn += e.amount;
+    else drawerOut += e.amount;
   }
   return {
     sales: mine.length,
     byMethod,
     cashSales: byMethod.cash,
     change,
-    expectedCash: shift.openingCash + byMethod.cash - change,
+    drawerIn,
+    drawerOut,
+    expectedCash: shift.openingCash + byMethod.cash - change + drawerIn - drawerOut,
     total,
   };
 }

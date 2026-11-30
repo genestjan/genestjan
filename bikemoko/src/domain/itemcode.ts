@@ -1,4 +1,5 @@
-// Unique item codes made from the category, e.g. BRK-0012 for brakes.
+// Unique item codes made from the category, e.g. BRK-0012 for brakes, or BRK-PC1-0012 when this device has a code.
+import { getDevicePrefix } from './util';
 
 const KNOWN: Record<string, string> = {
   bikes: 'BIK', bike: 'BIK', frames: 'FRM', frame: 'FRM', brakes: 'BRK', brake: 'BRK',
@@ -17,8 +18,9 @@ export function categoryPrefix(category: string): string {
 }
 
 /** Next free code for the category, checked against every existing code. */
-export function nextItemCode(category: string, existing: string[]): string {
-  const prefix = categoryPrefix(category);
+export function nextItemCode(category: string, existing: string[], device: string = getDevicePrefix()): string {
+  // With a device code set, each device numbers in its own lane (BRK-PC1-0001), so two devices offline never mint the same code.
+  const prefix = categoryPrefix(category) + (device ? `-${device}` : '');
   const taken = new Set(existing.map((c) => c.toUpperCase()));
   let max = 0;
   const re = new RegExp(`^${prefix}-(\\d+)$`);
@@ -30,3 +32,6 @@ export function nextItemCode(category: string, existing: string[]): string {
   while (taken.has(`${prefix}-${String(n).padStart(4, '0')}`)) n++;
   return `${prefix}-${String(n).padStart(4, '0')}`;
 }
+
+/** Any code this app makes: BRK-0012 or BRK-PC1-0012. */
+export const ITEM_CODE_FORMAT = /^[A-Z]{3}(-[A-Z0-9]+)?-\d{4,}$/;

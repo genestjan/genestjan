@@ -1,4 +1,5 @@
 // Smart PO engine: compares suppliers for one product on cost, speed and reliability.
+import { dayKey } from './dates';
 import type { ID, Supplier, SupplierProduct, PurchaseOrder } from './types';
 
 export type POMode = 'cheapest' | 'fastest' | 'best';
@@ -84,6 +85,6 @@ export const poTotal = (po: Pick<PurchaseOrder, 'items'>) => po.items.reduce((s,
 export function reliabilityFrom(pos: PurchaseOrder[]): number | null {
   const done = pos.filter((p) => p.status === 'received' && p.expectedDate && p.receivedDate);
   if (!done.length) return null;
-  const onTime = done.filter((p) => p.receivedDate!.slice(0, 10) <= p.expectedDate!.slice(0, 10)).length;
+  const onTime = done.filter((p) => dayKey(p.receivedDate!) <= dayKey(p.expectedDate!)).length;
   return Math.round((onTime / done.length) * 100) / 100;
 }

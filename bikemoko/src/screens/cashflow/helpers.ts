@@ -3,17 +3,18 @@ import {
   avgDailyIn, balances, billDueDate, forecast, totalBalance, upcomingOutflows,
   type Forecast, type Outflow,
 } from '@/domain/cashflow';
+import { dayKey } from '@/domain/dates';
 import { mechanicBalances } from '@/domain/labor';
 import type { Account, AccountId, Bill, CashEntry, Centavos, ExpenseCategory, PaymentTerms, PlannedExpense, Sale } from '@/domain/types';
 
 const DAY = 86_400_000;
-export const dayKey = (d: string | Date | number) => new Date(d).toISOString().slice(0, 10);
+export { dayKey };
 export const DEFAULT_BUFFER: Centavos = 500_000; // 5,000 pesos
 
 /** Format a yyyy-mm-dd (or ISO) date for people in the Philippines, e.g. "Dec 15". */
 export function fmtDay(d: string, withYear = false): string {
   const key = dayKey(d);
-  return new Date(`${key}T12:00:00`).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}) });
+  return new Date(`${key}T12:00:00+08:00`).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', ...(withYear ? { year: 'numeric' } : {}) });
 }
 
 /** When the bill for a PO made now will fall due, by payment terms and the supplier's lead days. */

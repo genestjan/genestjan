@@ -2,7 +2,7 @@
 import { db, type BikemokoDB } from './db';
 import { seedIfEmpty } from './seed';
 import { LedgerTx } from '@/domain/stock';
-import { nextItemCode } from '@/domain/itemcode';
+import { ITEM_CODE_FORMAT, nextItemCode } from '@/domain/itemcode';
 import { productHasHistory } from './inventoryActions';
 import { nowISO, uid } from '@/domain/util';
 import type { Product, Service, Settings, Staff, StockLevel } from '@/domain/types';
@@ -75,6 +75,7 @@ export interface ImportResult {
   created: number;
   skippedSkus: string[]; // item codes that already existed
   generated: number; // rows that had no code and were given one
+  skippedBarcodes: string[]; // rows left out because their barcode already belongs to another product
 }
 
 /**
@@ -85,10 +86,18 @@ export async function importProducts(rows: ImportRow[], staffId?: string | null)
   return db.transaction('rw', [db.products, db.stock, db.movements, db.outbox], async () => {
     const codes = (await db.products.toArray()).map((p) => p.sku);
     const existing = new Set(codes.map((c) => c.toLowerCase()));
+    const barcodes = new Set((await db.products.toArray()).filter((p) => p.barcode).map((p) => p.barcode.trim().toLowerCase()));
+    const skippedBarcodes: string[] = [];
     const fresh: ImportRow[] = [];
     const skippedSkus: string[] = [];
     let generated = 0;
     for (const r of rows) {
+      const bc = (r.barcode ?? '').trim().toLowerCase();
+      if (bc && barcodes.has(bc)) {
+        skippedBarcodes.push(r.barcode);
+        continue;
+      }
+      if (bc) barcodes.add(bc);
       if (!r.sku.trim()) {
         // No code given: make one that is free now, including codes made earlier in this import.
         const sku = nextItemCode(r.category || 'General', codes);
@@ -129,13 +138,13 @@ export async function importProducts(rows: ImportRow[], staffId?: string | null)
     await db.stock.bulkPut(levels);
     await db.movements.bulkAdd(tx.movements);
     if (products.length) await out('import_products', { products, levels, movements: tx.movements });
-    return { created: products.length, skippedSkus, generated };
+    return { created: products.length, skippedSkus, generated, skippedBarcodes };
   });
 }
 
 // ---------- Item codes ----------
 
-export const ITEM_CODE_FORMAT = /^[A-Z]{3}-\d{4}$/;
+export { ITEM_CODE_FORMAT };
 
 export interface ItemCodeResult {
   assigned: number;

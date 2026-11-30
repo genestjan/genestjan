@@ -80,6 +80,7 @@ export class LedgerTx {
     const l = this.get(productId, location);
     if (fromReserved) {
       if (l.reserved < qty) throw new StockError('Not enough reserved stock', productId, qty - l.reserved);
+      if (l.quantity < qty) throw new StockError(`Only ${Math.max(0, l.quantity)} on the shelf in ${location.toLowerCase()}`, productId, qty - Math.max(0, l.quantity));
       l.reserved -= qty;
     } else if (!ctx.allowNegative && available(l) < qty) {
       throw new StockError(`Only ${available(l)} available in ${location.toLowerCase()}`, productId, qty - available(l));
@@ -130,9 +131,13 @@ export class LedgerTx {
     if (!Number.isInteger(counted) || counted < 0) throw new Error('Count must be a whole number, 0 or more');
     const l = this.get(productId, location);
     const diff = counted - l.quantity;
-    if (diff === 0) return;
     if (diff > 0) this.in(productId, location, diff, { ...ctx, reason: 'adjustment' });
-    else this.out(productId, location, -diff, { ...ctx, reason: 'adjustment', allowNegative: true });
+    else if (diff < 0) this.out(productId, location, -diff, { ...ctx, reason: 'adjustment', allowNegative: true });
+    // Nothing can be held for a job that is not on the shelf. The caller flags the job lines that lose their part.
+    if (l.reserved > l.quantity) {
+      l.reserved = l.quantity;
+      this.touched.add(l.id);
+    }
   }
 
   changed(): StockLevel[] {
@@ -144,6 +149,17 @@ function assertQty(qty: number) {
   if (!Number.isInteger(qty) || qty <= 0) throw new Error('Quantity must be a whole number above 0');
 }
 
+export const MAX_BUNDLE_DEPTH = 4;
+
+/** What one unit costs: its own cost, or for a bundle the sum of its parts. Unknown products cost 0. */
+export function unitCostOf(productId: ID, products: Map<ID, Product>): number {
+  try {
+    return expandBundles([{ productId, qty: 1 }], products).reduce((s, p) => s + p.qty * (products.get(p.productId)?.cost ?? 0), 0);
+  } catch {
+    return products.get(productId)?.cost ?? 0;
+  }
+}
+
 /** Bundles (bike builds, tune-up kits) expand into their parts. */
 export function expandBundles(
   lines: { productId: ID; qty: number }[],
@@ -153,7 +169,8 @@ export function expandBundles(
   const add = (productId: ID, qty: number, depth: number) => {
     const p = products.get(productId);
     if (!p) throw new Error('Unknown product');
-    if (p.isBundle && p.bundleItems.length && depth < 4) {
+    if (p.isBundle && p.bundleItems.length) {
+      if (depth >= MAX_BUNDLE_DEPTH) throw new Error(`${p.name} is a bundle that loops back on itself or is nested too deeply`);
       for (const b of p.bundleItems) add(b.productId, b.qty * qty, depth + 1);
     } else {
       out.set(productId, (out.get(productId) ?? 0) + qty);

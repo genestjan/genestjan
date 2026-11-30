@@ -353,7 +353,7 @@ function ImportCard() {
         <div className="flex flex-wrap gap-2">
           <input ref={input} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
           <Button icon={<FileUp className="h-4 w-4" />} onClick={() => input.current?.click()}>Choose CSV file</Button>
-          <Button variant="ghost" icon={<Download className="h-4 w-4" />} onClick={() => downloadText('bikemoko-products-template.csv', IMPORT_TEMPLATE, 'text/csv')}>Download template</Button>
+          <Button variant="ghost" icon={<Download className="h-4 w-4" />} onClick={() => run(() => downloadText('bikemoko-products-template.csv', IMPORT_TEMPLATE, 'text/csv'), 'Template saved')}>Download template</Button>
         </div>
         {parsed?.fatal && <p className="rounded-xl bg-bad/10 px-4 py-3 text-sm text-bad">{parsed.fatal}</p>}
         {view && !parsed?.fatal && (
@@ -394,6 +394,7 @@ function ImportCard() {
                   setParsed(null);
                   setFileName('');
                   if (res.skippedSkus.length) toast.info(`${res.skippedSkus.length} skipped because the item code already exists`);
+                  if (res.skippedBarcodes.length) toast.info(`${res.skippedBarcodes.length} skipped because the barcode already belongs to another item`);
                 }, `Imported ${view.ready.length} product${view.ready.length === 1 ? '' : 's'}`)}
               >
                 Import {view.ready.length} product{view.ready.length === 1 ? '' : 's'}
@@ -470,7 +471,7 @@ function BackupCard() {
           <p className="mb-2 mt-0.5 text-sm text-muted">One file with everything: products, stock, sales, repairs, customers and staff.</p>
           <Button icon={<Download className="h-4 w-4" />} onClick={() => run(async () => {
             const b = await exportBackup();
-            downloadText(`bikemoko-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(b), 'application/json');
+            await downloadText(`bikemoko-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(b), 'application/json');
           }, 'Backup saved')}>Download backup</Button>
         </div>
         <div className="border-t border-line pt-5">

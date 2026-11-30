@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Moon, Sun, LogOut, MoreHorizontal, Wifi, WifiOff, ChevronsUpDown } from 'lucide-react';
 import { Wordmark, Mark } from '@/brand/Logo';
-import { NAV, MOBILE_TABS, SCAN_ICON, navFor } from './nav';
+import { NAV, MOBILE_TABS, SCAN_ICON, navFor, routeAllowed, homeFor } from './nav';
 import { useSession } from './session';
-import { useStaff } from '@/data/hooks';
+import { useStaffLoaded } from '@/data/hooks';
 import { cx, Modal, Button, toast } from '@/ui/kit';
 import type { Staff } from '@/domain/types';
 
@@ -41,8 +41,10 @@ export function Avatar({ staff, size = 36 }: { staff: Pick<Staff, 'name' | 'colo
 }
 
 /** Quick user switch with a 4-digit PIN. */
-export function StaffSwitcher({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const staff = useStaff().filter((s) => s.active);
+export function StaffSwitcher({ open, onClose, locked = false }: { open: boolean; onClose: () => void; /** Nobody is signed in: the sheet cannot be dismissed. */ locked?: boolean }) {
+  const all = useStaffLoaded();
+  const loaded = all !== undefined;
+  const staff = (all ?? []).filter((s) => s.active);
   const { setStaffId, setSetup } = useSession();
   const [pick, setPick] = useState<Staff | null>(null);
   const [pin, setPin] = useState('');
@@ -53,13 +55,16 @@ export function StaffSwitcher({ open, onClose }: { open: boolean; onClose: () =>
     }
   }, [open]);
   // Never show an empty sheet: with nobody to choose, send the person to the Setup wizard.
-  const nobody = staff.length === 0;
+  // Only once the staff list has really loaded: while it loads, an empty list means nothing.
+  const nobody = loaded && staff.length === 0;
   useEffect(() => {
     if (open && nobody) {
       onClose();
       setSetup(true);
     }
   }, [open, nobody, onClose, setSetup]);
+  // With nobody signed in the sheet cannot be closed (Esc, backdrop and the close button all do nothing).
+  const close = locked ? () => undefined : onClose;
   useEffect(() => {
     if (pick && pin.length === 4) {
       setPin('');
@@ -74,7 +79,7 @@ export function StaffSwitcher({ open, onClose }: { open: boolean; onClose: () =>
   }, [pin, pick, setStaffId, onClose]);
 
   return (
-    <Modal open={open} onClose={onClose} title={pick ? `Enter PIN for ${pick.name}` : 'Who is using this device?'}>
+    <Modal open={open && loaded && !nobody} onClose={close} title={pick ? `Enter PIN for ${pick.name}` : 'Who is using this device?'}>
       {!pick ? (
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {staff.map((s) => (
@@ -117,7 +122,7 @@ export function StaffSwitcher({ open, onClose }: { open: boolean; onClose: () =>
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { staff, role, theme, setTheme } = useSession();
+  const { staff, role, status, theme, setTheme } = useSession();
   const [switching, setSwitching] = useState(false);
   const [more, setMore] = useState(false);
   const online = useOnline();
@@ -125,9 +130,16 @@ export function Shell({ children }: { children: ReactNode }) {
   const loc = useLocation();
   const items = navFor(role);
 
+  // Nobody signed in: the PIN sheet is up and cannot be closed. While a remembered person is still loading, nothing shows.
+  const locked = status === 'none';
   useEffect(() => {
-    if (!staff) setSwitching(true);
-  }, [staff]);
+    if (!locked) setSwitching(false);
+  }, [locked]);
+  // Route guard: a role only reaches the screens its menu offers. Anything else goes to that role's home.
+  const allowed = status === 'in' && routeAllowed(role, loc.pathname);
+  useEffect(() => {
+    if (status === 'in' && !allowed) nav(homeFor(role), { replace: true });
+  }, [status, allowed, role, nav]);
 
   // Alt+1..9 jumps between sections on the counter PC.
   useEffect(() => {
@@ -146,7 +158,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => setMore(false), [loc.pathname]);
 
   const groups = ['Sell', 'Workshop', 'Stock', 'Shop'] as const;
-  const tabs = MOBILE_TABS[role].map((to) => NAV.find((n) => n.to === to)!).filter(Boolean);
+  const tabs = (role === 'none' ? [] : MOBILE_TABS[role]).map((to) => NAV.find((n) => n.to === to)!).filter(Boolean);
 
   return (
     <div className="grain flex h-full">
@@ -224,12 +236,12 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1480px] px-4 pb-28 pt-5 md:px-6 lg:px-8 lg:pb-10 lg:pt-7">{children}</div>
+          <div className="mx-auto w-full max-w-[1480px] px-4 pb-28 pt-5 md:px-6 lg:px-8 lg:pb-10 lg:pt-7">{allowed ? children : null}</div>
         </main>
       </div>
 
       {/* Phone bottom bar */}
-      <nav className="no-print safe-b fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 backdrop-blur-xl lg:hidden">
+      <nav className={cx('no-print safe-b fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 backdrop-blur-xl lg:hidden', role === 'none' && 'hidden')}>
         <div className="mx-auto grid max-w-md grid-cols-5 items-end px-2 pt-1.5">
           {[tabs[0], tabs[1], null, tabs[2]].map((t, i) =>
             t ? (
@@ -266,7 +278,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </Button>
       </Modal>
 
-      <StaffSwitcher open={switching} onClose={() => setSwitching(false)} />
+      <StaffSwitcher open={locked || switching} locked={locked} onClose={() => setSwitching(false)} />
     </div>
   );
 }

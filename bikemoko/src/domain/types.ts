@@ -231,6 +231,8 @@ export interface Payment {
   method: PayMethod;
   amount: Centavos;
   ref: string;
+  /** True only for the deposit the app carries over from the job. Cashier-typed refs never set it. Older sales used ref 'Deposit'. */
+  isDeposit?: boolean;
 }
 
 export interface SaleLine {
@@ -240,6 +242,8 @@ export interface SaleLine {
   unitPrice: Centavos;
   serial: string;
   kind: LineKind;
+  /** What one unit cost when it was sold (bundles: the sum of their parts). Older sales have none, so reports fall back to the product cost. */
+  unitCost?: Centavos;
 }
 
 export interface Sale {
@@ -366,6 +370,8 @@ export interface PlannedExpense {
   amount: Centavos;
   frequency: 'once' | 'weekly' | 'monthly';
   nextDue: ISODate; // next date it must be paid
+  /** Monthly only: the day of the month it is meant to fall on (e.g. 31), so a short month does not move it for good. */
+  anchorDay?: number | null;
   accountId: AccountId;
   active: boolean;
 }

@@ -90,12 +90,12 @@ function PickList() {
     .map((r) => ({ productId: r.productId, qty: Math.min(qtys[r.productId] ?? r.qty, r.warehouseAvailable) }))
     .filter((r) => r.qty > 0);
 
-  const print = () => {
+  const print = async () => {
     try {
       const body = chosen
         .map((r) => `<tr><td>${esc(bin(r.productId))}</td><td>${esc(pById.get(r.productId)?.name ?? 'Item')}</td><td class="r">${r.qty}</td><td>[ ]</td></tr>`)
         .join('');
-      printHtml('Pick-list', `<h1>Replenishment pick-list</h1><p>Warehouse to Store, ${new Date().toISOString().slice(0, 10)}</p><table><tr><th>Bin</th><th>Item</th><th class="r">Qty</th><th>Picked</th></tr>${body}</table>`);
+      await printHtml('Pick-list', `<h1>Replenishment pick-list</h1><p>Warehouse to Store, ${new Date().toISOString().slice(0, 10)}</p><table><tr><th>Bin</th><th>Item</th><th class="r">Qty</th><th>Picked</th></tr>${body}</table>`);
     } catch (e) {
       toast.error(e);
     }

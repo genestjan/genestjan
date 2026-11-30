@@ -23,8 +23,8 @@ const row = (o: Partial<ImportRow> = {}): ImportRow => ({
 describe('importProducts', () => {
   it('creates products, both stock levels and opening movements in one go', async () => {
     const before = await db.products.count();
-    const res = await importProducts([row(), row({ sku: 'NEW-2', storeQty: 0, warehouseQty: 0 })], 'staff-1');
-    expect(res).toMatchObject({ created: 2, skippedSkus: [] });
+    const res = await importProducts([row(), row({ sku: 'NEW-2', barcode: '998', storeQty: 0, warehouseQty: 0 })], 'staff-1');
+    expect(res).toMatchObject({ created: 2, skippedSkus: [], skippedBarcodes: [] });
     expect(await db.products.count()).toBe(before + 2);
     const p = (await db.products.where('sku').equals('NEW-1').first())!;
     expect(p.price).toBe(15000);
@@ -42,7 +42,7 @@ describe('importProducts', () => {
 
   it('skips SKUs that already exist, case-insensitively, and never overwrites', async () => {
     const existing = (await db.products.toArray())[0];
-    const res = await importProducts([row({ sku: existing.sku.toLowerCase(), price: 1 }), row()]);
+    const res = await importProducts([row({ sku: existing.sku.toLowerCase(), price: 1, barcode: '997' }), row()]);
     expect(res.created).toBe(1);
     expect(res.skippedSkus).toHaveLength(1);
     expect((await db.products.get(existing.id))!.price).toBe(existing.price);
@@ -50,7 +50,7 @@ describe('importProducts', () => {
 
   it('adds nothing and no outbox row for an empty import', async () => {
     const out = await db.outbox.count();
-    expect(await importProducts([])).toMatchObject({ created: 0, skippedSkus: [] });
+    expect(await importProducts([])).toMatchObject({ created: 0, skippedSkus: [], skippedBarcodes: [] });
     expect(await db.outbox.count()).toBe(out);
   });
 });

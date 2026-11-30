@@ -47,18 +47,39 @@ async function validate(input: ProductInput, selfId: ID | null) {
   const others = all.filter((p) => p.id !== selfId);
   const sku = others.find((p) => norm(p.sku) === norm(input.sku));
   if (sku) throw new Error(`Item code ${input.sku} is already used by ${sku.name}`);
+  const crossBc = others.find((p) => p.barcode && norm(p.barcode) === norm(input.sku));
+  if (crossBc) throw new Error(`Item code ${input.sku} is the barcode of ${crossBc.name}`);
+  const crossSku = input.barcode ? others.find((p) => norm(p.sku) === norm(input.barcode)) : undefined;
+  if (crossSku) throw new Error(`Barcode ${input.barcode} is the item code of ${crossSku.name}`);
   if (input.barcode) {
     const bc = others.find((p) => p.barcode && norm(p.barcode) === norm(input.barcode));
     if (bc) throw new Error(`Barcode ${input.barcode} is already used by ${bc.name}`);
   }
   if (input.isBundle) {
     if (!input.bundleItems.length) throw new Error('Add at least one part to the bundle');
-    const ids = new Set(all.map((p) => p.id));
+    const byId = new Map(all.map((p) => [p.id, p]));
     for (const b of input.bundleItems) {
       if (b.productId === selfId) throw new Error('A bundle cannot contain itself');
-      if (!ids.has(b.productId)) throw new Error('A bundle part no longer exists');
+      const part = byId.get(b.productId);
+      if (!part) throw new Error('A bundle part no longer exists');
       if (!Number.isInteger(b.qty) || b.qty <= 0) throw new Error('Bundle part quantities must be whole numbers above 0');
+      if (part.isSerialized) throw new Error(`${part.name} has a serial number, so it cannot be part of a bundle`);
     }
+    // No loops: following the parts of this bundle must never lead back to it.
+    if (selfId) {
+      const seen = new Set<ID>();
+      const walk = (id: ID): boolean => {
+        if (id === selfId) return true;
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return (byId.get(id)?.bundleItems ?? []).some((x) => walk(x.productId));
+      };
+      if (input.bundleItems.some((b) => walk(b.productId))) throw new Error('That bundle would contain itself through another bundle');
+    }
+  }
+  if (selfId && input.isSerialized) {
+    const inside = all.find((p) => p.isBundle && p.bundleItems.some((b) => b.productId === selfId));
+    if (inside) throw new Error(`This item is part of the bundle ${inside.name}, so it cannot have a serial number`);
   }
 }
 
@@ -101,9 +122,13 @@ export async function productHasHistory(id: ID): Promise<boolean> {
 /** Edit catalogue details. Stock is never touched here. */
 export async function updateProduct(id: ID, input: ProductInput): Promise<void> {
   const data = clean(input);
-  await db.transaction('rw', [db.products, db.movements, db.sales, db.workOrders, db.outbox], async () => {
+  await db.transaction('rw', [db.products, db.stock, db.movements, db.sales, db.workOrders, db.outbox], async () => {
     const cur = await db.products.get(id);
     if (!cur) throw new Error('Product not found');
+    if (data.isBundle && !cur.isBundle) {
+      const held = await db.stock.where('productId').equals(id).filter((l) => l.quantity > 0 || l.reserved > 0).count();
+      if (held) throw new Error('This item has stock on the shelf. Move or count it down to 0 before turning it into a bundle.');
+    }
     if (norm(cur.sku) !== norm(data.sku) && (await productHasHistory(id))) {
       throw new Error('The item code is locked because this item already has stock history');
     }

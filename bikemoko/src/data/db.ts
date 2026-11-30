@@ -2,6 +2,7 @@
 // Every write action also lands in `outbox`, which the Supabase sync pushes
 // to the cloud when the shop is online, so all devices share one truth.
 import Dexie, { type Table } from 'dexie';
+import { manilaParts } from '@/domain/dates';
 import type {
   Account,
   Bill,
@@ -116,6 +117,14 @@ export class BikemokoDB extends Dexie {
       .upgrade(async (tx) => {
         await tx.table('products').toCollection().modify((p) => {
           if (!Array.isArray(p.images)) p.images = [];
+        });
+      });
+    // v4: monthly expenses remember the day of the month they belong on.
+    this.version(4)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx.table('expenses').toCollection().modify((e) => {
+          if (e.anchorDay == null && e.frequency === 'monthly') e.anchorDay = manilaParts(e.nextDue).day;
         });
       });
   }

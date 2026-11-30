@@ -100,6 +100,7 @@ describe('end-to-end actions', () => {
     const s = (await db.suppliers.toArray())[0];
     const before = (await lvl(p.id, 'WAREHOUSE')).quantity;
     const po = await A.createPO(s.id, [{ productId: p.id, qty: 10, unitCost: 9000 }], 2);
+    await A.setPOStatus(po.id, 'sent');
     let r = await A.receivePO(po.id, [{ productId: p.id, qty: 4 }]);
     expect(r.status).toBe('partial');
     r = await A.receivePO(po.id, [{ productId: p.id, qty: 6 }]);
@@ -150,6 +151,7 @@ describe('money flows', () => {
     const s = (await db.suppliers.toArray())[0];
     const p = await bySku('TB-275-AV');
     const po = await A.createPO(s.id, [{ productId: p.id, qty: 1, unitCost: 10000 }], 1, '', 'cash_on_delivery');
+    await A.setPOStatus(po.id, 'sent');
     await A.receivePO(po.id, [{ productId: p.id, qty: 1 }]);
     const bill = (await db.bills.toArray())[0];
     await A.payBill(bill.id, 4000, 'cash');

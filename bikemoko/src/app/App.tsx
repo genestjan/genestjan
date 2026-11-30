@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
-import { HashRouter, Route, Routes } from 'react-router-dom';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { HashRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { SessionProvider, useSession } from './session';
 import { Shell, Splash } from './Shell';
 import { Toaster } from '@/ui/kit';
@@ -7,26 +7,28 @@ import { WelcomeIntro } from '@/brand/Logo';
 import { db } from '@/data/db';
 import { useLiveQuery } from '@/data/hooks';
 import { startSync } from '@/data/sync';
+import { lazyRetry } from '@/lib/lazyRetry';
+import { ErrorBoundary } from './ErrorBoundary';
 import { needsSetupFrom } from '@/screens/setup/helpers';
 
 // Each module owns its folder in src/screens/<module>/.
-const Dashboard = lazy(() => import('@/screens/dashboard'));
-const POS = lazy(() => import('@/screens/pos'));
-const Repairs = lazy(() => import('@/screens/repairs'));
-const EstimateBuilder = lazy(() => import('@/screens/repairs/EstimateBuilder'));
-const JobDetail = lazy(() => import('@/screens/repairs/JobDetail'));
-const Calendar = lazy(() => import('@/screens/calendar'));
-const MyJobs = lazy(() => import('@/screens/myjobs'));
-const Inventory = lazy(() => import('@/screens/inventory'));
-const Scan = lazy(() => import('@/screens/scan'));
-const Transfers = lazy(() => import('@/screens/transfers'));
-const Purchasing = lazy(() => import('@/screens/purchasing'));
-const Suppliers = lazy(() => import('@/screens/suppliers'));
-const Customers = lazy(() => import('@/screens/customers'));
-const Reports = lazy(() => import('@/screens/reports'));
-const Settings = lazy(() => import('@/screens/settings'));
-const CashFlow = lazy(() => import('@/screens/cashflow'));
-const SetupWizard = lazy(() => import('@/screens/setup').then((m) => ({ default: m.SetupWizard })));
+const Dashboard = lazyRetry(() => import('@/screens/dashboard'));
+const POS = lazyRetry(() => import('@/screens/pos'));
+const Repairs = lazyRetry(() => import('@/screens/repairs'));
+const EstimateBuilder = lazyRetry(() => import('@/screens/repairs/EstimateBuilder'));
+const JobDetail = lazyRetry(() => import('@/screens/repairs/JobDetail'));
+const Calendar = lazyRetry(() => import('@/screens/calendar'));
+const MyJobs = lazyRetry(() => import('@/screens/myjobs'));
+const Inventory = lazyRetry(() => import('@/screens/inventory'));
+const Scan = lazyRetry(() => import('@/screens/scan'));
+const Transfers = lazyRetry(() => import('@/screens/transfers'));
+const Purchasing = lazyRetry(() => import('@/screens/purchasing'));
+const Suppliers = lazyRetry(() => import('@/screens/suppliers'));
+const Customers = lazyRetry(() => import('@/screens/customers'));
+const Reports = lazyRetry(() => import('@/screens/reports'));
+const Settings = lazyRetry(() => import('@/screens/settings'));
+const CashFlow = lazyRetry(() => import('@/screens/cashflow'));
+const SetupWizard = lazyRetry(() => import('@/screens/setup').then((m) => ({ default: m.SetupWizard })));
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -61,12 +63,13 @@ export default function App() {
       {/* Hash routing works on GitHub Pages, inside the Android app and the Windows app. */}
       <HashRouter>
         <Gate>
+          <RouteBoundary>
           <Suspense fallback={<div className="h-40" />}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/pos" element={<POS />} />
               <Route path="/repairs" element={<Repairs />} />
-              <Route path="/repairs/estimate/:id" element={<EstimateBuilder />} />
+              <Route path="/repairs/estimate/:id" element={<EstimateRoute />} />
               <Route path="/jobs/:id" element={<JobDetail />} />
               <Route path="/calendar" element={<Calendar />} />
               <Route path="/my-jobs" element={<MyJobs />} />
@@ -79,15 +82,28 @@ export default function App() {
               <Route path="/reports" element={<Reports />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/cashflow" element={<CashFlow />} />
-              <Route path="*" element={<Dashboard />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
+          </RouteBoundary>
         </Gate>
         <Toaster />
       </HashRouter>
     </SessionProvider>
     </>
   );
+}
+
+/** One crashed screen shows the Reload card and the menu still works; moving to another screen clears it. */
+function RouteBoundary({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  return <ErrorBoundary key={pathname} scope="route">{children}</ErrorBoundary>;
+}
+
+/** Remounts the estimate builder when the id changes, so one estimate never shows another one's draft. */
+function EstimateRoute() {
+  const { id } = useParams();
+  return <EstimateBuilder key={id} />;
 }
 
 /** Shows the Setup wizard instead of the app while this device has no active staff. */

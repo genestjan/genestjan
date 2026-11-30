@@ -33,16 +33,51 @@ export function scanMode(): ScanMode {
   return 'manual';
 }
 
-/** Native full-screen scanner. Returns the code, or null if cancelled. Throws a readable error if not allowed. */
+/** The native scanner cannot be used on this phone (no Google scanner module, or it could not be downloaded). */
+export class ScannerUnavailable extends Error {}
+
+/** Make sure Google's scanner module is on the phone. Downloads it once if needed and waits for it to finish. */
+async function ensureGoogleModule(): Promise<void> {
+  const { BarcodeScanner, GoogleBarcodeScannerModuleInstallState } = await import('@capacitor-mlkit/barcode-scanning');
+  try {
+    if ((await BarcodeScanner.isGoogleBarcodeScannerModuleAvailable()).available) return;
+    let done: (ok: boolean) => void = () => undefined;
+    const finished = new Promise<boolean>((r) => { done = r; });
+    const handle = await BarcodeScanner.addListener('googleBarcodeScannerModuleInstallProgress', (e) => {
+      if (e.state === GoogleBarcodeScannerModuleInstallState.COMPLETED) done(true);
+      else if (e.state === GoogleBarcodeScannerModuleInstallState.FAILED || e.state === GoogleBarcodeScannerModuleInstallState.CANCELED) done(false);
+    });
+    const timer = setTimeout(() => done(false), 90_000);
+    try {
+      await BarcodeScanner.installGoogleBarcodeScannerModule();
+      if (!(await finished)) throw new ScannerUnavailable('The scanner could not be downloaded.');
+    } finally {
+      clearTimeout(timer);
+      await handle.remove();
+    }
+  } catch (e) {
+    if (e instanceof ScannerUnavailable) throw e;
+    throw new ScannerUnavailable('The scanner is not available on this phone.');
+  }
+}
+
+/**
+ * Native full-screen scanner (Google code scanner: it needs no camera permission). Returns the code, or null if the person
+ * cancelled. Throws ScannerUnavailable when it cannot run, so the caller can fall back to the web camera or typing.
+ */
 export async function scanNative(): Promise<string | null> {
+  await ensureGoogleModule();
   const { BarcodeScanner, BarcodeFormat } = await import('@capacitor-mlkit/barcode-scanning');
-  let perm = await BarcodeScanner.checkPermissions();
-  if (perm.camera !== 'granted') perm = await BarcodeScanner.requestPermissions();
-  if (perm.camera !== 'granted' && perm.camera !== 'limited') throw new Error('Camera access is off. Allow the camera in Settings, or type the code instead.');
-  const { barcodes } = await BarcodeScanner.scan({
-    formats: [BarcodeFormat.Ean13, BarcodeFormat.Ean8, BarcodeFormat.UpcA, BarcodeFormat.UpcE, BarcodeFormat.Code128, BarcodeFormat.Code39, BarcodeFormat.Itf],
-  });
-  return barcodes[0]?.rawValue ?? null;
+  try {
+    const { barcodes } = await BarcodeScanner.scan({
+      formats: [BarcodeFormat.Ean13, BarcodeFormat.Ean8, BarcodeFormat.UpcA, BarcodeFormat.UpcE, BarcodeFormat.Code128, BarcodeFormat.Code39, BarcodeFormat.Itf],
+    });
+    return barcodes[0]?.rawValue ?? null;
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/cancel/i.test(msg)) return null;
+    throw new ScannerUnavailable('The scanner could not start.');
+  }
 }
 
 /**
@@ -58,9 +93,20 @@ export async function startWebScan(video: HTMLVideoElement, onCode: (code: strin
   } catch {
     throw new Error('Camera access is off. Allow the camera, or type the code instead.');
   }
-  video.srcObject = stream;
-  await video.play().catch(() => undefined);
-  const detector = new Ctor({ formats: await supportedWebFormats(Ctor) });
+  const release = () => {
+    stream.getTracks().forEach((t) => t.stop());
+    video.srcObject = null;
+  };
+  let detector: DetectorLike;
+  try {
+    video.srcObject = stream;
+    await video.play().catch(() => undefined);
+    detector = new Ctor({ formats: await supportedWebFormats(Ctor) });
+  } catch {
+    // Anything that fails after the camera opened must still switch the camera off.
+    release();
+    throw new Error('The camera could not start. Type the code instead.');
+  }
   let stopped = false;
   let timer = 0;
   const tick = async () => {
@@ -82,7 +128,6 @@ export async function startWebScan(video: HTMLVideoElement, onCode: (code: strin
   return () => {
     stopped = true;
     window.clearTimeout(timer);
-    stream.getTracks().forEach((t) => t.stop());
-    video.srcObject = null;
+    release();
   };
 }

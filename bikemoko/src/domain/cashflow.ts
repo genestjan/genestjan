@@ -1,5 +1,6 @@
 // Cash flow: where the money is today, and whether the shop will be short when bills fall due.
-import type { Account, AccountId, Bill, CashEntry, Centavos, PayMethod, PaymentTerms, PlannedExpense, Sale } from './types';
+import { addMonthKeepingDay, dayKey } from './dates';
+import type { Account, AccountId, Bill, CashEntry, Centavos, PayMethod, Payment, PaymentTerms, PlannedExpense, Sale } from './types';
 
 export const ACCOUNTS: { id: AccountId; name: string }[] = [
   { id: 'cash', name: 'Cash drawer' },
@@ -11,16 +12,31 @@ export const ACCOUNTS: { id: AccountId; name: string }[] = [
 export const accountFor = (m: PayMethod): AccountId => (m === 'cash' ? 'cash' : m === 'gcash' ? 'gcash' : m === 'maya' ? 'maya' : 'bank');
 
 const DAY = 86_400_000;
-const dayKey = (d: string | Date) => new Date(d).toISOString().slice(0, 10);
+export { dayKey };
+
+/**
+ * Is this payment the deposit the app carried over from the job? Only the app's own flag counts.
+ * Sales saved before the flag existed used the ref 'Deposit' on the first cash payment of a repair bill.
+ */
+export function isDepositPayment(sale: Pick<Sale, 'workOrderId'>, p: Payment, index: number): boolean {
+  if (p.isDeposit !== undefined) return p.isDeposit;
+  return !!sale.workOrderId && index === 0 && p.method === 'cash' && p.ref === 'Deposit';
+}
+
+/** The part of a repair bill's change that is a deposit handed back (it has its own cash entry). */
+export function depositRefundOf(s: Sale): number {
+  const dep = s.payments.reduce((t, p, i) => t + (isDepositPayment(s, p, i) ? p.amount : 0), 0);
+  return Math.min(s.change, Math.max(0, dep - s.total));
+}
 
 /** Money received from sales, by account. Deposits are counted when taken (CashEntry), so they are skipped here. */
 export function salesInflows(sales: Sale[]): { date: string; accountId: AccountId; amount: Centavos }[] {
   const out: { date: string; accountId: AccountId; amount: Centavos }[] = [];
   for (const s of sales) {
     if (s.voided) continue;
-    let changeLeft = s.change;
-    for (const p of s.payments) {
-      if (p.ref === 'Deposit') continue;
+    let changeLeft = s.change - depositRefundOf(s);
+    for (const [i, p] of s.payments.entries()) {
+      if (isDepositPayment(s, p, i)) continue;
       let amt = p.amount;
       if (p.method === 'cash' && changeLeft > 0) {
         const c = Math.min(changeLeft, amt);
@@ -53,12 +69,10 @@ export function billDueDate(terms: PaymentTerms, orderedAt: string, receivedAt: 
 }
 
 /** Next due date after paying a recurring expense. */
-export function advanceDue(e: Pick<PlannedExpense, 'frequency' | 'nextDue'>): string | null {
+export function advanceDue(e: Pick<PlannedExpense, 'frequency' | 'nextDue' | 'anchorDay'>): string | null {
   if (e.frequency === 'once') return null;
-  const d = new Date(e.nextDue);
-  if (e.frequency === 'weekly') d.setDate(d.getDate() + 7);
-  else d.setMonth(d.getMonth() + 1);
-  return d.toISOString();
+  if (e.frequency === 'weekly') return new Date(new Date(e.nextDue).getTime() + 7 * DAY).toISOString();
+  return addMonthKeepingDay(e.nextDue, e.anchorDay).toISOString();
 }
 
 /** Average money in per day from sales over the last `days` days. 0 when there is no history. */
@@ -96,7 +110,7 @@ export function upcomingOutflows(bills: Bill[], expenses: PlannedExpense[], days
     while (due && dayKey(due) <= end && guard++ < 60) {
       const d = dayKey(due) < today ? today : dayKey(due);
       out.push({ date: d, amount: e.amount, label: e.name, kind: 'expense', refId: e.id });
-      due = advanceDue({ frequency: e.frequency, nextDue: due });
+      due = advanceDue({ frequency: e.frequency, nextDue: due, anchorDay: e.anchorDay });
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));

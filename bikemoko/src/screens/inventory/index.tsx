@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Archive, Boxes, Layers, Plus, Printer, TrendingDown, TriangleAlert } from 'lucide-react';
 import { Badge, Button, Card, Empty, Money, PageHeader, SearchBox, Segmented, Stat, Table, cx, toast } from '@/ui/kit';
 import { db } from '@/data/db';
-import { useLiveQuery, useProducts, useSettings, useStockMap } from '@/data/hooks';
+import { byId, useLiveQuery, useProducts, useSettings, useStockMap } from '@/data/hooks';
 import { available, lowStock } from '@/domain/stock';
 import { moneyShort } from '@/domain/util';
 import { ProductThumb } from './ProductPhotos';
@@ -13,6 +13,23 @@ import { printLabels, type LabelSize } from './labels';
 
 type View = 'all' | 'low' | 'dead' | 'bundles';
 const DAY = 86_400_000;
+const PAGE = 200;
+
+/** True on desktop widths. Only one layout is rendered at a time, so a big catalogue is not drawn twice. */
+function useDesktop() {
+  const query = '(min-width: 768px)';
+  const get = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : true);
+  const [on, setOn] = useState(get);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const m = window.matchMedia(query);
+    const h = () => setOn(m.matches);
+    h();
+    m.addEventListener('change', h);
+    return () => m.removeEventListener('change', h);
+  }, []);
+  return on;
+}
 
 export default function Inventory() {
   const products = useProducts();
@@ -28,6 +45,8 @@ export default function Inventory() {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState('');
   const [view, setView] = useState<View>('all');
+  const desktop = useDesktop();
+  const [limit, setLimit] = useState(PAGE);
   const [openId, setOpenId] = useState<string | null>(null);
   const [form, setForm] = useState<{ product?: Product } | null>(null);
 
@@ -40,7 +59,8 @@ export default function Inventory() {
     for (const p of active) if (!p.isBundle && !recentSellers.has(p.id) && new Date(p.createdAt).getTime() < cutoff) s.add(p.id);
     return s;
   }, [active, recentSellers, deadDays]);
-  const value = stock.reduce((sum, l) => sum + l.quantity * (active.find((p) => p.id === l.productId)?.cost ?? 0), 0);
+  const activeById = useMemo(() => byId(active), [active]);
+  const value = useMemo(() => stock.reduce((sum, l) => sum + l.quantity * (activeById.get(l.productId)?.cost ?? 0), 0), [stock, activeById]);
   const categories = useMemo(() => [...new Set(active.map((p) => p.category).filter(Boolean))].sort(), [active]);
 
   const rows = useMemo(() => {
@@ -57,6 +77,8 @@ export default function Inventory() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [active, q, cat, view, lowIds, deadIds]);
 
+  useEffect(() => setLimit(PAGE), [q, cat, view]);
+  const shown = useMemo(() => rows.slice(0, limit), [rows, limit]);
   const opened = products.find((p) => p.id === openId) ?? null;
   const margin = (p: Product) => (p.price > 0 ? Math.round(((p.price - p.cost) / p.price) * 100) : 0);
   const avail = (p: Product, loc: 'STORE' | 'WAREHOUSE') => available(get(p.id, loc));
@@ -121,9 +143,10 @@ export default function Inventory() {
         />
       ) : (
         <>
-          <div className="hidden md:block">
+          {desktop ? (
+          <div>
             <Table
-              rows={rows}
+              rows={shown}
               rowKey={(p) => p.id}
               onRow={(p) => setOpenId(p.id)}
               cols={[
@@ -149,8 +172,9 @@ export default function Inventory() {
               ]}
             />
           </div>
-          <div className="space-y-2.5 md:hidden">
-            {rows.map((p) => (
+          ) : (
+          <div className="space-y-2.5">
+            {shown.map((p) => (
               <Card key={p.id} pad={false} className="min-h-[44px] p-4" role="button" tabIndex={0} onClick={() => setOpenId(p.id)} onKeyDown={(e) => e.key === 'Enter' && setOpenId(p.id)}>
                 <div className="flex items-start justify-between gap-3">
                   <ProductThumb product={p} className="h-14 w-14" />
@@ -172,6 +196,13 @@ export default function Inventory() {
               </Card>
             ))}
           </div>
+          )}
+          {rows.length > shown.length && (
+            <div className="mt-4 flex flex-col items-center gap-2 text-sm text-muted">
+              <span>Showing {shown.length} of {rows.length}. Type in the search box to narrow it down.</span>
+              <Button onClick={() => setLimit((n) => n + PAGE)}>Show {Math.min(PAGE, rows.length - shown.length)} more</Button>
+            </div>
+          )}
         </>
       )}
 

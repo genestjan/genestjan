@@ -9,7 +9,8 @@ import { uid } from '@/domain/util';
 import { EXPENSE_LABEL, type AccountId, type Bill, type CashEntry, type ExpenseCategory, type PlannedExpense, type Sale } from '@/domain/types';
 import { Badge, Button, Card, Drawer, Empty, Field, Input, Modal, Money, MoneyInput, Section, Segmented, Select, Table, Toggle, run, type Tone } from '@/ui/kit';
 import { AccountSelect, type PayTarget } from './Pay';
-import { PLAN_CATEGORIES, PRESETS, dayKey, filterBills, fmtDay } from './helpers';
+import { dayKey, manilaNoon } from '@/domain/dates';
+import { PLAN_CATEGORIES, PRESETS, filterBills, fmtDay } from './helpers';
 
 const today = () => dayKey(Date.now());
 
@@ -125,7 +126,7 @@ function ExpenseDrawer({ initial, onClose }: { initial: Draft; onClose: () => vo
     if (!f.nextDue) return setErr('Please pick a date');
     setErr('');
     const ok = await run(
-      async () => (await saveExpense({ id: f.id ?? uid(), name: f.name.trim(), category: f.category, amount: f.amount, frequency: f.frequency, nextDue: new Date(`${f.nextDue}T12:00:00`).toISOString(), accountId: f.accountId, active: f.active }), true),
+      async () => (await saveExpense({ id: f.id ?? uid(), name: f.name.trim(), category: f.category, amount: f.amount, frequency: f.frequency, nextDue: manilaNoon(f.nextDue), accountId: f.accountId, active: f.active }), true),
       'Expense saved',
     );
     if (ok) onClose();

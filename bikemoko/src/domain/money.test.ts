@@ -49,7 +49,7 @@ describe('cash flow', () => {
   it('sales money in: change comes off cash, deposits skipped, voids skipped', () => {
     const rows = salesInflows([
       sale({ payments: [{ method: 'cash', amount: 100000, ref: '' }], change: 20000 }),
-      sale({ payments: [{ method: 'cash', amount: 5000, ref: 'Deposit' }, { method: 'gcash', amount: 30000, ref: 'x' }] }),
+      sale({ workOrderId: 'w', payments: [{ method: 'cash', amount: 5000, ref: 'Deposit' }, { method: 'gcash', amount: 30000, ref: 'x' }] }),
       sale({ voided: true, payments: [{ method: 'cash', amount: 99999, ref: '' }] }),
     ]);
     expect(rows.map((r) => [r.accountId, r.amount])).toEqual([['cash', 80000], ['gcash', 30000]]);

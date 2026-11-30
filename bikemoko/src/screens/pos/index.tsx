@@ -99,8 +99,8 @@ export default function Screen() {
       setCart((c) => {
         const ex = c.find((l) => l.productId === p.id);
         if (!ex) return [...c, { productId: p.id, qty: 1, serial: '' }];
-        if (ex.qty >= a) {
-          toast.info(`Only ${a} of ${p.name} at the Store`);
+        if (ex.qty >= a || p.isSerialized) {
+          toast.info(p.isSerialized ? `${p.name} has a serial number: sell one per bill` : `Only ${a} of ${p.name} at the Store`);
           return c;
         }
         return c.map((l) => (l.productId === p.id ? { ...l, qty: l.qty + 1 } : l));
@@ -594,7 +594,7 @@ function CartPanel(p: CartProps) {
                     </IconButton>
                   </div>
                   <div className="mt-1.5 flex items-center justify-between">
-                    <Stepper value={l.qty} min={1} max={Math.max(1, p.avail(pr))} onChange={(n) => p.onLine(l.productId, { qty: n })} />
+                    <Stepper value={l.qty} min={1} max={pr.isSerialized ? 1 : Math.max(1, p.avail(pr))} onChange={(n) => p.onLine(l.productId, { qty: n })} />
                     <div className="text-right">
                       <Money value={l.qty * pr.price} strong />
                       {l.qty > 1 && <div className="num text-xs text-faint">{(pr.price / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })} each</div>}

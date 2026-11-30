@@ -1,4 +1,5 @@
 // Pure helpers for Smart POs. No database access here, so they are easy to test.
+import { dayKey } from '@/domain/dates';
 import type { ID, POItem, Product, PurchaseOrder, Supplier, WorkOrder } from '@/domain/types';
 import type { SupplierOption } from '@/domain/po';
 
@@ -66,7 +67,7 @@ export function groupBySupplier(picks: { productId: ID; option: SupplierOption }
 export const openStatus = (s: PurchaseOrder['status']) => s === 'draft' || s === 'sent' || s === 'partial';
 
 export function isOverdue(po: Pick<PurchaseOrder, 'status' | 'expectedDate'>, now = new Date()) {
-  return openStatus(po.status) && !!po.expectedDate && po.expectedDate.slice(0, 10) < now.toISOString().slice(0, 10);
+  return openStatus(po.status) && !!po.expectedDate && dayKey(po.expectedDate) < dayKey(now);
 }
 
 export const outstanding = (i: POItem) => Math.max(0, i.qty - i.receivedQty);

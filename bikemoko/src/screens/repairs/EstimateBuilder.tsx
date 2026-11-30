@@ -10,6 +10,7 @@ import { findConflicts, jobTotals } from '@/domain/jobs';
 import { minsLabel } from '@/domain/util';
 import type { Estimate, EstimateStatus, JobLine } from '@/domain/types';
 import { Badge, Button, Card, Empty, Field, Modal, MoneyInput, PageHeader, SearchBox, Section, Segmented, Stat, Stepper, Textarea, Money, run, toast, cx } from '@/ui/kit';
+import { printHtml } from '@/lib/print';
 import { addLine, addMinsISO, bikeLabel, fromLocalInput, laborLine, matchProduct, matchService, nextHalfHour, partLine, quoteHtml, quoteText, setLinePrice, setLineQty, toLocalInput } from './helpers';
 import { CustomerBikePicker, ScheduleFields, type ScheduleValue } from './parts';
 import { NotifyModal } from './NotifyPanel';
@@ -163,6 +164,7 @@ export default function EstimateBuilder() {
       {approve && (
         <ApproveModal
           totalMins={totals.durationMins}
+          total={totals.total}
           onClose={() => setApprove(false)}
           create={async (sched, deposit) => {
             const e = await persist();
@@ -260,13 +262,12 @@ function QuoteModal({ open, onClose, input }: { open: boolean; onClose: () => vo
       toast.bad('Could not copy. Select the text and copy by hand.');
     }
   };
-  const print = () => {
-    const w = window.open('', '_blank');
-    if (!w) return toast.bad('Allow pop-ups to print');
-    w.document.write(quoteHtml(input));
-    w.document.close();
-    w.focus();
-    w.print();
+  const print = async () => {
+    try {
+      await printHtml(quoteHtml(input), { pageSize: 'A4', title: 'Quote' });
+    } catch (e) {
+      toast.error(e);
+    }
   };
   return (
     <Modal
@@ -289,7 +290,7 @@ function QuoteModal({ open, onClose, input }: { open: boolean; onClose: () => vo
   );
 }
 
-function ApproveModal({ totalMins, onClose, create }: { totalMins: number; onClose: () => void; create: (s: { mechanicId: string; bay: string; start: string; end: string }, deposit: number) => Promise<void> }) {
+function ApproveModal({ totalMins, total, onClose, create }: { totalMins: number; total: number; onClose: () => void; create: (s: { mechanicId: string; bay: string; start: string; end: string }, deposit: number) => Promise<void> }) {
   const jobs = useLiveQuery(() => db.workOrders.toArray(), [], []);
   const [sched, setSched] = useState<ScheduleValue>(() => ({ mechanicId: '', bay: 'Bay 1', start: toLocalInput(nextHalfHour()) }));
   const [deposit, setDeposit] = useState(0);
@@ -306,7 +307,7 @@ function ApproveModal({ totalMins, onClose, create }: { totalMins: number; onClo
     if (!start) return setError('Choose a start time');
     setBusy(true);
     try {
-      await create({ mechanicId: sched.mechanicId, bay: sched.bay, start, end }, deposit);
+      await create({ mechanicId: sched.mechanicId, bay: sched.bay, start, end }, Math.min(deposit, total));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -320,7 +321,8 @@ function ApproveModal({ totalMins, onClose, create }: { totalMins: number; onClo
         <ScheduleFields value={sched} onChange={setSched} />
         <p className="text-xs text-muted">Booked for {minsLabel(Math.max(30, totalMins))}.</p>
         <Field label="Deposit">
-          <MoneyInput value={deposit} onChange={setDeposit} />
+          <MoneyInput value={deposit} onChange={(v) => setDeposit(Math.min(v, total))} />
+          <p className="mt-1 text-xs text-muted">At most the job total.</p>
         </Field>
         {clash && <p className="rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-bad">Clash with job {clash.jobNo} ({clash.bay}). Pick another time, bay or mechanic.</p>}
         {error && <p className="rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-bad">{error}</p>}

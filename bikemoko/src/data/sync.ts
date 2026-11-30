@@ -334,8 +334,9 @@ export const PULL_TABLES: PullTable[] = [
         subtotal: Number(r.subtotal), discount: Number(r.discount), total: Number(r.total), change: Number(r.change),
         lines: [...items].sort(byLine).map((i: Row) => ({
           productId: i.product_id, name: i.name, qty: i.qty, unitPrice: Number(i.unit_price), serial: i.serial, kind: i.kind,
+          ...(i.unit_cost != null ? { unitCost: Number(i.unit_cost) } : {}),
         })),
-        payments: [...payments].sort(byLine).map((p: Row) => ({ method: p.method, amount: Number(p.amount), ref: p.ref })),
+        payments: [...payments].sort(byLine).map((p: Row) => ({ method: p.method, amount: Number(p.amount), ref: p.ref, ...(p.is_deposit != null ? { isDeposit: !!p.is_deposit } : {}) })),
       };
     },
   },

@@ -64,7 +64,7 @@ export function summariseSales(sales: Sale[], products: Map<string, Product>): S
       else {
         s.parts += amt;
         const prod = l.productId ? products.get(l.productId) : undefined;
-        s.cost += l.qty * (prod?.cost ?? 0);
+        s.cost += l.qty * (l.unitCost ?? prod?.cost ?? 0);
       }
     }
   }
@@ -91,7 +91,7 @@ export function topProducts(sales: Sale[], products: Map<string, Product>, limit
       const e = m.get(l.productId) ?? { productId: l.productId, name: l.name, qty: 0, revenue: 0, margin: 0 };
       e.qty += l.qty;
       e.revenue += l.qty * l.unitPrice;
-      e.margin += l.qty * (l.unitPrice - (products.get(l.productId)?.cost ?? 0));
+      e.margin += l.qty * (l.unitPrice - (l.unitCost ?? products.get(l.productId)?.cost ?? 0));
       m.set(l.productId, e);
     }
   }

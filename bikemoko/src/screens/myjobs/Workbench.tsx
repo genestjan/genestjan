@@ -7,6 +7,7 @@ import { useLiveQuery, useProducts } from '@/data/hooks';
 import { JOB_STATUS, jobTotals, workedMins } from '@/domain/jobs';
 import { minsLabel } from '@/domain/util';
 import { Badge, Button, Card, Money, SearchBox, cx, run, toast } from '@/ui/kit';
+import { appendJobPhotos } from '@/data/myjobsActions';
 import { fitWithin, pathToReady } from './helpers';
 import { useTick } from './useTick';
 
@@ -54,8 +55,10 @@ export function Workbench({ jobId, onClose }: { jobId: string; onClose: () => vo
   const onPhoto = async (files: FileList | null) => {
     if (!files?.length) return;
     try {
-      const urls = await Promise.all(Array.from(files).map(downscale));
-      await run(() => updateJob(job.id, { photos: [...job.photos, ...urls] }), 'Photo added');
+      // One photo at a time: several full-size pictures decoded together can run a phone out of memory.
+      const urls: string[] = [];
+      for (const f of Array.from(files)) urls.push(await downscale(f));
+      await run(() => appendJobPhotos(job.id, urls), urls.length > 1 ? 'Photos added' : 'Photo added');
     } catch (e) {
       toast.error(e);
     }

@@ -25,8 +25,8 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
   win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
 
-  // Blank pop-ups (window.open('') used for printing labels, POs, pick-lists, quotes) open as normal
-  // child windows. http(s) links go to the normal browser. Anything else is refused.
+  // Printing no longer opens pop-ups (the app prints from a hidden frame). A blank pop-up is still allowed as a
+  // normal child window. http(s) links go to the normal browser. Anything else is refused.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (!url || url === 'about:blank') return { action: 'allow' };
     if (isExternal(url)) shell.openExternal(url);
@@ -41,7 +41,7 @@ function createWindow() {
   win.webContents.on('will-navigate', guardNav);
   win.webContents.on('will-frame-navigate', guardNav);
 
-  // Printing: receipts and job tickets use window.print(); Ctrl+P also opens the print dialog.
+  // Printing: receipts use window.print() and labels, POs and quotes print from a hidden frame; Ctrl+P also opens the print dialog.
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type === 'keyDown' && input.control && !input.alt && !input.shift && input.key.toLowerCase() === 'p') {
       event.preventDefault();

@@ -6,7 +6,7 @@ import { byId, useLiveQuery, useProducts, useStock, useSuppliers, useSettings } 
 import { compareSuppliers, pickSupplier, poTotal, type POMode } from '@/domain/po';
 import { needsReorder } from '@/domain/stock';
 import { money } from '@/domain/util';
-import { TERMS_LABEL, type PaymentTerms, type PurchaseOrder } from '@/domain/types';
+import { TERMS_LABEL, type PaymentTerms, type PurchaseOrder, type SupplierProduct } from '@/domain/types';
 import { impactOf } from '@/domain/cashflow';
 import { useSession } from '@/app/session';
 import { Badge, Button, Card, Drawer, Empty, Modal, PageHeader, Segmented, Select, Stat, Stepper, Table, cx, run, toast, Money, type Tone } from '@/ui/kit';
@@ -52,7 +52,7 @@ function Reorder({ onCreated }: { onCreated: () => void }) {
   const stock = useStock();
   const products = useProducts();
   const suppliers = useSuppliers();
-  const offers = useLiveQuery(() => db.supplierProducts.toArray(), [], []);
+  const offers = useLiveQuery(() => db.supplierProducts.toArray(), [], [] as SupplierProduct[]);
   const waiting = useLiveQuery(() => db.workOrders.where('status').equals('waiting_parts').toArray(), [], []);
   const [mode, setMode] = useState<POMode>('best');
   const [overrides, setOverrides] = useState<Record<string, string>>({});
@@ -66,19 +66,34 @@ function Reorder({ onCreated }: { onCreated: () => void }) {
   const sById = useMemo(() => byId(suppliers), [suppliers]);
   const items = useMemo(() => mergeReorder(needsReorder(stock), waiting), [stock, waiting]);
 
-  const rows = items
-    .filter((i) => pById.has(i.productId))
-    .map((i) => {
-      const qty = qtys[i.productId] ?? i.qty;
-      const options = compareSuppliers(qty, offers.filter((o) => o.productId === i.productId), sById);
-      const chosenId = overrides[i.productId] ?? pickSupplier(options, mode)?.supplierId;
-      const chosen = options.find((o) => o.supplierId === chosenId);
-      return { ...i, qty, options, chosen };
-    });
+  const offersByProduct = useMemo(() => {
+    const m = new Map<string, typeof offers>();
+    for (const o of offers) {
+      const list = m.get(o.productId);
+      if (list) list.push(o);
+      else m.set(o.productId, [o]);
+    }
+    return m;
+  }, [offers]);
 
-  const picks = rows.filter((r) => r.chosen && !skipped.has(r.productId)).map((r) => ({ productId: r.productId, option: r.chosen! }));
-  const groups = groupBySupplier(picks);
-  const total = picks.reduce((s, p) => s + p.option.lineTotal, 0);
+  const rows = useMemo(
+    () =>
+      items
+        .filter((i) => pById.has(i.productId))
+        .map((i) => {
+          const qty = qtys[i.productId] ?? i.qty;
+          const options = compareSuppliers(qty, offersByProduct.get(i.productId) ?? [], sById);
+          const chosenId = overrides[i.productId] ?? pickSupplier(options, mode)?.supplierId;
+          const chosen = options.find((o) => o.supplierId === chosenId);
+          return { ...i, qty, options, chosen };
+        }),
+    [items, pById, qtys, offersByProduct, sById, overrides, mode],
+  );
+
+  const picks = useMemo(() => rows.filter((r) => r.chosen && !skipped.has(r.productId)).map((r) => ({ productId: r.productId, option: r.chosen! })), [rows, skipped]);
+  const groups = useMemo(() => groupBySupplier(picks), [picks]);
+  const total = useMemo(() => picks.reduce((s, p) => s + p.option.lineTotal, 0), [picks]);
+  const [shownCount, setShownCount] = useState(25);
 
   const changeMode = (m: POMode) => {
     setMode(m);
@@ -133,7 +148,7 @@ function Reorder({ onCreated }: { onCreated: () => void }) {
         <span className="text-sm font-medium text-muted">Optimize for</span>
         <Segmented value={mode} onChange={changeMode} options={MODES} />
       </div>
-      {rows.map((r) => {
+      {rows.slice(0, shownCount).map((r) => {
         const p = pById.get(r.productId)!;
         const skip = skipped.has(r.productId);
         return (
@@ -210,6 +225,12 @@ function Reorder({ onCreated }: { onCreated: () => void }) {
           </Card>
         );
       })}
+      {rows.length > shownCount && (
+        <div className="flex flex-col items-center gap-2 text-sm text-muted">
+          <span>Showing {shownCount} of {rows.length} items. All of them are still included in the order.</span>
+          <Button onClick={() => setShownCount((n) => n + 25)}>Show more</Button>
+        </div>
+      )}
       {cf.hasAccounts ? (
         checks.length > 0 && (
           <Card>
@@ -325,12 +346,12 @@ function PODrawer({ po, supplierName, onClose }: { po: PurchaseOrder; supplierNa
       toast.bad('Could not copy. Select the text and copy by hand.');
     }
   };
-  const print = () => {
+  const print = async () => {
     try {
       const rows = po.items
         .map((i) => `<tr><td>${esc(pById.get(i.productId)?.name ?? 'Item')}</td><td class="r">${i.qty}</td><td class="r">${esc(money(i.unitCost))}</td><td class="r">${esc(money(i.qty * i.unitCost))}</td></tr>`)
         .join('');
-      printHtml(po.poNo, `<h1>Purchase order ${esc(po.poNo)}</h1><p>${esc(settings?.shopName ?? 'Bikemoko')} to ${esc(supplierName ?? 'Supplier')}${po.expectedDate ? `, needed by ${po.expectedDate.slice(0, 10)}` : ''}</p><table><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Total</th></tr>${rows}<tr><th colspan="3" class="r">Total</th><th class="r">${esc(money(poTotal(po)))}</th></tr></table>${po.notes ? `<p>${esc(po.notes)}</p>` : ''}`);
+      await printHtml(po.poNo, `<h1>Purchase order ${esc(po.poNo)}</h1><p>${esc(settings?.shopName ?? 'Bikemoko')} to ${esc(supplierName ?? 'Supplier')}${po.expectedDate ? `, needed by ${po.expectedDate.slice(0, 10)}` : ''}</p><table><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Total</th></tr>${rows}<tr><th colspan="3" class="r">Total</th><th class="r">${esc(money(poTotal(po)))}</th></tr></table>${po.notes ? `<p>${esc(po.notes)}</p>` : ''}`);
     } catch (e) {
       toast.error(e);
     }
