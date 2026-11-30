@@ -6,7 +6,7 @@ import { Wordmark } from '@/brand/Logo';
 import { Button, Card, Field, Input, Segmented, Select, cx, toast } from '@/ui/kit';
 import { db } from '@/data/db';
 import { DEFAULT_SETTINGS, seedIfEmpty } from '@/data/seed';
-import { claimDeviceCode, cloudConfigured, currentLogin, newId, whoamiNow, pullNow, signIn, signOut, uploadLocalSnapshot, type JoinResult } from '@/data/sync';
+import { claimDeviceCode, cloudConfigured, cloudLacksWhoami, currentLogin, newId, whoamiNow, pullNow, signIn, signOut, uploadLocalSnapshot, type JoinResult } from '@/data/sync';
 import { JoinCodeForm } from '@/app/JoinCode';
 import { getDevicePrefix, setDevicePrefix, uid } from '@/domain/util';
 import { useSession } from '@/app/session';
@@ -200,8 +200,9 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
       }
       // A login that is already linked (for example after reinstalling) goes straight to the download.
       const me = await whoamiNow();
-      if (me?.staffId) {
-        setLinkedId(me.staffId);
+      // An older cloud (no whoami yet) cannot say who this login is: download as before and choose who you are by PIN.
+      if (me?.staffId || cloudLacksWhoami()) {
+        setLinkedId(me?.staffId ?? null);
         setPulled(false);
         go('j-sync');
       } else {

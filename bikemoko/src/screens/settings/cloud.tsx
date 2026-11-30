@@ -117,6 +117,11 @@ function StatusCard({ status, signedIn, onChange }: { status: SyncStatus | null;
         </div>
         {!signedIn && <p className="text-sm text-muted">Sign in above to start syncing. Changes wait safely on this device until then.</p>}
         {signedIn && s?.error && <p className="text-sm text-warn">{s.error}. Changes are kept and will be sent when it works again.</p>}
+        {s && s.waitingUpdate > 0 && (
+          <p className="text-sm text-warn">
+            {plural(s.waitingUpdate, 'change')} {s.waitingUpdate === 1 ? 'needs' : 'need'} the shop cloud update (the new schema.sql). {s.waitingUpdate === 1 ? 'It is' : 'They are'} kept on this device and will be sent by {s.waitingUpdate === 1 ? 'itself' : 'themselves'} once the update is done.
+          </p>
+        )}
         {s && s.failed > 0 && (
           <div className="flex flex-wrap items-center gap-3">
             <p className="flex-1 text-sm text-muted">

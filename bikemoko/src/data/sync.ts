@@ -155,6 +155,26 @@ export function isTransientError(error: { message?: string; code?: string } | nu
 /** Message shown when there is no signed-in session. */
 export const SIGN_IN_NEEDED = 'Sign in to sync';
 
+/**
+ * PostgREST found no function with that name and those argument names: the cloud schema is older than this app
+ * (for example add_job_labor, whoami or the join codes before schema.sql was run again). Not the person's fault and
+ * not fixed by pressing Retry, so a change that hits it waits (see pushOutbox) and goes by itself after the update.
+ */
+export function isMissingFunction(error: { message?: string; code?: string } | null, status = 0): boolean {
+  if (!error) return false;
+  return error.code === 'PGRST202' || (status === 404 && /could not find the function/i.test(error.message ?? ''));
+}
+
+/** A select asked for a column the cloud does not have yet (older schema). */
+export function isMissingColumn(error: { message?: string; code?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === '42703' || error.code === 'PGRST204' || /column .* does not exist/i.test(error.message ?? '');
+}
+
+/** Shown when the cloud is missing something this version of the app needs. */
+export const CLOUD_UPDATE_NEEDED = 'The shop cloud needs its update first. Run the new schema.sql in the Supabase SQL editor, then try again';
+const WAITS_FOR_EARLIER = 'Waits for an earlier change that needs the shop cloud update';
+
 // ---------------------------------------------------------------------------------------------------------------
 // Push
 
@@ -174,7 +194,9 @@ const hasSession = async (c: { auth?: { getSession(): PromiseLike<{ data: { sess
   }
 };
 
-type StampedRow = OutboxRow & { idem?: string };
+/** `waiting`: set while the cloud is too old for this change (or an earlier change to the same thing). Not a failure. */
+type StampedRow = OutboxRow & { idem?: string; waiting?: string | null };
+const isWaiting = (r: OutboxRow) => !!(r as StampedRow).waiting;
 
 const newId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -200,14 +222,32 @@ export interface PushResult {
   failed: number;
   /** true when the loop stopped early because the network or login is down */
   stopped: boolean;
+  /** rows held back until the cloud schema is updated (they stay in the queue and are tried again every cycle) */
+  waiting: number;
   error?: string;
 }
 
-/** Send unsynced rows oldest first. Stops on a transient error (order is kept); a rejected row is parked with its error and the rest continue. */
+/**
+ * Send unsynced rows oldest first. Stops on a transient error (order is kept); a rejected row is parked with its error and the rest continue.
+ * A row whose RPC the cloud does not have yet (older schema) is held as `waiting`, and so is every later row about the same
+ * job, sale, product ... so nothing is applied out of order. Other rows carry on, and pulls are not blocked by held rows.
+ * Held rows are tried again first thing on every cycle and go through by themselves once the cloud is updated.
+ */
 export async function pushOutbox(client: RpcClient): Promise<PushResult> {
-  const result: PushResult = { pushed: 0, failed: 0, stopped: false };
+  const result: PushResult = { pushed: 0, failed: 0, stopped: false, waiting: 0 };
   if (!(await hasSession(client))) return { ...result, stopped: true, error: SIGN_IN_NEEDED };
+  const held = new Set<string>();
+  const hold = async (row: StampedRow, keys: string[], why: string) => {
+    for (const k of keys) held.add(k);
+    if (row.waiting !== why) await db.outbox.update(row.id!, { waiting: why } as Partial<OutboxRow>);
+    result.waiting++;
+  };
   for (const row of (await pendingRows()) as StampedRow[]) {
+    const keys = touchedRows(row.action, row.payload).map(([t, id]) => `${t}:${id}`);
+    if (keys.some((k) => held.has(k))) {
+      await hold(row, keys, WAITS_FOR_EARLIER);
+      continue;
+    }
     const idem = await stampIdem(row);
     const call = toRpc(row.action, row.payload, idem, row.createdAt);
     if (!call) {
@@ -223,17 +263,21 @@ export async function pushOutbox(client: RpcClient): Promise<PushResult> {
       result.error = e instanceof Error ? e.message : String(e);
       return result;
     }
+    if (res.error && isMissingFunction(res.error, res.status)) {
+      await hold(row, keys, CLOUD_UPDATE_NEEDED);
+      continue;
+    }
     if (res.error) {
       if (isTransientError(res.error, res.status)) {
         result.stopped = true;
         result.error = res.error.message;
         return result;
       }
-      await db.outbox.update(row.id!, { error: res.error.message });
+      await db.outbox.update(row.id!, { error: res.error.message, waiting: null } as Partial<OutboxRow>);
       result.failed++;
       continue;
     }
-    await db.outbox.update(row.id!, { syncedAt: new Date().toISOString(), error: null });
+    await db.outbox.update(row.id!, { syncedAt: new Date().toISOString(), error: null, waiting: null } as Partial<OutboxRow>);
     result.pushed++;
   }
   return result;
@@ -242,7 +286,7 @@ export async function pushOutbox(client: RpcClient): Promise<PushResult> {
 /** Put every parked (rejected) row back in the queue. */
 export async function retryFailed(): Promise<number> {
   const rows = await db.outbox.filter((r) => r.syncedAt === null && !!r.error).toArray();
-  for (const r of rows) await db.outbox.update(r.id!, { error: null });
+  for (const r of rows) await db.outbox.update(r.id!, { error: null, waiting: null } as Partial<OutboxRow>);
   return rows.length;
 }
 
@@ -307,7 +351,8 @@ export const STAFF_COLUMNS = 'id,name,role,skills,daily_capacity_mins,color,acti
 
 export const PULL_TABLES: PullTable[] = [
   // Only the public columns: pin and user_id are owner-only in the cloud (the owner gets PINs from owner_staff_secrets).
-  { remote: 'staff', local: 'staff', select: STAFF_COLUMNS, order: 'id', fromRow: (r) => { const { user_id: _drop, pin: _pin, ...rest } = r; return camelRow(rest); } },
+  // An older cloud (no whoami, PINs not yet owner-only) still sends pin, as it did for the app before: kept then (see applyRows).
+  { remote: 'staff', local: 'staff', select: STAFF_COLUMNS, order: 'id', fromRow: (r) => { const { user_id: _drop, pin, ...rest } = r; return { ...camelRow(rest), ...(typeof pin === 'string' ? { pin } : {}) }; } },
   { remote: 'products', local: 'products', select: '*', order: 'id', fromRow: (r) => ({ ...camelRow(r), images: Array.isArray(r.images) ? r.images : [], cost: Number(r.cost), price: Number(r.price) }) },
   { remote: 'stock_levels', local: 'stock', select: '*', order: 'product_id', fromRow: stockFromRow },
   {
@@ -382,8 +427,11 @@ async function getCursor(login: string, remote: string): Promise<number> {
   return (await db.counters.get(cursorKey(login, remote)))?.n ?? 0;
 }
 
-/** Rows waiting to leave this device. While any exist, incoming server rows must not overwrite local state. */
-const hasPending = () => db.outbox.filter((r) => r.syncedAt === null && !r.error).count().then((n) => n > 0);
+/**
+ * Rows waiting to leave this device. While any exist, incoming server rows must not overwrite local state.
+ * Rows held for a cloud update do not count (they could block every pull for days); they are protected like parked rows instead.
+ */
+const hasPending = () => db.outbox.filter((r) => r.syncedAt === null && !r.error && !isWaiting(r)).count().then((n) => n > 0);
 
 type LocalTable = PullTable['local'];
 const LOCAL_OF_REMOTE: Record<string, LocalTable> = {
@@ -421,10 +469,10 @@ export function touchedRows(action: string, payload: unknown): [LocalTable, stri
   return out;
 }
 
-/** Ids per local table that have a parked (refused) change on this device. */
+/** Ids per local table that have a parked (refused) or held (waiting for a cloud update) change on this device. */
 async function parkedIds(local: LocalTable): Promise<Set<string>> {
   const ids = new Set<string>();
-  for (const r of await db.outbox.filter((x) => x.syncedAt === null && !!x.error).toArray()) {
+  for (const r of await db.outbox.filter((x) => x.syncedAt === null && (!!x.error || isWaiting(x))).toArray()) {
     for (const [t, id] of touchedRows(r.action, r.payload)) if (t === local) ids.add(id);
   }
   return ids;
@@ -453,7 +501,8 @@ export async function applyRows(t: PullTable, rows: Row[], opts: ApplyOptions = 
     }
     if (t.local === 'staff') {
       const local = new Map((await db.staff.bulkGet(mapped.map((r) => r.id as string))).filter(Boolean).map((x) => [x!.id, x!.pin]));
-      mapped = mapped.map((r) => ({ ...r, pin: opts.keepPins ? (local.get(r.id as string) ?? '') : '' }));
+      // A PIN in the row only comes from an older cloud (the current one never sends it): use it, as the app did before.
+      mapped = mapped.map((r) => ({ ...r, pin: typeof r.pin === 'string' ? r.pin : opts.keepPins ? (local.get(r.id as string) ?? '') : '' }));
     }
     await table.bulkPut(mapped);
     return true;
@@ -467,7 +516,7 @@ interface QueryClient {
       gte(col: string, v: string): {
         order(col: string, o: { ascending: boolean }): {
           order(col: string, o: { ascending: boolean }): {
-            range(a: number, b: number): PromiseLike<{ data: Row[] | null; error: { message: string } | null; status?: number }>;
+            range(a: number, b: number): PromiseLike<{ data: Row[] | null; error: { message: string; code?: string } | null; status?: number }>;
           };
         };
       };
@@ -514,14 +563,25 @@ export async function pullAll(
     let newest = cursor;
     let got = 0;
     const since = new Date(Math.max(0, cursor - OVERLAP_MS)).toISOString();
+    // Older cloud without whoami: PINs are not owner-only there yet and nothing else brings them, so ask for them as the
+    // app did before. Only when whoami is missing (not on a passing error): on the current cloud pin is not readable.
+    let cols = t.remote === 'staff' && noWhoami ? `${t.select},pin` : t.select;
     for (let offset = 0; ; offset += PAGE) {
-      const { data, error, status } = await client
-        .from(t.remote)
-        .select(t.select)
-        .gte('updated_at', since)
-        .order('updated_at', { ascending: true })
-        .order(t.order, { ascending: true })
-        .range(offset, offset + PAGE - 1);
+      const page = (c: string) =>
+        client
+          .from(t.remote)
+          .select(c)
+          .gte('updated_at', since)
+          .order('updated_at', { ascending: true })
+          .order(t.order, { ascending: true })
+          .range(offset, offset + PAGE - 1);
+      let { data, error, status } = await page(cols);
+      // An older cloud without one of the listed columns: take whatever columns it has (fromRow drops pin and user_id).
+      // Only for a missing column: a permission error (42501) must never widen the select.
+      if (error && cols !== '*' && isMissingColumn(error)) {
+        cols = '*';
+        ({ data, error, status } = await page(cols));
+      }
       if (error) return { rows: total, error: `${t.remote}: ${error.message}${status ? ` (${status})` : ''}` };
       const rows = data ?? [];
       if (rows.length) {
@@ -591,10 +651,21 @@ export async function whoamiNow(): Promise<DeviceLogin | null> {
   }
 }
 
-/** Ask the cloud who this login is and remember it. An older cloud without whoami leaves things as they were. */
+let noWhoami = false;
+/** True when the last whoami call found an older cloud without whoami (schema.sql not run again yet). */
+export const cloudLacksWhoami = () => noWhoami;
+
+/**
+ * Ask the cloud who this login is and remember it. Any error, including an older cloud without whoami, leaves the
+ * remembered login exactly as it was: a device that was in use before keeps working as before (open switcher, PINs kept).
+ */
 export async function refreshWhoami(c: { rpc: RpcClient['rpc'] }): Promise<DeviceLogin | null> {
-  const { data, error } = await c.rpc('whoami', {});
-  if (error) return deviceLogin();
+  const { data, error, status } = await c.rpc('whoami', {});
+  if (error) {
+    noWhoami = isMissingFunction(error, status);
+    return deviceLogin();
+  }
+  noWhoami = false;
   const d = (data ?? {}) as { userId?: string; staffId?: string | null; role?: Role | null; name?: string | null };
   const v = d.userId ? { userId: d.userId, staffId: d.staffId ?? null, role: d.role ?? null, name: d.name ?? null } : null;
   saveDeviceLogin(v);
@@ -611,6 +682,8 @@ export interface SyncStatus {
   pending: number;
   /** rows the server rejected (see retryFailed) */
   failed: number;
+  /** of `pending`, rows held until the shop cloud is updated (schema.sql run again) */
+  waitingUpdate: number;
   lastSyncedAt: string | null;
   /** the last request reached the server */
   connected: boolean;
@@ -628,11 +701,12 @@ export const syncEnabled = cloudConfigured;
 const state = { lastSyncedAt: null as string | null, connected: false, realtime: false, signedIn: false, error: null as string | null };
 
 export async function syncStatus(): Promise<SyncStatus> {
-  const [pending, failed] = await Promise.all([
+  const [pending, failed, waitingUpdate] = await Promise.all([
     db.outbox.filter((r) => r.syncedAt === null && !r.error).count(),
     db.outbox.filter((r) => r.syncedAt === null && !!r.error).count(),
+    db.outbox.filter((r) => r.syncedAt === null && !r.error && isWaiting(r)).count(),
   ]);
-  return { enabled: syncEnabled(), pending, failed, ...state };
+  return { enabled: syncEnabled(), pending, failed, waitingUpdate, ...state };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -716,8 +790,8 @@ export async function signOut(opts: { force?: boolean } = {}): Promise<string | 
 export async function createJoinCode(staffId: string): Promise<{ code: string; expiresAt: string } | { error: string }> {
   if (!syncEnabled()) return { error: 'Cloud sync is not set up in this build' };
   if (!(await currentLogin())) return { error: 'Sign in first' };
-  const { data, error } = await (await getClient()).rpc('create_join_code', { p_staff_id: staffId });
-  if (error) return { error: error.message };
+  const { data, error, status } = await (await getClient()).rpc('create_join_code', { p_staff_id: staffId });
+  if (error) return { error: isMissingFunction(error, status) ? CLOUD_UPDATE_NEEDED : error.message };
   const d = data as { code: string; expiresAt: string };
   return { code: d.code, expiresAt: new Date(d.expiresAt).toISOString() };
 }
@@ -736,8 +810,8 @@ export async function redeemJoinCode(code: string): Promise<JoinResult> {
   if (!syncEnabled()) return { ok: false, error: 'Cloud sync is not set up in this build' };
   if (!(await currentLogin())) return { ok: false, error: 'Sign in first' };
   const c = await getClient();
-  const { data, error } = await c.rpc('redeem_join_code', { p_code: code });
-  if (error) return { ok: false, error: error.message };
+  const { data, error, status } = await c.rpc('redeem_join_code', { p_code: code });
+  if (error) return { ok: false, error: isMissingFunction(error, status) ? `${CLOUD_UPDATE_NEEDED}. Ask the owner` : error.message };
   const d = (data ?? {}) as JoinResult;
   if (!d.ok) return { ok: false, error: d.error ?? 'That code did not work', locked: !!d.locked };
   await refreshWhoami(c);
@@ -748,9 +822,9 @@ export async function redeemJoinCode(code: string): Promise<JoinResult> {
 /** Claim this device's code (PH1, PC2 ...) in the cloud so no other device prints the same receipt numbers. */
 export async function claimDeviceCode(code: string): Promise<string | null> {
   if (!syncEnabled()) return null;
-  const { error } = await (await getClient()).rpc('claim_device_code', { p_code: code });
+  const { error, status } = await (await getClient()).rpc('claim_device_code', { p_code: code });
   if (!error) return null;
-  if (error.code === 'PGRST202') return null; // cloud schema not updated yet: nothing to check against
+  if (isMissingFunction(error, status)) return null; // cloud schema not updated yet: nothing to check against
   return error.message;
 }
 
@@ -788,6 +862,8 @@ export async function uploadLocalSnapshot(
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e), transient: true };
   }
+  // An older cloud (bootstrap_import without the setup code) is not a network problem: nothing was saved there, so undo and say why.
+  if (res.error && isMissingFunction(res.error, res.status)) return { error: CLOUD_UPDATE_NEEDED, transient: false };
   if (res.error) return { error: res.error.message, transient: isTransientError(res.error, res.status) };
   await refreshWhoami(c);
   void kick();
