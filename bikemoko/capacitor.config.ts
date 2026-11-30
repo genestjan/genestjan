@@ -5,7 +5,8 @@ const config: CapacitorConfig = {
   appId: 'com.bikemoko.app',
   appName: 'Bikemoko',
   webDir: 'dist',
-  android: { backgroundColor: '#0a0b0d' },
+  backgroundColor: '#000000',
+  android: { backgroundColor: '#000000' },
 };
 
 export default config;

@@ -74,7 +74,7 @@ async function doSeed() {
   };
 
   const staff: Staff[] = [
-    { id: uid(), name: 'Owner', role: 'owner', pin: '1234', skills: [], dailyCapacityMins: 0, color: '#f97316', active: true, laborSharePct: 65 },
+    { id: uid(), name: 'Rogel Bito-on', role: 'owner', pin: '1234', skills: [], dailyCapacityMins: 0, color: '#f97316', active: true, laborSharePct: 65 },
     { id: uid(), name: 'Cashier', role: 'cashier', pin: '1111', skills: [], dailyCapacityMins: 0, color: '#38bdf8', active: true, laborSharePct: 65 },
     { id: uid(), name: 'Jun (Mekaniko)', role: 'mechanic', pin: '2222', skills: ['tune-up', 'brakes', 'drivetrain'], dailyCapacityMins: 480, color: '#22c55e', active: true, laborSharePct: 65 },
     { id: uid(), name: 'Ronnie (Mekaniko)', role: 'mechanic', pin: '3333', skills: ['suspension', 'wheel truing', 'builds'], dailyCapacityMins: 480, color: '#a78bfa', active: true, laborSharePct: 65 },

@@ -10,7 +10,7 @@ function createWindow() {
     height: 900,
     minWidth: 1100,
     minHeight: 700,
-    backgroundColor: '#0a0b0d',
+    backgroundColor: '#000000',
     autoHideMenuBar: true,
     show: false,
     icon: path.join(__dirname, '..', 'build', 'icon.ico'),

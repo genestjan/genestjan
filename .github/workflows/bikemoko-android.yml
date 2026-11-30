@@ -58,6 +58,10 @@ jobs:
         run: |
           cp -r android-res/. android/app/src/main/res/
           ls android/app/src/main/res/mipmap-xxxhdpi
+          # Prove the adaptive icon (Android 8+) uses our foreground and black background.
+          cat android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -q '@mipmap/ic_launcher_foreground' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -q '@color/ic_launcher_background' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 
       - name: Prepare the Android project (camera permission, version)
         env:
