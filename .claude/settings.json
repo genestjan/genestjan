@@ -10,7 +10,8 @@
     "ruflo-console@ruflo": true,
     "ruflo-mods@ruflo": true,
     "ruflo-swarm@ruflo": true,
-    "safe-anything@safe-anything": true
+    "safe-anything@safe-anything": true,
+    "superpowers@superpowers-marketplace": true
   },
   "extraKnownMarketplaces": {
     "expo-plugins": {
@@ -47,6 +48,12 @@
       "source": {
         "source": "github",
         "repo": "erkamyaman/safe-anything"
+      }
+    },
+    "superpowers-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "obra/superpowers-marketplace"
       }
     }
   }
