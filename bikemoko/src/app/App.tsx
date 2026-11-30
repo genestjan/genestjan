@@ -3,6 +3,7 @@ import { HashRouter, Route, Routes } from 'react-router-dom';
 import { SessionProvider } from './session';
 import { Shell, Splash } from './Shell';
 import { Toaster } from '@/ui/kit';
+import { WelcomeIntro } from '@/brand/Logo';
 import { seedIfEmpty } from '@/data/seed';
 import { cloudConfigured, startSync } from '@/data/sync';
 
@@ -26,6 +27,22 @@ const CashFlow = lazy(() => import('@/screens/cashflow'));
 
 export default function App() {
   const [ready, setReady] = useState(false);
+  // Welcome animation plays once each time the app is opened (not on every screen change).
+  const [intro, setIntro] = useState(() => {
+    try {
+      return sessionStorage.getItem('bm.intro') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const endIntro = () => {
+    try {
+      sessionStorage.setItem('bm.intro', '1');
+    } catch {
+      /* private mode */
+    }
+    setIntro(false);
+  };
   useEffect(() => {
     // With the cloud set up, a blank device stays empty until the owner signs in and data is pulled.
     // Demo data is only for local-only builds.
@@ -35,8 +52,11 @@ export default function App() {
       startSync();
     });
   }, []);
-  if (!ready) return <Splash />;
+  const welcome = intro ? <WelcomeIntro onDone={endIntro} /> : null;
+  if (!ready) return <>{welcome}{!welcome && <Splash />}</>;
   return (
+    <>
+    {welcome}
     <SessionProvider>
       {/* Hash routing works on GitHub Pages, inside the Android app and the Windows app. */}
       <HashRouter>
@@ -66,5 +86,6 @@ export default function App() {
         <Toaster />
       </HashRouter>
     </SessionProvider>
+    </>
   );
 }

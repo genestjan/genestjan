@@ -1,38 +1,57 @@
+import { useId, useMemo } from 'react';
+import { badgeSvg } from './geometry';
 import { BRAND } from './brand';
 
-// Bikemoko badge: white gear with crossed wrench and screwdriver on black.
-// Drawn as vector from the official logo so it stays sharp at every size.
-const GEAR = 'M228.0,88.9 L231.2,66.2 L268.8,66.2 L272.0,88.9 L323.6,110.3 L341.9,96.5 L368.5,123.1 L354.7,141.4 L376.1,193.0 L398.8,196.2 L398.8,233.8 L376.1,237.0 L354.7,288.6 L368.5,306.9 L341.9,333.5 L323.6,319.7 L272.0,341.1 L268.8,363.8 L231.2,363.8 L228.0,341.1 L176.4,319.7 L158.1,333.5 L131.5,306.9 L145.3,288.6 L123.9,237.0 L101.2,233.8 L101.2,196.2 L123.9,193.0 L145.3,141.4 L131.5,123.1 L158.1,96.5 L176.4,110.3 Z M342,215 A92,92 0 1,0 158,215 A92,92 0 1,0 342,215 Z';
+const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-export function Mark({ size = 32 }: { size?: number }) {
-  if (BRAND.logoUrl) return <img src={BRAND.logoUrl} alt={BRAND.name} width={size} height={size} className="rounded-full object-contain" />;
+/** The Bikemoko badge. `animated` gives the gear a gentle tick and the tools a glint (header use). */
+export function Badge({ size = 40, text = false, animated = false, className = '' }: { size?: number; text?: boolean; animated?: boolean; className?: string }) {
+  const id = 'bm' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const svg = useMemo(() => badgeSvg({ id, text, ring: true, shimmer: animated && text && !reducedMotion() }), [id, text, animated]);
   return (
-    <svg width={size} height={size} viewBox="70 35 360 360" aria-hidden className="shrink-0 text-white">
-      <circle cx="250" cy="215" r="176" fill="#000" strokeWidth="8" style={{ stroke: "rgb(var(--line))" }} />
-      <path fill="currentColor" fillRule="evenodd" d={GEAR} />
-      <g transform="translate(250 215)" fill="currentColor">
-  <g transform="rotate(-45)">
-    <rect x="-6" y="-58" width="12" height="62" rx="3"/>
-    <rect x="-10" y="4" width="20" height="52" rx="7"/>
-  </g>
-  <g transform="rotate(45)">
-    <rect x="-6" y="-40" width="12" height="96" rx="5"/>
-    <path d="M-17,-62 a18,18 0 1,0 34,0 l-8,-6 v14 h-18 v-14 z"/>
-  </g>
-</g>
-    </svg>
+    <span
+      className={`bm-logo inline-block shrink-0 ${animated && !reducedMotion() ? 'bm-alive' : ''} ${className}`}
+      style={{ width: size, height: size }}
+      aria-label={BRAND.name}
+      role="img"
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
   );
 }
 
-/** Full lockup: badge, BIKEMOKO in brand orange, PARTS AND ACCESSORIES. */
-export function Wordmark({ size = 32, sub = true }: { size?: number; sub?: boolean }) {
+/** Small mark without the wordmark, for tight spots. */
+export function Mark({ size = 32 }: { size?: number }) {
+  return <Badge size={size} />;
+}
+
+/** Header lockup: animated badge plus BIKEMOKO in Bikemoko Amber with a soft shimmer. */
+export function Wordmark({ size = 36, sub = true, animated = true }: { size?: number; sub?: boolean; animated?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <Mark size={size} />
+      <Badge size={size} animated={animated} />
       <div className="leading-none">
-        <div className="font-brand text-[1.35rem] font-bold uppercase tracking-[0.02em] text-brand">{BRAND.name}</div>
-        {sub && <div className="mt-0.5 font-brand text-[9.5px] font-semibold uppercase tracking-[0.14em] text-muted">{BRAND.tagline}</div>}
+        <div className={`font-logo text-[1.28rem] font-extrabold tracking-[0.01em] text-brand ${animated ? 'bm-shine' : ''}`}>BIKEMOKO</div>
+        {sub && <div className="mt-1 font-logo text-[8.5px] font-bold uppercase tracking-[0.16em] text-muted">Parts and Accessories</div>}
       </div>
+    </div>
+  );
+}
+
+/** Full-screen welcome animation shown when the app opens. Tap anywhere to skip. */
+export function WelcomeIntro({ onDone }: { onDone: () => void }) {
+  const id = 'bmintro' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const svg = useMemo(() => badgeSvg({ id, text: true }), [id]);
+  const quick = reducedMotion();
+  return (
+    <div
+      className={`bm-intro fixed inset-0 z-[100] grid place-items-center bg-black ${quick ? 'bm-intro-quick' : ''}`}
+      onClick={onDone}
+      onAnimationEnd={(e) => {
+        if (e.animationName === 'bm-intro-out') onDone();
+      }}
+      role="presentation"
+    >
+      <div className="bm-intro-stage w-[min(72vw,420px)]" dangerouslySetInnerHTML={{ __html: svg }} />
     </div>
   );
 }

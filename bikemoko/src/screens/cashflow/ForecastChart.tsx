@@ -24,7 +24,7 @@ export function ForecastChart({ fc, buffer }: { fc: Forecast; buffer: number }) 
   const y0 = y(0);
   const last = pts[pts.length - 1];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={`Forecast of the money balance until ${fmtDay(last.date)}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-[200px] w-full md:h-[240px]" role="img" aria-label={`Forecast of the money balance until ${fmtDay(last.date)}`}>
       <defs>
         <clipPath id={`${id}-low`}>
           <rect x="0" y={yb} width={W} height={Math.max(0, H - yb)} />

@@ -39,13 +39,18 @@ export function isOverdue(job: Pick<WorkOrder, 'scheduledEnd' | 'status'>, now =
   return new Date(job.scheduledEnd).getTime() < now;
 }
 
-/** Default start for new bookings: the next half hour boundary. */
-export function nextHalfHour(now = new Date()): Date {
+/** Default start for new bookings: the next half hour, moved inside shop hours (8:00 to 18:00 unless given). */
+export function nextHalfHour(now = new Date(), openHour = 8, closeHour = 18): Date {
   const d = new Date(now);
   d.setSeconds(0, 0);
   const m = d.getMinutes();
   if (m === 0 || m === 30) d.setMinutes(m + 30);
   else d.setMinutes(m < 30 ? 30 : 60);
+  if (d.getHours() < openHour) d.setHours(openHour, 0, 0, 0);
+  else if (d.getHours() >= closeHour) {
+    d.setDate(d.getDate() + 1);
+    d.setHours(openHour, 0, 0, 0);
+  }
   return d;
 }
 
