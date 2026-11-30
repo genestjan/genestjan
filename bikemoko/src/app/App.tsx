@@ -1,11 +1,13 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { HashRouter, Route, Routes } from 'react-router-dom';
-import { SessionProvider } from './session';
+import { SessionProvider, useSession } from './session';
 import { Shell, Splash } from './Shell';
 import { Toaster } from '@/ui/kit';
 import { WelcomeIntro } from '@/brand/Logo';
-import { seedIfEmpty } from '@/data/seed';
-import { cloudConfigured, startSync } from '@/data/sync';
+import { db } from '@/data/db';
+import { useLiveQuery } from '@/data/hooks';
+import { startSync } from '@/data/sync';
+import { needsSetupFrom } from '@/screens/setup/helpers';
 
 // Each module owns its folder in src/screens/<module>/.
 const Dashboard = lazy(() => import('@/screens/dashboard'));
@@ -24,6 +26,7 @@ const Customers = lazy(() => import('@/screens/customers'));
 const Reports = lazy(() => import('@/screens/reports'));
 const Settings = lazy(() => import('@/screens/settings'));
 const CashFlow = lazy(() => import('@/screens/cashflow'));
+const SetupWizard = lazy(() => import('@/screens/setup').then((m) => ({ default: m.SetupWizard })));
 
 export default function App() {
   const [ready, setReady] = useState(false);
@@ -44,13 +47,10 @@ export default function App() {
     setIntro(false);
   };
   useEffect(() => {
-    // With the cloud set up, a blank device stays empty until the owner signs in and data is pulled.
-    // Demo data is only for local-only builds.
-    (cloudConfigured() ? Promise.resolve(false) : seedIfEmpty()).finally(() => {
-      setReady(true);
-      // Does nothing until the Supabase URL and key are set for the build.
-      startSync();
-    });
+    // A blank device shows the Setup wizard (owner setup, join the shop, or the demo in local-only builds).
+    setReady(true);
+    // Does nothing until the Supabase URL and key are set for the build.
+    startSync();
   }, []);
   const welcome = intro ? <WelcomeIntro onDone={endIntro} /> : null;
   if (!ready) return <>{welcome}{!welcome && <Splash />}</>;
@@ -60,7 +60,7 @@ export default function App() {
     <SessionProvider>
       {/* Hash routing works on GitHub Pages, inside the Android app and the Windows app. */}
       <HashRouter>
-        <Shell>
+        <Gate>
           <Suspense fallback={<div className="h-40" />}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
@@ -82,10 +82,30 @@ export default function App() {
               <Route path="*" element={<Dashboard />} />
             </Routes>
           </Suspense>
-        </Shell>
+        </Gate>
         <Toaster />
       </HashRouter>
     </SessionProvider>
     </>
   );
+}
+
+/** Shows the Setup wizard instead of the app while this device has no active staff. */
+function Gate({ children }: { children: ReactNode }) {
+  const { setup, setSetup } = useSession();
+  const active = useLiveQuery(() => db.staff.filter((s) => s.active).count(), []);
+  const empty = active !== undefined && needsSetupFrom(active);
+  // Once the wizard is needed it stays up until it says it is finished (it saves staff before it ends).
+  useEffect(() => {
+    if (empty) setSetup(true);
+  }, [empty, setSetup]);
+  if (active === undefined) return <Splash />;
+  if (setup || empty) {
+    return (
+      <Suspense fallback={<Splash />}>
+        <SetupWizard onDone={() => setSetup(false)} />
+      </Suspense>
+    );
+  }
+  return <Shell>{children}</Shell>;
 }

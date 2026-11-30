@@ -43,7 +43,7 @@ export function Avatar({ staff, size = 36 }: { staff: Pick<Staff, 'name' | 'colo
 /** Quick user switch with a 4-digit PIN. */
 export function StaffSwitcher({ open, onClose }: { open: boolean; onClose: () => void }) {
   const staff = useStaff().filter((s) => s.active);
-  const { setStaffId } = useSession();
+  const { setStaffId, setSetup } = useSession();
   const [pick, setPick] = useState<Staff | null>(null);
   const [pin, setPin] = useState('');
   useEffect(() => {
@@ -52,6 +52,14 @@ export function StaffSwitcher({ open, onClose }: { open: boolean; onClose: () =>
       setPin('');
     }
   }, [open]);
+  // Never show an empty sheet: with nobody to choose, send the person to the Setup wizard.
+  const nobody = staff.length === 0;
+  useEffect(() => {
+    if (open && nobody) {
+      onClose();
+      setSetup(true);
+    }
+  }, [open, nobody, onClose, setSetup]);
   useEffect(() => {
     if (pick && pin.length === 4) {
       setPin('');

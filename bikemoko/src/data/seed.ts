@@ -32,7 +32,7 @@ const ROWS: Row[] = [
   ['SD-COMF', 'Saddle Comfort', 'Accessories', 'Velo', 520, 950, 2, 6, 2, 4],
 ];
 
-const SERVICES: [string, string, number, number, string[]][] = [
+export const SERVICES: [string, string, number, number, string[]][] = [
   ['Basic Tune-Up', 'Tune-Up', 350, 45, ['Check tyre pressure', 'Adjust brakes', 'Index gears', 'Lube chain', 'Bolt check']],
   ['Full Tune-Up', 'Tune-Up', 650, 90, ['Clean drivetrain', 'Adjust brakes', 'Index gears', 'True wheels', 'Lube chain', 'Bolt check', 'Test ride']],
   ['Full Overhaul', 'Overhaul', 1800, 180, ['Strip bike', 'Degrease all parts', 'Repack bearings', 'Rebuild drivetrain', 'Adjust brakes', 'True wheels', 'Test ride']],
@@ -44,6 +44,25 @@ const SERVICES: [string, string, number, number, string[]][] = [
   ['Bike Build (from frame)', 'Builds', 1500, 180, ['Fit components', 'Route cables', 'Adjust brakes', 'Index gears', 'Torque check', 'Test ride']],
   ['Suspension Fork Service', 'Suspension', 900, 60, ['Strip fork', 'Clean stanchions', 'Replace oil', 'Check seals']],
 ];
+
+/** Starting shop profile. Used by the demo seed and by the setup wizard. */
+export const DEFAULT_SETTINGS: Settings = {
+  id: 'shop',
+  shopName: 'Bikemoko',
+  address: 'Bayabas St. / Sofronio Y. Manansala St., General Santos City',
+  phone: '',
+  facebookPage: 'https://www.facebook.com/Bikemoko',
+  receiptFooter: 'Thank you for riding with Bikemoko!',
+  warrantyDays: 30,
+  deadStockDays: 60,
+  followUpDays: 90,
+  openHour: 8,
+  closeHour: 18,
+};
+
+/** The default labour price list, in centavos, each with a fresh id. */
+export const defaultServices = (): Service[] =>
+  SERVICES.map(([name, category, fee, mins, checklist]) => ({ id: uid(), name, category, laborFee: P(fee), durationMins: mins, checklist: [...checklist], active: true }));
 
 let seeding: Promise<boolean> | null = null;
 
@@ -59,19 +78,7 @@ async function doSeed() {
   if ((await db.products.count()) > 0) return false;
   const now = nowISO();
 
-  const settings: Settings = {
-    id: 'shop',
-    shopName: 'Bikemoko',
-    address: 'Bayabas St. / Sofronio Y. Manansala St., General Santos City',
-    phone: '',
-    facebookPage: 'https://www.facebook.com/Bikemoko',
-    receiptFooter: 'Thank you for riding with Bikemoko!',
-    warrantyDays: 30,
-    deadStockDays: 60,
-    followUpDays: 90,
-    openHour: 8,
-    closeHour: 18,
-  };
+  const settings: Settings = { ...DEFAULT_SETTINGS };
 
   const staff: Staff[] = [
     { id: uid(), name: 'Rogel Bito-on', role: 'owner', pin: '1234', skills: [], dailyCapacityMins: 0, color: '#f97316', active: true, laborSharePct: 65 },
@@ -118,7 +125,7 @@ async function doSeed() {
     });
   });
 
-  const services: Service[] = SERVICES.map(([name, category, fee, mins, checklist]) => ({ id: uid(), name, category, laborFee: P(fee), durationMins: mins, checklist, active: true }));
+  const services: Service[] = defaultServices();
 
   const customers: Customer[] = [
     { id: uid(), name: 'Mark Villanueva', phone: '0917 123 4567', messenger: '', channel: 'sms', notes: 'Weekend rider', createdAt: now },

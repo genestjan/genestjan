@@ -393,8 +393,12 @@ interface QueryClient {
   };
 }
 
-export async function pullAll(client: QueryClient & { auth?: RpcClient['auth'] }): Promise<{ rows: number; error?: string; skipped?: boolean }> {
+export async function pullAll(
+  client: QueryClient & { auth?: RpcClient['auth'] },
+  onProgress?: (done: number, of: number) => void,
+): Promise<{ rows: number; error?: string; skipped?: boolean }> {
   let total = 0;
+  let tablesDone = 0;
   if (!(await hasSession(client))) return { rows: 0, error: SIGN_IN_NEEDED };
   for (const t of PULL_TABLES) {
     let cursor = await getCursor(t.remote);
@@ -421,6 +425,7 @@ export async function pullAll(client: QueryClient & { auth?: RpcClient['auth'] }
       cursor = newest;
       await db.counters.put({ id: cursorKey(t.remote), n: cursor });
     }
+    onProgress?.(++tablesDone, PULL_TABLES.length);
   }
   return { rows: total };
 }
@@ -519,6 +524,16 @@ export async function linkMyLogin(staffId: string, pin: string): Promise<string 
   if (error) return error.message;
   void kick();
   return null;
+}
+
+/** Download the shop's data now (used by the setup wizard). Reports progress per table. Never throws. */
+export async function pullNow(onProgress?: (done: number, of: number) => void): Promise<{ rows: number; error?: string; skipped?: boolean }> {
+  if (!syncEnabled()) return { rows: 0, error: 'Cloud sync is not set up in this build' };
+  try {
+    return await pullAll((await getClient()) as QueryClient, onProgress);
+  } catch (e) {
+    return { rows: 0, error: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 /** One-time: send this device's catalogue and opening stock to an empty cloud. The signed-in user becomes the owner. */

@@ -9,6 +9,9 @@ interface SessionValue {
   role: Role;
   shift: Shift | null;
   setStaffId: (id: string | null) => void;
+  /** True while the first-run Setup wizard should be showing (stays on until the wizard finishes). */
+  setup: boolean;
+  setSetup: (on: boolean) => void;
   theme: 'dark' | 'light';
   setTheme: (t: 'dark' | 'light') => void;
 }
@@ -34,6 +37,7 @@ const write = (k: string, v: string | null) => {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [staffId, setStaffIdState] = useState<string | null>(() => read('bm.staff'));
   const [theme, setThemeState] = useState<'dark' | 'light'>(() => (read('bm.theme') as 'dark' | 'light') ?? 'dark');
+  const [setup, setSetup] = useState(false);
   const staff = useLiveQuery(() => (staffId ? db.staff.get(staffId) : undefined), [staffId]) ?? null;
   const shift =
     useLiveQuery(async () => {
@@ -55,6 +59,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       write('bm.staff', id);
       setStaffIdState(id);
     },
+    setup,
+    setSetup,
     theme,
     setTheme: (t) => {
       write('bm.theme', t);
