@@ -16,11 +16,21 @@ that needs a login, an API key, or payment.
 
 ## When the owner has to do something by hand
 
-If a step cannot be done from here, give complete step-by-step instructions
-simple enough for a nine-year-old to follow: every click, every field, nothing
-assumed.
+If a step cannot be done from here, give very detailed step-by-step
+instructions written for a 7-year-old who does not know where to start:
+start from "turn on the computer / open Chrome", say what every button looks
+like and where it is on the screen, one action per step, every field and what
+to type, what they should see after each step, and what to do if it looks
+different. Nothing assumed.
 
 ## Site copy
 
 All copy lives in `lib/content.ts`. First person, British English, no em
 dashes.
+
+## Advisor
+
+Consult the advisor (Opus 5.5):
+- before starting a large plan,
+- when the same error happens a second time,
+- before calling a long task done.
