@@ -5,6 +5,7 @@ import { db } from '@/data/db';
 import { useLiveQuery, useProducts, useSettings, useStockMap } from '@/data/hooks';
 import { available, lowStock } from '@/domain/stock';
 import { moneyShort } from '@/domain/util';
+import { ProductThumb } from './ProductPhotos';
 import type { Product } from '@/domain/types';
 import { ProductDrawer } from './ProductDrawer';
 import { ProductForm } from './ProductForm';
@@ -127,9 +128,12 @@ export default function Inventory() {
               onRow={(p) => setOpenId(p.id)}
               cols={[
                 { key: 'p', label: 'Product', cell: (p) => (
-                  <div>
-                    <div className="flex items-center gap-2 font-semibold">{p.name} {stockBadge(p)}</div>
-                    {p.brand && <div className="text-xs text-faint">{p.brand}</div>}
+                  <div className="flex items-center gap-3">
+                    <ProductThumb product={p} className="h-10 w-10" />
+                    <div>
+                      <div className="flex items-center gap-2 font-semibold">{p.name} {stockBadge(p)}</div>
+                      {p.brand && <div className="text-xs text-faint">{p.brand}</div>}
+                    </div>
                   </div>
                 ) },
                 { key: 'code', label: 'Item code', cell: (p) => <span className="num text-muted">{p.sku}</span> },
@@ -149,7 +153,8 @@ export default function Inventory() {
             {rows.map((p) => (
               <Card key={p.id} pad={false} className="min-h-[44px] p-4" role="button" tabIndex={0} onClick={() => setOpenId(p.id)} onKeyDown={(e) => e.key === 'Enter' && setOpenId(p.id)}>
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <ProductThumb product={p} className="h-14 w-14" />
+                  <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{p.name}</div>
                     <div className="num truncate text-xs text-faint">{p.sku}{p.brand ? ` · ${p.brand}` : ''}</div>
                   </div>

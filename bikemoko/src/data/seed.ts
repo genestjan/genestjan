@@ -85,7 +85,7 @@ async function doSeed() {
   const stock: StockLevel[] = [];
   for (const [sku, name, category, brand, cost, price, s, w, rpS, rpW, serial] of ROWS) {
     const id = uid();
-    products.push({ id, sku, barcode: '480' + String(products.length + 1).padStart(10, '0'), name, category, brand, isSerialized: !!serial, isBundle: false, bundleItems: [], cost: P(cost), price: P(price), unit: 'pc', active: true, createdAt: now });
+    products.push({ id, sku, barcode: '480' + String(products.length + 1).padStart(10, '0'), name, category, brand, isSerialized: !!serial, isBundle: false, bundleItems: [], images: [], cost: P(cost), price: P(price), unit: 'pc', active: true, createdAt: now });
     stock.push({ id: levelId(id, 'STORE'), productId: id, location: 'STORE', quantity: s, reserved: 0, reorderPoint: rpS, bin: 'Floor' });
     stock.push({ id: levelId(id, 'WAREHOUSE'), productId: id, location: 'WAREHOUSE', quantity: w, reserved: 0, reorderPoint: rpW, bin: `A${(products.length % 4) + 1}-S${(products.length % 3) + 1}` });
   }
@@ -95,6 +95,7 @@ async function doSeed() {
     id: uid(), sku: 'KIT-TUNE', barcode: '4800000000099', name: 'Tune-Up Parts Kit', category: 'Kits', brand: 'Bikemoko',
     isSerialized: false, isBundle: true,
     bundleItems: [{ productId: bySku('BC-CABLE'), qty: 1 }, { productId: bySku('BP-RES'), qty: 1 }, { productId: bySku('LB-CHAIN'), qty: 1 }],
+    images: [],
     cost: P(560), price: P(950), unit: 'kit', active: true, createdAt: now,
   });
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ProductThumb } from '../inventory/ProductPhotos';
 import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Clock, Minus, Printer, ScanBarcode, ShoppingCart, Trash2, UserRound, Wrench, X } from 'lucide-react';
 import { Badge, Button, Empty, IconButton, Input, Kbd, Modal, Money, Segmented, SearchBox, Stepper, run, toast, cx } from '@/ui/kit';
@@ -497,17 +498,18 @@ function ProductCard({ p, stock, reorder, inCart, onAdd }: { p: Product; stock: 
     <button
       onClick={onAdd}
       className={cx(
-        'relative flex min-h-[116px] flex-col justify-between rounded-2xl border bg-surface p-3.5 text-left shadow-card transition active:scale-[0.98]',
+        'relative flex min-h-[116px] flex-col justify-between gap-2 rounded-2xl border bg-surface p-3.5 text-left shadow-card transition active:scale-[0.98]',
         inCart ? 'border-brand/60' : 'border-line hover:border-brand/40',
         out && 'opacity-60',
       )}
     >
       {inCart > 0 && <span className="num absolute right-2.5 top-2.5 grid h-6 min-w-6 place-items-center rounded-full bg-brand px-1.5 text-xs font-bold text-brand-ink">{inCart}</span>}
+      <ProductThumb product={p} className="aspect-[4/3] h-auto w-full" />
       <div>
         <div className="pr-6 text-[11px] font-semibold uppercase tracking-wider text-faint">{p.brand}</div>
         <div className="mt-0.5 line-clamp-2 text-sm font-semibold leading-snug">{p.name}</div>
       </div>
-      <div className="mt-2 flex items-end justify-between gap-2">
+      <div className="flex items-end justify-between gap-2">
         <Money value={p.price} className="text-lg font-bold" />
         <span className={cx('num text-xs font-semibold', out ? 'text-bad' : low ? 'text-warn' : 'text-muted')}>{out ? 'Out of stock' : low ? `Low: ${stock}` : `${stock} in store`}</span>
       </div>

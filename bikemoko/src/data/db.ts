@@ -110,6 +110,14 @@ export class BikemokoDB extends Dexie {
           if (x.labor === undefined) x.labor = null;
         });
       });
+    // v3: product photos.
+    this.version(3)
+      .stores({})
+      .upgrade(async (tx) => {
+        await tx.table('products').toCollection().modify((p) => {
+          if (!Array.isArray(p.images)) p.images = [];
+        });
+      });
   }
 }
 

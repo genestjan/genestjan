@@ -12,8 +12,27 @@ beforeEach(async () => {
 
 const base: ProductInput = {
   sku: 'NEW-1', barcode: '9990000000017', name: 'Bell', category: 'Accessories', brand: 'Ding',
-  unit: 'pc', cost: 5000, price: 9000, isSerialized: false, isBundle: false, bundleItems: [],
+  unit: 'pc', cost: 5000, price: 9000, isSerialized: false, isBundle: false, bundleItems: [], images: [],
 };
+
+describe('product photos', () => {
+  const imgs = ['data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,BBBB'];
+  it('creates and updates a product with photos and queues them in the outbox', async () => {
+    const p = await createProduct({ ...base, images: imgs });
+    expect((await db.products.get(p.id))!.images).toEqual(imgs);
+    const rows = await db.outbox.toArray();
+    expect(rows.find((r) => r.action === 'create_product' && (r.payload as { product: { id: string } }).product.id === p.id)).toBeTruthy();
+    await updateProduct(p.id, { ...base, images: [imgs[1]] });
+    expect((await db.products.get(p.id))!.images).toEqual([imgs[1]]);
+    const last = (await db.outbox.toArray()).at(-1)!;
+    expect(last.action).toBe('update_product');
+    expect((last.payload as { images: string[] }).images).toEqual([imgs[1]]);
+  });
+  it('keeps at most 4 photos', async () => {
+    const p = await createProduct({ ...base, images: [...imgs, ...imgs, ...imgs] });
+    expect(p.images).toHaveLength(4);
+  });
+});
 
 describe('createProduct', () => {
   it('creates the product, stock levels, opening movements and outbox row together', async () => {

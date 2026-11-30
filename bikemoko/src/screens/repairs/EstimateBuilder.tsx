@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ProductThumb } from '../inventory/ProductPhotos';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Copy, Printer, Send, Trash2 } from 'lucide-react';
 import { db } from '@/data/db';
@@ -204,7 +205,8 @@ function Catalogue({ onAdd, disabled }: { onAdd: (l: JobLine) => void; disabled?
               const av = available(stock.get(p.id, 'STORE'));
               return (
                 <button key={p.id} disabled={disabled} type="button" onClick={() => onAdd(partLine(p))} className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-line bg-raised px-3.5 py-2 text-left transition hover:border-brand/50 disabled:opacity-50">
-                  <span className="min-w-0">
+                  <ProductThumb product={p} className="h-10 w-10" />
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{p.name}</span>
                     <span className="flex items-center gap-2 text-xs text-muted">
                       <span className="num">{p.sku}</span>

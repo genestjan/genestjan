@@ -7,6 +7,8 @@ import { byId, useLiveQuery, useSettings, useStaff, useStockMap } from '@/data/h
 import { useSession } from '@/app/session';
 import { available } from '@/domain/stock';
 import type { LocationCode, MovementReason, Product, StockMovement } from '@/domain/types';
+import { updateProduct, type ProductInput } from '@/data/inventoryActions';
+import { ProductPhotos } from './ProductPhotos';
 import { printLabels } from './labels';
 
 const LOC: Record<LocationCode, string> = { STORE: 'Store', WAREHOUSE: 'Warehouse' };
@@ -58,8 +60,17 @@ function Body({ product, onAction }: { product: Product; onAction: (m: 'transfer
   const margin = product.price > 0 ? Math.round(((product.price - product.cost) / product.price) * 100) : 0;
   const parts = useLiveQuery(() => db.products.bulkGet(product.bundleItems.map((b) => b.productId)), [product.id]);
 
+  const savePhotos = (images: string[]) => {
+    const { id: _id, createdAt: _c, active: _a, ...rest } = product;
+    const input: ProductInput = { ...rest, images };
+    return run(() => updateProduct(product.id, input), 'Photos saved');
+  };
+
   return (
     <div className="space-y-6">
+      <Section title="Photos">
+        <ProductPhotos images={product.images ?? []} onChange={savePhotos} />
+      </Section>
       <div className="flex flex-wrap items-center gap-2">
         {product.category && <Badge>{product.category}</Badge>}
         {product.isSerialized && <Badge tone="info">Serial number</Badge>}

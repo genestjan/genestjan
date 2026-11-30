@@ -32,6 +32,7 @@ export interface Product {
   isSerialized: boolean;
   isBundle: boolean;
   bundleItems: { productId: ID; qty: number }[];
+  images: string[]; // JPEG data URLs, first is the main photo
   cost: Centavos;
   price: Centavos;
   unit: string;

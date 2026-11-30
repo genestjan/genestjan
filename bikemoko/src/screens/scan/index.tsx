@@ -9,6 +9,7 @@ import { useLiveQuery, useStockMap } from '@/data/hooks';
 import { useSession } from '@/app/session';
 import { available } from '@/domain/stock';
 import type { LocationCode, Product, PurchaseOrder } from '@/domain/types';
+import { ProductThumb } from '../inventory/ProductPhotos';
 import { ProductForm } from '../inventory/ProductForm';
 import { scanMode, scanNative, startWebScan } from './scanner';
 
@@ -131,7 +132,10 @@ function ResultSheet({ found, onClose, onCreate }: { found: { code: string; prod
     <Modal open onClose={onClose} title={step === 'menu' ? product.name : STEP_TITLE[step]}>
       {step === 'menu' ? (
         <div>
-          <div className="mb-4 text-xs text-faint">Item code {product.sku}{product.brand ? ` · ${product.brand}` : ''}</div>
+          <div className="mb-4 flex items-center gap-3">
+            <ProductThumb product={product} className="h-20 w-20" />
+            <div className="text-xs text-faint">Item code {product.sku}{product.brand ? ` · ${product.brand}` : ''}</div>
+          </div>
           {product.isBundle ? (
             <p className="mb-4 text-sm text-muted">This is a bundle. Stock is counted on its parts.</p>
           ) : (

@@ -287,7 +287,7 @@ export const stockFromRow = (r: Row) => ({
 
 export const PULL_TABLES: PullTable[] = [
   { remote: 'staff', local: 'staff', select: '*', order: 'id', fromRow: (r) => { const { user_id: _drop, ...rest } = r; return camelRow(rest); } },
-  { remote: 'products', local: 'products', select: '*', order: 'id', fromRow: (r) => ({ ...camelRow(r), cost: Number(r.cost), price: Number(r.price) }) },
+  { remote: 'products', local: 'products', select: '*', order: 'id', fromRow: (r) => ({ ...camelRow(r), images: Array.isArray(r.images) ? r.images : [], cost: Number(r.cost), price: Number(r.price) }) },
   { remote: 'stock_levels', local: 'stock', select: '*', order: 'product_id', fromRow: stockFromRow },
   {
     remote: 'stock_movements', local: 'movements', select: '*', order: 'id',
@@ -367,7 +367,13 @@ export async function applyRows(t: PullTable, rows: Row[]): Promise<boolean> {
   const table = db[t.local] as unknown as { bulkPut(rows: Row[]): Promise<unknown> };
   return db.transaction('rw', [db[t.local], db.outbox], async () => {
     if (await hasPending()) return false;
-    await table.bulkPut(rows.map(t.fromRow));
+    let mapped = rows.map(t.fromRow);
+    if (t.local === 'products') {
+      // If the cloud has no images column yet (schema not re-run), keep photos already on this device.
+      const local = new Map((await db.products.bulkGet(mapped.map((r) => r.id as string))).filter(Boolean).map((p) => [p!.id, p!.images ?? []]));
+      mapped = mapped.map((r, i) => (rows[i].images == null && (local.get(r.id as string)?.length ?? 0) > 0 ? { ...r, images: local.get(r.id as string) } : r));
+    }
+    await table.bulkPut(mapped);
     return true;
   });
 }

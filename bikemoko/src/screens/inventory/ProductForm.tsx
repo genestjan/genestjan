@@ -4,12 +4,13 @@ import { Button, Field, Input, Modal, MoneyInput, Select, Stepper, Toggle, run }
 import { useLiveQuery, useProducts } from '@/data/hooks';
 import { createProduct, productHasHistory, updateProduct, type ProductInput } from '@/data/inventoryActions';
 import { nextItemCode } from '@/domain/itemcode';
+import { ProductPhotos } from './ProductPhotos';
 import { useSession } from '@/app/session';
 import type { Product } from '@/domain/types';
 
 const blank: ProductInput = {
   sku: '', barcode: '', name: '', category: '', brand: '', unit: 'pc', cost: 0, price: 0,
-  isSerialized: false, isBundle: false, bundleItems: [],
+  isSerialized: false, isBundle: false, bundleItems: [], images: [],
 };
 
 /** New product (no `product`) or edit. `initial` prefills a new product, for example from a scan. */
@@ -22,7 +23,7 @@ export function ProductForm({ open, onClose, product, initial, onSaved }: { open
 function FormBody({ onClose, product, initial, onSaved }: { onClose: () => void; product?: Product; initial?: Partial<ProductInput>; onSaved?: (p: Product) => void }) {
   const products = useProducts();
   const { staff } = useSession();
-  const [f, setF] = useState<ProductInput>(() => (product ? { ...product } : { ...blank, ...initial }));
+  const [f, setF] = useState<ProductInput>(() => (product ? { ...product, images: product.images ?? [] } : { ...blank, ...initial }));
   const [openStore, setOpenStore] = useState(0);
   const [openWh, setOpenWh] = useState(0);
   const [pick, setPick] = useState('');
@@ -78,6 +79,12 @@ function FormBody({ onClose, product, initial, onSaved }: { onClose: () => void;
       }
     >
       <div className="grid gap-4 md:grid-cols-2">
+        <div className="md:col-span-2">
+          <div className="mb-1.5 text-[13px] font-medium text-muted">Photos</div>
+          <div className="md:max-w-sm">
+            <ProductPhotos images={f.images} onChange={(v) => set('images', v)} />
+          </div>
+        </div>
         <Field label="Name" className="md:col-span-2">
           <Input value={f.name} onChange={(e) => set('name', e.target.value)} autoFocus placeholder="Chain 11-speed" />
         </Field>

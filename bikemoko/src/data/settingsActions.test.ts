@@ -130,6 +130,7 @@ describe('backup, restore, reset', () => {
   it('round-trips everything through a backup', async () => {
     const p = (await db.products.toArray())[0];
     await recordSale({ lines: [{ productId: p.id, qty: 1, unitPrice: p.price, serial: p.isSerialized ? 'SER1' : '' }], payments: [{ method: 'cash', amount: p.price, ref: '' }], discount: 0 });
+    await db.products.update(p.id, { images: ['data:image/jpeg;base64,AAAA'] });
     const backup = JSON.parse(JSON.stringify(await exportBackup()));
     expect(validateBackup(backup)).toBeNull();
     const sales = await db.sales.count();
@@ -142,6 +143,14 @@ describe('backup, restore, reset', () => {
     expect(await db.sales.count()).toBe(sales);
     expect(await db.products.count()).toBe(products);
     expect(await db.customers.get('extra')).toBeUndefined();
+    expect((await db.products.get(p.id))!.images).toEqual(['data:image/jpeg;base64,AAAA']);
+  });
+
+  it('restores an old backup without product images as empty photo lists', async () => {
+    const backup = JSON.parse(JSON.stringify(await exportBackup()));
+    for (const p of backup.tables.products) delete p.images;
+    await restoreBackup(backup);
+    expect((await db.products.toArray()).every((p) => Array.isArray(p.images) && p.images.length === 0)).toBe(true);
   });
 
   const bill = { id: 'b1', supplierId: 's1', poId: null, amount: 5000, paid: 0, dueDate: '2026-04-01T00:00:00.000Z', status: 'open' as const, notes: 'PO-1', createdAt: '2026-03-01T00:00:00.000Z' };

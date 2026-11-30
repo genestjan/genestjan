@@ -62,6 +62,7 @@ create table if not exists public.products (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.products add column if not exists images jsonb not null default '[]';   -- JPEG data URLs, first is the main photo
 create index if not exists products_barcode_idx on public.products (barcode) where barcode <> '';
 
 create table if not exists public.stock_levels (

@@ -114,7 +114,7 @@ export async function importProducts(rows: ImportRow[], staffId?: string | null)
       const id = uid();
       products.push({
         id, sku: r.sku, barcode: r.barcode, name: r.name, category: r.category, brand: r.brand,
-        isSerialized: r.serialized, isBundle: false, bundleItems: [], cost: r.cost, price: r.price,
+        isSerialized: r.serialized, isBundle: false, bundleItems: [], images: [], cost: r.cost, price: r.price,
         unit: 'pc', active: true, createdAt: now,
       });
       const store = tx.get(id, 'STORE');
@@ -222,7 +222,9 @@ export async function restoreBackup(data: unknown) {
   await db.transaction('rw', TABLES.map(tableOf), async () => {
     for (const t of TABLES) {
       await tableOf(t).clear();
-      await tableOf(t).bulkAdd(b.tables[t] ?? []);
+      const rows = (b.tables[t] ?? []) as unknown[];
+      // Backups made before product photos have no images field.
+      await tableOf(t).bulkAdd(t === 'products' ? (rows as Product[]).map((p) => ({ ...p, images: p.images ?? [] })) : rows);
     }
   });
 }

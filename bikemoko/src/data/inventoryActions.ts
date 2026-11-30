@@ -18,6 +18,7 @@ export interface ProductInput {
   isSerialized: boolean;
   isBundle: boolean;
   bundleItems: { productId: ID; qty: number }[];
+  images: string[];
 }
 
 export type OpeningStock = Partial<Record<LocationCode, number>>;
@@ -34,6 +35,7 @@ function clean(input: ProductInput): ProductInput {
     brand: input.brand.trim(),
     unit: input.unit.trim() || 'pc',
     bundleItems: input.isBundle ? input.bundleItems : [],
+    images: input.images.slice(0, 4),
   };
 }
 

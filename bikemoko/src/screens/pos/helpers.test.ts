@@ -4,7 +4,7 @@ import type { Product, Sale } from '@/domain/types';
 
 const prod = (o: Partial<Product>): Product => ({
   id: 'p', sku: 'SKU-1', barcode: '4800001', name: 'Tube', category: 'Parts', brand: 'X', isSerialized: false,
-  isBundle: false, bundleItems: [], cost: 0, price: 100, unit: 'pc', active: true, createdAt: '', ...o,
+  isBundle: false, bundleItems: [], images: [], cost: 0, price: 100, unit: 'pc', active: true, createdAt: '', ...o,
 });
 
 describe('findByCode', () => {
