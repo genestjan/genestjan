@@ -278,6 +278,8 @@ describe('pushOutbox classification and session guard', () => {
 describe('cloudConfigured', () => {
   afterEach(() => vi.unstubAllEnvs());
   it('is false without keys and true when the URL and key are set', () => {
+    vi.stubEnv('VITE_SUPABASE_URL', '');
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', '');
     expect(cloudConfigured()).toBe(false);
     vi.stubEnv('VITE_SUPABASE_URL', 'https://x.supabase.co');
     expect(cloudConfigured()).toBe(false);
@@ -287,7 +289,10 @@ describe('cloudConfigured', () => {
 });
 
 describe('sync is a no-op without Supabase keys', () => {
+  afterEach(() => vi.unstubAllEnvs());
   it('does nothing and reports disabled', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', '');
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', '');
     expect(syncEnabled()).toBe(false);
     const stop = startSync();
     expect(typeof stop).toBe('function');
@@ -303,6 +308,14 @@ describe('pull row mapping', () => {
     expect(camelRow({ id: 'a', created_at: '2026-03-01T09:00:00+00:00', updated_at: 'x', is_bundle: true })).toEqual({
       id: 'a', createdAt: '2026-03-01T09:00:00.000Z', isBundle: true,
     });
+  });
+
+  it('round-trips product photos: outbox upsert out, products row back in', () => {
+    const images = ['data:image/jpeg;base64,AAAA', 'data:image/jpeg;base64,BBBB'];
+    expect(toRpc('update_product', { id: 'p1', images }, IDEM, AT)).toEqual({ fn: 'upsert_row', args: { p_idem: IDEM, p_table: 'products', p_row: { id: 'p1', images } } });
+    expect(toRpc('create_product', { product: { id: 'p1', images }, movements: [] }, IDEM, AT)!.args.p_products).toEqual([{ id: 'p1', images }]);
+    expect(t('products').fromRow({ id: 'p1', cost: '5', price: '9', images }).images).toEqual(images);
+    expect(t('products').fromRow({ id: 'p2', cost: 1, price: 2, images: null }).images).toEqual([]);
   });
 
   it('rebuilds stock ids, movements and nested documents', () => {
