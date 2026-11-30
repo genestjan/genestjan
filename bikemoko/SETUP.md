@@ -152,28 +152,18 @@ If the screen looks different from what the step says, stop and send Claude a ph
 
 ## Part 4. Put the real shop data in (on the counter PC, 30 to 60 minutes)
 
-### 4A. Sign in as Rogel
-1. In the app, the box **Who is using this device?** appears. Click **Rogel Bito-on**.
-2. Type the PIN **1 2 3 4**.
-
-### 4B. Remove the practice data
-1. On the left menu, click **Settings** (gear icon, near the bottom).
-2. At the top, click the **Data** tab.
-3. Find **Start fresh for the real shop**. Click the red **Start fresh** button.
-4. Click **Yes, start fresh**. The sample products, suppliers and customers are gone. Shop details and the labour price list stay.
-
-### 4C. Fill in the shop details
-1. Click the **Shop** tab.
-2. Check the shop name and address. Type the shop phone number.
-3. **Device code:** type `PC1`.
-4. Click **Save shop details**.
-
-### 4D. Add the real staff
-1. Click the **Staff** tab.
-2. Click **Rogel Bito-on**. Change the PIN to a new 4-digit number only Rogel knows. Click **Save**.
-3. Click **Add staff**. Type the name, choose the **Role** (Cashier, Service advisor, Mekaniko, Warehouse), and type a 4-digit PIN.
-4. For a **Mekaniko**, choose the **Labour share**: **65% mechanic / 35% shop** or **100% mechanic / 0% shop**.
-5. Click **Save**. Repeat for every staff member.
+### 4A. Set up the shop with the welcome screen
+1. When the app opens for the first time you see **Welcome to Bikemoko** with two big boxes.
+2. Click **Set up the shop**.
+3. **Owner:** type Rogel's name, then a new 4-digit PIN two times. (1234, 0000 and 1111 are not allowed.) Write the PIN in your Google Doc. Click **Next**.
+4. **Shop:** check the name and address, type the shop phone. Leave the device code as suggested. Click **Next**.
+5. **Team:** click **Add** for each staff member: name, role, and for a mechanic the **Labour share** (65% / 35% or 100% / 0%). Click **Next**. (You can also add staff later in **Settings**, then **Staff**.)
+6. **Cloud:** type Rogel's email and password from Part 2C.
+7. **Setup code:** you only need this the very first time, when the cloud is empty. Get it like this:
+   - In Supabase, click the **>_** icon (**SQL Editor**), then **New query**.
+   - Type exactly `select app.new_setup_token();` and click **Run**.
+   - A code like `ABCD-EFGH-JKMN-PQRS` appears. Type it in the app's **Setup code** box. It works once.
+8. Click the finish button and wait. Do not close the app. Then click **Open the dashboard**.
 
 ### 4E. Make the product list in Google Sheets
 1. Open a new Chrome tab (**Ctrl + T**). Type `github.com/genestjan/genestjan/blob/claude/vigilant-archimedes-hs65fw/bikemoko/products-template.csv` and press **Enter**.
@@ -209,11 +199,9 @@ If the screen looks different from what the step says, stop and send Claude a ph
 3. Click **Save my balances**.
 4. Click the **Planned expenses** tab, then **Add expense**. Add electricity, water, internet, rent, payroll, tax, sales incentives and marketing, each with its amount and next due date.
 
-### 4I. Connect this PC to the cloud
+### 4I. Check the cloud is up to date
 1. **Settings**, then the **Cloud** tab.
-2. Type Rogel's email and password from Part 2C. Click **Sign in**.
-3. Click **This device is the first one: upload its data**. Read the message and click to confirm.
-4. Wait until **Waiting** shows **0**.
+2. Wait until **Waiting to send** and **Failed** both show **0**.
 
 ---
 
@@ -225,11 +213,15 @@ If the screen looks different from what the step says, stop and send Claude a ph
 4. When it finishes, tap **Open** at the bottom of the screen.
 5. If the phone says **For your security, your phone is not allowed to install unknown apps**: tap **Settings**, switch on **Allow from this source**, tap the **back arrow**, then tap **Install**.
 6. Tap **Open**. Allow the **camera** when asked (for scanning barcodes).
-7. In the app tap the **More** button (bottom right), then **Settings**, then **Cloud**.
-8. Type that phone's email and password from Part 2C. Tap **Sign in**.
-9. Under **Link this login to a staff member**, pick the person who uses this phone, type their PIN, and tap **Link**.
-10. Tap the **Shop** tab. **Device code:** type `PH1` for the first phone, `PH2` for the second, and so on. Tap **Save shop details**.
-11. Wait a minute. The products and jobs from the counter PC appear on the phone.
+7. **On Rogel's device** (the owner's phone or PC): open Bikemoko, go to **Settings**, then the **Staff** tab.
+8. Next to the name of the person who will use the new phone, tap **Link a phone**. A big 6-letter code and a 30-minute timer appear. Keep this screen open.
+9. **On the new phone:** open Bikemoko. On **Welcome to Bikemoko** tap **Join the shop**.
+10. Type that phone's email and password from Part 2C. Tap **Sign in**.
+11. Type the 6-letter code from Rogel's screen and tap **Link this device**. A bar fills up.
+12. When it says **The shop is on this device**, tap **Next**. Keep the suggested **Device code** and tap **Open the app**.
+13. That phone now opens straight to that person. Staff phones do not use PINs.
+
+If the code says it is wrong or too old: on Rogel's device tap **Link a phone** again to get a fresh code. After 5 wrong tries, wait one hour.
 
 ---
 
