@@ -60,7 +60,7 @@ export function NotifyPanel({ workOrderId, customerId, trigger: first, estimate,
       bike: bike ? bikeLabel(bike) : 'bike',
       jobNo: job?.jobNo ?? estimate?.ref ?? '',
       total: job ? jobTotals(job.lines).total : estimate?.total,
-      when: job ? new Date(job.scheduledStart).toLocaleString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : undefined,
+      when: job ? new Date(job.scheduledStart).toLocaleString('en-PH', { timeZone: 'Asia/Manila', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : undefined,
       phone: customer?.phone,
     }),
     [settings?.shopName, customer, bike, job, estimate?.ref, estimate?.total],
@@ -116,7 +116,7 @@ export function NotifyPanel({ workOrderId, customerId, trigger: first, estimate,
               setTrigger(t);
               setEdited(null);
             }}
-            className={`min-h-[40px] rounded-xl border px-3 text-[13px] font-semibold transition ${t === trigger ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-raised text-muted hover:text-ink'}`}
+            className={`min-h-[40px] rounded-xl border px-3 text-[13px] font-semibold transition ${t === trigger ? 'border-brand bg-brand-soft text-brand-text' : 'border-line bg-raised text-muted hover:text-ink'}`}
           >
             {TRIGGERS[t]}
           </button>
@@ -146,7 +146,7 @@ export function NotifyPanel({ workOrderId, customerId, trigger: first, estimate,
                 <div className="mb-1 flex flex-wrap items-center gap-2">
                   <Badge tone="info">{TRIGGERS[h.trigger]}</Badge>
                   <Badge>{h.channel}</Badge>
-                  <span className="num text-xs text-faint">{new Date(h.createdAt).toLocaleString('en-PH')}</span>
+                  <span className="num text-xs text-faint">{new Date(h.createdAt).toLocaleString('en-PH', { timeZone: 'Asia/Manila', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                 </div>
                 <p className="text-muted">{h.body}</p>
               </li>

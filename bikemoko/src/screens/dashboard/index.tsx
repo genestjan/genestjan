@@ -9,7 +9,7 @@ import { byId, useCustomers, useLiveQuery, useProducts, useSettings, useStaff, u
 import { useSession } from '@/app/session';
 import { lowStock } from '@/domain/stock';
 import { JOB_STATUS } from '@/domain/jobs';
-import { moneyShort } from '@/domain/util';
+import { money } from '@/domain/util';
 import type { PurchaseOrder, Role, Sale, WorkOrder } from '@/domain/types';
 import { BarChart, Sparkline } from './charts';
 import { useForecast } from '../cashflow/useForecast';
@@ -88,7 +88,7 @@ export default function Dashboard() {
   }, [sales, jobs, pos, stock, products, customers, recentMoves, settings, productMap, dayKey]);
 
   const firstName = (staff?.name ?? 'there').split(/[\s(]/)[0] || 'there';
-  const today = new Date().toLocaleDateString('en-PH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const today = new Date().toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const stockFocus = role === 'warehouse';
   const showCost = role === 'owner' || role === 'warehouse';
 
@@ -101,11 +101,11 @@ export default function Dashboard() {
   const visibleActions = actions.filter((a) => role !== 'none' && a.roles.includes(role)).sort((a, b) => (stockFocus ? Number(b.to === '/purchasing') - Number(a.to === '/purchasing') : 0));
 
   const tiles = {
-    sales: <Stat key="sales" label="Today's sales" value={moneyShort(d.todaySales)} hint={`${d.todayCount} sale${d.todayCount === 1 ? '' : 's'}`} icon={<Banknote className="h-4 w-4" />} tone="ok" onClick={() => nav('/reports')} />,
+    sales: <Stat key="sales" label="Today's sales" value={money(d.todaySales)} hint={`${d.todayCount} sale${d.todayCount === 1 ? '' : 's'}`} icon={<Banknote className="h-4 w-4" />} tone="ok" onClick={() => nav('/reports')} />,
     progress: <Stat key="progress" label="Repairs in progress" value={d.inProgress} hint="In the workshop now" icon={<Wrench className="h-4 w-4" />} tone="brand" onClick={() => nav('/repairs')} />,
     ready: <Stat key="ready" label="Ready for pickup" value={d.ready} hint={d.ready ? 'Let the customer know' : 'Nothing waiting'} icon={<CheckCircle2 className="h-4 w-4" />} tone="ok" onClick={() => nav('/repairs')} />,
     low: <Stat key="low" label="Low-stock items" value={d.lowList.length} hint={d.lowList.length ? 'At or below reorder point' : 'All stocked up'} icon={<PackageX className="h-4 w-4" />} tone={d.lowList.length ? 'warn' : 'neutral'} onClick={() => nav('/transfers')} />,
-    value: <Stat key="value" label="Stock value" value={moneyShort(d.stockValue)} hint="At cost, both locations" icon={<Boxes className="h-4 w-4" />} tone="info" onClick={() => nav('/inventory')} />,
+    value: <Stat key="value" label="Stock value" value={money(d.stockValue)} hint="At cost, both locations" icon={<Boxes className="h-4 w-4" />} tone="info" onClick={() => nav('/inventory')} />,
   };
   const order = stockFocus
     ? [tiles.low, tiles.value, tiles.ready, tiles.progress]
@@ -136,7 +136,7 @@ export default function Dashboard() {
         {(role === 'owner' || role === 'warehouse') && (
           <AttnRow icon={<Clock className="h-4 w-4" />} tone="neutral" title="Dead stock" to="/inventory" count={d.dead.length}>
             <span className="text-sm text-muted">
-              {d.dead.length ? `Not sold for ${settings?.deadStockDays ?? 60} days. ${showCost ? `${moneyShort(d.dead.reduce((s, x) => s + x.value, 0))} tied up.` : ''}` : 'Everything has moved recently.'}
+              {d.dead.length ? `Not sold for ${settings?.deadStockDays ?? 60} days. ${showCost ? `${money(d.dead.reduce((s, x) => s + x.value, 0))} tied up.` : ''}` : 'Everything has moved recently.'}
             </span>
           </AttnRow>
         )}
@@ -161,7 +161,7 @@ export default function Dashboard() {
   );
 
   const workshop = (
-    <Section title="Workshop today" action={<Link to="/calendar" className="text-[13px] font-semibold text-brand">Open calendar</Link>}>
+    <Section title="Workshop today" action={<Link to="/calendar" className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-brand-text md:min-h-0">Open calendar</Link>}>
       {d.waiting.length > 0 && (
         <Link to={`/jobs/${d.waiting[0].id}`} className="mb-3 flex items-center gap-3 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3">
           <AlertTriangle className="h-5 w-5 shrink-0 text-warn" />
@@ -182,7 +182,7 @@ export default function Dashboard() {
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-semibold">{j.jobNo}{' '}{j.complaint && <span className="font-normal text-muted">{j.complaint}</span>}</div>
                 <div className="num text-xs text-muted">
-                  {new Date(j.scheduledStart).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })} · {staffMap.get(j.mechanicId ?? '')?.name ?? 'No mechanic yet'}
+                  {new Date(j.scheduledStart).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' })} · {staffMap.get(j.mechanicId ?? '')?.name ?? 'No mechanic yet'}
                 </div>
               </div>
               <Badge tone={JOB_TONE[j.status]} dot>{JOB_STATUS[j.status].label}</Badge>
@@ -198,7 +198,7 @@ export default function Dashboard() {
       <Card>
         <div className="mb-3 flex items-baseline justify-between">
           <h3 className="text-sm font-semibold">Today by hour</h3>
-          <span className="num text-xs text-faint">{moneyShort(d.todaySales)}</span>
+          <span className="num text-xs text-faint">{money(d.todaySales)}</span>
         </div>
         {d.todayCount === 0 ? (
           <div className="grid h-[150px] place-items-center text-sm text-muted">No sales yet today</div>
@@ -209,12 +209,12 @@ export default function Dashboard() {
       <Card>
         <div className="mb-3 flex items-baseline justify-between">
           <h3 className="text-sm font-semibold">Last 7 days</h3>
-          <span className="num text-xs text-faint">{moneyShort(d.week.reduce((s, x) => s + x.total, 0))}</span>
+          <span className="num text-xs text-faint">{money(d.week.reduce((s, x) => s + x.total, 0))}</span>
         </div>
         <Sparkline values={d.week.map((x) => x.total)} height={96} />
         <div className="mt-2 flex justify-between text-[10px] text-faint">
           {d.week.map((x, i) => (
-            <span key={i}>{x.day.toLocaleDateString('en-PH', { weekday: 'short' }).slice(0, 3)}</span>
+            <span key={i}>{x.day.toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', weekday: 'short' }).slice(0, 3)}</span>
           ))}
         </div>
       </Card>
@@ -281,6 +281,6 @@ function CashTile() {
   const f = useForecast(30);
   const next = f.fc.days.find((d) => d.outflow > 0);
   const short = f.fc.firstShort;
-  const hint = !f.hasAccounts ? 'Set your balances' : short ? `Short on ${fmtDay(short.date)}` : next ? `Next due: ${moneyShort(next.outflow)} on ${fmtDay(next.date)}` : 'Nothing due in 30 days';
-  return <Stat label="Cash on hand" value={moneyShort(f.total)} hint={hint} icon={<Wallet className="h-4 w-4" />} tone={short ? 'warn' : 'ok'} onClick={() => nav('/cashflow')} />;
+  const hint = !f.hasAccounts ? 'Set your balances' : short ? `Short on ${fmtDay(short.date)}` : next ? `Next due: ${money(next.outflow)} on ${fmtDay(next.date)}` : 'Nothing due in 30 days';
+  return <Stat label="Cash on hand" value={money(f.total)} hint={hint} icon={<Wallet className="h-4 w-4" />} tone={short ? 'warn' : 'ok'} onClick={() => nav('/cashflow')} />;
 }

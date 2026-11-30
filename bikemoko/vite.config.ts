@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { VitePWA } from 'vite-plugin-pwa';
+import { cspPlugin } from './scripts/csp.mjs';
 
 // Web build is served from genestjanramirez.com/bikemoko/.
 // "app" mode (Android APK and Windows EXE) loads from the file system, so it needs a relative base.
@@ -10,6 +11,7 @@ export default defineConfig(({ mode }) => ({
   base: mode === 'app' ? './' : process.env.BIKEMOKO_BASE ?? '/bikemoko/',
   plugins: [
     react(),
+    cspPlugin(mode),
     // Offline app shell for the web build only. The Android and Windows builds ("app" mode) already ship their files inside the app.
     ...(mode === 'app' || process.env.VITEST
       ? []

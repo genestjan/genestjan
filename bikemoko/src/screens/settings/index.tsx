@@ -10,6 +10,9 @@ import type { Role, Service, Settings, Staff } from '@/domain/types';
 import { IMPORT_TEMPLATE, parseProductCsv, type ParsedImport } from './csv';
 import { downloadText } from './files';
 import { CloudTab } from './cloud';
+import { LinkPhoneButton } from './LinkPhone';
+import { claimDeviceCode, cloudConfigured } from '@/data/sync';
+import { wizardDone } from '@/screens/setup/helpers';
 
 type Tab = 'shop' | 'staff' | 'services' | 'cloud' | 'data' | 'about';
 
@@ -87,7 +90,15 @@ function ShopTab() {
       <Field label="Device code (e.g. PC1, PH2)" hint="Each device should have a different code so receipt numbers never clash. Saved on this device only.">
         <Input value={device} maxLength={6} onChange={(e) => setDevice(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} />
       </Field>
-      <Button variant="primary" onClick={() => run(async () => { setDevicePrefix(device); await saveSettings(f); }, 'Shop details saved')}>Save shop details</Button>
+      <Button variant="primary" onClick={() => run(async () => {
+        // A changed device code is claimed in the cloud first, so two devices never print the same receipt numbers.
+        if (device.trim().toUpperCase() !== getDevicePrefix()) {
+          const taken = await claimDeviceCode(device);
+          if (taken) throw new Error(taken);
+        }
+        setDevicePrefix(device);
+        await saveSettings(f);
+      }, 'Shop details saved')}>Save shop details</Button>
     </Card>
   );
 }
@@ -136,6 +147,7 @@ function StaffTab() {
           { key: 'c', label: 'Daily capacity', align: 'right', cell: (s) => (s.dailyCapacityMins ? `${s.dailyCapacityMins} min` : '-') },
           { key: 'p', label: 'PIN', cell: (s) => (STARTER_PINS.has(s.pin) ? <Badge tone="warn">Starter PIN</Badge> : <span className="text-muted">Set</span>) },
           { key: 'a', label: 'Status', cell: (s) => <Badge tone={s.active ? 'ok' : 'neutral'}>{s.active ? 'Active' : 'Inactive'}</Badge> },
+          ...(cloudConfigured() ? [{ key: 'ph', label: 'Phone', cell: (s: Staff) => <LinkPhoneButton staff={s} /> }] : []),
         ]}
       />
       {edit && <StaffModal key={edit.id ?? 'new'} initial={edit} onClose={() => setEdit(null)} />}
@@ -279,6 +291,11 @@ function ServiceModal({ initial, onClose }: { initial: Partial<Service>; onClose
           <Field label="Labour fee"><MoneyInput value={f.laborFee} onChange={(v) => set('laborFee', v)} /></Field>
           <Field label="Time (minutes)"><Input inputMode="numeric" value={f.durationMins || ''} onChange={(e) => set('durationMins', parseInt(e.target.value, 10) || 0)} /></Field>
         </div>
+        {f.laborFee === 0 && (
+          <p className="flex items-start gap-2 rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-sm text-warn">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> The labour fee is 0, so this service is free on every bill. Type the price if it is not free.
+          </p>
+        )}
         <Field label="Checklist" hint="One step per line. Mechanics tick these off."><Textarea value={f.checklist} onChange={(e) => set('checklist', e.target.value)} className="min-h-[120px]" /></Field>
         <Toggle checked={f.active} onChange={(v) => set('active', v)} label="Offer this service" />
       </div>
@@ -450,6 +467,8 @@ function BackupCard() {
   const [pending, setPending] = useState<Backup | null>(null);
   const [reset, setReset] = useState<0 | 1 | 2>(0);
   const [fresh, setFresh] = useState(false);
+  // The demo reset is only for a demo device: never with the cloud on or once the real shop was set up with the wizard.
+  const showDemoReset = !cloudConfigured() && !wizardDone();
 
   const readBackup = async (f: File | undefined) => {
     if (!f) return;
@@ -482,14 +501,14 @@ function BackupCard() {
         </div>
         <div className="border-t border-line pt-5">
           <h3 className="text-sm font-semibold">Start fresh for the real shop</h3>
-          <p className="mb-2 mt-0.5 text-sm text-muted">Erases the sample products, suppliers, customers, sales and jobs. Keeps your shop details, labour price list and owner login. Do this once, then import your real products.</p>
+          <p className="mb-2 mt-0.5 text-sm text-muted">Erases the sample products, suppliers, customers, sales and jobs, and every staff member except the owners. Keeps your shop details, labour price list and owner login. Do this once, then import your real products.</p>
           <Button variant="danger" icon={<RotateCcw className="h-4 w-4" />} onClick={() => setFresh(true)}>Start fresh</Button>
         </div>
-        <div className="border-t border-line pt-5">
+        {showDemoReset && <div className="border-t border-line pt-5">
           <h3 className="text-sm font-semibold">Reset demo data</h3>
           <p className="mb-2 mt-0.5 text-sm text-muted">Erases everything and loads the starter products again. Only for testing.</p>
           <Button variant="danger" icon={<RotateCcw className="h-4 w-4" />} onClick={() => setReset(1)}>Reset demo data</Button>
-        </div>
+        </div>}
       </Card>
 
       <Modal
@@ -521,7 +540,7 @@ function BackupCard() {
           </>
         }
       >
-        <p className="text-sm text-muted">All sample products, stock, suppliers, customers, sales and repair jobs on this device will be erased. Shop details, the labour price list and owner logins stay.</p>
+        <p className="text-sm text-muted">All sample products, stock, suppliers, customers, sales and repair jobs on this device will be erased, and so will every staff member who is not an owner. Shop details, the labour price list and owner logins stay.</p>
       </Modal>
       <Modal
         open={reset === 1}

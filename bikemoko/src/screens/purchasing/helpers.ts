@@ -87,7 +87,7 @@ export function poText(
   const total = po.items.reduce((s, i) => s + i.qty * i.unitCost, 0);
   const out = [`Purchase order ${po.poNo}`, `From: ${shopName}`, `To: ${supplier?.name ?? 'Supplier'}`, ''];
   out.push(...lines, '', `Total: ${fmt(total)}`);
-  if (po.expectedDate) out.push(`Needed by: ${po.expectedDate.slice(0, 10)}`);
+  if (po.expectedDate) out.push(`Needed by: ${new Date(po.expectedDate).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', day: 'numeric', month: 'short', year: 'numeric' })}`);
   if (po.notes) out.push(`Notes: ${po.notes}`);
   out.push('', 'Please confirm. Thank you!');
   return out.join('\n');

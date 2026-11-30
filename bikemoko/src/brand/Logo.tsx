@@ -30,7 +30,7 @@ export function Wordmark({ size = 36, sub = true, animated = true }: { size?: nu
     <div className="flex items-center gap-2.5">
       <Badge size={size} animated={animated} />
       <div className="leading-none">
-        <div className={`font-logo text-[1.28rem] font-extrabold tracking-[0.01em] text-brand ${animated ? 'bm-shine' : ''}`}>BIKEMOKO</div>
+        <div className={`font-logo text-[1.28rem] font-extrabold tracking-[0.01em] text-brand-text ${animated ? 'bm-shine' : ''}`}>BIKEMOKO</div>
         {sub && <div className="mt-1 font-logo text-[8.5px] font-bold uppercase tracking-[0.16em] text-muted">Parts and Accessories</div>}
       </div>
     </div>

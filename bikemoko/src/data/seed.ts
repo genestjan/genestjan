@@ -75,7 +75,8 @@ export function seedIfEmpty(): Promise<boolean> {
 }
 
 async function doSeed() {
-  if ((await db.products.count()) > 0) return false;
+  // Never mix demo data into a shop that already has real people or settings (F1b).
+  if ((await db.products.count()) > 0 || (await db.staff.count()) > 0 || (await db.settings.count()) > 0) return false;
   const now = nowISO();
 
   const settings: Settings = { ...DEFAULT_SETTINGS };

@@ -8,12 +8,11 @@ import { JOB_STATUS, NEXT_STATUS, jobTotals } from '@/domain/jobs';
 import type { Estimate, EstimateStatus, JobStatus, NotifyTrigger, WorkOrder } from '@/domain/types';
 import { Badge, Button, Card, Empty, Field, Input, Modal, Money, PageHeader, Segmented, Table, Textarea, cx, run, type Tone } from '@/ui/kit';
 import { minsLabel } from '@/domain/util';
-import { BOARD_COLUMNS, JOB_TONE, addMinsISO, bikeLabel, fromLocalInput, isOverdue, nextHalfHour, promptTrigger, toLocalInput } from './helpers';
+import { BOARD_COLUMNS, EST_LABEL, JOB_TONE, addMinsISO, bikeLabel, fromLocalInput, isOverdue, nextHalfHour, promptTrigger, toLocalInput } from './helpers';
 import { Confirm, CustomerBikePicker, MechAvatar, ScheduleFields, useNow, type ScheduleValue } from './parts';
 import { NotifyModal } from './NotifyPanel';
 
 const EST_TONE: Record<EstimateStatus, Tone> = { draft: 'neutral', sent: 'info', approved: 'ok', declined: 'bad', converted: 'brand' };
-const EST_LABEL: Record<EstimateStatus, string> = { draft: 'Draft', sent: 'Sent', approved: 'Approved', declined: 'Declined', converted: 'Booked as job' };
 
 export default function Repairs() {
   const nav = useNavigate();
@@ -115,7 +114,7 @@ function Board() {
                         <div className="mt-2 flex items-center justify-between text-xs text-muted">
                           <span className="flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5" />
-                            <span className="num">{new Date(j.scheduledStart).toLocaleString('en-PH', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+                            <span className="num">{new Date(j.scheduledStart).toLocaleString('en-PH', { timeZone: 'Asia/Manila', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
                           </span>
                           <span>{j.bay}</span>
                         </div>
@@ -178,9 +177,9 @@ function Estimates() {
       cols={[
         { key: 'no', label: 'Estimate', cell: (e) => <span className="num font-semibold">{e.estNo}</span> },
         { key: 'c', label: 'Customer', cell: (e) => cMap.get(e.customerId)?.name ?? '-' },
-        { key: 'b', label: 'Bike', cell: (e) => bikeLabel(e.bikeId ? bMap.get(e.bikeId) : null) },
+        { key: 'b', label: 'Bike', className: 'hidden sm:table-cell', cell: (e) => bikeLabel(e.bikeId ? bMap.get(e.bikeId) : null) },
         { key: 't', label: 'Total', align: 'right', cell: (e) => <Money value={jobTotals(e.lines).total} strong /> },
-        { key: 'd', label: 'Duration', align: 'right', cell: (e) => minsLabel(jobTotals(e.lines).durationMins) },
+        { key: 'd', label: 'Duration', align: 'right', className: 'hidden sm:table-cell', cell: (e) => minsLabel(jobTotals(e.lines).durationMins) },
         { key: 's', label: 'Status', cell: (e) => <Badge tone={EST_TONE[e.status]}>{EST_LABEL[e.status]}</Badge> },
       ]}
     />

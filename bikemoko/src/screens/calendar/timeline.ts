@@ -92,3 +92,10 @@ export const parseHhmm = (s: string) => {
   const [h, m] = s.split(':').map(Number);
   return (h || 0) * 60 + (m || 0);
 };
+
+/** 12-hour clock for display, e.g. 4:00 PM (en-PH style). hhmm stays 24-hour for inputs. */
+export const clock12 = (mins: number) => {
+  const m = ((Math.round(mins) % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60);
+  return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+};

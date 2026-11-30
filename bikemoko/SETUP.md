@@ -241,3 +241,63 @@ If the screen looks different from what the step says, stop and send Claude a ph
 4. Print a few barcode stickers (**Inventory**, **Print 50x30 stickers**) and scan one with the barcode gun or the phone camera.
 5. Ask the shop's accountant whether the printed receipt needs BIR registration. Until then every receipt says "This is not an official receipt / BIR invoice."
 6. If anything looks wrong, take a photo and send it to Claude.
+
+## Counter PC login
+
+Why: the counter PC is used by cashiers all day. It must NOT be signed in with the owner's email, because then anyone at the counter can do owner things (see money, change staff, change prices). The counter PC gets its own login that is a cashier.
+
+You need: the owner's phone with Bikemoko already working (signed in with the owner's email), the counter PC, and about 15 minutes.
+
+**Make sure nothing is waiting to be sent first**
+
+1. On the counter PC, open Bikemoko.
+2. On the left side, click **Settings** (the gear picture, near the bottom).
+3. At the top, click the word **Cloud**.
+4. Look at the box called **Sync status**. You should see **Waiting to send: 0** and **Failed: 0**.
+5. If either number is not 0, make sure the internet is on and wait 1 minute. If **Failed** stays above 0, press **Retry failed** and wait again. Do not go on until both are 0.
+5a. If a cash shift is open, close it now: on the left click **POS Checkout**, then **Close shift**, count the drawer, type the amount and press **Close shift**. The counter login cannot close a shift that was opened by someone else.
+
+**Make an email for the counter PC (on the owner's phone or any computer)**
+
+6. Open Chrome.
+7. In the address bar at the top, type `supabase.com/dashboard` and press Enter.
+8. Click your shop's project (the one called bikemoko).
+9. On the left, click the picture of two people. Its name is **Authentication**.
+10. Click **Users**.
+11. On the right, near the top, click the green button **Add user**. A small list opens.
+12. Click **Create new user**.
+13. In **Email address** type an email just for the counter, for example `counter@yourshop.ph`. It does not need to be a real inbox.
+14. In **Password** type a long password. Write it on paper and keep it in the drawer.
+15. Tick the box **Auto Confirm User** (a tick mark appears).
+16. Click **Create user**. You should see the new email in the list.
+
+**Add the counter as a person (on the owner's phone)**
+
+17. Open Bikemoko on the owner's phone.
+18. Tap **More** (bottom right), then **Settings**.
+19. Tap **Staff** at the top.
+20. Tap the orange button **Add staff**.
+21. In **Name** type `Counter`.
+22. In **Role** choose **Cashier**.
+23. Give it any 4-number PIN (it is not used on the counter PC, but the form needs one).
+24. Tap **Save**. You should see **Counter** in the list.
+25. On the **Counter** row, tap **Link a phone**. A big 6-letter code appears, with a timer under it (30 minutes). Keep this screen open.
+
+**Switch the counter PC to the counter login**
+
+26. On the counter PC, go back to **Settings**, then **Cloud**.
+27. Click **Sign out**. A box opens that says **Sign out and clear this device?**
+28. Click the red button **Sign out and clear**. The app restarts and shows **Welcome to Bikemoko**. This is normal: the shop's data is safe in the cloud.
+29. Click **Join the shop**.
+30. Type the counter email from step 13 and the password from step 14. Click **Sign in**.
+31. You now see **Type the owner's code**. Type the 6-letter code from the owner's phone (step 25). Capital or small letters both work.
+32. Click **Link this device**. You should see **Getting the shop** and a bar that fills up.
+33. When it says **The shop is on this device**, click **Next**.
+34. In **Device code** keep the code the app suggests (for example `PC2`). Do not change it back to `PC1`: receipts already use `PC1`, and new receipts would clash. Click **Open the app**.
+35. You should see the app with **Counter** at the bottom left. There is no **Switch user** any more on this PC: that is on purpose.
+
+**If something looks different**
+
+- The code says it is not right: check you typed it exactly, then on the owner's phone tap **Make a new code** and try once more. After 5 wrong codes the counter PC must wait one hour.
+- It says the code has run out: on the owner's phone tap **Link a phone** again for a fresh code.
+- The owner now does owner things (Cash Flow, Reports, Settings) on the owner's own phone, signed in with the owner's email.

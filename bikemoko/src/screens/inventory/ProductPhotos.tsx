@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Camera, Image as ImageIcon, Star, Trash2 } from 'lucide-react';
-import { Button, toast } from '@/ui/kit';
+import { Button, Modal, toast } from '@/ui/kit';
 import { PRODUCT_PHOTO_LIMIT, productPhotoFromFile } from './photo';
 
 /** Small main photo with a neat placeholder. Used in lists, cards and sheets. */
@@ -18,6 +18,7 @@ export function ProductPhotos({ images, onChange }: { images: string[]; onChange
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<number | null>(null);
   const full = images.length >= PRODUCT_PHOTO_LIMIT;
 
   const add = async (files: FileList | null) => {
@@ -38,9 +39,10 @@ export function ProductPhotos({ images, onChange }: { images: string[]; onChange
       if (gallery.current) gallery.current.value = '';
     }
   };
-  const remove = (i: number) => {
-    if (!window.confirm('Remove this photo?')) return;
-    void onChange(images.filter((_, j) => j !== i));
+  const remove = (i: number) => setRemoving(i);
+  const confirmRemove = () => {
+    if (removing !== null) void onChange(images.filter((_, j) => j !== removing));
+    setRemoving(null);
   };
   const makeMain = (i: number) => void onChange([images[i], ...images.filter((_, j) => j !== i)]);
 
@@ -72,10 +74,10 @@ export function ProductPhotos({ images, onChange }: { images: string[]; onChange
                 <img src={src} alt={`Photo ${i + 1}`} className="h-full w-full object-cover" />
               </div>
               <div className="flex justify-center gap-1">
-                <button type="button" disabled={i === 0} aria-label="Set as main photo" title="Set as main" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-raised disabled:text-brand" onClick={() => makeMain(i)}>
+                <button type="button" disabled={i === 0} aria-label="Set as main photo" title="Set as main" className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-raised disabled:text-brand-text" onClick={() => makeMain(i)}>
                   <Star className="h-4 w-4" fill={i === 0 ? 'currentColor' : 'none'} />
                 </button>
-                <button type="button" aria-label="Remove photo" title="Remove" className="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-raised hover:text-bad" onClick={() => remove(i)}>
+                <button type="button" aria-label="Remove photo" title="Remove" className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-raised hover:text-bad" onClick={() => remove(i)}>
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -87,6 +89,19 @@ export function ProductPhotos({ images, onChange }: { images: string[]; onChange
         <Button type="button" icon={<ImageIcon className="h-4 w-4" />} disabled={full || busy} onClick={() => gallery.current?.click()}>Choose from gallery</Button>
         <span className="text-xs text-faint">{images.length} of {PRODUCT_PHOTO_LIMIT} photos</span>
       </div>
+      <Modal
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        title="Remove this photo?"
+        footer={
+          <>
+            <Button className="flex-1" onClick={() => setRemoving(null)}>Keep it</Button>
+            <Button variant="danger" className="flex-1" onClick={confirmRemove}>Remove photo</Button>
+          </>
+        }
+      >
+        {removing !== null && images[removing] && <img src={images[removing]} alt="Photo to remove" className="mx-auto max-h-48 rounded-xl object-contain" />}
+      </Modal>
     </div>
   );
 }

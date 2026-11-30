@@ -23,7 +23,7 @@ export function WeekGrid({
         <div className="grid border-b border-line" style={{ gridTemplateColumns: cols }}>
           <div />
           {days.map((d) => (
-            <button key={d.toISOString()} onClick={() => onPickDay(d)} className={cx('h-12 px-2 text-center text-xs font-semibold hover:bg-raised', sameDay(d, now) ? 'text-brand' : 'text-muted')}>
+            <button key={d.toISOString()} onClick={() => onPickDay(d)} className={cx('h-12 px-2 text-center text-xs font-semibold hover:bg-raised', sameDay(d, now) ? 'text-brand-text' : 'text-muted')}>
               {d.toLocaleDateString('en-PH', { weekday: 'short' })} <span className="num text-sm text-ink">{d.getDate()}</span>
             </button>
           ))}

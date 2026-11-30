@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Camera, Check, Pause, Play, Plus, Receipt, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Camera, Check, Pause, Play, Plus, Receipt, X } from 'lucide-react';
 import { db } from '@/data/db';
+import { addJobLabor } from '@/data/jobActions';
 import { addJobPart, setJobLaborShare, setJobStatus, toggleTimer, updateJob } from '@/data/actions';
-import { byId, useLiveQuery, useProducts, useStaff, useStockMap } from '@/data/hooks';
+import { byId, useLiveQuery, useProducts, useServices, useStaff, useStockMap } from '@/data/hooks';
 import { useSession } from '@/app/session';
 import { laborShare } from '@/domain/labor';
 import { JOB_STATUS, NEXT_STATUS, jobTotals, workedMins } from '@/domain/jobs';
 import { available } from '@/domain/stock';
 import { minsLabel } from '@/domain/util';
 import type { JobStatus, NotifyTrigger, Sale, WorkOrder } from '@/domain/types';
+import { RescheduleModal } from '../calendar/RescheduleModal';
 import { Badge, Button, Card, Empty, Field, Modal, Money, PageHeader, SearchBox, Section, Segmented, Stat, Stepper, Textarea, cx, run, toast } from '@/ui/kit';
-import { FLOW, JOB_TONE, bikeLabel, flowIndex, isOverdue, matchProduct, promptTrigger } from './helpers';
+import { FLOW, JOB_TONE, bikeLabel, flowIndex, isOverdue, matchProduct, matchService, promptTrigger } from './helpers';
 import { Confirm, MechAvatar, useNow } from './parts';
 import { NotifyModal, NotifyPanel } from './NotifyPanel';
 import { downscaleToDataUrl } from './photo';
@@ -29,6 +31,8 @@ export default function JobDetail() {
   const [notify, setNotify] = useState<NotifyTrigger | null>(null);
   const [cancel, setCancel] = useState(false);
   const [addPart, setAddPart] = useState(false);
+  const [addLabour, setAddLabour] = useState(false);
+  const [resched, setResched] = useState(false);
   const [photoDel, setPhotoDel] = useState<number | null>(null);
   const [busyPhoto, setBusyPhoto] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -45,7 +49,7 @@ export default function JobDetail() {
   }, [jobId]);
 
   if (job === undefined) return <PageHeader title="Job" sub="Loading" />;
-  if (job === null) return <Empty title="Job not found" action={<Link to="/repairs" className="text-brand">Back to repairs</Link>} />;
+  if (job === null) return <Empty title="Job not found" action={<Link to="/repairs" className="text-brand-text">Back to repairs</Link>} />;
 
   const mech = byId(staff).get(job.mechanicId ?? '');
   const totals = jobTotals(job.lines);
@@ -95,7 +99,7 @@ export default function JobDetail() {
               {mech?.name ?? 'No mechanic'}
             </span>
             <span>{job.bay}</span>
-            <span className="num">{new Date(job.scheduledStart).toLocaleString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
+            <span className="num">{new Date(job.scheduledStart).toLocaleString('en-PH', { timeZone: 'Asia/Manila', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span>
           </span>
         }
         actions={
@@ -117,7 +121,7 @@ export default function JobDetail() {
             const done = job.status !== 'cancelled' && i < idx;
             const cur = job.status !== 'cancelled' && i === idx;
             return (
-              <li key={s} className={cx('flex min-w-[88px] flex-1 flex-col items-center gap-1 text-center text-xs', cur ? 'font-bold text-brand' : done ? 'text-ok' : 'text-faint')}>
+              <li key={s} className={cx('flex min-w-[88px] flex-1 flex-col items-center gap-1 text-center text-xs', cur ? 'font-bold text-brand-text' : done ? 'text-ok' : 'text-faint')}>
                 <span className={cx('grid h-7 w-7 place-items-center rounded-full border text-[11px]', cur ? 'border-brand bg-brand-soft' : done ? 'border-ok/50 bg-ok/10' : 'border-line')}>{done ? <Check className="h-3.5 w-3.5" /> : i + 1}</span>
                 {JOB_STATUS[s].label}
                 {cur && job.status === 'waiting_parts' && <Badge tone="warn">Waiting for parts</Badge>}
@@ -132,12 +136,15 @@ export default function JobDetail() {
               {s === 'cancelled' ? 'Cancel job' : `Move to ${JOB_STATUS[s].label.toLowerCase()}`}
             </Button>
           ))}
+          {!closed && job.status !== 'ready' && (
+            <Button size="lg" icon={<CalendarClock className="h-4 w-4" />} onClick={() => setResched(true)}>
+              Reschedule
+            </Button>
+          )}
           {job.status === 'ready' && (
-            <Link to="/pos">
-              <Button size="lg" variant="primary" icon={<Receipt className="h-4 w-4" />}>
-                Go to billing
-              </Button>
-            </Link>
+            <Button size="lg" variant="primary" icon={<Receipt className="h-4 w-4" />} onClick={() => nav(`/pos?job=${job.id}`)}>
+              Go to billing
+            </Button>
           )}
         </div>
       </Card>
@@ -223,7 +230,7 @@ export default function JobDetail() {
                   <div key={i} className="relative overflow-hidden rounded-xl border border-line">
                     <img src={p} alt={`Intake ${i + 1}`} className="aspect-square w-full object-cover" />
                     {!closed && (
-                      <button type="button" aria-label="Remove photo" className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white" onClick={() => setPhotoDel(i)}>
+                      <button type="button" aria-label="Remove photo" className="bm-icon absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-black/60 text-white" onClick={() => setPhotoDel(i)}>
                         <X className="h-4 w-4" />
                       </button>
                     )}
@@ -237,7 +244,12 @@ export default function JobDetail() {
         </div>
 
         <div className="grid content-start gap-4">
-          <Section title="Lines" action={<Button size="sm" disabled={closed} icon={<Plus className="h-4 w-4" />} onClick={() => setAddPart(true)}>Add part</Button>}>
+          <Section title="Lines" action={
+              <div className="flex gap-2">
+                <Button size="sm" disabled={closed} icon={<Plus className="h-4 w-4" />} onClick={() => setAddLabour(true)}>Add labour</Button>
+                <Button size="sm" disabled={closed} icon={<Plus className="h-4 w-4" />} onClick={() => setAddPart(true)}>Add part</Button>
+              </div>
+            }>
             <Card pad={false}>
               {job.lines.length ? (
                 <ul>
@@ -255,7 +267,7 @@ export default function JobDetail() {
                   ))}
                 </ul>
               ) : (
-                <div className="p-4 text-sm text-muted">No lines yet. Add a part to get started.</div>
+                <div className="p-4 text-sm text-muted">No lines yet. Add labour or a part to get started.</div>
               )}
             </Card>
           </Section>
@@ -285,6 +297,8 @@ export default function JobDetail() {
       <Confirm open={photoDel !== null} title="Remove this photo?" confirmLabel="Remove" onClose={() => setPhotoDel(null)} onConfirm={() => photoDel !== null && run(() => updateJob(job.id, { photos: job.photos.filter((_, i) => i !== photoDel) }))}>
         The photo will be deleted from this job.
       </Confirm>
+      <AddLabour open={addLabour} onClose={() => setAddLabour(false)} jobId={job.id} />
+      {resched && <RescheduleModal job={job} onClose={() => setResched(false)} />}
       <AddPart open={addPart} onClose={() => setAddPart(false)} jobId={job.id} />
       {notify && <NotifyModal open onClose={() => setNotify(null)} workOrderId={job.id} customerId={job.customerId} trigger={notify} />}
     </div>
@@ -333,6 +347,39 @@ function LaborSplit({ job, mechDefault, mechName, owner, sale }: { job: WorkOrde
 }
 
 const isOpen = (j: WorkOrder) => j.status !== 'cancelled';
+
+function AddLabour({ open, onClose, jobId }: { open: boolean; onClose: () => void; jobId: string }) {
+  const services = useServices();
+  const [q, setQ] = useState('');
+  const list = services.filter((s) => matchService(s, q)).sort((a, b) => a.name.localeCompare(b.name));
+  return (
+    <Modal open={open} onClose={onClose} title="Add labour">
+      <div className="grid gap-3">
+        <SearchBox value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} placeholder="Search services" autoFocus />
+        <div className="grid max-h-[340px] gap-2 overflow-y-auto">
+          {list.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={async () => {
+                const r = await run(() => addJobLabor(jobId, s.id, 1), `${s.name} added`);
+                if (r !== undefined) onClose();
+              }}
+              className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-line bg-raised px-3.5 py-2 text-left hover:border-brand/50"
+            >
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold">{s.name}</span>
+                <span className="num text-xs text-muted">{minsLabel(s.durationMins)}{s.laborFee === 0 && <span className="ml-2 font-semibold text-warn">No fee set</span>}</span>
+              </span>
+              <Money value={s.laborFee} strong />
+            </button>
+          ))}
+          {!list.length && <Empty title="No services found" sub="Add services in Settings." />}
+        </div>
+      </div>
+    </Modal>
+  );
+}
 
 function AddPart({ open, onClose, jobId }: { open: boolean; onClose: () => void; jobId: string }) {
   const products = useProducts();

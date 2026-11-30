@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Cloud, CloudOff, LogOut, RefreshCw, Upload } from 'lucide-react';
-import { Badge, Button, Card, Field, Input, Modal, Section, Select, run, cx } from '@/ui/kit';
-import { useStaff } from '@/data/hooks';
+import { Badge, Button, Card, Field, Input, Modal, Section, run, cx } from '@/ui/kit';
 import {
-  cloudConfigured, currentLogin, linkMyLogin, listUnlinkedStaff, retryFailed, signIn, signOut, syncStatus, uploadLocalSnapshot, type SyncStatus,
+  cloudConfigured, currentLogin, retryFailed, signIn, signOut, syncStatus, unsentCount, uploadLocalSnapshot, type SyncStatus,
 } from '@/data/sync';
 import { useSession } from '@/app/session';
 
@@ -50,7 +49,6 @@ export function CloudTab() {
     <div className="space-y-8">
       <SignInCard login={login} onChange={refresh} />
       <StatusCard status={status} signedIn={!!login} onChange={refresh} />
-      {login && <LinkCard onChange={refresh} />}
       {login && <UploadCard />}
     </div>
   );
@@ -80,7 +78,7 @@ function SignInCard({ login, onChange }: { login: { email: string } | null | und
             <div className="font-semibold">Signed in</div>
             <p className="truncate text-sm text-muted">{login.email}</p>
           </div>
-          <Button icon={<LogOut className="h-4 w-4" />} onClick={() => run(async () => { await signOut(); await onChange(); }, 'Signed out')}>Sign out</Button>
+          <SignOutButton onChange={onChange} />
         </Card>
       ) : (
         <Card>
@@ -146,46 +144,54 @@ function Readout({ label, value, small, tone }: { label: string; value: string; 
   );
 }
 
-function LinkCard({ onChange }: { onChange: () => Promise<void> }) {
-  const localStaff = useStaff();
-  const [cloudStaff, setCloudStaff] = useState<{ id: string; name: string; role: string }[] | null>(null);
-  const [staffId, setStaffId] = useState('');
-  const [pin, setPin] = useState('');
-  const load = useCallback(async () => setCloudStaff(await listUnlinkedStaff()), []);
-  useEffect(() => { void load(); }, [load]);
-  // The cloud list is best: it works on a brand new device. Fall back to this device's own staff list.
-  const options = cloudStaff ?? localStaff.filter((x) => x.active).map((x) => ({ id: x.id, name: x.name, role: x.role }));
+/** Signing out wipes the shop from this device. Asks first, and warns loudly when changes have not reached the cloud. */
+function SignOutButton({ onChange }: { onChange: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [unsent, setUnsent] = useState(0);
+  const ask = async () => {
+    setUnsent(await unsentCount());
+    setOpen(true);
+  };
+  const go = (force: boolean) =>
+    run(async () => {
+      fail(await signOut({ force }));
+      setOpen(false);
+      await onChange();
+      window.location.reload();
+    }, 'Signed out');
   return (
-    <Section title="Link this login to a staff member">
-      <Card className="space-y-3">
+    <>
+      <Button icon={<LogOut className="h-4 w-4" />} onClick={() => void ask()}>Sign out</Button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Sign out and clear this device?"
+        footer={
+          <>
+            <Button className="flex-1" onClick={() => setOpen(false)}>Keep signed in</Button>
+            <Button variant="danger" className="flex-1" onClick={() => go(unsent > 0)}>
+              {unsent > 0 ? `Sign out and lose ${plural(unsent, 'change')}` : 'Sign out and clear'}
+            </Button>
+          </>
+        }
+      >
         <p className="text-sm text-muted">
-          Do this once for each person who signs in on a device. Choose who the login belongs to and type their 4-digit PIN. Then the cloud knows what they are allowed to do.
+          Signing out removes the shop's products, sales, jobs and people from this device. They stay safe in the cloud and come back when someone signs in again.
         </p>
-        <Field label="Staff member">
-          <Select value={staffId} onChange={(e) => setStaffId(e.target.value)}>
-            <option value="">Choose a person</option>
-            {options.map((o) => <option key={o.id} value={o.id}>{o.name} ({o.role})</option>)}
-          </Select>
-        </Field>
-        {cloudStaff && cloudStaff.length === 0 && <p className="text-sm text-muted">Nobody is waiting to be linked. Everyone already has a login, or this login is already linked.</p>}
-        <Field label="Their PIN">
-          <Input type="password" inputMode="numeric" autoComplete="off" maxLength={8} value={pin} onChange={(e) => setPin(e.target.value)} />
-        </Field>
-        <Button
-          variant="primary"
-          disabled={!staffId || !pin}
-          onClick={() => run(async () => { fail(await linkMyLogin(staffId, pin)); setPin(''); setStaffId(''); await load(); await onChange(); }, 'Login linked')}
-        >
-          Link this login
-        </Button>
-      </Card>
-    </Section>
+        {unsent > 0 && (
+          <p className="mt-3 rounded-xl border border-bad/30 bg-bad/10 p-3 text-sm font-medium text-bad">
+            {plural(unsent, 'change')} on this device {unsent === 1 ? 'has' : 'have'} not reached the cloud. Signing out now loses {unsent === 1 ? 'it' : 'them'} for good. Connect to the internet and wait until Waiting to send and Failed are both 0.
+          </p>
+        )}
+      </Modal>
+    </>
   );
 }
 
 function UploadCard() {
   const { staff, role } = useSession();
   const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
   return (
     <Section title="First device only">
       <Card className="space-y-3">
@@ -196,7 +202,10 @@ function UploadCard() {
           Before you press it, make sure this device has your real data. If it still has the demo data, erase the demo data and import your real products CSV first (Data tab). Otherwise the demo products go to the cloud.
         </p>
         <p className="text-sm text-muted">It works once. If the cloud already has staff or products, it will say no and change nothing.</p>
-        <Button icon={<Upload className="h-4 w-4" />} onClick={() => setOpen(true)}>This device is the first one: upload its data</Button>
+        <Field label="Setup code" hint="Made in the Supabase SQL editor with: select app.new_setup_token();">
+          <Input className="font-mono uppercase tracking-wider" autoComplete="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+        </Field>
+        <Button icon={<Upload className="h-4 w-4" />} disabled={code.replace(/[^A-Z0-9]/g, '').length !== 16} onClick={() => setOpen(true)}>This device is the first one: upload its data</Button>
       </Card>
       <Modal
         open={open}
@@ -208,7 +217,7 @@ function UploadCard() {
             <Button
               variant="primary"
               className="flex-1"
-              onClick={() => run(async () => { fail(await uploadLocalSnapshot(role === 'owner' ? staff?.id : undefined)); setOpen(false); }, 'Uploaded. This login is now the owner.')}
+              onClick={() => run(async () => { fail((await uploadLocalSnapshot(role === 'owner' ? staff?.id : undefined, code))?.error ?? null); setOpen(false); setCode(''); }, 'Uploaded. This login is now the owner.')}
             >
               Yes, upload
             </Button>

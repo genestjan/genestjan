@@ -6,6 +6,7 @@ import { byId, useLiveQuery, useProducts, useStock } from '@/data/hooks';
 import { available, levelId, lowStock, replenishmentPickList, type LowStockRow } from '@/domain/stock';
 import type { LocationCode } from '@/domain/types';
 import { useSession } from '@/app/session';
+import { can } from '@/app/permissions';
 import { Badge, Button, Card, Empty, Field, PageHeader, SearchBox, Section, Select, Stepper, cx, run, toast } from '@/ui/kit';
 import { esc, printHtml } from '../purchasing/print';
 
@@ -16,12 +17,13 @@ export default function Transfers() {
   const products = useProducts();
   const pById = useMemo(() => byId(products), [products]);
   const low = useMemo(() => lowStock(stock), [stock]);
+  const canMove = can(useSession().role, 'stock.transfer');
   return (
     <div>
       <PageHeader title="Transfers & Alerts" sub="Keep the shop floor stocked from the warehouse" icon={<ArrowLeftRight className="h-5 w-5" />} />
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="space-y-5">
-          <PickList />
+          {canMove ? <PickList /> : <p className="rounded-2xl border border-line bg-surface p-4 text-sm text-muted">Moving stock is done by the warehouse or the owner. Tell them what the shop floor needs.</p>}
           <Section title="Low-stock alerts">
             {low.length ? (
               <div className="space-y-4">
@@ -35,7 +37,7 @@ export default function Transfers() {
           </Section>
         </div>
         <div className="space-y-5">
-          <ManualTransfer />
+          {canMove && <ManualTransfer />}
           <Recent />
         </div>
       </div>
@@ -58,7 +60,7 @@ function AlertGroup({ loc, rows, names }: { loc: LocationCode; rows: LowStockRow
           return (
             <div key={r.productId}>
               <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="truncate font-medium">{names(r.productId)}</span>
+                <span className="min-w-0 break-words font-medium md:truncate">{names(r.productId)}</span>
                 <span className="num whitespace-nowrap text-muted">
                   {r.available} of {r.reorderPoint}
                 </span>
@@ -117,9 +119,10 @@ function PickList() {
             <div className="space-y-2">
               {rows.map((r) => (
                 <div key={r.productId} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-raised p-3">
+                  <label className="-m-2 grid h-11 w-11 shrink-0 cursor-pointer place-items-center">
                   <input
                     type="checkbox"
-                    aria-label="Include"
+                    aria-label={`Include ${pById.get(r.productId)?.name ?? 'item'}`}
                     className="h-5 w-5 accent-brand"
                     checked={!off.has(r.productId)}
                     onChange={() =>
@@ -131,8 +134,9 @@ function PickList() {
                       })
                     }
                   />
+                  </label>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{pById.get(r.productId)?.name ?? 'Item'}</div>
+                    <div className="break-words font-medium md:truncate">{pById.get(r.productId)?.name ?? 'Item'}</div>
                     <div className="num text-xs text-muted">
                       Bin {bin(r.productId)}. Store {r.storeAvailable}, warehouse {r.warehouseAvailable}
                     </div>
@@ -226,7 +230,7 @@ function Recent() {
           {moves.map((m) => (
             <div key={m.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
               <div className="min-w-0">
-                <div className="truncate font-medium">{pById.get(m.productId)?.name ?? 'Item'}</div>
+                <div className="break-words font-medium md:truncate">{pById.get(m.productId)?.name ?? 'Item'}</div>
                 <div className="text-xs text-muted">
                   {m.from ? LOC[m.from] : '-'} to {m.to ? LOC[m.to] : '-'}, {m.createdAt.slice(0, 16).replace('T', ' ')}
                 </div>

@@ -11,6 +11,7 @@ export function ShiftPanel({ open, onClose, shift, staff }: { open: boolean; onC
   const [cash, setCash] = useState(0);
   const [counted, setCounted] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [sure, setSure] = useState(false);
   const [done, setDone] = useState<{ counted: number; expected: number } | null>(null);
   const sales = useLiveQuery(() => (shift ? db.sales.where('shiftId').equals(shift.id).toArray() : []), [shift?.id]) ?? [];
   const entries = useLiveQuery(() => db.cashEntries.where('accountId').equals('cash').toArray(), [], []) ?? [];
@@ -59,7 +60,7 @@ export function ShiftPanel({ open, onClose, shift, staff }: { open: boolean; onC
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <Stat label="Sales" value={r.sales} hint={`Since ${new Date(shift.openedAt).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}`} />
+            <Stat label="Sales" value={r.sales} hint={`Since ${new Date(shift.openedAt).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' })}`} />
             <Stat label="Total sold" value={<Money value={r.total} />} />
           </div>
           <div className="rounded-2xl border border-line">
@@ -89,27 +90,42 @@ export function ShiftPanel({ open, onClose, shift, staff }: { open: boolean; onC
             <div className="mt-3">
               <OverShort diff={overShort(counted, r.expectedCash)} />
             </div>
-            <Button
-              block
-              size="lg"
-              variant="danger"
-              className="mt-3"
-              loading={busy}
-              onClick={async () => {
-                setBusy(true);
-                const ok = await run(async () => {
-                  await closeShift(shift.id, counted);
-                  return true;
-                }, 'Shift closed');
-                setBusy(false);
-                if (ok) {
-                  setDone({ counted, expected: r.expectedCash });
-                  setCounted(0);
-                }
-              }}
-            >
-              Close shift
-            </Button>
+            {sure ? (
+              <div className="mt-3 rounded-2xl border border-bad/30 bg-bad/5 p-3">
+                <p className="text-sm">
+                  Close the shift with <Money value={counted} strong /> counted? You cannot reopen it.
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <Button block onClick={() => setSure(false)}>
+                    Keep it open
+                  </Button>
+                  <Button
+                    block
+                    variant="danger"
+                    loading={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      const ok = await run(async () => {
+                        await closeShift(shift.id, counted);
+                        return true;
+                      }, 'Shift closed');
+                      setBusy(false);
+                      setSure(false);
+                      if (ok) {
+                        setDone({ counted, expected: r.expectedCash });
+                        setCounted(0);
+                      }
+                    }}
+                  >
+                    Yes, close shift
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button block size="lg" variant="danger" className="mt-3" onClick={() => setSure(true)}>
+                Close shift
+              </Button>
+            )}
           </div>
         </div>
       )}

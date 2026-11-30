@@ -1,5 +1,5 @@
 // Tiny charts drawn with plain divs and SVG, coloured only with theme tokens.
-import { moneyShort } from '@/domain/util';
+import { money } from '@/domain/util';
 
 export function BarChart({ data, height = 120 }: { data: { label: string; value: number }[]; height?: number }) {
   const max = Math.max(1, ...data.map((d) => d.value));
@@ -7,7 +7,7 @@ export function BarChart({ data, height = 120 }: { data: { label: string; value:
     <div>
       <div className="flex items-end gap-1.5" style={{ height }} role="img" aria-label="Bar chart">
         {data.map((d) => (
-          <div key={d.label} className="group relative flex h-full flex-1 items-end" title={`${d.label}: ${moneyShort(d.value)}`}>
+          <div key={d.label} className="group relative flex h-full flex-1 items-end" title={`${d.label}: ${money(d.value)}`}>
             <div
               className={d.value ? 'w-full rounded-t-md bg-brand' : 'w-full rounded-t-md bg-line'}
               style={{ height: d.value ? `${Math.max(4, (d.value / max) * 100)}%` : '3px' }}

@@ -8,7 +8,7 @@ import { mechanicBalances } from '@/domain/labor';
 import { uid } from '@/domain/util';
 import { EXPENSE_LABEL, type AccountId, type Bill, type CashEntry, type ExpenseCategory, type PlannedExpense, type Sale } from '@/domain/types';
 import { Badge, Button, Card, Drawer, Empty, Field, Input, Modal, Money, MoneyInput, Section, Segmented, Select, Table, Toggle, run, type Tone } from '@/ui/kit';
-import { AccountSelect, type PayTarget } from './Pay';
+import { AccountSelect, NegativeWarning, useBalances, type PayTarget } from './Pay';
 import { dayKey, manilaNoon } from '@/domain/dates';
 import { PLAN_CATEGORIES, PRESETS, filterBills, fmtDay } from './helpers';
 
@@ -16,6 +16,7 @@ const today = () => dayKey(Date.now());
 
 // ---------- Supplier bills ----------
 
+const BILL_LABEL: Record<Bill['status'], string> = { open: 'Unpaid', partial: 'Part paid', paid: 'Paid' };
 const BILL_TONE: Record<Bill['status'], Tone> = { open: 'warn', partial: 'info', paid: 'ok' };
 
 export function BillsTab({ bills, supplierName, pay }: { bills: Bill[]; supplierName: (id: string) => string; pay: (t: PayTarget) => void }) {
@@ -36,7 +37,7 @@ export function BillsTab({ bills, supplierName, pay }: { bills: Bill[]; supplier
           { key: 'p', label: 'Paid', align: 'right', cell: (b) => <Money value={b.paid} /> },
           { key: 'b', label: 'Balance', align: 'right', cell: (b) => <Money value={b.amount - b.paid} strong /> },
           { key: 'd', label: 'Due', cell: (b) => <span className={b.status !== 'paid' && dayKey(b.dueDate) < today() ? 'num font-semibold text-bad' : 'num'}>{fmtDay(b.dueDate, true)}</span> },
-          { key: 'st', label: 'Status', cell: (b) => <Badge tone={BILL_TONE[b.status]} dot>{b.status === 'partial' ? 'part paid' : b.status}</Badge> },
+          { key: 'st', label: 'Status', cell: (b) => <Badge tone={BILL_TONE[b.status]} dot>{BILL_LABEL[b.status]}</Badge> },
           {
             key: 'go',
             label: '',
@@ -289,6 +290,9 @@ function RecordModal({ open, onClose }: { open: boolean; onClose: () => void }) 
   const [cat, setCat] = useState<(typeof manualCats)[number]>('other');
   const [amount, setAmount] = useState(0);
   const [note, setNote] = useState('');
+  const bal = useBalances();
+  const [override, setOverride] = useState(false);
+  const over = dir === 'out' && amount > (bal[acc] ?? 0);
   const go = async () => {
     const ok = await run(async () => (await recordCash(dir, acc, amount, cat, note, staff?.id), true), 'Saved');
     if (ok) {
@@ -298,11 +302,12 @@ function RecordModal({ open, onClose }: { open: boolean; onClose: () => void }) 
     }
   };
   return (
-    <Modal open={open} onClose={onClose} title="Record money in or out" footer={<><Button block onClick={onClose}>Cancel</Button><Button variant="primary" block disabled={amount <= 0} onClick={go}>Save</Button></>}>
+    <Modal open={open} onClose={onClose} title="Record money in or out" footer={<><Button block onClick={onClose}>Cancel</Button><Button variant="primary" block disabled={amount <= 0 || (over && !override)} onClick={go}>Save</Button></>}>
       <div className="space-y-4">
         <Segmented value={dir} onChange={(v) => { setDir(v); setCat(v === 'in' ? 'other_income' : 'other'); }} options={[{ value: 'in', label: 'Money in' }, { value: 'out', label: 'Money out' }]} />
-        <Field label="Amount"><MoneyInput value={amount} onChange={setAmount} autoFocus /></Field>
-        <AccountSelect label="Account" value={acc} onChange={setAcc} />
+        <Field label="Amount"><MoneyInput value={amount} onChange={(v) => { setAmount(v); setOverride(false); }} autoFocus /></Field>
+        <AccountSelect label="Account" value={acc} onChange={(a) => { setAcc(a); setOverride(false); }} />
+        {dir === 'out' && <NegativeWarning balance={bal[acc] ?? 0} amount={amount} ok={override} onOk={setOverride} verb="Taking out" />}
         <Field label="Type">
           <Select value={cat} onChange={(e) => setCat(e.target.value as typeof cat)}>
             {manualCats.map((c) => (
@@ -321,6 +326,9 @@ function MoveModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [from, setFrom] = useState<AccountId>('cash');
   const [to, setTo] = useState<AccountId>('bank');
   const [amount, setAmount] = useState(0);
+  const bal = useBalances();
+  const [override, setOverride] = useState(false);
+  const over = amount > (bal[from] ?? 0);
   const go = async () => {
     const ok = await run(async () => (await transferCash(from, to, amount, '', staff?.id), true), 'Money moved');
     if (ok) {
@@ -329,11 +337,12 @@ function MoveModal({ open, onClose }: { open: boolean; onClose: () => void }) {
     }
   };
   return (
-    <Modal open={open} onClose={onClose} title="Move money" footer={<><Button block onClick={onClose}>Cancel</Button><Button variant="primary" block disabled={amount <= 0 || from === to} onClick={go}>Move</Button></>}>
+    <Modal open={open} onClose={onClose} title="Move money" footer={<><Button block onClick={onClose}>Cancel</Button><Button variant="primary" block disabled={amount <= 0 || from === to || (over && !override)} onClick={go}>Move</Button></>}>
       <div className="space-y-4">
-        <AccountSelect label="From" value={from} onChange={setFrom} />
+        <AccountSelect label="From" value={from} onChange={(a) => { setFrom(a); setOverride(false); }} />
         <AccountSelect label="To" value={to} onChange={setTo} />
-        <Field label="Amount" error={from === to ? 'Pick two different accounts' : undefined}><MoneyInput value={amount} onChange={setAmount} /></Field>
+        <Field label="Amount" error={from === to ? 'Pick two different accounts' : undefined}><MoneyInput value={amount} onChange={(v) => { setAmount(v); setOverride(false); }} /></Field>
+        <NegativeWarning balance={bal[from] ?? 0} amount={amount} ok={override} onOk={setOverride} verb="Move" />
       </div>
     </Modal>
   );

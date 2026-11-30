@@ -27,11 +27,11 @@ const VARIANT: Record<Variant, string> = {
   secondary: 'bg-raised text-ink border border-line hover:bg-surface hover:border-faint/40',
   ghost: 'text-muted hover:text-ink hover:bg-raised',
   danger: 'bg-bad/10 text-bad border border-bad/25 hover:bg-bad/15',
-  soft: 'bg-brand-soft text-brand hover:brightness-105',
+  soft: 'bg-brand-soft text-brand-text hover:brightness-105',
 };
 const SIZE: Record<Size, string> = {
-  sm: 'h-8 px-3 text-[13px] gap-1.5 rounded-lg',
-  md: 'h-10 px-4 text-sm gap-2 rounded-xl',
+  sm: 'bm-btn-sm h-8 px-3 text-[13px] gap-1.5 rounded-lg',
+  md: 'bm-btn-md h-10 px-4 text-sm gap-2 rounded-xl',
   lg: 'h-12 px-5 text-[15px] gap-2 rounded-xl',
   xl: 'h-16 px-6 text-lg gap-3 rounded-2xl',
 };
@@ -72,7 +72,7 @@ export function IconButton({ label, className, ...rest }: ButtonHTMLAttributes<H
     <button
       aria-label={label}
       title={label}
-      className={cx('grid h-10 w-10 place-items-center rounded-xl text-muted transition hover:bg-raised hover:text-ink', className)}
+      className={cx('bm-icon grid h-10 w-10 place-items-center rounded-xl text-muted transition hover:bg-raised hover:text-ink', className)}
       {...rest}
     />
   );
@@ -92,7 +92,7 @@ export function PageHeader({ title, sub, actions, icon }: { title: string; sub?:
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div className="flex items-center gap-3">
-        {icon && <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-brand">{icon}</div>}
+        {icon && <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-brand-text">{icon}</div>}
         <div>
           <h1 className="text-2xl font-bold md:text-[28px]">{title}</h1>
           {sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}
@@ -119,12 +119,12 @@ export function Section({ title, action, children, className }: { title: string;
 
 export type Tone = 'brand' | 'ok' | 'warn' | 'bad' | 'info' | 'neutral' | 'violet';
 const TONE: Record<Tone, string> = {
-  brand: 'bg-brand/12 text-brand ring-brand/25',
+  brand: 'bg-brand/12 text-brand-text ring-brand/25',
   ok: 'bg-ok/12 text-ok ring-ok/25',
   warn: 'bg-warn/12 text-warn ring-warn/25',
   bad: 'bg-bad/12 text-bad ring-bad/25',
   info: 'bg-info/12 text-info ring-info/25',
-  violet: 'bg-violet-500/12 text-violet-500 ring-violet-500/25 dark:text-violet-300',
+  violet: 'bg-violet-500/12 text-violet-700 ring-violet-500/25 dark:text-violet-300',
   neutral: 'bg-raised text-muted ring-line',
 };
 
@@ -250,7 +250,7 @@ export const SearchBox = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-faint" />
       <input ref={ref} value={value} className={cx(inputCls, 'h-11 pl-10 pr-9')} {...rest} />
       {onClear && value ? (
-        <button type="button" onClick={onClear} className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-faint hover:text-ink" aria-label="Clear search">
+        <button type="button" onClick={onClear} className="bm-icon absolute right-0 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-md text-faint hover:text-ink" aria-label="Clear search">
           <X className="h-4 w-4" />
         </button>
       ) : null}
@@ -259,7 +259,7 @@ export const SearchBox = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
 });
 
 /** Peso amount input. Value in centavos. */
-export function MoneyInput({ value, onChange, className, autoFocus, placeholder }: { value: number; onChange: (c: number) => void; className?: string; autoFocus?: boolean; placeholder?: string }) {
+export function MoneyInput({ value, onChange, className, autoFocus, placeholder, onEnter }: { value: number; onChange: (c: number) => void; className?: string; autoFocus?: boolean; placeholder?: string; onEnter?: () => void }) {
   const [text, setText] = useState(value ? (value / 100).toString() : '');
   useEffect(() => {
     const cur = Math.round(Number(text.replace(/[^\d.]/g, '')) * 100) || 0;
@@ -272,6 +272,7 @@ export function MoneyInput({ value, onChange, className, autoFocus, placeholder 
       <input
         inputMode="decimal"
         autoFocus={autoFocus}
+        onKeyDown={onEnter ? (e) => e.key === 'Enter' && (e.preventDefault(), onEnter()) : undefined}
         placeholder={placeholder ?? '0.00'}
         value={text}
         onChange={(e) => {
@@ -287,7 +288,7 @@ export function MoneyInput({ value, onChange, className, autoFocus, placeholder 
 
 export function Stepper({ value, onChange, min = 0, max = 9999 }: { value: number; onChange: (n: number) => void; min?: number; max?: number }) {
   return (
-    <div className="inline-flex h-10 items-center rounded-xl border border-line bg-raised">
+    <div className="bm-stepper inline-flex h-10 items-center rounded-xl border border-line bg-raised">
       <button type="button" className="h-full w-10 text-lg text-muted hover:text-ink disabled:opacity-30" disabled={value <= min} onClick={() => onChange(Math.max(min, value - 1))} aria-label="Less">
         −
       </button>
@@ -313,7 +314,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
           role="tab"
           aria-selected={o.value === value}
           onClick={() => onChange(o.value)}
-          className={cx('whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-semibold transition', o.value === value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink')}
+          className={cx('bm-seg-item whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-semibold transition', o.value === value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink')}
         >
           {o.label}
         </button>
@@ -324,7 +325,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
 
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="inline-flex items-center gap-2.5 text-sm">
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="bm-toggle inline-flex items-center gap-2.5 text-sm">
       <span className={cx('relative h-6 w-10 rounded-full transition', checked ? 'bg-brand' : 'bg-line')}>
         <span className={cx('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition', checked ? 'left-[18px]' : 'left-0.5')} />
       </span>
@@ -431,7 +432,7 @@ export function Toaster() {
     };
   }, []);
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex flex-col items-center gap-2 px-4 md:bottom-6 md:items-end">
+    <div className="pointer-events-none fixed inset-x-0 bottom-36 z-[60] flex flex-col items-center gap-2 px-4 md:bottom-6 md:items-end">
       {items.map((t) => (
         <div
           key={t.id}

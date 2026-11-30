@@ -10,7 +10,7 @@ import type { Channel, Customer, CustomerBike, NotificationLog, Sale, WorkOrder 
 import { JOB_TONE } from '../reports/calc';
 
 const CHANNEL: Record<Channel, string> = { sms: 'SMS', messenger: 'Messenger', viber: 'Viber' };
-const dateOf = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { day: 'numeric', month: 'short', year: 'numeric' });
+const dateOf = (iso: string) => new Date(iso).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', day: 'numeric', month: 'short', year: 'numeric' });
 
 export default function Customers() {
   const customers = useCustomers();
@@ -67,7 +67,7 @@ export default function Customers() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-brand"><Users className="h-5 w-5" /></div>
+          <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-brand-text"><Users className="h-5 w-5" /></div>
           <div>
             <h1 className="text-2xl font-bold md:text-[28px]">Customers and bikes</h1>
             <p className="mt-0.5 text-sm text-muted">{customers.length} customer{customers.length === 1 ? '' : 's'}</p>
@@ -162,7 +162,7 @@ function WarrantyLookup({ bikes, sales, customers, warrantyDays, onOpen }: { bik
                   <div className="min-w-0">
                     <div className="truncate text-sm font-semibold">{line.name}</div>
                     <div className="num text-xs text-muted">Serial {line.serial} · Sold {dateOf(sale.createdAt)} · {sale.receiptNo}</div>
-                    {c && <button className="mt-0.5 text-xs font-semibold text-brand" onClick={() => onOpen(c.id)}>{c.name}</button>}
+                    {c && <button className="mt-0.5 text-xs font-semibold text-brand-text" onClick={() => onOpen(c.id)}>{c.name}</button>}
                   </div>
                   <Badge tone={st.ok ? 'ok' : 'bad'} dot>{st.label}</Badge>
                 </div>
@@ -275,7 +275,7 @@ function CustomerDrawer({ customer, bikes, onClose, onCreated }: { customer: Cus
                         <div className="truncate text-sm font-semibold">{b.brand} {b.model}</div>
                         <div className="num truncate text-xs text-muted">{[b.color, b.serial && `Serial ${b.serial}`].filter(Boolean).join(' · ') || 'No details yet'}</div>
                       </div>
-                      <Button size="sm" variant="ghost" aria-label={`Edit ${b.brand} ${b.model}`} icon={<Pencil className="h-4 w-4" />} onClick={() => setBike(b)} />
+                      <Button size="md" variant="ghost" aria-label={`Edit ${b.brand} ${b.model}`} icon={<Pencil className="h-4 w-4" />} onClick={() => setBike(b)} />
                     </div>
                   ))}
                 </div>

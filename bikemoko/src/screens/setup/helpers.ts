@@ -71,11 +71,46 @@ export const deviceKind = (ua: string = typeof navigator === 'undefined' ? '' : 
 /** Clean a device code the way setDevicePrefix does. */
 export const cleanDeviceCode = (c: string) => c.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-/** True when this device has nobody who can sign in, so the wizard must run. */
-export const needsSetupFrom = (activeStaffCount: number) => activeStaffCount === 0;
+/** True when this device has nobody who can sign in, or a cloud setup started and did not finish: the wizard must run. */
+export const needsSetupFrom = (activeStaffCount: number, setupPending = false) => setupPending || activeStaffCount === 0;
 
 export async function needsSetup(): Promise<boolean> {
-  return needsSetupFrom(await db.staff.filter((s) => s.active).count());
+  return needsSetupFrom(await db.staff.filter((s) => s.active).count(), readSetupPending() !== null);
+}
+
+// ---------- Setup-pending marker (cloud owner path) ----------
+// Written BEFORE the wizard saves anything locally and removed only once the cloud said yes (or everything was undone).
+// If the app closes in between, the wizard comes back at start and finishes the same upload with the same request id.
+
+export interface SetupPending {
+  /** One idempotency key for the whole wizard run: a resend after a lost answer gets the first result back. */
+  idem: string;
+  ownerId: string;
+  /** What the wizard wrote locally (null until written). */
+  written: { staffIds: string[]; serviceIds: string[] } | null;
+  /** The shop profile and device code that were here before, put back if the setup is undone. */
+  prevSettings: unknown | null;
+  prevDevice: string;
+}
+
+const PENDING_KEY = 'bm.setupPending';
+
+export function readSetupPending(): SetupPending | null {
+  try {
+    const v = localStorage.getItem(PENDING_KEY);
+    return v ? (JSON.parse(v) as SetupPending) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSetupPending(v: SetupPending | null): void {
+  try {
+    if (v) localStorage.setItem(PENDING_KEY, JSON.stringify(v));
+    else localStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* private mode: the wizard still works, it just cannot resume after a crash */
+  }
 }
 
 /** Document numbers already on this device (after a download), to see which device codes are taken. */
@@ -85,3 +120,21 @@ export async function localDocNos(): Promise<string[]> {
 }
 
 export const STAFF_COLORS = ['#38bdf8', '#22c55e', '#a78bfa', '#facc15', '#f472b6', '#2dd4bf', '#fb7185', '#94a3b8'];
+
+// ---------- Set up with the wizard (not the demo) ----------
+const WIZARD_KEY = 'bm.wizardDone';
+/** True once the real shop was set up (or joined) with the wizard on this device. */
+export function wizardDone(): boolean {
+  try {
+    return localStorage.getItem(WIZARD_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+export function markWizardDone(): void {
+  try {
+    localStorage.setItem(WIZARD_KEY, '1');
+  } catch {
+    /* private mode */
+  }
+}

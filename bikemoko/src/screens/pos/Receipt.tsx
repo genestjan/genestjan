@@ -11,7 +11,7 @@ const NOT_OFFICIAL = 'This is not an official receipt / BIR invoice.';
 const WIDTH: Record<ReceiptSize, string> = { '58': '58mm', '80': '80mm', a4: '210mm' };
 
 const fmtDate = (iso: string) =>
-  new Date(iso).toLocaleString('en-PH', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  new Date(iso).toLocaleString('en-PH', { timeZone: 'Asia/Manila', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 interface Props {
   sale: Sale;
@@ -29,6 +29,9 @@ export function Receipt({ sale, settings, customer, staffName, size, portal }: P
   const small = size === '58';
   const method = (m: string) => PAY_METHODS.find((p) => p.id === m)?.label ?? m;
   const paid = sale.payments.reduce((s, p) => s + p.amount, 0);
+  const deposits = sale.payments.filter((p) => p.isDeposit);
+  const today = sale.payments.filter((p) => !p.isDeposit);
+  const depositPaid = deposits.reduce((s, p) => s + p.amount, 0);
   const sheet = (
     <div
       className={cx('receipt-sheet mx-auto bg-white font-mono text-black', a4 ? 'p-8 text-[13px]' : small ? 'p-2 text-[10px] leading-snug' : 'p-3 text-[12px] leading-snug')}
@@ -66,8 +69,12 @@ export function Receipt({ sale, settings, customer, staffName, size, portal }: P
         <Row k="Subtotal" v={money(sale.subtotal)} />
         {sale.discount > 0 && <Row k="Discount" v={`-${money(sale.discount)}`} />}
         <Row k="TOTAL" v={money(sale.total)} bold />
-        {sale.payments.map((p, i) => (
-          <Row key={i} k={`${method(p.method)}${p.ref ? ` (${p.ref})` : ''}`} v={money(p.amount)} />
+        {deposits.map((p, i) => (
+          <Row key={`d${i}`} k="Deposit paid earlier" v={money(p.amount)} />
+        ))}
+        {deposits.length > 0 && <Row k="Balance due today" v={money(Math.max(0, sale.total - depositPaid))} bold />}
+        {today.map((p, i) => (
+          <Row key={i} k={`${deposits.length ? 'Paid today: ' : ''}${method(p.method)}${p.ref ? ` (${p.ref})` : ''}`} v={money(p.amount)} />
         ))}
         {paid > sale.total && sale.change > 0 && <Row k="Change" v={money(sale.change)} bold />}
       </div>

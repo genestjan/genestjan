@@ -9,6 +9,8 @@ import { ProductThumb } from './ProductPhotos';
 import type { Product } from '@/domain/types';
 import { ProductDrawer } from './ProductDrawer';
 import { ProductForm } from './ProductForm';
+import { useSession } from '@/app/session';
+import { can } from '@/app/permissions';
 import { printLabels, type LabelSize } from './labels';
 
 type View = 'all' | 'low' | 'dead' | 'bundles';
@@ -48,6 +50,7 @@ export default function Inventory() {
   const desktop = useDesktop();
   const [limit, setLimit] = useState(PAGE);
   const [openId, setOpenId] = useState<string | null>(null);
+  const canEdit = can(useSession().role, 'product.edit');
   const [form, setForm] = useState<{ product?: Product } | null>(null);
 
   const active = useMemo(() => products.filter((p) => p.active), [products]);
@@ -99,7 +102,7 @@ export default function Inventory() {
           <>
             <Button icon={<Printer className="h-4 w-4" />} disabled={!rows.length} onClick={() => labels('sheet')} className="hidden md:inline-flex">Print A4 labels</Button>
             <Button icon={<Printer className="h-4 w-4" />} disabled={!rows.length} onClick={() => labels('sticker')} className="hidden md:inline-flex">Print 50x30 stickers</Button>
-            <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setForm({})}>New product</Button>
+            {canEdit && <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setForm({})}>New product</Button>}
           </>
         }
       />
@@ -127,7 +130,7 @@ export default function Inventory() {
           <button
             key={c || 'all'}
             onClick={() => setCat(c)}
-            className={cx('h-9 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold transition', cat === c ? 'border-brand/50 bg-brand-soft text-brand' : 'border-line bg-raised text-muted hover:text-ink')}
+            className={cx('h-11 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-semibold transition md:h-9', cat === c ? 'border-brand/50 bg-brand-soft text-brand-text' : 'border-line bg-raised text-muted hover:text-ink')}
           >
             {c || 'All categories'}
           </button>
@@ -139,7 +142,7 @@ export default function Inventory() {
           icon={<Archive className="h-5 w-5" />}
           title={products.length === 0 ? 'No products yet' : 'Nothing matches'}
           sub={products.length === 0 ? 'Add your first product to start tracking stock.' : 'Try a different search or filter.'}
-          action={products.length === 0 ? <Button variant="primary" onClick={() => setForm({})}>New product</Button> : <Button onClick={() => { setQ(''); setCat(''); setView('all'); }}>Clear filters</Button>}
+          action={products.length === 0 ? (canEdit ? <Button variant="primary" onClick={() => setForm({})}>New product</Button> : undefined) : <Button onClick={() => { setQ(''); setCat(''); setView('all'); }}>Clear filters</Button>}
         />
       ) : (
         <>
@@ -207,7 +210,7 @@ export default function Inventory() {
       )}
 
       <ProductDrawer product={opened} onClose={() => setOpenId(null)} onEdit={(p) => setForm({ product: p })} />
-      <ProductForm open={!!form} product={form?.product} onClose={() => setForm(null)} />
+      <ProductForm open={!!form && canEdit} product={form?.product} onClose={() => setForm(null)} />
     </div>
   );
 }

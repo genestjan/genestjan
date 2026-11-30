@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { Badge, Button, Field, Input, Modal, Money, MoneyInput, cx } from '@/ui/kit';
 import { PAY_METHODS, settle } from '@/domain/payments';
@@ -19,6 +19,16 @@ export function PayModal({ open, due, busy, noShift, onClose, onConfirm }: Props
   const [method, setMethod] = useState<PayMethod>('cash');
   const [amt, setAmt] = useState<number | null>(null);
   const [ref, setRef] = useState('');
+
+  // Start clean every time the modal opens, so a new sale never inherits the last one's payments.
+  useEffect(() => {
+    if (open) {
+      setList([]);
+      setMethod('cash');
+      setAmt(null);
+      setRef('');
+    }
+  }, [open]);
 
   const addedPaid = list.reduce((s, p) => s + p.amount, 0);
   const remaining = Math.max(0, due - addedPaid);
@@ -100,7 +110,7 @@ export function PayModal({ open, due, busy, noShift, onClose, onConfirm }: Props
             onClick={() => setMethod(m.id)}
             className={cx(
               'h-12 rounded-xl border text-[13px] font-semibold transition',
-              method === m.id ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-raised text-muted hover:text-ink',
+              method === m.id ? 'border-brand bg-brand-soft text-brand-text' : 'border-line bg-raised text-muted hover:text-ink',
             )}
           >
             {m.id === 'bank' ? 'Bank' : m.label}
@@ -110,12 +120,12 @@ export function PayModal({ open, due, busy, noShift, onClose, onConfirm }: Props
 
       <div className="mt-3 grid gap-3">
         <Field label="Amount">
-          <MoneyInput key={list.length} value={entry} onChange={setAmt} autoFocus />
+          <MoneyInput key={list.length} value={entry} onChange={setAmt} autoFocus onEnter={() => canConfirm && onConfirm(effective)} />
         </Field>
         {method === 'cash' && remaining > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {cashChips(remaining).map((c, i) => (
-              <button key={c} onClick={() => setAmt(c)} className="h-10 rounded-xl border border-line bg-raised px-3 text-sm font-semibold hover:border-brand/50">
+              <button key={c} onClick={() => setAmt(c)} className="h-11 rounded-xl border border-line bg-raised px-3 text-sm font-semibold hover:border-brand/50">
                 {i === 0 ? 'Exact ' : ''}
                 <Money value={c} />
               </button>

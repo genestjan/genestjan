@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { Forecast } from '@/domain/cashflow';
-import { moneyShort } from '@/domain/util';
+import { money } from '@/domain/util';
 import { fmtDay } from './helpers';
 
 const W = 640;
@@ -47,7 +47,7 @@ export function ForecastChart({ fc, buffer }: { fc: Forecast; buffer: number }) 
         <text x={PAD.l} y={H - 6} fontSize="11" fill="currentColor">{fmtDay(pts[0].date)}</text>
         <text x={W - PAD.r} y={H - 6} fontSize="11" fill="currentColor" textAnchor="end">{fmtDay(last.date)}</text>
         {buffer > 0 && (
-          <text x={W - PAD.r} y={yb - 4} fontSize="11" fill="currentColor" textAnchor="end">Safety buffer {moneyShort(buffer)}</text>
+          <text x={W - PAD.r} y={yb - 4} fontSize="11" fill="currentColor" textAnchor="end">Safety buffer {money(buffer)}</text>
         )}
       </g>
     </svg>

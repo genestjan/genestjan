@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { dayKey } from '@/domain/dates';
 import { Wallet } from 'lucide-react';
 import { saveAccount } from '@/data/actions';
 import { ACCOUNTS } from '@/domain/cashflow';
@@ -11,9 +12,9 @@ function SetupForm({ accounts, onDone }: { accounts: Account[]; onDone?: () => v
     for (const a of accounts) v[a.id] = a.openingBalance;
     return v;
   });
-  const [date, setDate] = useState(() => new Date(accounts[0]?.openingDate ?? Date.now()).toLocaleDateString('en-CA'));
+  const [date, setDate] = useState(() => dayKey(accounts[0]?.openingDate ?? Date.now()));
   const save = async () => {
-    const iso = new Date(`${date || new Date().toLocaleDateString('en-CA')}T00:00:00`).toISOString();
+    const iso = new Date(`${date || dayKey(Date.now())}T00:00:00+08:00`).toISOString();
     const ok = await run(async () => {
       for (const a of ACCOUNTS) await saveAccount(a.id, vals[a.id], iso);
       return true;
@@ -41,7 +42,7 @@ export function SetupCard({ accounts }: { accounts: Account[] }) {
   return (
     <Card className="mx-auto max-w-xl">
       <div className="mb-4 flex items-center gap-3">
-        <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-brand"><Wallet className="h-5 w-5" /></div>
+        <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-brand-text"><Wallet className="h-5 w-5" /></div>
         <div>
           <h2 className="text-lg font-bold">Tell me how much money you have today</h2>
           <p className="text-sm text-muted">Count each place once. You can change this later.</p>

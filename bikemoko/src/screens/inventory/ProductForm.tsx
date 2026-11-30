@@ -6,6 +6,7 @@ import { createProduct, productHasHistory, updateProduct, type ProductInput } fr
 import { nextItemCode } from '@/domain/itemcode';
 import { ProductPhotos } from './ProductPhotos';
 import { useSession } from '@/app/session';
+import { can } from '@/app/permissions';
 import type { Product } from '@/domain/types';
 
 const blank: ProductInput = {
@@ -15,8 +16,9 @@ const blank: ProductInput = {
 
 /** New product (no `product`) or edit. `initial` prefills a new product, for example from a scan. */
 export function ProductForm({ open, onClose, product, initial, onSaved }: { open: boolean; onClose: () => void; product?: Product; initial?: Partial<ProductInput>; onSaved?: (p: Product) => void }) {
-  // Remount on open so the form always starts from the right values.
-  if (!open) return null;
+  const { role } = useSession();
+  // Remount on open so the form always starts from the right values. Only roles the cloud lets edit products see it.
+  if (!open || !can(role, 'product.edit')) return null;
   return <FormBody key={product?.id ?? 'new'} onClose={onClose} product={product} initial={initial} onSaved={onSaved} />;
 }
 

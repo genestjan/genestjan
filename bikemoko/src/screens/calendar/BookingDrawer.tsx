@@ -78,10 +78,10 @@ export function BookingDrawer({
       sub={day.toLocaleDateString('en-PH', { weekday: 'long', day: 'numeric', month: 'long' })}
       footer={
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" disabled={!customerId} onClick={() => nav(`/repairs/estimate/new?customer=${customerId}`)}>
+          <Button variant="ghost" disabled={!customerId} onClick={() => nav(`/repairs/estimate/new?customer=${customerId}`)}>
             Open full estimate
           </Button>
-          <Button className="ml-auto" disabled={busy} onClick={book}>
+          <Button variant="primary" className="ml-auto" loading={busy} onClick={book}>
             Book job
           </Button>
         </div>
@@ -124,6 +124,9 @@ export function BookingDrawer({
             {!services.length && <div className="text-sm text-muted">No services set up yet.</div>}
           </div>
         </Field>
+        <Field label="Start time">
+          <Input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} />
+        </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Mechanic">
             <Select value={mechanicId} onChange={(e) => setMechanicId(e.target.value)}>
@@ -141,9 +144,6 @@ export function BookingDrawer({
             </Select>
           </Field>
         </div>
-        <Field label="Start time">
-          <Input type="time" step={900} value={time} onChange={(e) => setTime(e.target.value)} />
-        </Field>
         <div className="flex items-center justify-between rounded-xl bg-raised px-3 py-3 text-sm">
           <span className="text-muted">Labour total</span>
           <Money value={totals.total} strong />

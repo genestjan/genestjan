@@ -6,16 +6,18 @@ import { Wordmark } from '@/brand/Logo';
 import { Button, Card, Field, Input, Segmented, Select, cx, toast } from '@/ui/kit';
 import { db } from '@/data/db';
 import { DEFAULT_SETTINGS, seedIfEmpty } from '@/data/seed';
-import { cloudConfigured, currentLogin, linkMyLogin, listUnlinkedStaff, pullNow, signIn, signOut, uploadLocalSnapshot } from '@/data/sync';
-import { setDevicePrefix, uid } from '@/domain/util';
+import { claimDeviceCode, cloudConfigured, currentLogin, newId, whoamiNow, pullNow, signIn, signOut, uploadLocalSnapshot, type JoinResult } from '@/data/sync';
+import { JoinCodeForm } from '@/app/JoinCode';
+import { getDevicePrefix, setDevicePrefix, uid } from '@/domain/util';
 import { useSession } from '@/app/session';
 import type { Staff } from '@/domain/types';
-import { commitOwnerSetup, rollbackSetup, type OwnerSetup, type Written } from './commit';
+import { commitOwnerSetup, rollbackSetup, snapshotBefore, type OwnerSetup, type Written } from './commit';
 import {
-  cleanDeviceCode, deviceKind, firstTeamError, localDocNos, suggestDeviceCode, usedDeviceCodes, validatePinPair, type StaffDraft, type TeamRole,
+  cleanDeviceCode, deviceKind, firstTeamError, localDocNos, markWizardDone, readSetupPending, suggestDeviceCode, usedDeviceCodes, validatePinPair, writeSetupPending,
+  type StaffDraft, type TeamRole,
 } from './helpers';
 
-type Step = 'welcome' | 'owner' | 'shop' | 'team' | 'finish' | 'done' | 'j-login' | 'j-pick' | 'j-sync' | 'j-device';
+type Step = 'welcome' | 'owner' | 'shop' | 'team' | 'finish' | 'done' | 'j-login' | 'j-code' | 'j-sync' | 'j-device';
 
 const OWNER_STEPS: { id: Step; label: string }[] = [
   { id: 'owner', label: 'You' },
@@ -25,7 +27,7 @@ const OWNER_STEPS: { id: Step; label: string }[] = [
 ];
 const JOIN_STEPS: { id: Step; label: string }[] = [
   { id: 'j-login', label: 'Sign in' },
-  { id: 'j-pick', label: 'Who are you' },
+  { id: 'j-code', label: 'Owner\'s code' },
   { id: 'j-sync', label: 'Get the shop' },
   { id: 'j-device', label: 'This device' },
 ];
@@ -41,17 +43,21 @@ const BIG_INPUT = 'h-12 text-base';
 const PIN_INPUT = 'h-14 text-center text-2xl tracking-[0.6em]';
 
 const alreadyHasData = (m: string) => /already has data/i.test(m);
-const alreadyLinked = (m: string) => /already linked to a staff member/i.test(m);
+/** Setup codes are shown as XXXX-XXXX-XXXX-XXXX; keep letters, digits and dashes while typing. */
+const cleanSetupCode = (v: string) => v.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 19);
 
 export function SetupWizard({ onDone }: { onDone: () => void }) {
   const nav = useNavigate();
   const { setStaffId } = useSession();
   const cloud = cloudConfigured();
-  const [step, setStep] = useState<Step>('welcome');
+  // A cloud setup that started and did not finish comes back at its last step, with the same request id.
+  const [pending] = useState(() => (cloud ? readSetupPending() : null));
+  const [step, setStep] = useState<Step>(pending ? 'finish' : 'welcome');
 
   // Owner path
-  const [ownerId] = useState(uid);
-  const [ownerName, setOwnerName] = useState('Rogel Bito-on');
+  const [ownerId] = useState(() => pending?.ownerId ?? uid());
+  const [setupCode, setSetupCode] = useState('');
+  const [ownerName, setOwnerName] = useState('');
   const [pin, setPin] = useState('');
   const [pin2, setPin2] = useState('');
   const [shopName, setShopName] = useState(DEFAULT_SETTINGS.shopName);
@@ -68,9 +74,6 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
 
   // Join path
   const [signedInAs, setSignedInAs] = useState<string | null>(null);
-  const [people, setPeople] = useState<{ id: string; name: string; role: string }[] | null>(null);
-  const [pick, setPick] = useState<{ id: string; name: string; role: string } | null>(null);
-  const [staffPin, setStaffPin] = useState('');
   const [linkedId, setLinkedId] = useState<string | null>(null);
   const [progress, setProgress] = useState<[number, number]>([0, 1]);
   const [pulled, setPulled] = useState(false);
@@ -103,7 +106,6 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
   const finishOwner = async () => {
     setBusy(true);
     setError(null);
-    let w: Written | null = null;
     try {
       if (cloud) {
         if (!signedInAs) {
@@ -113,25 +115,48 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
           setSignedInAs(email.trim());
           setPassword('');
         }
-        w = await commitOwnerSetup(setup, false);
-        setWritten(w);
-        const up = await uploadLocalSnapshot(ownerId);
-        if (up) {
-          await rollbackSetup(w);
-          setWritten(null);
-          setJoinInstead(alreadyHasData(up));
-          throw new Error(alreadyHasData(up) ? 'The cloud already has a shop in it, so nothing was changed.' : up);
+        if (cleanSetupCode(setupCode).replace(/-/g, '').length !== 16) throw new Error('Type the setup code from the Supabase SQL editor. It looks like ABCD-EFGH-JKMN-PQRS.');
+        // The marker goes down BEFORE anything is saved, so a crash or a closed app brings the wizard back here.
+        let m = readSetupPending();
+        if (!m) {
+          m = { idem: newId(), ownerId, written: null, ...(await snapshotBefore()) };
+          writeSetupPending(m);
         }
+        if (!m.written) {
+          m = { ...m, written: await commitOwnerSetup(setup, false) };
+          writeSetupPending(m);
+        }
+        setWritten(m.written);
+        const up = await uploadLocalSnapshot(m.ownerId, setupCode, m.idem);
+        if (up) {
+          if (up.transient) throw new Error('Could not reach the shop cloud. Your setup is kept on this device. Check the internet and press Connect and finish again.');
+          await rollbackSetup(m.written!, m);
+          writeSetupPending(null);
+          setWritten(null);
+          setJoinInstead(alreadyHasData(up.error));
+          throw new Error(alreadyHasData(up.error) ? 'The cloud already has a shop in it, so nothing was changed.' : up.error);
+        }
+        writeSetupPending(null);
+        const taken = await claimDeviceCode(getDevicePrefix() || cleanDeviceCode(device));
+        if (taken) toast.bad(`${taken}. Change this device's code in Settings later.`);
       } else {
-        w = await commitOwnerSetup(setup, true);
-        setWritten(w);
+        setWritten(await commitOwnerSetup(setup, true));
       }
+      markWizardDone();
       go('done');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Throw away a setup that never reached the cloud and start the wizard again. */
+  const abandonPending = async () => {
+    const m = readSetupPending();
+    if (m?.written) await rollbackSetup(m.written, m);
+    writeSetupPending(null);
+    window.location.reload();
   };
 
   const enterApp = (staffId: string | null, to = '/') => {
@@ -173,11 +198,15 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
         setSignedInAs(email.trim());
         setPassword('');
       }
-      setPeople(null);
-      const list = await listUnlinkedStaff();
-      if (list === null) throw new Error('Could not get the list of people. Check the internet and try again.');
-      setPeople(list);
-      go('j-pick');
+      // A login that is already linked (for example after reinstalling) goes straight to the download.
+      const me = await whoamiNow();
+      if (me?.staffId) {
+        setLinkedId(me.staffId);
+        setPulled(false);
+        go('j-sync');
+      } else {
+        go('j-code');
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -185,17 +214,8 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
     }
   };
 
-  const joinLink = async () => {
-    if (!pick) return;
-    setBusy(true);
-    setError(null);
-    const r = await linkMyLogin(pick.id, staffPin);
-    setBusy(false);
-    if (r && !alreadyLinked(r)) {
-      setStaffPin('');
-      return setError(r);
-    }
-    setLinkedId(r ? null : pick.id);
+  const joined = (r: JoinResult) => {
+    setLinkedId(r.staffId ?? null);
     setPulled(false);
     go('j-sync');
   };
@@ -223,7 +243,15 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
   const finishJoin = async () => {
     const code = cleanDeviceCode(joinCode);
     if (!code) return setError('Type a device code, for example PH1.');
+    // Receipt numbers start again from 1 on this device, so a code already on the shop's receipts would clash.
+    const used = usedDeviceCodes(await localDocNos());
+    if (used.includes(code)) return setError(`${code} is already on the shop's receipts or jobs. Use ${suggestDeviceCode(used, deviceKind())} instead.`);
+    setBusy(true);
+    const taken = await claimDeviceCode(code);
+    setBusy(false);
+    if (taken) return setError(`${taken}. Pick another code, for example ${suggestDeviceCode([...usedDeviceCodes(await localDocNos()), code], deviceKind())}.`);
     setDevicePrefix(code);
+    markWizardDone();
     const me: Staff | undefined = linkedId ? await db.staff.get(linkedId) : undefined;
     toast.ok(me ? `Welcome, ${me.name.split(' ')[0]}` : 'Shop ready. Choose who you are.');
     enterApp(me?.id ?? null, me?.role === 'mechanic' ? '/my-jobs' : '/');
@@ -231,7 +259,8 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
 
   const switchToJoin = async () => {
     // Nothing from this wizard is left behind, so the pulled shop is the only one on this device.
-    if (written) await rollbackSetup(written);
+    if (written) await rollbackSetup(written, readSetupPending() ?? undefined);
+    writeSetupPending(null);
     setWritten(null);
     setJoinInstead(false);
     setLinkedId(null);
@@ -283,7 +312,7 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
     body = (
       <StepCard title="Who is the owner?" sub="This is you. You will use this name and PIN to open the app.">
         <Field label="Your name">
-          <Input className={BIG_INPUT} value={ownerName} onChange={(e) => setOwnerName(e.target.value)} autoComplete="name" />
+          <Input className={BIG_INPUT} value={ownerName} onChange={(e) => setOwnerName(e.target.value)} autoComplete="name" placeholder="For example, Rogel Bito-on" />
         </Field>
         <Field label="Choose a 4-number PIN" hint="Pick numbers only you know. Not 1234, 0000 or 1111.">
           <Input className={PIN_INPUT} type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} aria-label="PIN" />
@@ -357,13 +386,25 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
   } else if (step === 'finish') {
     body = (
       <StepCard title={cloud ? 'Connect to the shop cloud' : 'Ready to finish'} sub={cloud ? 'Sign in with the email and password for the shop cloud. This login becomes the owner, so other phones can join later.' : 'Here is what will be saved on this device.'}>
-        <ul className="space-y-1.5 rounded-2xl bg-raised/60 p-4 text-sm">
+        {!pending && <ul className="space-y-1.5 rounded-2xl bg-raised/60 p-4 text-sm">
           <li><span className="text-muted">Owner:</span> <b>{ownerName.trim()}</b></li>
           <li><span className="text-muted">Shop:</span> <b>{shopName.trim()}</b></li>
           <li><span className="text-muted">This device:</span> <b className="num">{cleanDeviceCode(device)}</b></li>
           <li><span className="text-muted">Team:</span> <b>{team.length === 0 ? 'Just you for now' : `${team.length} more ${team.length === 1 ? 'person' : 'people'}`}</b></li>
           <li><span className="text-muted">Price list:</span> <b>The standard repair services are added for you</b></li>
-        </ul>
+        </ul>}
+        {pending && (
+          <div className="space-y-3 rounded-2xl border border-warn/40 bg-warn/10 p-4 text-sm">
+            <p className="font-medium">Setup did not finish last time. Your shop is saved on this device but not yet in the cloud.</p>
+            <p className="text-muted">Sign in and type the setup code, then press Connect and finish. Or start again from the beginning.</p>
+            <Button onClick={() => void abandonPending()}>Start again</Button>
+          </div>
+        )}
+        {cloud && (
+          <Field label="Setup code" hint="One line in the Supabase SQL editor makes it: select app.new_setup_token(); It works once.">
+            <Input className={cx(BIG_INPUT, 'font-mono uppercase tracking-wider')} autoComplete="off" spellCheck={false} value={setupCode} onChange={(e) => setSetupCode(cleanSetupCode(e.target.value))} aria-label="Setup code" />
+          </Field>
+        )}
         {cloud && (
           signedInAs ? (
             <p className="flex items-center gap-2 text-sm text-ok"><Cloud className="h-4 w-4" /> Signed in as {signedInAs}</p>
@@ -405,7 +446,7 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
           <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-raised/60 p-4">
             <Cloud className="h-5 w-5 text-ok" />
             <div className="min-w-0 flex-1 text-sm"><div className="font-semibold">Signed in</div><div className="truncate text-muted">{signedInAs}</div></div>
-            <Button onClick={() => void signOut().then(() => setSignedInAs(null))}>Use a different login</Button>
+            <Button onClick={() => void signOut().then((e) => (e ? setError(e) : setSignedInAs(null)))}>Use a different login</Button>
           </div>
         ) : (
           <>
@@ -419,28 +460,10 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
         )}
       </StepCard>
     );
-  } else if (step === 'j-pick') {
+  } else if (step === 'j-code') {
     body = (
-      <StepCard title={pick ? `Enter the PIN for ${pick.name}` : 'Who are you?'} sub={pick ? 'Type your own 4-number PIN.' : 'Tap your name.'}>
-        {!pick ? (
-          people && people.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3">
-              {people.map((p) => (
-                <button key={p.id} onClick={() => { setPick(p); setStaffPin(''); setError(null); }} className="flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-raised p-4 text-center transition hover:border-brand/50 active:scale-[0.98]">
-                  <span className="text-base font-semibold leading-tight">{p.name}</span>
-                  <span className="text-xs capitalize text-faint">{p.role}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-3 rounded-2xl border border-dashed border-line p-5 text-sm text-muted">
-              <p>Nobody is waiting to be linked. This usually means this login is already linked to a person.</p>
-              <Button size="lg" className="h-12" block variant="primary" onClick={() => { setLinkedId(null); setPulled(false); go('j-sync'); }}>Continue and download the shop</Button>
-            </div>
-          )
-        ) : (
-          <Input className={PIN_INPUT} type="password" inputMode="numeric" autoComplete="off" maxLength={4} autoFocus value={staffPin} onChange={(e) => setStaffPin(e.target.value.replace(/\D/g, ''))} aria-label="Staff PIN" />
-        )}
+      <StepCard title="Type the owner's code" sub="On the owner's phone or computer: Settings, then Staff, then Link a phone next to your name. A 6-character code shows. Type it here.">
+        <JoinCodeForm big onLinked={joined} />
       </StepCard>
     );
   } else if (step === 'j-sync') {
@@ -483,7 +506,7 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
   } else if (step === 'finish') {
     actions = (
       <>
-        <Button size="lg" className="h-14 px-5" icon={<ArrowLeft className="h-5 w-5" />} disabled={busy} onClick={() => go('team')}>Back</Button>
+        {!(pending || written) && <Button size="lg" className="h-14 px-5" icon={<ArrowLeft className="h-5 w-5" />} disabled={busy} onClick={() => go('team')}>Back</Button>}
         <Button size="lg" variant="primary" className="h-14 flex-1 text-base" loading={busy} onClick={() => void finishOwner()}>{cloud ? 'Connect and finish' : 'Finish setup'}</Button>
       </>
     );
@@ -494,23 +517,31 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
         <Button size="lg" variant="primary" className="h-14 flex-1 text-base" loading={busy} onClick={() => void joinSignIn()}>{signedInAs ? 'Continue' : 'Sign in'}</Button>
       </>
     );
-  } else if (step === 'j-pick') {
-    actions = (
-      <>
-        <Button size="lg" className="h-14 px-5" icon={<ArrowLeft className="h-5 w-5" />} onClick={() => (pick ? (setPick(null), setStaffPin(''), setError(null)) : go('j-login'))}>Back</Button>
-        {pick && <Button size="lg" variant="primary" className="h-14 flex-1 text-base" loading={busy} disabled={staffPin.length !== 4} onClick={() => void joinLink()}>Link and continue</Button>}
-      </>
-    );
+  } else if (step === 'j-code') {
+    actions = <Button size="lg" className="h-14 px-5" icon={<ArrowLeft className="h-5 w-5" />} onClick={() => go('j-login')}>Back</Button>;
   } else if (step === 'j-sync') {
     actions = <Button size="lg" variant="primary" className="h-14 flex-1 text-base" disabled={!pulled} onClick={() => void toDevice()}>Next</Button>;
   } else if (step === 'j-device') {
-    actions = <Button size="lg" variant="primary" className="h-14 flex-1 text-base" onClick={() => void finishJoin()}>Open the app</Button>;
+    actions = <Button size="lg" variant="primary" className="h-14 flex-1 text-base" loading={busy} onClick={() => void finishJoin()}>Open the app</Button>;
   }
 
   const showRail = step !== 'welcome' && step !== 'done' && idx >= 0;
 
+  // Enter in a text box moves on, like pressing the main button (the code step has its own form).
+  const onEnter = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Enter' || busy || !(e.target instanceof HTMLInputElement)) return;
+    const go = step === 'owner' || step === 'shop' || step === 'team' ? next
+      : step === 'finish' ? () => void finishOwner()
+      : step === 'j-login' ? () => void joinSignIn()
+      : step === 'j-device' ? () => void finishJoin()
+      : null;
+    if (!go) return;
+    e.preventDefault();
+    go();
+  };
+
   return (
-    <div id="setup-scroll" className="grain h-full overflow-y-auto">
+    <div id="setup-scroll" className="grain h-full overflow-y-auto" onKeyDown={onEnter}>
       <div className="mx-auto grid min-h-full max-w-5xl gap-10 px-4 pb-32 pt-6 lg:grid-cols-[280px_1fr] lg:px-8 lg:pt-12">
         <aside className="hidden lg:block">
           <Wordmark size={40} />
@@ -518,7 +549,7 @@ export function SetupWizard({ onDone }: { onDone: () => void }) {
           {showRail && (
             <ol className="mt-10 space-y-1">
               {steps.map((s, i) => (
-                <li key={s.id} className={cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium', i === idx ? 'bg-brand-soft text-brand' : i < idx ? 'text-ink' : 'text-faint')}>
+                <li key={s.id} className={cx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium', i === idx ? 'bg-brand-soft text-brand-text' : i < idx ? 'text-ink' : 'text-faint')}>
                   <span className={cx('grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold', i < idx ? 'bg-ok/15 text-ok' : i === idx ? 'bg-brand text-brand-ink' : 'bg-raised')}>
                     {i < idx ? <Check className="h-4 w-4" /> : i + 1}
                   </span>
@@ -571,7 +602,7 @@ function StepCard({ title, sub, children }: { title: string; sub: string; childr
 function ChoiceTile({ icon, title, sub, badge, onClick }: { icon: ReactNode; title: string; sub: string; badge?: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="group flex min-h-[112px] items-center gap-4 rounded-3xl border border-line bg-surface p-5 text-left transition hover:border-brand/60 active:scale-[0.99]">
-      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">{icon}</span>
+      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand-text">{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block font-display text-xl font-bold">{title}</span>
         {badge && <span className="mt-1 inline-block whitespace-nowrap rounded-full bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-muted">{badge}</span>}

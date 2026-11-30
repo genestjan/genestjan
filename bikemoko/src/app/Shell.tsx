@@ -7,6 +7,9 @@ import { useSession } from './session';
 import { useStaffLoaded } from '@/data/hooks';
 import { cx, Modal, Button, toast } from '@/ui/kit';
 import type { Staff } from '@/domain/types';
+import { JoinCodeForm } from './JoinCode';
+
+const ROLE_ORDER: Staff['role'][] = ['owner', 'cashier', 'advisor', 'mechanic', 'warehouse'];
 
 const ROLE_LABEL: Record<Staff['role'], string> = {
   owner: 'Owner',
@@ -31,21 +34,35 @@ function useOnline() {
   return on;
 }
 
+/** Readable initials: near-black on light staff colours, white on dark ones (staff colours come from data). */
+export function initialsColor(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return '#ffffff';
+  const n = parseInt(m[1], 16);
+  const lin = (c: number) => { const x = c / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return L > 0.35 ? '#111111' : '#ffffff';
+}
+
 export function Avatar({ staff, size = 36 }: { staff: Pick<Staff, 'name' | 'color'> | null; size?: number }) {
   const initials = (staff?.name ?? '?').replace(/\(.*\)/, '').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const bg = staff?.color ?? '#555555';
   return (
-    <span className="grid shrink-0 place-items-center rounded-full font-display text-sm font-bold text-white" style={{ width: size, height: size, background: staff?.color ?? '#555' }}>
+    <span className="grid shrink-0 place-items-center rounded-full font-display text-sm font-bold" style={{ width: size, height: size, background: bg, color: initialsColor(bg) }}>
       {initials}
     </span>
   );
 }
 
-/** Quick user switch with a 4-digit PIN. */
+/** Quick user switch with a 4-digit PIN. Only on an open device (local-only build or the owner's login). */
 export function StaffSwitcher({ open, onClose, locked = false }: { open: boolean; onClose: () => void; /** Nobody is signed in: the sheet cannot be dismissed. */ locked?: boolean }) {
   const all = useStaffLoaded();
   const loaded = all !== undefined;
-  const staff = (all ?? []).filter((s) => s.active);
-  const { setStaffId, setSetup } = useSession();
+  const { setStaffId, setSetup, deviceMode } = useSession();
+  // Someone without a PIN on this device (PINs only reach the owner's devices) cannot be picked.
+  const staff = (all ?? [])
+    .filter((s) => s.active && /^\d{4}$/.test(s.pin ?? ''))
+    .sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || a.name.localeCompare(b.name));
   const [pick, setPick] = useState<Staff | null>(null);
   const [pin, setPin] = useState('');
   useEffect(() => {
@@ -56,13 +73,13 @@ export function StaffSwitcher({ open, onClose, locked = false }: { open: boolean
   }, [open]);
   // Never show an empty sheet: with nobody to choose, send the person to the Setup wizard.
   // Only once the staff list has really loaded: while it loads, an empty list means nothing.
-  const nobody = loaded && staff.length === 0;
+  const nobody = loaded && (all ?? []).filter((s) => s.active).length === 0;
   useEffect(() => {
-    if (open && nobody) {
+    if (open && nobody && deviceMode === 'open') {
       onClose();
       setSetup(true);
     }
-  }, [open, nobody, onClose, setSetup]);
+  }, [open, nobody, onClose, setSetup, deviceMode]);
   // With nobody signed in the sheet cannot be closed (Esc, backdrop and the close button all do nothing).
   const close = locked ? () => undefined : onClose;
   useEffect(() => {
@@ -77,6 +94,24 @@ export function StaffSwitcher({ open, onClose, locked = false }: { open: boolean
       }
     }
   }, [pin, pick, setStaffId, onClose]);
+
+  if (deviceMode === 'unlinked') {
+    return (
+      <Modal open={open} onClose={close} title="Link this device">
+        <p className="mb-4 text-sm text-muted">
+          This device is signed in to the shop cloud, but the login is not linked to a person yet (or that person was switched off). Ask the owner for a code.
+        </p>
+        <JoinCodeForm onLinked={(r) => toast.ok(`Welcome, ${(r.name ?? '').split(' ')[0] || 'back'}`)} />
+      </Modal>
+    );
+  }
+  if (deviceMode === 'person') {
+    return (
+      <Modal open={open && locked} onClose={close} title="Getting your details">
+        <p className="text-sm text-muted">This device belongs to one person. Their details are still downloading. Keep the app open and connected to the internet.</p>
+      </Modal>
+    );
+  }
 
   return (
     <Modal open={open && loaded && !nobody} onClose={close} title={pick ? `Enter PIN for ${pick.name}` : 'Who is using this device?'}>
@@ -114,7 +149,7 @@ export function StaffSwitcher({ open, onClose, locked = false }: { open: boolean
               ),
             )}
           </div>
-          <p className="mt-4 text-center text-xs text-faint">Starter PINs are in Settings. Change them before going live.</p>
+          <p className="mt-4 text-center text-xs text-faint">Type your own 4-number PIN.</p>
         </div>
       )}
     </Modal>
@@ -122,8 +157,11 @@ export function StaffSwitcher({ open, onClose, locked = false }: { open: boolean
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { staff, role, status, theme, setTheme } = useSession();
+  const { staff, role, status, theme, setTheme, deviceMode } = useSession();
   const [switching, setSwitching] = useState(false);
+  // Staff phones and counter PCs signed in with their own login belong to that one person: no switching.
+  const canSwitch = deviceMode === 'open';
+  const startSwitch = () => canSwitch && setSwitching(true);
   const [more, setMore] = useState(false);
   const online = useOnline();
   const nav = useNavigate();
@@ -156,6 +194,19 @@ export function Shell({ children }: { children: ReactNode }) {
   }, [items, nav]);
 
   useEffect(() => setMore(false), [loc.pathname]);
+  // --nav-h on <html>: the phone bottom bar's height (0 when hidden), for anything that must sit above it.
+  useEffect(() => {
+    const el = document.getElementById('bottom-nav');
+    const set = () => document.documentElement.style.setProperty('--nav-h', `${el?.offsetHeight ?? 0}px`);
+    set();
+    window.addEventListener('resize', set);
+    const ro = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(set) : null;
+    if (ro && el) ro.observe(el);
+    return () => {
+      window.removeEventListener('resize', set);
+      ro?.disconnect();
+    };
+  }, [role]);
 
   const groups = ['Sell', 'Workshop', 'Stock', 'Shop'] as const;
   const tabs = (role === 'none' ? [] : MOBILE_TABS[role]).map((to) => NAV.find((n) => n.to === to)!).filter(Boolean);
@@ -182,7 +233,7 @@ export function Shell({ children }: { children: ReactNode }) {
                     className={({ isActive }) =>
                       cx(
                         'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition',
-                        isActive ? 'bg-brand-soft text-brand' : 'text-muted hover:bg-raised hover:text-ink',
+                        isActive ? 'bg-brand-soft text-brand-text' : 'text-muted hover:bg-raised hover:text-ink',
                       )
                     }
                   >
@@ -210,13 +261,13 @@ export function Shell({ children }: { children: ReactNode }) {
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
           </div>
-          <button onClick={() => setSwitching(true)} className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-raised">
+          <button onClick={startSwitch} disabled={!canSwitch} className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition enabled:hover:bg-raised">
             <Avatar staff={staff} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-semibold">{staff?.name ?? 'Sign in'}</div>
               <div className="text-xs text-faint">{staff ? ROLE_LABEL[staff.role] : 'Tap to choose'}</div>
             </div>
-            <ChevronsUpDown className="h-4 w-4 text-faint" />
+            {canSwitch && <ChevronsUpDown className="h-4 w-4 text-faint" />}
           </button>
         </div>
       </aside>
@@ -227,10 +278,10 @@ export function Shell({ children }: { children: ReactNode }) {
           <Wordmark size={30} sub={false} />
           <div className="flex items-center gap-1">
             {!online && <WifiOff className="mr-1 h-4 w-4 text-warn" />}
-            <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="rounded-lg p-2 text-muted" aria-label="Toggle theme">
+            <button onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="grid h-11 w-11 place-items-center rounded-lg text-muted" aria-label="Toggle theme">
               {theme === 'dark' ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
             </button>
-            <button onClick={() => setSwitching(true)} aria-label="Switch user">
+            <button onClick={startSwitch} disabled={!canSwitch} className="grid h-11 w-11 place-items-center" aria-label={canSwitch ? 'Switch user' : staff?.name ?? 'Signed in'}>
               <Avatar staff={staff} size={32} />
             </button>
           </div>
@@ -241,13 +292,13 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Phone bottom bar */}
-      <nav className={cx('no-print safe-b fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 backdrop-blur-xl lg:hidden', role === 'none' && 'hidden')}>
+      <nav id="bottom-nav" className={cx('no-print safe-b fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 backdrop-blur-xl lg:hidden', role === 'none' && 'hidden')}>
         <div className="mx-auto grid max-w-md grid-cols-5 items-end px-2 pt-1.5">
           {[tabs[0], tabs[1], null, tabs[2]].map((t, i) =>
             t ? (
-              <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => cx('flex flex-col items-center gap-1 pb-2 pt-1 text-[11px] font-semibold', isActive ? 'text-brand' : 'text-faint')}>
+              <NavLink key={t.to} to={t.to} end={t.to === '/'} className={({ isActive }) => cx('flex flex-col items-center gap-1 pb-2 pt-1 text-[11px] font-semibold', isActive ? 'text-brand-text' : 'text-faint')}>
                 <t.icon className="h-[22px] w-[22px]" />
-                {t.label.split(' ')[0]}
+                {t.shortLabel}
               </NavLink>
             ) : (
               <div key={'scan' + i} className="flex justify-center">
@@ -257,7 +308,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </div>
             ),
           )}
-          <button onClick={() => setMore(true)} className={cx('flex flex-col items-center gap-1 pb-2 pt-1 text-[11px] font-semibold', more ? 'text-brand' : 'text-faint')}>
+          <button onClick={() => setMore(true)} className={cx('flex flex-col items-center gap-1 pb-2 pt-1 text-[11px] font-semibold', more ? 'text-brand-text' : 'text-faint')}>
             <MoreHorizontal className="h-[22px] w-[22px]" />
             More
           </button>
@@ -267,15 +318,17 @@ export function Shell({ children }: { children: ReactNode }) {
       <Modal open={more} onClose={() => setMore(false)} title="Menu">
         <div className="grid grid-cols-3 gap-2.5">
           {items.map((i) => (
-            <NavLink key={i.to} to={i.to} end={i.to === '/'} className={({ isActive }) => cx('flex flex-col items-center gap-2 rounded-2xl border p-3.5 text-center text-xs font-semibold transition', isActive ? 'border-brand/40 bg-brand-soft text-brand' : 'border-line bg-raised text-muted')}>
+            <NavLink key={i.to} to={i.to} end={i.to === '/'} className={({ isActive }) => cx('flex flex-col items-center gap-2 rounded-2xl border p-3.5 text-center text-xs font-semibold transition', isActive ? 'border-brand/40 bg-brand-soft text-brand-text' : 'border-line bg-raised text-muted')}>
               <i.icon className="h-6 w-6" />
               {i.label}
             </NavLink>
           ))}
         </div>
-        <Button className="mt-4" block icon={<LogOut className="h-4 w-4" />} onClick={() => { setMore(false); setSwitching(true); }}>
-          Switch user
-        </Button>
+        {canSwitch && (
+          <Button className="mt-4" block icon={<LogOut className="h-4 w-4" />} onClick={() => { setMore(false); setSwitching(true); }}>
+            Switch user
+          </Button>
+        )}
       </Modal>
 
       <StaffSwitcher open={locked || switching} locked={locked} onClose={() => setSwitching(false)} />

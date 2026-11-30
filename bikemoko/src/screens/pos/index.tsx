@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ProductThumb } from '../inventory/ProductPhotos';
 import { useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Clock, Minus, Printer, ScanBarcode, ShoppingCart, Trash2, UserRound, Wrench, X } from 'lucide-react';
@@ -18,6 +18,40 @@ import { ShiftPanel } from './ShiftPanel';
 import { Receipt, type ReceiptSize } from './Receipt';
 
 
+/** Height of the phone bottom nav, so the cart bar can sit just above it. Falls back to 72px. */
+function useNavHeight() {
+  const [h, setH] = useState(72);
+  useLayoutEffect(() => {
+    const read = () => {
+      const nav = document.querySelector('nav.fixed.bottom-0') as HTMLElement | null;
+      // Hidden nav (no one signed in yet) measures 0; the interval picks the real height up after sign-in.
+      const v = nav ? nav.offsetHeight : 72;
+      setH((old) => (old === v ? old : v));
+    };
+    read();
+    window.addEventListener('resize', read);
+    const t = window.setInterval(read, 300);
+    return () => {
+      window.removeEventListener('resize', read);
+      window.clearInterval(t);
+    };
+  }, []);
+  return h;
+}
+
+function usePhone() {
+  const q = '(max-width: 767px)';
+  const [m, setM] = useState(() => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(q).matches : false));
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia(q);
+    const f = () => setM(mq.matches);
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, []);
+  return m;
+}
+
 interface CartLine {
   productId: string;
   qty: number;
@@ -28,6 +62,7 @@ interface Confirm {
   title: string;
   text: string;
   yes: string;
+  keep?: string;
   go: () => void;
 }
 
@@ -67,6 +102,8 @@ export default function Screen() {
   const [size, setSizeState] = useState<ReceiptSize>(readSize);
   const [busy, setBusy] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const navH = useNavHeight();
+  const phone = usePhone();
 
   const byProduct = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
   const levels = useMemo(() => new Map(stock.map((s) => [s.id, s])), [stock]);
@@ -81,6 +118,8 @@ export default function Screen() {
   // ---- cart maths ----
   const subtotal = repair ? jobTotals(repair.lines).total : cart.reduce((s, l) => s + l.qty * (byProduct.get(l.productId)?.price ?? 0), 0);
   const discountC = applyDiscount(subtotal, discount);
+  const rawDiscount = discount.type === 'percent' ? Math.round((subtotal * Math.max(0, discount.value)) / 100) : Math.round(discount.value);
+  const discountCapped = discount.value > 0 && rawDiscount > subtotal;
   const { total, due } = billTotals(subtotal, discountC, repair?.deposit ?? 0);
   // Owner only, never on the customer receipt.
   const labor = useMemo(() => {
@@ -123,6 +162,30 @@ export default function Screen() {
     setParams(next, { replace: true });
   }, [params, products.length, byProduct, addProduct, setParams]);
 
+  // ?job=<id> from the repair job page: load that ready job as the bill
+  const jobFromUrl = useRef<string | null>(null);
+  useEffect(() => {
+    const id = params.get('job');
+    if (!id || jobFromUrl.current === id) return;
+    jobFromUrl.current = id;
+    (async () => {
+      const wo = await db.workOrders.get(id);
+      if (!wo) toast.bad('That repair job was not found');
+      else if (wo.status !== 'ready') toast.info(`${wo.jobNo} is not ready for billing yet`);
+      else {
+        setCart([]);
+        setCustomerId(null);
+        setDiscount({ type: 'amount', value: 0 });
+        setRepair(wo);
+        setTab('products');
+        toast.ok(`${wo.jobNo} loaded as a repair bill`);
+      }
+    })();
+    const next = new URLSearchParams(params);
+    next.delete('job');
+    setParams(next, { replace: true });
+  }, [params, setParams]);
+
   // ?customer=<id> from the Customers screen
   useEffect(() => {
     const id = params.get('customer');
@@ -162,8 +225,12 @@ export default function Screen() {
     const missing = repair ? undefined : cart.find((l) => byProduct.get(l.productId)?.isSerialized && !l.serial.trim());
     if (missing) return toast.bad(`Enter the serial number for ${byProduct.get(missing.productId)?.name}`);
     setCartOpen(false);
+    if (subtotal > 0 && total === 0) {
+      setConfirm({ title: 'Complete a free sale?', text: 'The discount makes this bill ₱0.00. Nothing will be charged. Only continue if that is what you want.', yes: 'Yes, ₱0.00 is right', keep: 'Change the discount', go: () => setPayOpen(true) });
+      return;
+    }
     setPayOpen(true);
-  }, [hasItems, repair, cart, byProduct]);
+  }, [hasItems, repair, cart, byProduct, subtotal, total]);
 
   const askClear = useCallback(() => {
     if (!hasItems) return;
@@ -254,38 +321,40 @@ export default function Screen() {
   const categories = useMemo(() => ['All', ...[...new Set(products.filter((p) => p.active).map((p) => p.category))].sort()], [products]);
   const shown = useMemo(() => products.filter((p) => p.active && (cat === 'All' || p.category === cat) && matchesQuery(p, q)).sort((a, b) => a.name.localeCompare(b.name)), [products, cat, q]);
 
-  const cartPanel = (
-    <CartPanel
-      lines={cart}
-      repair={repair}
-      byProduct={byProduct}
-      avail={avail}
-      customer={customer}
-      customers={customers}
-      onCustomer={setCustomerId}
-      discount={discount}
-      onDiscount={setDiscount}
-      subtotal={subtotal}
-      discountC={discountC}
-      deposit={repair?.deposit ?? 0}
-      labor={labor}
-      total={total}
-      due={due}
-      noShift={!shift}
-      onShift={() => setShiftOpen(true)}
-      onLine={(id, patch) => setCart((c) => c.map((l) => (l.productId === id ? { ...l, ...patch } : l)))}
-      onRemove={(id) => setCart((c) => c.filter((l) => l.productId !== id))}
-      onClear={askClear}
-      onPay={openPay}
-    />
-  );
+  const cartProps: CartProps = {
+      lines: cart,
+      repair,
+      byProduct,
+      avail,
+      customer,
+      customers,
+      onCustomer: setCustomerId,
+      discount,
+      onDiscount: setDiscount,
+      subtotal,
+      discountC,
+      deposit: repair?.deposit ?? 0,
+      labor,
+      total,
+      due,
+      noShift: !shift,
+      onShift: () => setShiftOpen(true),
+      onLine: (id, patch) => setCart((c) => c.map((l) => (l.productId === id ? { ...l, ...patch } : l))),
+      onRemove: (id) => setCart((c) => c.filter((l) => l.productId !== id)),
+      onClear: askClear,
+      onPay: openPay,
+      discountCapped,
+  };
+  const cartPanel = <CartPanel {...cartProps} />;
+
+  const cartPanelPhone = <CartPanel {...cartProps} hideTitle />;
 
   return (
-    <div className="pb-24 lg:pb-0">
+    <div className="pb-44 lg:pb-0">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold md:text-[28px]">Checkout</h1>
-          <p className="mt-0.5 hidden items-center gap-3 text-sm text-muted md:flex">
+          <p className="mt-0.5 hidden items-center gap-3 text-sm text-muted lg:flex">
             <span>
               <Kbd>F2</Kbd> search
             </span>
@@ -305,19 +374,19 @@ export default function Screen() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
         <div className="min-w-0 space-y-4">
           <div className="relative">
-            <ScanBarcode className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-brand" />
+            <ScanBarcode className="pointer-events-none absolute left-4 top-1/2 h-6 w-6 -translate-y-1/2 text-brand-text" />
             <input
               ref={searchRef}
               autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), onScan())}
-              placeholder="Scan barcode or type a name or item code, then Enter"
+              placeholder={phone ? 'Scan or search, then Enter' : 'Scan barcode or type a name or item code, then Enter'}
               aria-label="Scan or search products"
-              className="h-14 w-full rounded-2xl border border-line bg-raised pl-14 pr-12 text-lg text-ink placeholder:text-faint transition focus:border-brand/60 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-brand/15"
+              className="h-14 w-full rounded-2xl border border-line bg-raised pl-14 pr-12 text-base md:text-lg text-ink placeholder:text-faint transition focus:border-brand/60 focus:bg-surface focus:outline-none focus:ring-4 focus:ring-brand/15"
             />
             {q && (
-              <button aria-label="Clear search" onClick={() => (setQ(''), focusSearch())} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-faint hover:text-ink">
+              <button aria-label="Clear search" onClick={() => (setQ(''), focusSearch())} className="bm-icon absolute right-1 top-1/2 grid -translate-y-1/2 place-items-center rounded-md text-faint hover:text-ink">
                 <X className="h-5 w-5" />
               </button>
             )}
@@ -341,7 +410,7 @@ export default function Screen() {
                     onClick={() => setCat(c)}
                     className={cx(
                       'h-11 shrink-0 rounded-full border px-4 text-[13px] font-semibold transition md:h-9',
-                      cat === c ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-muted hover:text-ink',
+                      cat === c ? 'border-brand bg-brand-soft text-brand-text' : 'border-line bg-surface text-muted hover:text-ink',
                     )}
                   >
                     {c}
@@ -395,7 +464,7 @@ export default function Screen() {
 
       {/* phone floating cart bar */}
       {hasItems && (
-        <div className="no-print fixed inset-x-0 bottom-0 z-30 p-3 lg:hidden" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+        <div className="no-print fixed inset-x-0 z-30 px-3 pb-2 lg:hidden" style={{ bottom: navH }}>
           <button onClick={() => setCartOpen(true)} className="flex h-14 w-full items-center justify-between rounded-2xl bg-brand px-5 font-semibold text-brand-ink shadow-glow">
             <span className="flex items-center gap-2">
               <ShoppingCart className="h-5 w-5" /> {count} {count === 1 ? 'item' : 'items'}
@@ -405,8 +474,8 @@ export default function Screen() {
         </div>
       )}
       <div className="lg:hidden">
-        <Modal open={cartOpen} onClose={() => setCartOpen(false)} title="Cart">
-          <div className="-mx-5 -mb-5">{cartPanel}</div>
+        <Modal open={cartOpen} onClose={() => setCartOpen(false)} title={repair ? `Repair bill ${repair.jobNo}` : 'Cart'}>
+          <div className="-mx-5 -mb-5">{cartPanelPhone}</div>
         </Modal>
       </div>
 
@@ -420,7 +489,7 @@ export default function Screen() {
         footer={
           <>
             <Button block onClick={() => setConfirm(null)}>
-              Keep it
+              {confirm?.keep ?? 'Keep it'}
             </Button>
             <Button
               block
@@ -443,7 +512,7 @@ export default function Screen() {
           open
           wide
           onClose={() => (setSale(null), focusSearch())}
-          title={`Paid. ${sale.receiptNo}`}
+          title={`Receipt ${sale.receiptNo}`}
           footer={
             <>
               <Button icon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
@@ -530,6 +599,8 @@ interface CartProps {
   subtotal: number;
   discountC: number;
   deposit: number;
+  discountCapped?: boolean;
+  hideTitle?: boolean;
   labor: LaborShare | null;
   total: number;
   due: number;
@@ -546,9 +617,13 @@ function CartPanel(p: CartProps) {
   return (
     <div className="flex max-h-[inherit] flex-col">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
-        <h2 className="flex items-center gap-2 font-bold">
-          <ShoppingCart className="h-5 w-5 text-faint" /> {p.repair ? `Repair bill ${p.repair.jobNo}` : 'Cart'}
-        </h2>
+        {p.hideTitle ? (
+          <span className="text-sm text-muted">{p.repair ? p.repair.jobNo : 'Review the items'}</span>
+        ) : (
+          <h2 className="flex items-center gap-2 font-bold">
+            <ShoppingCart className="h-5 w-5 text-faint" /> {p.repair ? `Repair bill ${p.repair.jobNo}` : 'Cart'}
+          </h2>
+        )}
         {!empty && (
           <Button size="sm" variant="ghost" icon={<Trash2 className="h-4 w-4" />} onClick={p.onClear}>
             Clear
@@ -589,7 +664,7 @@ function CartPanel(p: CartProps) {
                 <li key={l.productId} className="py-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 text-sm font-semibold">{pr.name}</div>
-                    <IconButton label="Remove" className="-mr-2 -mt-1 h-9 w-9" onClick={() => p.onRemove(l.productId)}>
+                    <IconButton label="Remove" className="-mr-2 -mt-1" onClick={() => p.onRemove(l.productId)}>
                       <Minus className="h-4 w-4" />
                     </IconButton>
                   </div>
@@ -597,10 +672,10 @@ function CartPanel(p: CartProps) {
                     <Stepper value={l.qty} min={1} max={pr.isSerialized ? 1 : Math.max(1, p.avail(pr))} onChange={(n) => p.onLine(l.productId, { qty: n })} />
                     <div className="text-right">
                       <Money value={l.qty * pr.price} strong />
-                      {l.qty > 1 && <div className="num text-xs text-faint">{(pr.price / 100).toLocaleString('en-PH', { minimumFractionDigits: 2 })} each</div>}
+                      {l.qty > 1 && <div className="num text-xs text-faint"><Money value={pr.price} /> each</div>}
                     </div>
                   </div>
-                  {pr.isSerialized && <Input className="mt-2 h-10" placeholder="Frame serial number (required)" value={l.serial} onChange={(e) => p.onLine(l.productId, { serial: e.target.value })} />}
+                  {pr.isSerialized && <Input className="mt-2 h-11" placeholder="Frame serial number (required)" value={l.serial} onChange={(e) => p.onLine(l.productId, { serial: e.target.value })} />}
                 </li>
               );
             })}
@@ -629,7 +704,7 @@ function CartPanel(p: CartProps) {
             />
             <Input
               inputMode="decimal"
-              className="h-10"
+              className="h-11"
               placeholder={p.discount.type === 'amount' ? 'Discount in pesos' : 'Discount percent'}
               value={p.discount.value ? (p.discount.type === 'amount' ? p.discount.value / 100 : p.discount.value) : ''}
               onChange={(e) => {
@@ -640,6 +715,7 @@ function CartPanel(p: CartProps) {
           </div>
         )}
 
+        {p.discountCapped && <p className="rounded-lg bg-warn/10 px-3 py-1.5 text-xs font-medium text-warn">That is more than the bill, so the discount is capped at <Money value={p.subtotal} />.</p>}
         <div className="space-y-1 text-sm">
           <div className="flex justify-between text-muted">
             <span>Subtotal</span>
@@ -668,7 +744,7 @@ function CartPanel(p: CartProps) {
           </div>
         )}
         <Button variant="primary" size="xl" block disabled={empty} onClick={p.onPay}>
-          Pay <Kbd>F4</Kbd>
+          Pay <span className="hidden lg:inline"><Kbd>F4</Kbd></span>
         </Button>
       </div>
     </div>
@@ -695,7 +771,7 @@ function CustomerPicker({ customer, customers, onPick }: { customer: Customer | 
     );
   return (
     <div className="relative">
-      <SearchBox className="[&_input]:h-10" placeholder="Customer (optional): name or phone" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />
+      <SearchBox className="[&_input]:h-11" placeholder="Customer (optional): name or phone" value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />
       {hits.length > 0 && (
         <ul className="absolute inset-x-0 bottom-full z-10 mb-1 overflow-hidden rounded-xl border border-line bg-surface shadow-pop">
           {hits.map((c) => (

@@ -81,7 +81,8 @@ jobs:
       - name: Bikemoko build
         if: steps.bikemoko_tests.outcome == 'success'
         continue-on-error: true
-        run: npm run build
+        # The key check fails this step (so Bikemoko is not published) if the key is not the public one.
+        run: node scripts/check-supabase-key.mjs && npm run build
         working-directory: bikemoko
         env:
           VITE_SUPABASE_URL: ${{ vars.BIKEMOKO_SUPABASE_URL }}

@@ -54,9 +54,9 @@ export default function Screen() {
     <div className="space-y-4">
       <PageHeader
         title="Repair Calendar"
-        sub="Drag jobs to move or reassign them."
+        sub={phone ? 'Tap a job to open it, or Reschedule to move it.' : 'Drag jobs to move or reassign them.'}
         actions={
-          <Button onClick={() => openSlot(lanes[0], Math.max(openHour * 60, Math.ceil((now.getHours() * 60 + now.getMinutes()) / 30) * 30))}>
+          <Button variant="primary" onClick={() => openSlot(lanes[0], Math.max(openHour * 60, Math.ceil((now.getHours() * 60 + now.getMinutes()) / 30) * 30))}>
             <Plus size={18} /> Quick booking
           </Button>
         }

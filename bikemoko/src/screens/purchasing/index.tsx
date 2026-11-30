@@ -16,6 +16,7 @@ import { groupBySupplier, isOverdue, mergeReorder, outstanding, poText } from '.
 import { esc, printHtml } from './print';
 
 const STATUS_TONE: Record<PurchaseOrder['status'], Tone> = { draft: 'neutral', sent: 'info', partial: 'warn', received: 'ok', cancelled: 'bad' };
+const PO_LABEL: Record<PurchaseOrder['status'], string> = { draft: 'Draft', sent: 'Sent to supplier', partial: 'Part received', received: 'Received', cancelled: 'Cancelled' };
 const MODES: { value: POMode; label: string }[] = [
   { value: 'cheapest', label: 'Lowest cost' },
   { value: 'fastest', label: 'Fastest delivery' },
@@ -198,7 +199,7 @@ function Reorder({ onCreated }: { onCreated: () => void }) {
                       >
                         <span>
                           <span className="flex items-center gap-1.5 font-semibold">
-                            {sel && <Check className="h-4 w-4 text-brand" />}
+                            {sel && <Check className="h-4 w-4 text-brand-text" />}
                             {o.supplierName}
                           </span>
                           <span className="mt-1 flex flex-wrap gap-1">
@@ -306,7 +307,7 @@ function POList() {
         cols={[
           { key: 'no', label: 'PO', cell: (p) => <span className="num font-semibold">{p.poNo}</span> },
           { key: 's', label: 'Supplier', cell: (p) => sById.get(p.supplierId)?.name ?? 'Unknown' },
-          { key: 'st', label: 'Status', cell: (p) => <Badge tone={STATUS_TONE[p.status]} dot>{p.status}</Badge> },
+          { key: 'st', label: 'Status', cell: (p) => <Badge tone={STATUS_TONE[p.status]} dot>{PO_LABEL[p.status]}</Badge> },
           { key: 'i', label: 'Items', align: 'right', cell: (p) => p.items.length },
           { key: 't', label: 'Total', align: 'right', cell: (p) => money(poTotal(p)) },
           {
@@ -314,7 +315,7 @@ function POList() {
             label: 'Expected',
             cell: (p) => (
               <span className={cx('num', isOverdue(p) && 'font-semibold text-bad')}>
-                {p.expectedDate ? p.expectedDate.slice(0, 10) : 'None'}
+                {p.expectedDate ? fmtDay(p.expectedDate, true) : 'None'}
                 {isOverdue(p) && ' (late)'}
               </span>
             ),
@@ -351,7 +352,7 @@ function PODrawer({ po, supplierName, onClose }: { po: PurchaseOrder; supplierNa
       const rows = po.items
         .map((i) => `<tr><td>${esc(pById.get(i.productId)?.name ?? 'Item')}</td><td class="r">${i.qty}</td><td class="r">${esc(money(i.unitCost))}</td><td class="r">${esc(money(i.qty * i.unitCost))}</td></tr>`)
         .join('');
-      await printHtml(po.poNo, `<h1>Purchase order ${esc(po.poNo)}</h1><p>${esc(settings?.shopName ?? 'Bikemoko')} to ${esc(supplierName ?? 'Supplier')}${po.expectedDate ? `, needed by ${po.expectedDate.slice(0, 10)}` : ''}</p><table><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Total</th></tr>${rows}<tr><th colspan="3" class="r">Total</th><th class="r">${esc(money(poTotal(po)))}</th></tr></table>${po.notes ? `<p>${esc(po.notes)}</p>` : ''}`);
+      await printHtml(po.poNo, `<h1>Purchase order ${esc(po.poNo)}</h1><p>${esc(settings?.shopName ?? 'Bikemoko')} to ${esc(supplierName ?? 'Supplier')}${po.expectedDate ? `, needed by ${fmtDay(po.expectedDate, true)}` : ''}</p><table><tr><th>Item</th><th class="r">Qty</th><th class="r">Unit</th><th class="r">Total</th></tr>${rows}<tr><th colspan="3" class="r">Total</th><th class="r">${esc(money(poTotal(po)))}</th></tr></table>${po.notes ? `<p>${esc(po.notes)}</p>` : ''}`);
     } catch (e) {
       toast.error(e);
     }
@@ -371,27 +372,27 @@ function PODrawer({ po, supplierName, onClose }: { po: PurchaseOrder; supplierNa
         title={po.poNo}
         sub={
           <span className="flex items-center gap-2">
-            {supplierName ?? 'Unknown supplier'} <Badge tone={STATUS_TONE[po.status]} dot>{po.status}</Badge>
+            {supplierName ?? 'Unknown supplier'} <Badge tone={STATUS_TONE[po.status]} dot>{PO_LABEL[po.status]}</Badge>
           </span>
         }
         footer={
-          <>
+          <div className="flex w-full flex-wrap gap-2">
             {po.status === 'draft' && (
-              <Button variant="primary" block icon={<Send className="h-4 w-4" />} onClick={() => run(() => setPOStatus(po.id, 'sent'), 'Marked as sent')}>
+              <Button variant="primary" className="min-w-[9rem] flex-1" icon={<Send className="h-4 w-4" />} onClick={() => run(() => setPOStatus(po.id, 'sent'), 'Marked as sent')}>
                 Mark as sent
               </Button>
             )}
             {canReceive && (
-              <Button variant="primary" block icon={<PackageCheck className="h-4 w-4" />} onClick={receive}>
+              <Button variant="primary" className="min-w-[9rem] flex-1" icon={<PackageCheck className="h-4 w-4" />} onClick={receive}>
                 Receive delivery
               </Button>
             )}
             {(po.status === 'draft' || po.status === 'sent') && (
-              <Button variant="danger" icon={<X className="h-4 w-4" />} onClick={() => setConfirmCancel(true)}>
+              <Button variant="danger" className="min-w-[9rem] flex-1" icon={<X className="h-4 w-4" />} onClick={() => setConfirmCancel(true)}>
                 Cancel PO
               </Button>
             )}
-          </>
+          </div>
         }
       >
         <div className="space-y-4">
@@ -419,7 +420,7 @@ function PODrawer({ po, supplierName, onClose }: { po: PurchaseOrder; supplierNa
           </div>
           {po.expectedDate && (
             <div className={cx('text-sm', isOverdue(po) ? 'font-semibold text-bad' : 'text-muted')}>
-              Expected {po.expectedDate.slice(0, 10)}
+              Expected {fmtDay(po.expectedDate, true)}
               {isOverdue(po) && ', overdue'}
             </div>
           )}

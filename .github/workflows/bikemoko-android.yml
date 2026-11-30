@@ -3,8 +3,16 @@ name: Build Bikemoko Android APK
 # Builds the Bikemoko Android app (Capacitor) and publishes it as the "bikemoko-android" prerelease.
 # The website build (pages.yml) copies that APK to genestjanramirez.com/bikemoko/.
 #
+# Three jobs, so the signing key never meets the project's code or its npm packages:
+#   build    checks out the code, runs the tests and builds an UNSIGNED APK (no secrets, read-only token)
+#   sign     gets only that APK file, aligns and signs it (the keystore secrets live here and nowhere else)
+#   publish  uploads the signed APK to the release (the only job that may write to the repository)
+#
 # Signing: if the four BIKEMOKO_* secrets below exist the APK is signed with your keystore and called Bikemoko.apk.
 # Without them it is signed with a throwaway debug key and called Bikemoko-unsigned-test.apk (it installs, but cannot update a signed build).
+#
+# Publishing: main and, for now, the working branch claude/vigilant-archimedes-hs65fw (also on a manual run). Remove the
+# working branch from the two "if:" lines below once it is merged, so only main can replace the APK people download.
 
 on:
   push:
@@ -15,17 +23,18 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 concurrency:
   group: bikemoko-android
   cancel-in-progress: true
 
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
     env:
       VITE_SUPABASE_URL: ${{ vars.BIKEMOKO_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ vars.BIKEMOKO_SUPABASE_ANON_KEY }}
@@ -34,6 +43,11 @@ jobs:
         working-directory: bikemoko
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # The key built into the app must be the public (publishable / anon) one, never a secret key.
+      - name: Check the Supabase key is the public one
+        run: node scripts/check-supabase-key.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -63,7 +77,7 @@ jobs:
           grep -q '@mipmap/ic_launcher_foreground' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           grep -q '@color/ic_launcher_background' android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 
-      - name: Prepare the Android project (camera permission, version)
+      - name: Prepare the Android project (camera permission, no cloud backup, version)
         env:
           VERSION_CODE: ${{ github.run_number }}
         run: |
@@ -74,6 +88,10 @@ jobs:
           const before = (tag, key) => { if (!x.includes(key)) x = x.replace('<application', tag + '\n    <application'); };
           before('<uses-permission android:name="android.permission.CAMERA" />', 'android.permission.CAMERA');
           before('<uses-feature android:name="android.hardware.camera" android:required="false" />', 'android.hardware.camera');
+          // The shop's data (sales, customers, staff) must not be copied to Google Drive backups or to a new phone.
+          x = x.replace(/android:allowBackup="true"/, 'android:allowBackup="false"');
+          if (!/android:allowBackup=/.test(x)) x = x.replace('<application', '<application android:allowBackup="false"');
+          if (!/android:fullBackupContent=/.test(x)) x = x.replace('<application', '<application android:fullBackupContent="false"');
           // Lets Google Play services fetch the barcode scanner module when the app is installed
           if (!x.includes('com.google.mlkit.vision.DEPENDENCIES')) {
             x = x.replace(/(<application[^>]*>)/, '$1\n        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />');
@@ -81,6 +99,7 @@ jobs:
           fs.writeFileSync(file, x);
           NODE
           grep -q 'android.permission.CAMERA' android/app/src/main/AndroidManifest.xml
+          grep -q 'android:allowBackup="false"' android/app/src/main/AndroidManifest.xml
           # Every build gets a higher version number so Android accepts it as an update.
           sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/; s/versionName \"[^\"]*\"/versionName \"1.0.${VERSION_CODE}\"/" android/app/build.gradle
           grep -E 'versionCode|versionName' android/app/build.gradle
@@ -89,7 +108,25 @@ jobs:
         working-directory: bikemoko/android
         run: ./gradlew assembleRelease --no-daemon
 
-      # assembleRelease gives an unsigned APK. Align it, then sign it with the real key or, failing that, the debug key.
+      # Hand over ONLY the unsigned APK. The signing job never sees the code or node_modules.
+      - name: Collect the unsigned APK
+        run: cp "$(ls android/app/build/outputs/apk/release/*.apk | head -1)" bikemoko-release-unsigned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bikemoko-unsigned
+          path: bikemoko/bikemoko-release-unsigned.apk
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bikemoko-unsigned
+      # Align it, then sign it with the real key or, failing that, the debug key.
       - name: Align and sign
         env:
           KS_B64: ${{ secrets.BIKEMOKO_KEYSTORE_BASE64 }}
@@ -99,8 +136,7 @@ jobs:
         run: |
           set -euo pipefail
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          UNSIGNED="$(ls android/app/build/outputs/apk/release/*.apk | head -1)"
-          "$BT/zipalign" -f -p 4 "$UNSIGNED" aligned.apk
+          "$BT/zipalign" -f -p 4 bikemoko-release-unsigned.apk aligned.apk
           if [ -n "${KS_B64:-}" ] && [ -n "${KS_PASS:-}" ] && [ -n "${KEY_ALIAS:-}" ] && [ -n "${KEY_PASS:-}" ]; then
             echo "Signing with the Bikemoko release keystore"
             # Pasted secrets often carry an invisible line break or space; remove them.
@@ -108,12 +144,11 @@ jobs:
             # "NAME=password" was pasted (or the whole passwords.txt), use the first line, after "=".
             KS_PASS="$(printf '%s\n' "$KS_PASS" | grep -v '^[[:space:]]*$' | head -1 | sed 's/.*=//' | tr -cd 'A-Za-z0-9')"; export KS_PASS
             KEY_PASS="$(printf '%s\n' "$KEY_PASS" | grep -v '^[[:space:]]*$' | head -1 | sed 's/.*=//' | tr -cd 'A-Za-z0-9')"; export KEY_PASS
-            echo "Password lengths after cleaning: ${#KS_PASS} and ${#KEY_PASS} (expected 24)"
             KEY_ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n\t ')"
             printf '%s' "$KS_B64" | tr -d '\r\n\t ' | base64 -d > "$RUNNER_TEMP/bikemoko.keystore"
             "$BT/apksigner" sign --ks "$RUNNER_TEMP/bikemoko.keystore" --ks-key-alias "$KEY_ALIAS" \
               --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out Bikemoko.apk aligned.apk
-            echo "APK_NAME=Bikemoko.apk" >> "$GITHUB_ENV"
+            rm -f "$RUNNER_TEMP/bikemoko.keystore"
           else
             echo "No release keystore secrets: signing with the debug key (test build)"
             DEBUG_KS="$HOME/.android/debug.keystore"
@@ -124,29 +159,41 @@ jobs:
             fi
             "$BT/apksigner" sign --ks "$DEBUG_KS" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android \
               --out Bikemoko-unsigned-test.apk aligned.apk
-            echo "APK_NAME=Bikemoko-unsigned-test.apk" >> "$GITHUB_ENV"
           fi
           "$BT/apksigner" verify --print-certs "$(ls Bikemoko*.apk)"
-
       - uses: actions/upload-artifact@v4
         with:
           name: bikemoko-apk
-          path: bikemoko/Bikemoko*.apk
+          path: Bikemoko*.apk
 
-      # main and the working branch publish; other branches only prove the build works.
+  # main and (for now) the working branch publish; other branches only prove the build works.
+  publish:
+    needs: sign
+    if: github.ref_name == 'main' || github.ref_name == 'claude/vigilant-archimedes-hs65fw'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bikemoko-apk
       - name: Publish to the bikemoko-android release
-        if: github.ref_name == 'main' || github.ref_name == 'claude/vigilant-archimedes-hs65fw'
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          gh release view bikemoko-android >/dev/null 2>&1 || gh release create bikemoko-android \
+          set -euo pipefail
+          APK_NAME="$(ls Bikemoko*.apk | head -1)"
+          gh release view bikemoko-android --repo "$REPO" >/dev/null 2>&1 || gh release create bikemoko-android --repo "$REPO" \
             --title "Bikemoko (latest Android build)" \
             --notes "Latest Android APK of Bikemoko, rebuilt automatically." \
             --prerelease --target "${{ github.sha }}"
-          gh release upload bikemoko-android "$APK_NAME" --clobber
+          gh release upload bikemoko-android "$APK_NAME" --repo "$REPO" --clobber
           # Keep exactly one APK on the release, so the website always copies the right one
-          gh release view bikemoko-android --json assets -q '.assets[].name' | grep '\.apk$' | grep -vx "$APK_NAME" | while read -r old; do
-            gh release delete-asset bikemoko-android "$old" -y
+          gh release view bikemoko-android --repo "$REPO" --json assets -q '.assets[].name' | grep '\.apk$' | grep -vx "$APK_NAME" | while read -r old; do
+            gh release delete-asset bikemoko-android "$old" --repo "$REPO" -y
           done || true
 
       # Re-run the website build so the new APK is copied onto the site
@@ -154,4 +201,4 @@ jobs:
         if: github.ref_name == github.event.repository.default_branch
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages.yml --ref "${{ github.ref_name }}"
+        run: gh workflow run pages.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}"

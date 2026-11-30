@@ -4,7 +4,8 @@ import { Button, Card, Empty, Money, PageHeader, Section, Segmented, Stat, Table
 import { db } from '@/data/db';
 import { byId, useLiveQuery, useProducts, useSettings, useStaff, useStock, useSuppliers } from '@/data/hooks';
 import { useSession } from '@/app/session';
-import { minsLabel, moneyShort } from '@/domain/util';
+import { dayKey } from '@/domain/dates';
+import { minsLabel, money } from '@/domain/util';
 import type { CashEntry, PayMethod, PurchaseOrder, Sale, StockMovement, WorkOrder } from '@/domain/types';
 import { Meter } from '../dashboard/charts';
 import { downloadText } from '../settings/files';
@@ -53,12 +54,13 @@ function OwnerReports() {
 
   const methodTotal = Object.values(sum.byMethod).reduce((a, b) => a + b, 0);
   const split = sum.parts + sum.labor;
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = dayKey(new Date());
+  const localStamp = (iso: string) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Manila' }).slice(0, 16); // 2026-11-30 14:05, shop time
 
   const exportSales = () => {
-    const rows: (string | number)[][] = [['receipt', 'date', 'items', 'subtotal', 'discount', 'total', 'payments', 'voided']];
+    const rows: (string | number)[][] = [['receipt', 'date_time_manila', 'items', 'subtotal', 'discount', 'total', 'payments', 'voided']];
     for (const s of sales) {
-      rows.push([s.receiptNo, s.createdAt, s.lines.reduce((n, l) => n + l.qty, 0), s.subtotal / 100, s.discount / 100, s.total / 100, s.payments.map((p) => `${p.method} ${p.amount / 100}`).join('; '), s.voided ? 'yes' : 'no']);
+      rows.push([s.receiptNo, localStamp(s.createdAt), s.lines.reduce((n, l) => n + l.qty, 0), s.subtotal / 100, s.discount / 100, s.total / 100, s.payments.map((p) => `${p.method} ${p.amount / 100}`).join('; '), s.voided ? 'yes' : 'no']);
     }
     downloadText(`bikemoko-sales-${stamp}.csv`, toCsv(rows), 'text/csv');
   };
@@ -101,12 +103,12 @@ function OwnerReports() {
 
       <Section title="Sales summary">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          <Stat label="Net sales" value={moneyShort(sum.net)} hint={`${sum.count} sale${sum.count === 1 ? '' : 's'}`} />
-          <Stat label="Gross" value={moneyShort(sum.gross)} hint="Before discounts" />
-          <Stat label="Discounts" value={moneyShort(sum.discounts)} />
-          <Stat label="Average ticket" value={moneyShort(sum.avgTicket)} />
-          <Stat label="Gross margin" value={moneyShort(sum.margin)} hint={sum.net ? `${pct(sum.marginPct)} of net, parts at cost` : undefined} tone="ok" />
-          <Stat label="Cost of parts" value={moneyShort(sum.cost)} />
+          <Stat label="Net sales" value={money(sum.net)} hint={`${sum.count} sale${sum.count === 1 ? '' : 's'}`} />
+          <Stat label="Gross" value={money(sum.gross)} hint="Before discounts" />
+          <Stat label="Discounts" value={money(sum.discounts)} />
+          <Stat label="Average ticket" value={money(sum.avgTicket)} />
+          <Stat label="Gross margin" value={money(sum.margin)} hint={sum.net ? `${pct(sum.marginPct)} of net, parts at cost` : undefined} tone="ok" />
+          <Stat label="Cost of parts" value={money(sum.cost)} />
         </div>
         {sum.count === 0 && <p className="mt-3 text-sm text-muted">No sales in this period yet.</p>}
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -125,11 +127,11 @@ function OwnerReports() {
             <h3 className="mb-3 text-sm font-semibold">Parts and labour</h3>
             <div className="space-y-3">
               <div>
-                <div className="mb-1 flex justify-between text-sm"><span>Parts</span><span className="num">{moneyShort(sum.parts)} · {split ? pct(sum.parts / split) : '0%'}</span></div>
+                <div className="mb-1 flex justify-between text-sm"><span>Parts</span><span className="num">{money(sum.parts)} · {split ? pct(sum.parts / split) : '0%'}</span></div>
                 <Meter value={split ? sum.parts / split : 0} />
               </div>
               <div>
-                <div className="mb-1 flex justify-between text-sm"><span>Labour</span><span className="num">{moneyShort(sum.labor)} · {split ? pct(sum.labor / split) : '0%'}</span></div>
+                <div className="mb-1 flex justify-between text-sm"><span>Labour</span><span className="num">{money(sum.labor)} · {split ? pct(sum.labor / split) : '0%'}</span></div>
                 <Meter value={split ? sum.labor / split : 0} tone="ok" />
               </div>
               <p className="text-xs text-faint">Before discounts. Margin counts parts at their cost price; labour has no cost.</p>
@@ -154,7 +156,7 @@ function OwnerReports() {
 
       <Section title={`Dead stock (no sales in ${deadDays} days)`}>
         <p className="mb-2 text-sm text-muted">
-          <span className="num font-semibold text-ink">{moneyShort(dead.reduce((s, r) => s + r.value, 0))}</span> tied up in {dead.length} item{dead.length === 1 ? '' : 's'}. This list does not change with the date range.
+          <span className="num font-semibold text-ink">{money(dead.reduce((s, r) => s + r.value, 0))}</span> tied up in {dead.length} item{dead.length === 1 ? '' : 's'}. This list does not change with the date range.
         </p>
         <Table
           rows={dead.slice(0, 15)}

@@ -59,6 +59,7 @@ describe('toRpc: outbox action to RPC', () => {
     });
     expect(toRpc('toggle_timer', { id: 'w1' }, IDEM, AT)!.args).toEqual({ p_idem: IDEM, p_id: 'w1', p_client_at: AT });
     expect(toRpc('add_job_part', { id: 'w1', productId: 'p1', qty: 2 }, IDEM, AT)!.args).toEqual({ p_idem: IDEM, p_id: 'w1', p_product_id: 'p1', p_qty: 2 });
+    expect(toRpc('add_job_labor', { id: 'w1', serviceId: 'sv1', qty: 2 }, IDEM, AT)!.args).toEqual({ p_idem: IDEM, p_id: 'w1', p_service_id: 'sv1', p_qty: 2 });
     expect(toRpc('update_job', { id: 'w1', intakeNotes: 'x', deposit: 5 }, IDEM, AT)!.args).toEqual({
       p_idem: IDEM, p_id: 'w1', p_patch: { intakeNotes: 'x', deposit: 5 },
     });
@@ -126,18 +127,31 @@ describe('toRpc: outbox action to RPC', () => {
 });
 
 describe('isTransientError', () => {
-  it('treats network, auth-expiry and server errors as retryable and business errors as final', () => {
+  it('retries only the network, 401, 408, 429, 5xx without a SQLSTATE, passing database states and BK020; parks the rest (H3)', () => {
     expect(isTransientError({ message: 'TypeError: Failed to fetch' }, 0)).toBe(true);
-    expect(isTransientError({ message: 'x' }, 503)).toBe(true);
+    expect(isTransientError({ message: 'Load failed' }, 0)).toBe(true);
     expect(isTransientError({ message: 'JWT expired' }, 401)).toBe(true);
+    expect(isTransientError({ message: 'Invalid JWT' }, 401)).toBe(true);
+    expect(isTransientError({ message: 'JWT expired', code: 'PGRST301' }, 400)).toBe(true);
+    expect(isTransientError({ message: 'timeout' }, 408)).toBe(true);
+    expect(isTransientError({ message: 'slow down' }, 429)).toBe(true);
+    expect(isTransientError({ message: 'Service unavailable' }, 503)).toBe(true);
+    expect(isTransientError({ message: 'Could not connect', code: 'PGRST001' }, 503)).toBe(true);
+    // the login is not linked yet (or that person was switched off): wait, never park the queue
+    expect(isTransientError({ message: 'This login is not linked to an active staff member', code: 'BK020' }, 400)).toBe(true);
+    // passing database states, retried on purpose
+    expect(isTransientError({ message: 'deadlock detected', code: '40P01' }, 500)).toBe(true);
+    expect(isTransientError({ message: 'canceling statement due to statement timeout', code: '57014' }, 500)).toBe(true);
+    // real answers from the database park the row
     expect(isTransientError({ message: 'Only 1 available in store', code: 'BK001' }, 400)).toBe(false);
     expect(isTransientError({ message: 'Your role (cashier) cannot do this', code: '42501' }, 403)).toBe(false);
-    // Auth problems must never park a row
-    expect(isTransientError({ message: 'Invalid JWT' }, 401)).toBe(true);
-    expect(isTransientError({ message: 'permission denied for table stock_levels', code: '42501' }, 403)).toBe(true);
-    expect(isTransientError({ message: 'Your role (not signed in) cannot do this', code: '42501' }, 403)).toBe(true);
-    expect(isTransientError({ message: 'JWT expired', code: 'PGRST301' }, 400)).toBe(true);
-    expect(isTransientError({ message: 'Load failed' }, 0)).toBe(true);
+    expect(isTransientError({ message: 'That job is assigned to another mechanic', code: 'BK021' }, 400)).toBe(false);
+    expect(isTransientError({ message: 'permission denied for table stock_levels', code: '42501' }, 403)).toBe(false);
+    expect(isTransientError({ message: 'Your role (not signed in) cannot do this', code: '42501' }, 403)).toBe(false);
+    expect(isTransientError({ message: 'division by zero', code: '22012' }, 500)).toBe(false);
+    expect(isTransientError({ message: 'duplicate key value', code: '23505' }, 409)).toBe(false);
+    expect(isTransientError({ message: 'Could not find the function', code: 'PGRST202' }, 404)).toBe(false);
+    expect(isTransientError({ message: 'Bad request' }, 400)).toBe(false);
     expect(isTransientError(null, 0)).toBe(false);
   });
 });
@@ -204,20 +218,19 @@ describe('pushOutbox classification and session guard', () => {
     useTestDb(`sync-${Math.random()}`);
   });
   const add = (action: string, payload: unknown) => db.outbox.add({ action, payload, createdAt: AT, syncedAt: null, error: null });
-  const reply = (status: number, message: string): RpcClient => ({
-    rpc: async () => ({ data: null, error: { message }, status }),
+  const reply = (status: number, message: string, code?: string): RpcClient => ({
+    rpc: async () => ({ data: null, error: { message, code }, status }),
   });
 
   it.each([
-    [401, 'JWT expired'],
-    [403, 'permission denied for table stock_levels'],
-    [403, 'Your role (not signed in) cannot do this'],
-    [0, 'TypeError: Failed to fetch'],
-    [503, 'Service unavailable'],
-  ])('stops and keeps rows unsynced and unparked on %i %s', async (status, message) => {
+    [401, 'JWT expired', undefined],
+    [400, 'This login is not linked to an active staff member', 'BK020'],
+    [0, 'TypeError: Failed to fetch', undefined],
+    [503, 'Service unavailable', undefined],
+  ])('stops and keeps rows unsynced and unparked on %i %s', async (status, message, code) => {
     await add('toggle_timer', { id: 'w1' });
     await add('set_job_status', { id: 'w1', to: 'ready' });
-    const res = await pushOutbox(reply(status, message));
+    const res = await pushOutbox(reply(status, message, code));
     expect(res).toMatchObject({ pushed: 0, failed: 0, stopped: true });
     const rows = await db.outbox.orderBy('id').toArray();
     expect(rows.every((r) => r.syncedAt === null && !r.error)).toBe(true);

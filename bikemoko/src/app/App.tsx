@@ -9,7 +9,7 @@ import { useLiveQuery } from '@/data/hooks';
 import { startSync } from '@/data/sync';
 import { lazyRetry } from '@/lib/lazyRetry';
 import { ErrorBoundary } from './ErrorBoundary';
-import { needsSetupFrom } from '@/screens/setup/helpers';
+import { needsSetupFrom, readSetupPending } from '@/screens/setup/helpers';
 
 // Each module owns its folder in src/screens/<module>/.
 const Dashboard = lazyRetry(() => import('@/screens/dashboard'));
@@ -110,7 +110,7 @@ function EstimateRoute() {
 function Gate({ children }: { children: ReactNode }) {
   const { setup, setSetup } = useSession();
   const active = useLiveQuery(() => db.staff.filter((s) => s.active).count(), []);
-  const empty = active !== undefined && needsSetupFrom(active);
+  const empty = active !== undefined && needsSetupFrom(active, readSetupPending() !== null);
   // Once the wizard is needed it stays up until it says it is finished (it saves staff before it ends).
   useEffect(() => {
     if (empty) setSetup(true);

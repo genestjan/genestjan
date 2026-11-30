@@ -8,6 +8,8 @@ import type { SessionRole } from './session';
 export interface NavItem {
   to: string;
   label: string;
+  /** One short word for the phone bottom bar. */
+  shortLabel: string;
   icon: LucideIcon;
   roles: Role[];
   group: 'Sell' | 'Stock' | 'Workshop' | 'Shop';
@@ -18,19 +20,19 @@ const ALL: Role[] = ['owner', 'cashier', 'advisor', 'mechanic', 'warehouse'];
 const FRONT: Role[] = ['owner', 'cashier', 'advisor'];
 
 export const NAV: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['owner', 'cashier', 'advisor', 'warehouse'], group: 'Sell', key: '1' },
-  { to: '/pos', label: 'POS Checkout', icon: ShoppingCart, roles: FRONT, group: 'Sell', key: '2' },
-  { to: '/repairs', label: 'Estimates & Jobs', icon: Wrench, roles: FRONT, group: 'Workshop', key: '3' },
-  { to: '/calendar', label: 'Repair Calendar', icon: CalendarClock, roles: ['owner', 'cashier', 'advisor', 'mechanic'], group: 'Workshop', key: '4' },
-  { to: '/my-jobs', label: 'My Jobs', icon: ClipboardList, roles: ['mechanic', 'owner'], group: 'Workshop' },
-  { to: '/inventory', label: 'Inventory', icon: Boxes, roles: ALL, group: 'Stock', key: '5' },
-  { to: '/transfers', label: 'Transfers & Alerts', icon: ArrowLeftRight, roles: ['owner', 'warehouse', 'cashier'], group: 'Stock', key: '6' },
-  { to: '/purchasing', label: 'Smart POs', icon: Truck, roles: ['owner', 'warehouse'], group: 'Stock', key: '7' },
-  { to: '/suppliers', label: 'Suppliers', icon: Factory, roles: ['owner', 'warehouse'], group: 'Stock' },
-  { to: '/customers', label: 'Customers & Bikes', icon: Users, roles: FRONT, group: 'Shop', key: '8' },
-  { to: '/cashflow', label: 'Cash Flow', icon: Wallet, roles: ['owner'], group: 'Shop', key: '0' },
-  { to: '/reports', label: 'Reports', icon: BarChart3, roles: ['owner'], group: 'Shop', key: '9' },
-  { to: '/settings', label: 'Settings', icon: Settings, roles: ['owner'], group: 'Shop' },
+  { to: '/', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard, roles: ['owner', 'cashier', 'advisor', 'warehouse'], group: 'Sell', key: '1' },
+  { to: '/pos', label: 'POS Checkout', shortLabel: 'POS', icon: ShoppingCart, roles: FRONT, group: 'Sell', key: '2' },
+  { to: '/repairs', label: 'Estimates & Jobs', shortLabel: 'Repairs', icon: Wrench, roles: FRONT, group: 'Workshop', key: '3' },
+  { to: '/calendar', label: 'Repair Calendar', shortLabel: 'Calendar', icon: CalendarClock, roles: ['owner', 'cashier', 'advisor', 'mechanic'], group: 'Workshop', key: '4' },
+  { to: '/my-jobs', label: 'My Jobs', shortLabel: 'My jobs', icon: ClipboardList, roles: ['mechanic', 'owner'], group: 'Workshop' },
+  { to: '/inventory', label: 'Inventory', shortLabel: 'Stock', icon: Boxes, roles: ALL, group: 'Stock', key: '5' },
+  { to: '/transfers', label: 'Transfers & Alerts', shortLabel: 'Transfers', icon: ArrowLeftRight, roles: ['owner', 'warehouse', 'cashier'], group: 'Stock', key: '6' },
+  { to: '/purchasing', label: 'Smart POs', shortLabel: 'Orders', icon: Truck, roles: ['owner', 'warehouse'], group: 'Stock', key: '7' },
+  { to: '/suppliers', label: 'Suppliers', shortLabel: 'Suppliers', icon: Factory, roles: ['owner', 'warehouse'], group: 'Stock' },
+  { to: '/customers', label: 'Customers & Bikes', shortLabel: 'Customers', icon: Users, roles: FRONT, group: 'Shop', key: '8' },
+  { to: '/cashflow', label: 'Cash Flow', shortLabel: 'Cash', icon: Wallet, roles: ['owner'], group: 'Shop', key: '0' },
+  { to: '/reports', label: 'Reports', shortLabel: 'Reports', icon: BarChart3, roles: ['owner'], group: 'Shop', key: '9' },
+  { to: '/settings', label: 'Settings', shortLabel: 'Settings', icon: Settings, roles: ['owner'], group: 'Shop' },
 ];
 
 /** Phone bottom bar: three tabs, the big centre Scan button, and More. */

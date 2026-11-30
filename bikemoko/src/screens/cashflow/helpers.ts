@@ -4,6 +4,7 @@ import {
   type Forecast, type Outflow,
 } from '@/domain/cashflow';
 import { dayKey } from '@/domain/dates';
+import { money } from '@/domain/util';
 import { mechanicBalances } from '@/domain/labor';
 import type { Account, AccountId, Bill, CashEntry, Centavos, ExpenseCategory, PaymentTerms, PlannedExpense, Sale } from '@/domain/types';
 
@@ -76,7 +77,7 @@ export function headline(fc: Forecast, buffer: Centavos, days: number): Headline
   return { tone: 'bad', title: `Heads up: you'll be ${peso(short)} short on ${fmtDay(s.date)}`, due: s.items, short };
 }
 
-const peso = (c: Centavos) => `₱${Math.round(c / 100).toLocaleString('en-PH')}`;
+const peso = (c: Centavos) => money(c);
 
 /** Hint for the Smart POs cash check. */
 export const TERMS_DAYS: Partial<Record<PaymentTerms, number>> = { net30: 30, net60: 60 };

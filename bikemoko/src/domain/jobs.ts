@@ -41,7 +41,7 @@ export const NEXT_STATUS: Record<JobStatus, JobStatus[]> = {
   in_repair: ['waiting_parts', 'quality_check'],
   waiting_parts: ['in_repair', 'cancelled'],
   quality_check: ['in_repair', 'ready'],
-  ready: ['completed'],
+  ready: [], // only billing completes a job (complete_repair_billing)
   completed: [],
   cancelled: [],
 };

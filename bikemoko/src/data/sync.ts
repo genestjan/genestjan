@@ -8,6 +8,8 @@
 // Wire it in with one line in src/app/App.tsx (or main.tsx):   import { startSync } from '@/data/sync'; startSync();
 import { db } from './db';
 import type { OutboxRow } from './db';
+import type { Role } from '@/domain/types';
+import { DEVICE_KEY } from '@/domain/util';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Outbox action -> RPC mapping (pure, unit tested)
@@ -86,6 +88,8 @@ export function toRpc(action: string, payload: unknown, idem: string, clientAt: 
       return { fn: 'set_job_status', args: { ...base, p_id: p.id, p_to: p.to, p_client_at: clientAt } };
     case 'toggle_timer':
       return { fn: 'toggle_timer', args: { ...base, p_id: p.id, p_client_at: clientAt } };
+    case 'add_job_labor':
+      return { fn: 'add_job_labor', args: { ...base, p_id: p.id, p_service_id: p.serviceId, p_qty: p.qty ?? 1 } };
     case 'add_job_part':
       return { fn: 'add_job_part', args: { ...base, p_id: p.id, p_product_id: p.productId, p_qty: p.qty } };
     case 'update_job': {
@@ -119,20 +123,33 @@ export function toRpc(action: string, payload: unknown, idem: string, clientAt: 
   }
 }
 
-/** The server said this signed-in person's role may not do the action (a real business refusal, unlike "not signed in"). */
-const ROLE_REFUSAL = /^your role \((?!not signed in)[^)]*\) cannot do this/i;
+/** SQLSTATE codes (5 characters) that are a passing database state, not a real refusal: retry them. */
+const RETRY_SQLSTATE = new Set([
+  '40001', // serialization failure
+  '40P01', // deadlock
+  '57014', // statement timeout
+  '57P01', '57P02', '57P03', // server shutting down / starting
+  '53300', // too many connections
+  '08000', '08003', '08006', '08001', '08004', // connection problems
+]);
+/** The server says this login is not linked to an active staff member (yet). Wait, never give up on the queue. */
+export const NOT_LINKED = 'BK020';
+const isSqlState = (code: string | undefined) => !!code && /^[0-9A-Z]{5}$/.test(code);
 
 /**
- * Network trouble, a server outage, or a login that is missing, expired or not linked yet: keep the row, keep the order,
- * stop and try again later. Only a genuine business error (for example a stock check raised by the RPC, or a role refusal)
- * is final and parks the row.
+ * Should this row stay in the queue (stop now, try again later, order kept)? Only for:
+ *  - the network (status 0), 401 (login expired), 408, 429, and JWT errors (PGRST3xx)
+ *  - 5xx answers that carry no SQLSTATE (the gateway or PostgREST itself, not the database)
+ *  - a short list of passing database states (deadlock, timeout, restart) and BK020 (login not linked yet)
+ * Everything else is a real answer from the database and parks the row so the rest of the queue goes on.
  */
 export function isTransientError(error: { message?: string; code?: string } | null, status = 0): boolean {
   if (!error) return false;
-  const msg = error.message ?? '';
-  if (ROLE_REFUSAL.test(msg)) return false;
-  if (status === 0 || status === 401 || status === 403 || status === 408 || status === 429 || status >= 500) return true;
-  return /failed to fetch|networkerror|network request failed|load failed|fetch failed|timed? ?out|jwt|invalid token|not authenticated|not signed in|auth session|refresh token|invalid api key/i.test(msg);
+  const code = error.code ?? '';
+  if (code === NOT_LINKED || RETRY_SQLSTATE.has(code) || /^PGRST3\d\d$/.test(code)) return true;
+  if (status === 0 || status === 401 || status === 408 || status === 429) return true;
+  if (status >= 500 && !isSqlState(code)) return true;
+  return false;
 }
 
 /** Message shown when there is no signed-in session. */
@@ -285,8 +302,12 @@ export const stockFromRow = (r: Row) => ({
   bin: r.bin,
 });
 
+/** Staff columns every signed-in role may read. */
+export const STAFF_COLUMNS = 'id,name,role,skills,daily_capacity_mins,color,active,labor_share_pct,updated_at';
+
 export const PULL_TABLES: PullTable[] = [
-  { remote: 'staff', local: 'staff', select: '*', order: 'id', fromRow: (r) => { const { user_id: _drop, ...rest } = r; return camelRow(rest); } },
+  // Only the public columns: pin and user_id are owner-only in the cloud (the owner gets PINs from owner_staff_secrets).
+  { remote: 'staff', local: 'staff', select: STAFF_COLUMNS, order: 'id', fromRow: (r) => { const { user_id: _drop, pin: _pin, ...rest } = r; return camelRow(rest); } },
   { remote: 'products', local: 'products', select: '*', order: 'id', fromRow: (r) => ({ ...camelRow(r), images: Array.isArray(r.images) ? r.images : [], cost: Number(r.cost), price: Number(r.price) }) },
   { remote: 'stock_levels', local: 'stock', select: '*', order: 'product_id', fromRow: stockFromRow },
   {
@@ -354,25 +375,85 @@ export const PULL_TABLES: PullTable[] = [
 const OVERLAP_MS = 10_000;
 const PAGE = 500;
 
-const cursorKey = (remote: string) => `sync:pull:${remote}`;
+/** Bookmarks are kept per login: a login that sees more (the owner) never inherits a narrower login's bookmark. */
+const cursorKey = (login: string, remote: string) => `sync:pull:${login}:${remote}`;
 
-async function getCursor(remote: string): Promise<number> {
-  return (await db.counters.get(cursorKey(remote)))?.n ?? 0;
+async function getCursor(login: string, remote: string): Promise<number> {
+  return (await db.counters.get(cursorKey(login, remote)))?.n ?? 0;
 }
 
 /** Rows waiting to leave this device. While any exist, incoming server rows must not overwrite local state. */
 const hasPending = () => db.outbox.filter((r) => r.syncedAt === null && !r.error).count().then((n) => n > 0);
 
-/** Write server rows into Dexie unless local changes are still waiting to be sent. Returns false if skipped. */
-export async function applyRows(t: PullTable, rows: Row[]): Promise<boolean> {
+type LocalTable = PullTable['local'];
+const LOCAL_OF_REMOTE: Record<string, LocalTable> = {
+  customers: 'customers', customer_bikes: 'bikes', settings: 'settings', staff: 'staff', services: 'services',
+  suppliers: 'suppliers', supplier_products: 'supplierProducts', products: 'products',
+};
+
+/** Which local rows an outbox row is about, so a parked change is not silently overwritten by the next pull. */
+export function touchedRows(action: string, payload: unknown): [LocalTable, string][] {
+  const p = (payload ?? {}) as Payload;
+  const out: [LocalTable, string][] = [];
+  const add = (t: LocalTable, id: unknown) => typeof id === 'string' && id && out.push([t, id]);
+  const table = UPSERT_TABLE[action];
+  if (table) add(LOCAL_OF_REMOTE[table], p.id);
+  switch (action) {
+    case 'record_sale': add('sales', p.sale?.id); break;
+    case 'complete_repair_billing': add('sales', p.sale?.id); add('workOrders', p.sale?.workOrderId); break;
+    case 'create_product': add('products', p.product?.id); break;
+    case 'import_products': for (const x of p.products ?? []) add('products', x?.id); break;
+    case 'create_po': case 'set_po_status': add('purchaseOrders', p.id); break;
+    case 'receive_po': add('purchaseOrders', p.po?.id); break;
+    case 'save_estimate': add('estimates', p.id); break;
+    case 'approve_estimate_to_job': add('workOrders', p.wo?.id); add('estimates', p.wo?.estimateId); break;
+    case 'create_job': case 'reschedule_job': case 'set_job_status': case 'toggle_timer': case 'add_job_part': case 'add_job_labor': case 'update_job': case 'set_job_labor_share':
+      add('workOrders', p.id); break;
+    case 'log_notification': add('notifications', p.id); break;
+    case 'open_shift': case 'close_shift': add('shifts', p.id); break;
+    case 'add_bill': add('bills', p.id); break;
+    case 'add_cash_entry': add('cashEntries', p.id); break;
+    case 'save_account': add('accounts', p.id); break;
+    case 'save_expense': add('expenses', p.id); break;
+    case 'delete_supplier_product': add('supplierProducts', p.id); break;
+    case 'update_level': add('stock', p.id ?? (p.productId && p.location ? `${p.productId}:${p.location}` : undefined)); break;
+  }
+  return out;
+}
+
+/** Ids per local table that have a parked (refused) change on this device. */
+async function parkedIds(local: LocalTable): Promise<Set<string>> {
+  const ids = new Set<string>();
+  for (const r of await db.outbox.filter((x) => x.syncedAt === null && !!x.error).toArray()) {
+    for (const [t, id] of touchedRows(r.action, r.payload)) if (t === local) ids.add(id);
+  }
+  return ids;
+}
+
+export interface ApplyOptions {
+  /** Owner device: keep the PINs already on this device (the cloud sends them separately). Otherwise PINs are blanked. */
+  keepPins?: boolean;
+}
+
+/**
+ * Write server rows into Dexie unless local changes are still waiting to be sent. Returns false if skipped.
+ * Rows that have a parked change on this device are left alone, so the person can still see and retry what they typed.
+ */
+export async function applyRows(t: PullTable, rows: Row[], opts: ApplyOptions = {}): Promise<boolean> {
   const table = db[t.local] as unknown as { bulkPut(rows: Row[]): Promise<unknown> };
   return db.transaction('rw', [db[t.local], db.outbox], async () => {
     if (await hasPending()) return false;
-    let mapped = rows.map(t.fromRow);
+    const parked = await parkedIds(t.local);
+    let mapped = rows.map(t.fromRow).filter((r) => !parked.has(String(r.id)));
     if (t.local === 'products') {
       // If the cloud has no images column yet (schema not re-run), keep photos already on this device.
       const local = new Map((await db.products.bulkGet(mapped.map((r) => r.id as string))).filter(Boolean).map((p) => [p!.id, p!.images ?? []]));
-      mapped = mapped.map((r, i) => (rows[i].images == null && (local.get(r.id as string)?.length ?? 0) > 0 ? { ...r, images: local.get(r.id as string) } : r));
+      const noColumn = new Set(rows.filter((x) => x.images == null).map((x) => String(x.id)));
+      mapped = mapped.map((r) => (noColumn.has(String(r.id)) && (local.get(r.id as string)?.length ?? 0) > 0 ? { ...r, images: local.get(r.id as string) } : r));
+    }
+    if (t.local === 'staff') {
+      const local = new Map((await db.staff.bulkGet(mapped.map((r) => r.id as string))).filter(Boolean).map((x) => [x!.id, x!.pin]));
+      mapped = mapped.map((r) => ({ ...r, pin: opts.keepPins ? (local.get(r.id as string) ?? '') : '' }));
     }
     await table.bulkPut(mapped);
     return true;
@@ -392,18 +473,46 @@ interface QueryClient {
       };
     };
   };
+  rpc?: RpcClient['rpc'];
+}
+
+/** The signed-in user's id, or 'local' for a client without auth (tests). */
+async function loginKey(c: { auth?: RpcClient['auth'] }): Promise<string> {
+  if (!c.auth) return 'local';
+  try {
+    const s = (await c.auth.getSession()).data.session as { user?: { id?: string } } | null;
+    return s?.user?.id ?? 'local';
+  } catch {
+    return 'local';
+  }
+}
+
+/** Owner device: copy the PINs from the cloud onto the local staff rows (only the owner may read them). */
+async function applyOwnerPins(client: { rpc?: RpcClient['rpc'] }): Promise<void> {
+  if (!client.rpc) return;
+  const { data, error } = await client.rpc('owner_staff_secrets', {});
+  if (error || !Array.isArray(data)) return;
+  await db.transaction('rw', db.staff, async () => {
+    for (const r of data as { id: string; pin: string }[]) await db.staff.update(r.id, { pin: r.pin ?? '' });
+  });
 }
 
 export async function pullAll(
   client: QueryClient & { auth?: RpcClient['auth'] },
   onProgress?: (done: number, of: number) => void,
+  login: DeviceLogin | null = deviceLogin(),
 ): Promise<{ rows: number; error?: string; skipped?: boolean }> {
   let total = 0;
   let tablesDone = 0;
   if (!(await hasSession(client))) return { rows: 0, error: SIGN_IN_NEEDED };
+  const who = await loginKey(client);
+  const known = !!login && !!login.role && (who === 'local' || login.userId === who);
+  const owner = known && login!.role === 'owner';
+  // Unknown login (a cloud without whoami yet): leave PINs as they are. Known non-owner: no PINs on this device.
   for (const t of PULL_TABLES) {
-    let cursor = await getCursor(t.remote);
+    let cursor = await getCursor(who, t.remote);
     let newest = cursor;
+    let got = 0;
     const since = new Date(Math.max(0, cursor - OVERLAP_MS)).toISOString();
     for (let offset = 0; ; offset += PAGE) {
       const { data, error, status } = await client
@@ -416,19 +525,80 @@ export async function pullAll(
       if (error) return { rows: total, error: `${t.remote}: ${error.message}${status ? ` (${status})` : ''}` };
       const rows = data ?? [];
       if (rows.length) {
-        if (!(await applyRows(t, rows))) return { rows: total, skipped: true };
+        if (!(await applyRows(t, rows, { keepPins: owner || !known }))) return { rows: total, skipped: true };
         total += rows.length;
+        got += rows.length;
         for (const r of rows) newest = Math.max(newest, new Date(r.updated_at).getTime());
       }
       if (rows.length < PAGE) break;
     }
+    if (t.local === 'staff') {
+      // Every owner pull refreshes the PINs (also when no staff row changed, e.g. right after the cloud was upgraded).
+      if (owner) await applyOwnerPins(client);
+      // A staff phone that still holds PINs from before the upgrade drops them.
+      else if (known && got === 0 && !(await hasPending())) await db.staff.filter((x) => !!x.pin).modify({ pin: '' });
+    }
     if (newest > cursor) {
       cursor = newest;
-      await db.counters.put({ id: cursorKey(t.remote), n: cursor });
+      await db.counters.put({ id: cursorKey(who, t.remote), n: cursor });
     }
     onProgress?.(++tablesDone, PULL_TABLES.length);
   }
   return { rows: total };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Who this device's login is (from the cloud's whoami RPC), kept so the app can lock a staff phone to its person.
+
+export interface DeviceLogin {
+  userId: string;
+  staffId: string | null;
+  role: Role | null;
+  name?: string | null;
+}
+const LOGIN_KEY = 'bm.login';
+export const LOGIN_EVENT = 'bm-login';
+
+export function deviceLogin(): DeviceLogin | null {
+  try {
+    const v = localStorage.getItem(LOGIN_KEY);
+    return v ? (JSON.parse(v) as DeviceLogin) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveDeviceLogin(v: DeviceLogin | null): void {
+  try {
+    const before = localStorage.getItem(LOGIN_KEY);
+    const after = v ? JSON.stringify(v) : null;
+    if (before === after) return;
+    if (after) localStorage.setItem(LOGIN_KEY, after);
+    else localStorage.removeItem(LOGIN_KEY);
+  } catch {
+    /* private mode */
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(LOGIN_EVENT));
+}
+
+/** Ask the cloud now who the signed-in login is (and remember it). Null when not signed in or no cloud. */
+export async function whoamiNow(): Promise<DeviceLogin | null> {
+  if (!syncEnabled() || !(await currentLogin())) return null;
+  try {
+    return await refreshWhoami(await getClient());
+  } catch {
+    return deviceLogin();
+  }
+}
+
+/** Ask the cloud who this login is and remember it. An older cloud without whoami leaves things as they were. */
+export async function refreshWhoami(c: { rpc: RpcClient['rpc'] }): Promise<DeviceLogin | null> {
+  const { data, error } = await c.rpc('whoami', {});
+  if (error) return deviceLogin();
+  const d = (data ?? {}) as { userId?: string; staffId?: string | null; role?: Role | null; name?: string | null };
+  const v = d.userId ? { userId: d.userId, staffId: d.staffId ?? null, role: d.role ?? null, name: d.name ?? null } : null;
+  saveDeviceLogin(v);
+  return v;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -502,29 +672,86 @@ export async function signIn(email: string, password: string): Promise<string | 
   return null;
 }
 
-export async function signOut(): Promise<void> {
-  if (!syncEnabled()) return;
-  await (await getClient()).auth.signOut();
+/** How many changes on this device have not reached the cloud (waiting plus refused). */
+export async function unsentCount(): Promise<number> {
+  return db.outbox.filter((r) => r.syncedAt === null).count();
+}
+
+/** Remove every trace of the shop from this device: all local tables, pull bookmarks, who is signed in, the device code. */
+export async function wipeLocalData(): Promise<void> {
+  await Promise.all(db.tables.map((t) => t.clear()));
+  try {
+    for (const k of ['bm.staff', LOGIN_KEY, DEVICE_KEY, 'bm.setupPending']) localStorage.removeItem(k);
+  } catch {
+    /* private mode */
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(LOGIN_EVENT));
+}
+
+/**
+ * Sign this device out of the cloud and wipe the shop's data from it, so the next login starts clean.
+ * Refuses (returns a message) while changes are still waiting to be sent, unless `force` is true.
+ */
+export async function signOut(opts: { force?: boolean } = {}): Promise<string | null> {
+  const unsent = await unsentCount();
+  if (unsent > 0 && !opts.force) {
+    return `${unsent} change${unsent === 1 ? ' has' : 's have'} not reached the cloud yet. Signing out now would lose ${unsent === 1 ? 'it' : 'them'}.`;
+  }
+  if (syncEnabled()) {
+    try {
+      await (await getClient()).auth.signOut();
+    } catch {
+      /* offline: the local wipe still happens */
+    }
+  }
   state.signedIn = false;
   state.connected = false;
   state.error = SIGN_IN_NEEDED;
-}
-
-/** Staff nobody has linked a login to yet, for the "link this login" picker. Null when it could not be read. */
-export async function listUnlinkedStaff(): Promise<{ id: string; name: string; role: string }[] | null> {
-  if (!syncEnabled() || !(await currentLogin())) return null;
-  const { data, error } = await (await getClient()).rpc('unlinked_staff');
-  return error ? null : ((data ?? []) as { id: string; name: string; role: string }[]);
-}
-
-/** Link the signed-in login to a staff member (pick them, type their PIN). Returns an error message or null. */
-export async function linkMyLogin(staffId: string, pin: string): Promise<string | null> {
-  if (!syncEnabled()) return 'Cloud sync is not set up in this build';
-  if (!(await currentLogin())) return 'Sign in first';
-  const { error } = await (await getClient()).rpc('link_my_login', { p_staff_id: staffId, p_pin: pin });
-  if (error) return error.message;
-  void kick();
+  await wipeLocalData();
   return null;
+}
+
+
+/** Owner: make a one-time code that links one phone's login to this staff member (lasts 30 minutes). */
+export async function createJoinCode(staffId: string): Promise<{ code: string; expiresAt: string } | { error: string }> {
+  if (!syncEnabled()) return { error: 'Cloud sync is not set up in this build' };
+  if (!(await currentLogin())) return { error: 'Sign in first' };
+  const { data, error } = await (await getClient()).rpc('create_join_code', { p_staff_id: staffId });
+  if (error) return { error: error.message };
+  const d = data as { code: string; expiresAt: string };
+  return { code: d.code, expiresAt: new Date(d.expiresAt).toISOString() };
+}
+
+export interface JoinResult {
+  ok: boolean;
+  staffId?: string;
+  role?: Role;
+  name?: string;
+  error?: string;
+  locked?: boolean;
+}
+
+/** Staff phone: type the code from the owner's screen. Links this login to that person. */
+export async function redeemJoinCode(code: string): Promise<JoinResult> {
+  if (!syncEnabled()) return { ok: false, error: 'Cloud sync is not set up in this build' };
+  if (!(await currentLogin())) return { ok: false, error: 'Sign in first' };
+  const c = await getClient();
+  const { data, error } = await c.rpc('redeem_join_code', { p_code: code });
+  if (error) return { ok: false, error: error.message };
+  const d = (data ?? {}) as JoinResult;
+  if (!d.ok) return { ok: false, error: d.error ?? 'That code did not work', locked: !!d.locked };
+  await refreshWhoami(c);
+  void kick();
+  return d;
+}
+
+/** Claim this device's code (PH1, PC2 ...) in the cloud so no other device prints the same receipt numbers. */
+export async function claimDeviceCode(code: string): Promise<string | null> {
+  if (!syncEnabled()) return null;
+  const { error } = await (await getClient()).rpc('claim_device_code', { p_code: code });
+  if (!error) return null;
+  if (error.code === 'PGRST202') return null; // cloud schema not updated yet: nothing to check against
+  return error.message;
 }
 
 /** Download the shop's data now (used by the setup wizard). Reports progress per table. Never throws. */
@@ -537,21 +764,37 @@ export async function pullNow(onProgress?: (done: number, of: number) => void): 
   }
 }
 
-/** One-time: send this device's catalogue and opening stock to an empty cloud. The signed-in user becomes the owner. */
-export async function uploadLocalSnapshot(ownerStaffId?: string): Promise<string | null> {
-  if (!syncEnabled()) return 'Cloud sync is not set up in this build';
-  if (!(await currentLogin())) return 'Sign in first';
+/**
+ * One-time: send this device's catalogue and opening stock to an empty cloud. The signed-in user becomes the owner.
+ * `setupToken` is the code the owner made in the Supabase SQL editor. Pass the same `idem` when trying again after
+ * a lost answer, so the cloud returns the first result instead of refusing.
+ */
+export async function uploadLocalSnapshot(
+  ownerStaffId: string | undefined,
+  setupToken: string,
+  idem: string = newId(),
+): Promise<{ error: string; transient: boolean } | null> {
+  if (!syncEnabled()) return { error: 'Cloud sync is not set up in this build', transient: false };
+  if (!(await currentLogin())) return { error: 'Sign in first', transient: false };
   const c = await getClient();
   const data = {
     settings: await db.settings.toArray(), staff: await db.staff.toArray(), suppliers: await db.suppliers.toArray(),
     services: await db.services.toArray(), customers: await db.customers.toArray(), bikes: await db.bikes.toArray(),
     products: await db.products.toArray(), supplierProducts: await db.supplierProducts.toArray(), stock: await db.stock.toArray(),
   };
-  const { error } = await c.rpc('bootstrap_import', { p_idem: newId(), p_data: { ...data, ownerStaffId } });
-  if (error) return error.message;
+  let res: { error: { message: string; code?: string } | null; status: number };
+  try {
+    res = await c.rpc('bootstrap_import', { p_idem: idem, p_data: { ...data, ownerStaffId }, p_setup_token: setupToken });
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e), transient: true };
+  }
+  if (res.error) return { error: res.error.message, transient: isTransientError(res.error, res.status) };
+  await refreshWhoami(c);
   void kick();
   return null;
 }
+
+export { newId };
 
 let running = false;
 let again = false;
@@ -576,6 +819,7 @@ async function kick(): Promise<void> {
       schedule(true);
       return;
     }
+    await refreshWhoami(c as RpcClient);
     const pushed = await pushOutbox(c as RpcClient);
     if (pushed.stopped) {
       state.connected = false;

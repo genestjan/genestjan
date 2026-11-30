@@ -481,6 +481,7 @@ export async function setJobStatus(id: ID, to: JobStatus) {
     }
     await db.workOrders.update(id, patch);
     await logOutbox('set_job_status', { id, to });
+    return true;
   });
 }
 
@@ -515,10 +516,12 @@ export async function addJobPart(id: ID, productId: ID, qty: number) {
     await db.stock.bulkPut(tx.changed());
     await db.workOrders.update(id, { lines });
     await logOutbox('add_job_part', { id, productId, qty });
+    return true;
   });
 }
 
-export async function updateJob(id: ID, patch: Partial<Pick<WorkOrder, 'checklist' | 'intakeNotes' | 'photos' | 'complaint' | 'deposit'>>) {
+// The deposit is not editable here: it only comes from the cash book (a deposit cash entry), as in the cloud.
+export async function updateJob(id: ID, patch: Partial<Pick<WorkOrder, 'checklist' | 'intakeNotes' | 'photos' | 'complaint'>>) {
   await db.workOrders.update(id, patch);
   await logOutbox('update_job', { id, ...patch });
 }

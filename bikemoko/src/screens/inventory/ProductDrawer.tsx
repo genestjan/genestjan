@@ -9,6 +9,7 @@ import { available } from '@/domain/stock';
 import type { LocationCode, MovementReason, Product, StockMovement } from '@/domain/types';
 import { updateProduct, type ProductInput } from '@/data/inventoryActions';
 import { ProductPhotos } from './ProductPhotos';
+import { can } from '@/app/permissions';
 import { printLabels } from './labels';
 
 const LOC: Record<LocationCode, string> = { STORE: 'Store', WAREHOUSE: 'Warehouse' };
@@ -25,6 +26,7 @@ const REASON: Record<MovementReason, { label: string; tone: Tone }> = {
 export function ProductDrawer({ product, onClose, onEdit }: { product: Product | null; onClose: () => void; onEdit: (p: Product) => void }) {
   const [modal, setModal] = useState<'transfer' | 'count' | null>(null);
   const shopName = useSettings()?.shopName;
+  const { role } = useSession();
   if (!product) return null;
   return (
     <>
@@ -35,7 +37,7 @@ export function ProductDrawer({ product, onClose, onEdit }: { product: Product |
         sub={`Item code ${product.sku}${product.brand ? ` · ${product.brand}` : ''}`}
         footer={
           <>
-            <Button block icon={<Pencil className="h-4 w-4" />} onClick={() => onEdit(product)}>Edit</Button>
+            {can(role, 'product.edit') && <Button block icon={<Pencil className="h-4 w-4" />} onClick={() => onEdit(product)}>Edit</Button>}
             <Button block icon={<Printer className="h-4 w-4" />} onClick={() => { try { printLabels([{ product, copies: 1 }], 'sticker', shopName); } catch (e) { toast.error(e); } }}>Sticker</Button>
             <Button block icon={<Printer className="h-4 w-4" />} onClick={() => { try { printLabels([{ product, copies: 1 }], 'sheet', shopName); } catch (e) { toast.error(e); } }}>A4 label</Button>
           </>
@@ -43,14 +45,15 @@ export function ProductDrawer({ product, onClose, onEdit }: { product: Product |
       >
         <Body product={product} onAction={setModal} />
       </Drawer>
-      {modal === 'transfer' && <TransferModal product={product} onClose={() => setModal(null)} />}
-      {modal === 'count' && <CountModal product={product} onClose={() => setModal(null)} />}
+      {modal === 'transfer' && can(role, 'stock.transfer') && <TransferModal product={product} onClose={() => setModal(null)} />}
+      {modal === 'count' && can(role, 'stock.count') && <CountModal product={product} onClose={() => setModal(null)} />}
     </>
   );
 }
 
 function Body({ product, onAction }: { product: Product; onAction: (m: 'transfer' | 'count') => void }) {
   const { get } = useStockMap();
+  const { role } = useSession();
   const staff = useStaff();
   const staffById = byId(staff);
   const history = useLiveQuery(async () => {
@@ -69,7 +72,15 @@ function Body({ product, onAction }: { product: Product; onAction: (m: 'transfer
   return (
     <div className="space-y-6">
       <Section title="Photos">
-        <ProductPhotos images={product.images ?? []} onChange={savePhotos} />
+        {can(role, 'product.edit') ? (
+          <ProductPhotos images={product.images ?? []} onChange={savePhotos} />
+        ) : (
+          (product.images ?? []).length > 0 && (
+            <div className="flex gap-2 overflow-x-auto">
+              {(product.images ?? []).map((src, i) => <img key={i} src={src} alt={`${product.name} photo ${i + 1}`} className="h-24 w-24 shrink-0 rounded-xl border border-line object-cover" />)}
+            </div>
+          )
+        )}
       </Section>
       <div className="flex flex-wrap items-center gap-2">
         {product.category && <Badge>{product.category}</Badge>}
@@ -104,10 +115,12 @@ function Body({ product, onAction }: { product: Product; onAction: (m: 'transfer
               ))}
             </div>
           </Section>
-          <div className="grid grid-cols-2 gap-2">
-            <Button size="lg" icon={<ArrowLeftRight className="h-4 w-4" />} onClick={() => onAction('transfer')}>Transfer</Button>
-            <Button size="lg" icon={<ClipboardCheck className="h-4 w-4" />} onClick={() => onAction('count')}>Count</Button>
-          </div>
+          {(can(role, 'stock.transfer') || can(role, 'stock.count')) && (
+            <div className="grid grid-cols-2 gap-2">
+              {can(role, 'stock.transfer') && <Button size="lg" icon={<ArrowLeftRight className="h-4 w-4" />} onClick={() => onAction('transfer')}>Transfer</Button>}
+              {can(role, 'stock.count') && <Button size="lg" icon={<ClipboardCheck className="h-4 w-4" />} onClick={() => onAction('count')}>Count</Button>}
+            </div>
+          )}
         </>
       )}
 
@@ -150,6 +163,7 @@ function Info({ label, children }: { label: string; children: React.ReactNode })
 function LevelCard({ product, loc, level }: { product: Product; loc: LocationCode; level: ReturnType<ReturnType<typeof useStockMap>['get']> }) {
   const [rp, setRp] = useState(level?.reorderPoint ?? 0);
   const [bin, setBin] = useState(level?.bin ?? '');
+  const editable = can(useSession().role, 'stock.level');
   // Follow changes made elsewhere (for example a sync) when the saved values change.
   useEffect(() => { setRp(level?.reorderPoint ?? 0); setBin(level?.bin ?? ''); }, [level?.reorderPoint, level?.bin]);
   const dirty = rp !== (level?.reorderPoint ?? 0) || bin !== (level?.bin ?? '');
@@ -167,11 +181,15 @@ function LevelCard({ product, loc, level }: { product: Product; loc: LocationCod
         </div>
       </div>
       {low && <div className="mt-2"><Badge tone="warn" dot>Low stock</Badge></div>}
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <Field label="Reorder point"><Stepper value={rp} onChange={setRp} /></Field>
-        <Field label="Bin"><Input value={bin} onChange={(e) => setBin(e.target.value)} placeholder="A-12" /></Field>
-      </div>
-      {dirty && (
+      {editable ? (
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <Field label="Reorder point"><Stepper value={rp} onChange={setRp} /></Field>
+          <Field label="Bin"><Input value={bin} onChange={(e) => setBin(e.target.value)} placeholder="A-12" /></Field>
+        </div>
+      ) : (
+        <div className="mt-2 text-xs text-faint">Reorder at {level?.reorderPoint ?? 0}{level?.bin ? ` · Bin ${level.bin}` : ''}</div>
+      )}
+      {editable && dirty && (
         <Button className="mt-3" size="sm" variant="primary" onClick={() => run(() => updateLevelSettings(product.id, loc, { reorderPoint: rp, bin: bin.trim() }), 'Saved')}>
           Save
         </Button>

@@ -1962,4 +1962,827 @@ end $$;
 revoke all on all functions in schema app from public, anon, authenticated;
 grant execute on function app.my_role(), app.my_staff_id() to authenticated;
 
+-- =====================================================================================================================
+-- v4: security fixes. Safe to run any number of times, on a new database and on one that already has v1, v2 and v3.
+--   * Joining a device: the owner makes a one-time 6-character code (Settings > Staff > Link a phone). PINs never link a login.
+--   * Only the owner can read staff PINs and which login belongs to whom (column grants + an owner-only RPC).
+--   * The first upload (bootstrap_import) needs a setup code the owner makes in the SQL editor:  select app.new_setup_token();
+--   * Sales and repair bills are never refused for stock: they are kept and flagged for review (sales.review_stock).
+--   * Prices come from the catalogue unless the owner sells. Deposits only come from cash entries.
+--   * Receipt and job numbers are unique; device codes are claimed once (claim_device_code).
+--   * An idempotency key belongs to the login that used it first.
+-- Error codes the app reads (src/data/sync.ts):
+--   BK020 this login is not linked to an active staff member (the app stops and waits, nothing is lost)
+--   BK021 the job belongs to another mechanic          BK022 setup code missing or wrong
+--   BK023 join code problem                            BK025 that request id belongs to another login
+--   BK026 device code taken                            42501 your role cannot do this
+--   BK001 stock  BK002 bad number  BK003 time clash  BK004 wrong state  BK005 not found  BK006 not allowed  BK007 payment
+-- New private tables live in the "app" schema, which the API does not expose and which the v1 grant block never touches.
+-- =====================================================================================================================
+
+-- ---------------------------------------------------------------- v4 private tables
+create table if not exists app.app_config (
+  id int primary key default 1 check (id = 1),
+  setup_token_hash text,                       -- sha256 of the one-time setup code; null = first upload refused
+  updated_at timestamptz not null default now()
+);
+create table if not exists app.join_codes (
+  code_hash text primary key,                  -- sha256 of the 6-character code, never the code itself
+  staff_id text not null,
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  attempts int not null default 0,             -- wrong guesses made by anyone while this code was live; 20 burns it
+  used_at timestamptz,
+  used_by uuid
+);
+create index if not exists join_codes_staff_idx on app.join_codes (staff_id);
+create table if not exists app.join_failures (  -- one row per wrong code, per login
+  id bigserial primary key,
+  user_id uuid not null,
+  at timestamptz not null default now()
+);
+create index if not exists join_failures_user_idx on app.join_failures (user_id, at);
+create table if not exists app.device_codes (
+  code text primary key,
+  user_id uuid not null,
+  claimed_at timestamptz not null default now()
+);
+revoke all on app.app_config, app.join_codes, app.join_failures, app.device_codes from public, anon, authenticated;
+do $$ begin execute 'revoke all on sequence app.join_failures_id_seq from public, anon, authenticated'; exception when others then null; end $$;
+alter table app.app_config enable row level security;
+alter table app.join_codes enable row level security;
+alter table app.join_failures enable row level security;
+alter table app.device_codes enable row level security;
+
+-- ---------------------------------------------------------------- v4 columns
+alter table public.sales add column if not exists review_stock boolean not null default false;   -- the owner should look at this sale
+alter table public.sales add column if not exists review_note text not null default '';
+-- An offline sale may take the shelf below zero; the count is fixed later with a stock adjustment.
+alter table public.stock_levels drop constraint if exists stock_levels_quantity_check;
+
+-- ---------------------------------------------------------------- v4 unique document numbers
+-- Live data may already hold duplicates (two devices without a device code). Later copies get a suffix, then the index is made.
+do $$
+declare t record; d record; n int; free boolean;
+begin
+  for t in select * from (values ('sales','receipt_no'),('work_orders','job_no'),('purchase_orders','po_no'),('work_estimates','est_no')) as x(tbl, col) loop
+    for d in execute format(
+      'select id, %1$I as no, row_number() over (partition by %1$I order by created_at, id) as rn from public.%2$I
+        where %1$I in (select %1$I from public.%2$I group by %1$I having count(*) > 1)', t.col, t.tbl) loop
+      if d.rn > 1 then
+        n := d.rn;
+        loop   -- the first free "<number>-2", "<number>-3" ...
+          execute format('select not exists (select 1 from public.%1$I where %2$I = $1)', t.tbl, t.col) into free using d.no || '-' || n;
+          exit when free;
+          n := n + 1;
+        end loop;
+        execute format('update public.%1$I set %2$I = %3$L where id = %4$L', t.tbl, t.col, d.no || '-' || n, d.id);
+        raise notice 'Duplicate % % renamed to %', t.col, d.no, d.no || '-' || n;
+      end if;
+    end loop;
+    execute format('create unique index if not exists %1$s_%2$s_key on public.%1$I (%2$I)', t.tbl, t.col);
+  end loop;
+end $$;
+
+-- ---------------------------------------------------------------- v4 helpers
+-- Distinct error for "no linked, active staff member" so the app can wait instead of giving up on queued work.
+create or replace function app.require_role(p_roles text[]) returns text
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare r text := app.my_role()::text;
+begin
+  if r is null then
+    raise exception 'This login is not linked to an active staff member' using errcode = 'BK020';
+  end if;
+  if not (r = any (p_roles)) then
+    raise exception 'Your role (%) cannot do this', r using errcode = '42501';
+  end if;
+  return r;
+end $$;
+
+create or replace function app.job_access(p_mechanic text) returns text
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare r text := app.require_role(array['owner','cashier','advisor','mechanic']);
+begin
+  if r = 'mechanic' and p_mechanic is distinct from app.my_staff_id() then
+    raise exception 'That job is assigned to another mechanic' using errcode = 'BK021';
+  end if;
+  return r;
+end $$;
+
+-- A stored result is only handed back to the login that made the call.
+create or replace function app.idem_begin(p_idem uuid, p_rpc text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare r jsonb; v_user uuid;
+begin
+  if p_idem is null then raise exception 'p_idem is required' using errcode = 'BK010'; end if;
+  insert into public.sync_log (idem_key, rpc, user_id) values (p_idem, p_rpc, auth.uid()) on conflict do nothing;
+  if found then return null; end if;
+  select result, user_id into r, v_user from public.sync_log where idem_key = p_idem;
+  if v_user is distinct from auth.uid() then
+    raise exception 'That request id belongs to another login' using errcode = 'BK025';
+  end if;
+  return coalesce(r, jsonb_build_object('ok', true, 'replayed', true));
+end $$;
+
+-- Billing is the only way to complete a job.
+create or replace function app.job_can_move(f public.job_status, t public.job_status) returns boolean
+language sql immutable as $$
+  select case f
+    when 'scheduled' then t in ('checked_in','cancelled')
+    when 'checked_in' then t in ('in_repair','waiting_parts','cancelled')
+    when 'in_repair' then t in ('waiting_parts','quality_check')
+    when 'waiting_parts' then t in ('in_repair','cancelled')
+    when 'quality_check' then t in ('in_repair','ready')
+    else false end $$;
+
+-- A document number nobody else has: the number itself, else the number with a short suffix from the row id.
+create or replace function app.free_no(p_table text, p_col text, p_no text, p_id text) returns text
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v_taken boolean; v_try text := coalesce(nullif(p_no, ''), 'X'); i int := 0;
+begin
+  loop
+    execute format('select exists (select 1 from public.%I where %I = $1 and id <> $2)', p_table, p_col) into v_taken using v_try, p_id;
+    if not v_taken then return v_try; end if;
+    i := i + 1;
+    v_try := coalesce(nullif(p_no, ''), 'X') || '-' || upper(substr(md5(p_id || i::text), 1, 4));
+  end loop;
+end $$;
+
+-- Take stock off the shelf for a sale or a repair bill. Never refuses: when the shelf is short the quantity may go below zero.
+-- Returns true when it was short (the sale is then flagged for review).
+create or replace function app.take_stock(p_id text, p_product text, p_loc public.location_code, p_qty int, p_reason public.movement_reason,
+  p_ref text, p_staff text, p_note text, p_at timestamptz, p_reserved boolean) returns boolean
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v public.stock_levels; v_short boolean;
+begin
+  if exists (select 1 from public.stock_movements where id = p_id) then return false; end if;
+  insert into public.stock_levels (product_id, location) values (p_product, p_loc) on conflict do nothing;
+  select * into v from public.stock_levels where product_id = p_product and location = p_loc for update;
+  if p_reserved then
+    if v.reserved >= p_qty and v.quantity >= p_qty then
+      perform app.apply_move(p_id, p_product, p_loc, null, p_qty, p_reason, p_ref, p_staff, p_note, p_at, true, false);
+      return false;
+    end if;
+    update public.stock_levels set reserved = greatest(0, reserved - p_qty) where product_id = p_product and location = p_loc
+      returning * into v;
+  end if;
+  v_short := v.quantity - v.reserved < p_qty;
+  perform app.apply_move(p_id, p_product, p_loc, null, p_qty, p_reason, p_ref, p_staff, p_note, p_at, false, true);
+  return v_short;
+end $$;
+
+-- work_orders.deposit is the sum of the deposits received in the cash book for that job, never a typed number.
+create or replace function app.sync_deposit(p_wo text) returns void
+language sql security definer set search_path = public, pg_temp as $$
+  update public.work_orders w set deposit = coalesce((select sum(amount) from public.cash_entries c
+    where c.ref_type = 'deposit' and c.direction = 'in' and c.ref_id = w.id), 0)
+  where w.id = p_wo and w.deposit is distinct from coalesce((select sum(amount) from public.cash_entries c
+    where c.ref_type = 'deposit' and c.direction = 'in' and c.ref_id = w.id), 0) $$;
+
+-- One deposit IN per job. A refund of the extra (direction out) for the same job is a second, separate entry.
+do $$
+begin
+  if not exists (select 1 from pg_indexes where schemaname = 'public' and indexname = 'cash_entries_one_deposit_idx' and indexdef like '%direction%') then
+    drop index if exists public.cash_entries_one_deposit_idx;
+    create unique index cash_entries_one_deposit_idx on public.cash_entries (ref_id) where ref_type = 'deposit' and direction = 'in';
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------- v4 setup code (H1)
+-- The owner runs this ONE line in the Supabase SQL editor and types the code it shows into the app's setup wizard:
+--   select app.new_setup_token();
+-- The code works once. Running the line again makes a new code and the old one stops working.
+create or replace function app.new_setup_token() returns text
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_alpha text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; v_code text := ''; b bytea := extensions.gen_random_bytes(32); i int := 0; x int;
+begin
+  while length(v_code) < 16 loop
+    if i >= 32 then b := extensions.gen_random_bytes(32); i := 0; end if;
+    x := get_byte(b, i); i := i + 1;
+    if x < 248 then v_code := v_code || substr(v_alpha, x % 31 + 1, 1); end if;
+  end loop;
+  insert into app.app_config (id, setup_token_hash, updated_at) values (1, encode(extensions.digest(v_code, 'sha256'), 'hex'), now())
+    on conflict (id) do update set setup_token_hash = excluded.setup_token_hash, updated_at = now();
+  return substr(v_code, 1, 4) || '-' || substr(v_code, 5, 4) || '-' || substr(v_code, 9, 4) || '-' || substr(v_code, 13, 4);
+end $$;
+
+create or replace function app.norm_code(p text) returns text language sql immutable as $$
+  select upper(regexp_replace(coalesce(p, ''), '[^A-Za-z0-9]', '', 'g')) $$;
+
+-- First-time upload. v4: needs the setup code, which is then used up.
+drop function if exists public.bootstrap_import(uuid, jsonb);
+create or replace function public.bootstrap_import(p_idem uuid, p_data jsonb, p_setup_token text default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'bootstrap_import'); r record; k record; v_n int := 0; v_owner text; v_hash text;
+begin
+  if v_prev is not null then return v_prev; end if;
+  if auth.uid() is null then raise exception 'Sign in first' using errcode = 'BK020'; end if;
+  perform pg_advisory_xact_lock(hashtext('bikemoko.bootstrap_import'));
+  select setup_token_hash into v_hash from app.app_config where id = 1 for update;
+  if v_hash is null then
+    raise exception 'The cloud is locked. Make a setup code in the Supabase SQL editor first' using errcode = 'BK022';
+  end if;
+  if encode(extensions.digest(app.norm_code(p_setup_token), 'sha256'), 'hex') is distinct from v_hash then
+    raise exception 'That setup code is not right' using errcode = 'BK022';
+  end if;
+  if exists (select 1 from public.staff) or exists (select 1 from public.products) then
+    raise exception 'The cloud already has data, so nothing was imported' using errcode = 'BK004';
+  end if;
+  v_owner := coalesce(
+    (select s->>'id' from jsonb_array_elements(coalesce(p_data->'staff', '[]')) s
+      where s->>'id' = p_data->>'ownerStaffId' and s->>'role' = 'owner' and coalesce((s->>'active')::boolean, true) limit 1),
+    (select s->>'id' from jsonb_array_elements(coalesce(p_data->'staff', '[]')) s
+      where s->>'role' = 'owner' and coalesce((s->>'active')::boolean, true) limit 1));
+  if v_owner is null then raise exception 'This device has no active owner staff member to upload' using errcode = 'BK004'; end if;
+  for k in select * from (values ('settings','settings'),('staff','staff'),('suppliers','suppliers'),('services','services'),('customers','customers'),
+      ('bikes','customer_bikes'),('products','products'),('supplierProducts','supplier_products')) as t(key, tbl) loop
+    for r in select value as j from jsonb_array_elements(coalesce(p_data->k.key, '[]')) loop
+      perform app.upsert_json(k.tbl, r.j - 'userId' - 'user_id'); v_n := v_n + 1;
+    end loop;
+  end loop;
+  update public.staff set user_id = auth.uid() where id = v_owner;
+  insert into public.stock_levels (product_id, location, quantity, reserved, reorder_point, bin)
+    select s->>'productId', (s->>'location')::public.location_code, coalesce((s->>'quantity')::int, 0), coalesce((s->>'reserved')::int, 0),
+      coalesce((s->>'reorderPoint')::int, 0), coalesce(s->>'bin', '')
+    from jsonb_array_elements(coalesce(p_data->'stock', '[]')) s
+    on conflict (product_id, location) do nothing;
+  update app.app_config set setup_token_hash = null, updated_at = now() where id = 1;   -- used up
+  return app.idem_end(p_idem, jsonb_build_object('ok', true, 'rows', v_n, 'ownerStaffId', v_owner));
+end $$;
+
+-- ---------------------------------------------------------------- v4 join codes (C1/C2)
+drop function if exists public.link_my_login(text, text);
+drop function if exists public.unlinked_staff();
+
+create or replace function app.join_code_hash(p text) returns text language sql immutable set search_path = public, pg_temp as $$
+  select encode(extensions.digest(app.norm_code(p), 'sha256'), 'hex') $$;
+
+-- Owner only: a 6-character code (no 0, O, 1, I or L) that links one phone's login to one staff member. Lasts 30 minutes, works once.
+create or replace function public.create_join_code(p_staff_id text) returns jsonb
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare s public.staff; v_alpha text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; v_code text; b bytea; i int; x int; v_exp timestamptz := now() + interval '30 minutes';
+begin
+  perform app.require_role(array['owner']);
+  select * into s from public.staff where id = p_staff_id;
+  if not found or not s.active then raise exception 'Staff member not found' using errcode = 'BK005'; end if;
+  if s.role = 'owner' then raise exception 'An owner cannot join with a code' using errcode = 'BK023'; end if;
+  if s.user_id is not null then raise exception 'That person already has a phone linked' using errcode = 'BK023'; end if;
+  delete from app.join_codes where staff_id = p_staff_id and used_at is null;   -- only the newest code works
+  loop
+    v_code := ''; b := extensions.gen_random_bytes(32); i := 0;
+    while length(v_code) < 6 loop
+      if i >= 32 then b := extensions.gen_random_bytes(32); i := 0; end if;
+      x := get_byte(b, i); i := i + 1;
+      if x < 248 then v_code := v_code || substr(v_alpha, x % 31 + 1, 1); end if;
+    end loop;
+    exit when not exists (select 1 from app.join_codes where code_hash = app.join_code_hash(v_code));
+  end loop;
+  insert into app.join_codes (code_hash, staff_id, created_by, expires_at) values (app.join_code_hash(v_code), p_staff_id, auth.uid(), v_exp);
+  return jsonb_build_object('ok', true, 'code', v_code, 'expiresAt', v_exp, 'staffId', p_staff_id);
+end $$;
+
+-- A signed-in login that is not linked yet types the code. Five wrong codes per login per hour, then it waits.
+-- Wrong codes RETURN {ok:false} instead of raising, so the failure is counted (a raise would roll the count back).
+create or replace function public.redeem_join_code(p_code text) returns jsonb
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare v_uid uuid := auth.uid(); v_fail int; j app.join_codes; s public.staff; v_ok boolean := false;
+begin
+  if v_uid is null then raise exception 'Sign in first' using errcode = 'BK020'; end if;
+  perform pg_advisory_xact_lock(hashtext('bikemoko.join:' || v_uid::text));
+  if exists (select 1 from public.staff where user_id = v_uid) then
+    raise exception 'This login is already linked to a staff member' using errcode = 'BK023';
+  end if;
+  select count(*) into v_fail from app.join_failures where user_id = v_uid and at > now() - interval '1 hour';
+  if v_fail >= 5 then
+    return jsonb_build_object('ok', false, 'locked', true, 'triesLeft', 0,
+      'error', 'Too many wrong codes. Wait one hour, then ask the owner for a new code.');
+  end if;
+  select * into j from app.join_codes where code_hash = app.join_code_hash(p_code) and used_at is null and expires_at > now() and attempts < 20 for update;
+  if found then
+    select * into s from public.staff where id = j.staff_id for update;
+    v_ok := found and s.active and s.user_id is null and s.role <> 'owner';
+  end if;
+  if not v_ok then
+    insert into app.join_failures (user_id) values (v_uid);
+    update app.join_codes set attempts = attempts + 1 where used_at is null and expires_at > now();
+    delete from app.join_failures where at < now() - interval '1 day';
+    return jsonb_build_object('ok', false, 'locked', v_fail + 1 >= 5, 'triesLeft', greatest(0, 4 - v_fail),
+      'error', 'That code is not right, or it has run out. Check it, or ask the owner for a new one.');
+  end if;
+  update public.staff set user_id = v_uid where id = s.id;
+  update app.join_codes set used_at = now(), used_by = v_uid where code_hash = j.code_hash;
+  return jsonb_build_object('ok', true, 'staffId', s.id, 'role', s.role, 'name', s.name);
+end $$;
+
+-- Who this login is (null staffId when it is not linked to an active staff member).
+create or replace function public.whoami() returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select jsonb_build_object('userId', auth.uid(), 'staffId', s.id, 'role', s.role, 'name', s.name)
+  from (select 1) one left join public.staff s on s.user_id = auth.uid() and s.active and auth.uid() is not null $$;
+
+-- Owner only: the quick-switch PINs and whether each person has a login linked. Nobody else can read these columns.
+create or replace function public.owner_staff_secrets() returns table (id text, pin text, linked boolean)
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  perform app.require_role(array['owner']);
+  return query select s.id, s.pin, s.user_id is not null from public.staff s order by s.id;
+end $$;
+
+-- Device codes (PH1, PC2 ...) go on receipt and job numbers. Each code belongs to one login.
+create or replace function public.claim_device_code(p_code text) returns jsonb
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare v_code text := app.norm_code(p_code); v_owner uuid;
+begin
+  perform app.require_role(array['owner','cashier','advisor','mechanic','warehouse']);
+  if v_code !~ '^[A-Z0-9]{1,6}$' then raise exception 'A device code is 1 to 6 letters or numbers' using errcode = 'BK002'; end if;
+  insert into app.device_codes (code, user_id) values (v_code, auth.uid()) on conflict (code) do nothing;
+  select user_id into v_owner from app.device_codes where code = v_code;
+  if v_owner is distinct from auth.uid() then raise exception 'Device code % is already used by another device', v_code using errcode = 'BK026'; end if;
+  return jsonb_build_object('ok', true, 'code', v_code);
+end $$;
+
+-- ---------------------------------------------------------------- v4 RPC changes
+-- Catalogue edits can never set which login a staff member has.
+create or replace function public.upsert_row(p_idem uuid, p_table text, p_row jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'upsert_row'); v_roles text[];
+begin
+  if v_prev is not null then return v_prev; end if;
+  v_roles := case
+    when p_table in ('customers','customer_bikes') then array['owner','cashier','advisor']
+    when p_table = 'services' then array['owner','advisor']
+    when p_table in ('suppliers','supplier_products','products') then array['owner','warehouse']
+    when p_table in ('staff','settings') then array['owner']
+    else null end;
+  if v_roles is null then raise exception 'Table % cannot be written this way', p_table using errcode = 'BK006'; end if;
+  perform app.require_role(v_roles);
+  perform app.upsert_json(p_table, p_row - 'userId' - 'user_id');
+  return app.idem_end(p_idem, jsonb_build_object('ok', true));
+end $$;
+
+-- A press for a job the cloud does not have is an error (the row is parked and can be retried), never a silent "ok".
+create or replace function public.toggle_timer(p_idem uuid, p_id text, p_client_at timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'toggle_timer'); w public.work_orders; v_at timestamptz := coalesce(p_client_at, now());
+begin
+  if v_prev is not null then return v_prev; end if;
+  select * into w from public.work_orders where id = p_id for update;
+  if not found then raise exception 'Job not found' using errcode = 'BK005'; end if;
+  perform app.job_access(w.mechanic_id);
+  if w.timer_since is not null then
+    update public.work_orders set timer_since = null,
+      worked_mins = worked_mins + greatest(0, floor(extract(epoch from (v_at - w.timer_since)) / 60)::int) where id = p_id;
+  else
+    update public.work_orders set timer_since = v_at,
+      status = case when status in ('scheduled','checked_in') then 'in_repair' else status end,
+      actual_start = case when status in ('scheduled','checked_in') then coalesce(actual_start, v_at) else actual_start end
+    where id = p_id;
+  end if;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true));
+end $$;
+
+-- The deposit can no longer be typed in: it comes from the cash book (add_cash_entry / approve_estimate_to_job).
+create or replace function public.update_job(p_idem uuid, p_id text, p_patch jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'update_job'); w public.work_orders;
+begin
+  if v_prev is not null then return v_prev; end if;
+  select * into w from public.work_orders where id = p_id for update;
+  if not found then raise exception 'Job not found' using errcode = 'BK005'; end if;
+  perform app.job_access(w.mechanic_id);
+  update public.work_orders set
+    checklist = case when p_patch ? 'checklist' then p_patch->'checklist' else checklist end,
+    intake_notes = case when p_patch ? 'intakeNotes' then p_patch->>'intakeNotes' else intake_notes end,
+    photos = case when p_patch ? 'photos' then p_patch->'photos' else photos end,
+    complaint = case when p_patch ? 'complaint' then p_patch->>'complaint' else complaint end
+  where id = p_id;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true));
+end $$;
+
+-- Writes a work order and its lines. v4: part prices come from the catalogue (the owner may set their own), a labour line
+-- may not carry a product, the deposit comes from the cash book, and a clashing job number gets a suffix.
+create or replace function app.create_work_order(p_wo jsonb, p_allow_short boolean, p_at timestamptz) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_id text := p_wo->>'id'; r record; v_any_short boolean := false; v_short boolean; v_status public.job_status;
+  v_owner boolean := app.my_role() = 'owner'; v_price bigint; p public.products;
+begin
+  if exists (select 1 from public.work_orders where id = v_id) then return jsonb_build_object('ok', true, 'id', v_id, 'duplicate', true); end if;
+  v_status := coalesce(nullif(p_wo->>'status', ''), 'scheduled')::public.job_status;
+  if v_status in ('completed', 'ready') then v_status := 'scheduled'; end if;
+  begin
+    insert into public.work_orders (id, job_no, estimate_id, customer_id, bike_id, mechanic_id, bay, scheduled_start, scheduled_end,
+      actual_start, actual_end, timer_since, worked_mins, status, checklist, complaint, intake_notes, photos, deposit, labor_share_pct, created_at)
+    values (v_id, app.free_no('work_orders', 'job_no', p_wo->>'jobNo', v_id), nullif(p_wo->>'estimateId', ''), p_wo->>'customerId', nullif(p_wo->>'bikeId', ''),
+      nullif(p_wo->>'mechanicId', ''), coalesce(p_wo->>'bay', ''), (p_wo->>'scheduledStart')::timestamptz, (p_wo->>'scheduledEnd')::timestamptz,
+      (p_wo->>'actualStart')::timestamptz, (p_wo->>'actualEnd')::timestamptz, (p_wo->>'timerSince')::timestamptz,
+      coalesce((p_wo->>'workedMins')::int, 0), v_status, coalesce(p_wo->'checklist', '[]'), coalesce(p_wo->>'complaint', ''),
+      coalesce(p_wo->>'intakeNotes', ''), coalesce(p_wo->'photos', '[]'), 0,
+      case when v_owner then nullif(p_wo->>'laborSharePct', '')::int end, coalesce((p_wo->>'createdAt')::timestamptz, p_at));
+  exception when exclusion_violation then
+    raise exception 'Time clash: that mechanic or bay is already booked for this time' using errcode = 'BK003';
+  end;
+  for r in select value as l, ord::int as n from jsonb_array_elements(coalesce(p_wo->'lines', '[]')) with ordinality as t(value, ord) order by ord loop
+    v_short := false;
+    v_price := coalesce((r.l->>'unitPrice')::bigint, 0);
+    if coalesce((r.l->>'qty')::int, 0) <= 0 then raise exception 'Quantity must be a whole number above 0' using errcode = 'BK002'; end if;
+    if v_price < 0 then raise exception 'The price cannot be negative' using errcode = 'BK002'; end if;
+    if r.l->>'kind' = 'part' then
+      select * into p from public.products where id = r.l->>'refId';
+      if not found then raise exception 'Unknown product' using errcode = 'BK005'; end if;
+      if not v_owner then v_price := p.price; end if;
+      begin
+        perform app.reserve(r.l->>'refId', 'STORE', (r.l->>'qty')::int);
+      exception when sqlstate 'BK001' then
+        if not p_allow_short then raise; end if;
+        v_short := true; v_any_short := true;
+      end;
+    elsif exists (select 1 from public.products where id = r.l->>'refId') then
+      raise exception 'A product cannot be billed as labour' using errcode = 'BK006';
+    end if;
+    insert into public.work_order_items (id, work_order_id, line_no, kind, ref_id, name, qty, unit_price, duration_mins, short)
+      values (coalesce(r.l->>'id', gen_random_uuid()::text), v_id, r.n, (r.l->>'kind')::public.line_kind, coalesce(r.l->>'refId', ''),
+        coalesce(r.l->>'name', ''), (r.l->>'qty')::int, v_price, coalesce((r.l->>'durationMins')::int, 0), v_short);
+  end loop;
+  if v_any_short then update public.work_orders set status = 'waiting_parts' where id = v_id and status = 'scheduled'; end if;
+  perform app.sync_deposit(v_id);   -- a deposit entry that arrived before the job
+  return jsonb_build_object('ok', true, 'id', v_id, 'short', v_any_short);
+end $$;
+
+-- Approve an estimate. v4: the deposit is capped at the job total and goes through the cash book only.
+create or replace function public.approve_estimate_to_job(p_idem uuid, p_wo jsonb, p_client_at timestamptz default null,
+  p_deposit_account text default 'cash') returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_prev jsonb := app.idem_begin(p_idem, 'approve_estimate_to_job'); v_est text := nullif(p_wo->>'estimateId', ''); v_status public.estimate_status;
+  v_res jsonb; v_at timestamptz := coalesce(p_client_at, now()); v_dep bigint := greatest(0, coalesce((p_wo->>'deposit')::bigint, 0)); v_total bigint;
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner','cashier','advisor']);
+  if v_est is not null then
+    select status into v_status from public.work_estimates where id = v_est for update;
+    if not found then raise exception 'Estimate not found' using errcode = 'BK005'; end if;
+    if v_status = 'converted' then raise exception 'Already converted' using errcode = 'BK004'; end if;
+  end if;
+  v_res := app.create_work_order(p_wo, true, v_at);
+  if v_est is not null then update public.work_estimates set status = 'converted' where id = v_est; end if;
+  if v_dep > 0 and not coalesce((v_res->>'duplicate')::boolean, false) then
+    select coalesce(sum(qty * unit_price), 0) into v_total from public.work_order_items where work_order_id = p_wo->>'id';
+    v_dep := least(v_dep, v_total);
+    if v_dep > 0 then
+      insert into public.cash_entries (id, date, direction, account_id, amount, category, ref_type, ref_id, note, staff_id)
+        values (gen_random_uuid()::text, v_at, 'in', coalesce(nullif(p_deposit_account, ''), 'cash'), v_dep, 'deposit', 'deposit', p_wo->>'id',
+          'Deposit ' || coalesce(p_wo->>'jobNo', ''), app.my_staff_id())
+        on conflict do nothing;
+    end if;
+    perform app.sync_deposit(p_wo->>'id');
+  end if;
+  return app.idem_end(p_idem, v_res);
+end $$;
+
+-- Money in or out. v4: a deposit IN raises the job's deposit; a deposit OUT from the front desk may only hand back what the deposit
+-- was over the bill.
+create or replace function public.add_cash_entry(p_idem uuid, p_entry jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_prev jsonb := app.idem_begin(p_idem, 'add_cash_entry'); v_id text := p_entry->>'id'; v_amount bigint := (p_entry->>'amount')::bigint;
+  v_ref_type text := coalesce(p_entry->>'refType', 'manual'); v_ref text := nullif(p_entry->>'refId', ''); v_dir text := p_entry->>'direction';
+  v_n int; e public.planned_expenses; v_role text; v_room bigint;
+begin
+  if v_prev is not null then return v_prev; end if;
+  if v_ref_type = 'deposit' then v_role := app.require_role(array['owner','cashier','advisor']);
+  else v_role := app.require_role(array['owner']); end if;
+  if v_id is null then raise exception 'Row has no id' using errcode = 'BK011'; end if;
+  if v_amount is null or v_amount <= 0 then raise exception 'Amount must be more than zero' using errcode = 'BK002'; end if;
+  if v_ref_type = 'deposit' and v_role <> 'owner' then
+    if v_ref is null then raise exception 'A deposit needs its job' using errcode = 'BK011'; end if;
+    -- A deposit IN may arrive before its job (the job's own call was delayed): it is kept and counted when the job arrives.
+    if v_dir = 'out' then
+      if not exists (select 1 from public.sales where work_order_id = v_ref and not voided) then
+        raise exception 'A deposit is handed back only after the job is billed' using errcode = 'BK006';
+      end if;
+      select coalesce(sum(amount) filter (where direction = 'in'), 0) - coalesce(sum(amount) filter (where direction = 'out'), 0)
+        - coalesce((select sum(total) from public.sales where work_order_id = v_ref and not voided), 0)
+        into v_room from public.cash_entries where ref_type = 'deposit' and ref_id = v_ref;
+      if v_amount > v_room then raise exception 'Only % of this deposit can be handed back', greatest(v_room, 0) using errcode = 'BK006'; end if;
+    end if;
+  end if;
+  insert into public.cash_entries (id, date, direction, account_id, amount, category, ref_type, ref_id, note, staff_id)
+    values (v_id, coalesce((p_entry->>'date')::timestamptz, now()), v_dir, p_entry->>'accountId', v_amount, coalesce(p_entry->>'category', 'other'),
+      v_ref_type, v_ref, coalesce(p_entry->>'note', ''), coalesce(nullif(p_entry->>'staffId', ''), app.my_staff_id()))
+    on conflict do nothing;
+  get diagnostics v_n = row_count;
+  if v_n = 0 then return app.idem_end(p_idem, jsonb_build_object('ok', true, 'duplicate', true)); end if;
+  if v_ref_type = 'deposit' and v_ref is not null then
+    perform app.sync_deposit(v_ref);
+  elsif v_ref_type = 'bill' and v_ref is not null then
+    update public.bills set paid = paid + v_amount, status = case when paid + v_amount >= amount then 'paid' else 'partial' end where id = v_ref;
+  elsif v_ref_type = 'expense' and v_ref is not null then
+    select * into e from public.planned_expenses where id = v_ref for update;
+    if found then
+      if e.frequency = 'once' then update public.planned_expenses set active = false where id = v_ref;
+      elsif e.frequency = 'weekly' then update public.planned_expenses set next_due = e.next_due + interval '7 days' where id = v_ref;
+      else update public.planned_expenses set next_due = app.next_month_due(e.next_due, e.anchor_day) where id = v_ref; end if;
+    end if;
+  end if;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true, 'id', v_id));
+end $$;
+
+-- POS sale. v4: never refused for stock (the shelf may go below zero, the sale is flagged), prices come from the catalogue unless
+-- the owner sells, a product may not be sold as labour, and a clashing receipt number gets a suffix (flagged too).
+-- Only a malformed sale is refused; a sale that was really made is always kept.
+create or replace function public.record_sale(p_idem uuid, p_sale jsonb, p_movements jsonb default '[]',
+  p_location public.location_code default 'STORE', p_client_at timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_prev jsonb := app.idem_begin(p_idem, 'record_sale');
+  v_id text := p_sale->>'id'; v_at timestamptz := coalesce(p_client_at, now()); v_staff text; v_role text;
+  r record; v_subtotal bigint := 0; v_discount bigint := coalesce((p_sale->>'discount')::bigint, 0); v_total bigint; v_settle record;
+  v_prod public.products; v_lines jsonb := '[]'; v_price bigint; v_review text[] := '{}'; v_no text; v_short boolean;
+begin
+  if v_prev is not null then return v_prev; end if;
+  v_role := app.require_role(array['owner','cashier','advisor']);
+  if v_id is null then raise exception 'Sale has no id' using errcode = 'BK011'; end if;
+  if exists (select 1 from public.sales where id = v_id) then
+    return app.idem_end(p_idem, jsonb_build_object('ok', true, 'id', v_id, 'duplicate', true));
+  end if;
+  v_staff := coalesce(nullif(p_sale->>'staffId', ''), app.my_staff_id());
+
+  for r in select value as l from jsonb_array_elements(coalesce(p_sale->'lines', '[]')) loop
+    if coalesce((r.l->>'qty')::int, 0) <= 0 then raise exception 'Quantity must be a whole number above 0' using errcode = 'BK002'; end if;
+    v_price := coalesce((r.l->>'unitPrice')::bigint, 0);
+    if v_price < 0 then raise exception 'The price cannot be negative' using errcode = 'BK002'; end if;
+    if coalesce(r.l->>'kind', 'part') = 'labor' and nullif(r.l->>'productId', '') is not null then
+      raise exception 'A product cannot be sold as labour' using errcode = 'BK006';
+    end if;
+    if nullif(r.l->>'productId', '') is not null then
+      select * into v_prod from public.products where id = r.l->>'productId';
+      if not found then raise exception 'Unknown product' using errcode = 'BK005'; end if;
+      if v_role <> 'owner' and v_price <> v_prod.price then
+        v_review := v_review || format('%s sold at %s, catalogue price %s used', v_prod.name, v_price, v_prod.price);
+        v_price := v_prod.price;
+      end if;
+      if v_prod.is_serialized and btrim(coalesce(r.l->>'serial', '')) = '' then
+        raise exception 'Enter the frame serial number for %', v_prod.name using errcode = 'BK006';
+      end if;
+      if v_prod.is_serialized then
+        if (r.l->>'qty')::int <> 1 then raise exception '% is serialised: sell one at a time', v_prod.name using errcode = 'BK006'; end if;
+        if (select count(*) from jsonb_array_elements(p_sale->'lines') x where lower(btrim(coalesce(x->>'serial', ''))) = lower(btrim(r.l->>'serial'))) > 1 then
+          raise exception 'Serial number % is on this sale twice', btrim(r.l->>'serial') using errcode = 'BK006';
+        end if;
+        if exists (select 1 from public.sale_items si join public.sales sa on sa.id = si.sale_id
+                   where not sa.voided and sa.id <> v_id and lower(btrim(si.serial)) = lower(btrim(r.l->>'serial'))) then
+          v_review := v_review || format('serial %s was already sold on another receipt', btrim(r.l->>'serial'));
+        end if;
+      end if;
+      if v_prod.is_bundle and exists (select 1 from app.expand_bundle(v_prod.id, 1) e join public.products pp on pp.id = e.product_id where pp.is_serialized) then
+        raise exception '% contains a serialised item, so it cannot be sold as a bundle', v_prod.name using errcode = 'BK006';
+      end if;
+    end if;
+    v_subtotal := v_subtotal + (r.l->>'qty')::int * v_price;
+    v_lines := v_lines || jsonb_build_array(r.l || jsonb_build_object('unitPrice', v_price));
+  end loop;
+  if jsonb_array_length(v_lines) = 0 then raise exception 'Sale has no lines' using errcode = 'BK006'; end if;
+  if v_discount < 0 then raise exception 'The discount cannot be negative' using errcode = 'BK002'; end if;
+  v_discount := least(v_discount, v_subtotal);
+  v_total := greatest(0, v_subtotal - v_discount);
+  if exists (select 1 from jsonb_array_elements(coalesce(p_sale->'payments', '[]')) q where (q->>'amount')::bigint < 0) then
+    raise exception 'A payment cannot be negative' using errcode = 'BK002';
+  end if;
+  select * into v_settle from app.settle(v_total, p_sale->'payments');
+  if not v_settle.ok then v_review := v_review || 'payments do not match the total'::text; end if;
+  v_no := app.free_no('sales', 'receipt_no', p_sale->>'receiptNo', v_id);
+  if v_no is distinct from p_sale->>'receiptNo' then v_review := v_review || format('receipt number %s was taken, saved as %s', p_sale->>'receiptNo', v_no); end if;
+
+  insert into public.sales (id, receipt_no, subtotal, discount, total, change, work_order_id, customer_id, staff_id, shift_id, voided, created_at)
+    values (v_id, v_no, v_subtotal, v_discount, v_total, coalesce(v_settle.change, 0), null, nullif(p_sale->>'customerId', ''),
+      v_staff, nullif(p_sale->>'shiftId', ''), false, coalesce((p_sale->>'createdAt')::timestamptz, v_at));
+  insert into public.sale_items (sale_id, line_no, product_id, name, qty, unit_price, serial, kind, unit_cost)
+    select v_id, ord::int, nullif(l->>'productId', ''), coalesce(l->>'name', ''), (l->>'qty')::int, (l->>'unitPrice')::bigint,
+      btrim(coalesce(l->>'serial', '')), coalesce(l->>'kind', 'part')::public.line_kind,
+      case when nullif(l->>'productId', '') is not null then (select coalesce(sum(e.qty * pr.cost), 0) from app.expand_bundle(l->>'productId', 1) e join public.products pr on pr.id = e.product_id) end
+    from jsonb_array_elements(v_lines) with ordinality as t(l, ord);
+  insert into public.payments (sale_id, line_no, method, amount, ref, is_deposit)
+    select v_id, ord::int, (p->>'method')::public.pay_method, (p->>'amount')::bigint, coalesce(p->>'ref', ''), false
+    from jsonb_array_elements(coalesce(p_sale->'payments', '[]')) with ordinality as t(p, ord);
+
+  for r in
+    select e.product_id, sum(e.qty)::int as qty,
+      (select m->>'id' from jsonb_array_elements(coalesce(p_movements, '[]')) m where m->>'productId' = e.product_id limit 1) as mv_id
+    from (select value as l from jsonb_array_elements(v_lines)) s
+      cross join lateral app.expand_bundle(s.l->>'productId', (s.l->>'qty')::int) e
+    where coalesce(s.l->>'kind', 'part') = 'part' and nullif(s.l->>'productId', '') is not null group by e.product_id order by e.product_id
+  loop
+    v_short := app.take_stock(coalesce(r.mv_id, gen_random_uuid()::text), r.product_id, p_location, r.qty, 'sale', v_id, v_staff, '', v_at, false);
+    if v_short then v_review := v_review || format('stock of %s went below zero', (select name from public.products where id = r.product_id)); end if;
+  end loop;
+
+  if cardinality(v_review) > 0 then
+    update public.sales set review_stock = true, review_note = array_to_string(v_review, '; ') where id = v_id;
+  end if;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true, 'id', v_id, 'receiptNo', v_no, 'total', v_total,
+    'change', coalesce(v_settle.change, 0), 'review', cardinality(v_review) > 0));
+end $$;
+
+-- Bill a repair job. v4: never refused for stock, job state or payment mismatch: the bill is kept and flagged for review.
+create or replace function public.complete_repair_billing(p_idem uuid, p_sale jsonb, p_movements jsonb default '[]', p_client_at timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_prev jsonb := app.idem_begin(p_idem, 'complete_repair_billing'); v_sale_id text := p_sale->>'id'; v_at timestamptz := coalesce(p_client_at, now());
+  w public.work_orders; r record; v_subtotal bigint; v_discount bigint := coalesce((p_sale->>'discount')::bigint, 0); v_total bigint; v_due bigint;
+  v_pay jsonb := coalesce(p_sale->'payments', '[]'); v_staff text; v_settle record; v_labor jsonb;
+  v_dep_first boolean := false; v_excess bigint := 0; v_review text[] := '{}'; v_no text; v_take boolean := true; v_reserved boolean; v_short boolean;
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner','cashier','advisor']);
+  if v_sale_id is null then raise exception 'Sale has no id' using errcode = 'BK011'; end if;
+  if exists (select 1 from public.sales where id = v_sale_id) then
+    return app.idem_end(p_idem, jsonb_build_object('ok', true, 'id', v_sale_id, 'duplicate', true));
+  end if;
+  select * into w from public.work_orders where id = p_sale->>'workOrderId' for update;
+  if not found then raise exception 'Job not found' using errcode = 'BK005'; end if;
+  if w.status = 'completed' then
+    v_review := v_review || 'this job was already billed on another receipt'::text; v_take := false;
+  elsif w.status = 'cancelled' then
+    v_review := v_review || 'this job was cancelled in the cloud'::text;
+  elsif w.status <> 'ready' then
+    v_review := v_review || format('the job was %s, not ready, in the cloud', w.status);
+  end if;
+  v_staff := coalesce(nullif(p_sale->>'staffId', ''), app.my_staff_id());
+
+  select coalesce(sum(qty * unit_price), 0) into v_subtotal from public.work_order_items where work_order_id = w.id;
+  if v_discount < 0 then raise exception 'The discount cannot be negative' using errcode = 'BK002'; end if;
+  v_discount := least(v_discount, v_subtotal);
+  v_total := greatest(0, v_subtotal - v_discount);
+  v_due := greatest(0, v_total - w.deposit);
+  v_dep_first := coalesce((v_pay->0->>'isDeposit')::boolean, false) or v_pay->0->>'ref' = 'Deposit';
+  if v_dep_first then
+    if coalesce((v_pay->0->>'amount')::bigint, 0) <> w.deposit then v_review := v_review || 'the deposit on the device differs from the cash book'::text; end if;
+    v_pay := v_pay - 0;
+  end if;
+  if exists (select 1 from jsonb_array_elements(v_pay) q where (q->>'amount')::bigint < 0) then raise exception 'A payment cannot be negative' using errcode = 'BK002'; end if;
+  v_excess := greatest(0, w.deposit - v_total);
+  select * into v_settle from app.settle(v_due, v_pay);
+  if not v_settle.ok or (v_excess > 0 and exists (select 1 from jsonb_array_elements(v_pay) q where (q->>'amount')::bigint > 0)) then
+    v_review := v_review || 'payments do not match the bill'::text;
+  end if;
+
+  v_labor := app.labor_split(w.id, v_discount);
+  v_no := app.free_no('sales', 'receipt_no', p_sale->>'receiptNo', v_sale_id);
+  if v_no is distinct from p_sale->>'receiptNo' then v_review := v_review || format('receipt number %s was taken, saved as %s', p_sale->>'receiptNo', v_no); end if;
+  insert into public.sales (id, receipt_no, subtotal, discount, total, change, work_order_id, customer_id, staff_id, shift_id, voided, created_at, labor)
+    values (v_sale_id, v_no, v_subtotal, v_discount, v_total, coalesce(v_settle.change, 0) + v_excess, w.id, w.customer_id, v_staff,
+      nullif(p_sale->>'shiftId', ''), false, coalesce((p_sale->>'createdAt')::timestamptz, v_at), v_labor);
+  insert into public.sale_items (sale_id, line_no, product_id, name, qty, unit_price, serial, kind, unit_cost)
+    select v_sale_id, line_no, case when kind = 'part' then ref_id end, name, qty, unit_price, '', kind,
+      case when kind = 'part' then (select coalesce(sum(e.qty * pr.cost), 0) from app.expand_bundle(ref_id, 1) e join public.products pr on pr.id = e.product_id) end
+    from public.work_order_items where work_order_id = w.id;
+  insert into public.payments (sale_id, line_no, method, amount, ref, is_deposit)
+    select v_sale_id, ord::int, (p->>'method')::public.pay_method, (p->>'amount')::bigint, coalesce(p->>'ref', ''), (ord = 1 and v_dep_first)
+    from jsonb_array_elements(coalesce(p_sale->'payments', '[]')) with ordinality as t(p, ord);
+
+  if v_take then
+    for r in select i.ref_id, i.qty, i.short,
+        (select m->>'id' from jsonb_array_elements(coalesce(p_movements, '[]')) m where m->>'productId' = i.ref_id and (m->>'qty')::int = i.qty limit 1) as mv_id
+      from public.work_order_items i where i.work_order_id = w.id and i.kind = 'part' order by i.ref_id, i.line_no
+    loop
+      v_reserved := not r.short and w.status <> 'cancelled';
+      v_short := app.take_stock(case when exists (select 1 from public.stock_movements where id = r.mv_id) then gen_random_uuid()::text else coalesce(r.mv_id, gen_random_uuid()::text) end,
+        r.ref_id, 'STORE', r.qty, 'repair', v_sale_id, v_staff, w.job_no, v_at, v_reserved);
+      if v_short then v_review := v_review || format('stock of %s went below zero', (select name from public.products where id = r.ref_id)); end if;
+    end loop;
+  end if;
+  update public.work_orders set status = 'completed', timer_since = null where id = w.id;
+  if cardinality(v_review) > 0 then
+    update public.sales set review_stock = true, review_note = array_to_string(v_review, '; ') where id = v_sale_id;
+  end if;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true, 'id', v_sale_id, 'receiptNo', v_no, 'total', v_total,
+    'change', coalesce(v_settle.change, 0) + v_excess, 'labor', v_labor, 'review', cardinality(v_review) > 0));
+end $$;
+
+-- Shifts: a cashier opens and closes only their own shift; the owner may close anyone's.
+create or replace function public.open_shift(p_idem uuid, p_row jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'open_shift'); v_role text;
+begin
+  if v_prev is not null then return v_prev; end if;
+  v_role := app.require_role(array['owner','cashier']);
+  if v_role <> 'owner' and (p_row->>'staffId') is distinct from app.my_staff_id() then
+    raise exception 'You can only open your own shift' using errcode = 'BK006';
+  end if;
+  insert into public.shifts (id, staff_id, opened_at, closed_at, opening_cash, counted_cash)
+    values (p_row->>'id', p_row->>'staffId', coalesce((p_row->>'openedAt')::timestamptz, now()), null, coalesce((p_row->>'openingCash')::bigint, 0), null)
+    on conflict (id) do nothing;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true));
+end $$;
+
+create or replace function public.close_shift(p_idem uuid, p_id text, p_counted bigint, p_client_at timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'close_shift'); v_role text; s public.shifts;
+begin
+  if v_prev is not null then return v_prev; end if;
+  v_role := app.require_role(array['owner','cashier']);
+  select * into s from public.shifts where id = p_id for update;
+  if not found then raise exception 'Shift not found' using errcode = 'BK005'; end if;
+  if v_role <> 'owner' and s.staff_id is distinct from app.my_staff_id() then
+    raise exception 'You can only close your own shift' using errcode = 'BK006';
+  end if;
+  if p_counted is null or p_counted < 0 then raise exception 'Counted cash cannot be below zero' using errcode = 'BK002'; end if;
+  update public.shifts set closed_at = coalesce(p_client_at, now()), counted_cash = p_counted where id = p_id;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true));
+end $$;
+
+-- Receive a delivery. v4: never more than was ordered.
+create or replace function public.receive_po(p_idem uuid, p_po_id text, p_movements jsonb, p_client_at timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_prev jsonb := app.idem_begin(p_idem, 'receive_po'); v_at timestamptz := coalesce(p_client_at, now()); v_po public.purchase_orders;
+  m record; v_line public.purchase_order_items; v_done boolean; v_on_time numeric; v_total numeric;
+  v_value bigint; v_billed bigint; v_left int;
+begin
+  if v_prev is not null then return v_prev; end if;
+  perform app.require_role(array['owner','warehouse']);
+  select * into v_po from public.purchase_orders where id = p_po_id for update;
+  if not found then raise exception 'PO not found' using errcode = 'BK005'; end if;
+  if v_po.status in ('cancelled') then raise exception 'This PO was cancelled' using errcode = 'BK004'; end if;
+  for m in select value as j from jsonb_array_elements(p_movements) order by value->>'productId' loop
+    if exists (select 1 from public.stock_movements where id = m.j->>'id') then continue; end if;   -- already received
+    select coalesce(sum(qty - received_qty), 0) into v_left from public.purchase_order_items where po_id = p_po_id and product_id = m.j->>'productId';
+    if (m.j->>'qty')::int > v_left then
+      raise exception 'Only % more of this item were ordered', greatest(v_left, 0) using errcode = 'BK006';
+    end if;
+    select * into v_line from public.purchase_order_items where po_id = p_po_id and product_id = m.j->>'productId' and received_qty < qty
+      order by line_no limit 1 for update;
+    if not found then raise exception 'Item not on this PO' using errcode = 'BK005'; end if;
+    update public.purchase_order_items set received_qty = received_qty + (m.j->>'qty')::int where po_id = p_po_id and line_no = v_line.line_no;
+    perform app.apply_move(coalesce(m.j->>'id', gen_random_uuid()::text), m.j->>'productId', null, 'WAREHOUSE', (m.j->>'qty')::int,
+      'po_receive', p_po_id, coalesce(nullif(m.j->>'staffId', ''), app.my_staff_id()), coalesce(m.j->>'note', ''),
+      coalesce((m.j->>'createdAt')::timestamptz, v_at));
+    update public.products set cost = v_line.unit_cost where id = m.j->>'productId';
+  end loop;
+  select bool_and(received_qty >= qty) into v_done from public.purchase_order_items where po_id = p_po_id;
+  update public.purchase_orders set status = case when coalesce(v_done, false) then 'received' else 'partial' end::public.po_status,
+    received_date = case when coalesce(v_done, false) then v_at else received_date end where id = p_po_id;
+  if v_po.terms <> 'cash_on_order' then
+    select coalesce(sum(received_qty * unit_cost), 0) into v_value from public.purchase_order_items where po_id = p_po_id;
+    select coalesce(sum(amount), 0) into v_billed from public.bills where po_id = p_po_id;
+    if v_value > v_billed then
+      insert into public.bills (id, supplier_id, po_id, amount, paid, due_date, status, notes, created_at)
+        values (gen_random_uuid()::text, v_po.supplier_id, p_po_id, v_value - v_billed, 0,
+          app.bill_due_date(v_po.terms, v_po.created_at, v_at), 'open', v_po.po_no, v_at);
+    end if;
+  end if;
+  if coalesce(v_done, false) then
+    select count(*) filter (where received_date::date <= expected_date::date), count(*) into v_on_time, v_total
+      from public.purchase_orders where supplier_id = v_po.supplier_id and status = 'received' and expected_date is not null and received_date is not null;
+    if v_total > 0 then update public.suppliers set reliability = round(v_on_time / v_total, 2) where id = v_po.supplier_id; end if;
+  end if;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true, 'complete', coalesce(v_done, false)));
+end $$;
+
+-- Add a labour (service) line to an open job. Price, name and time come from the services list; adding the same service
+-- again raises its quantity. The service's checklist items are added to the job once. Mechanics only on their own jobs.
+create or replace function public.add_job_labor(p_idem uuid, p_id text, p_service_id text, p_qty int default 1) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare v_prev jsonb := app.idem_begin(p_idem, 'add_job_labor'); w public.work_orders; sv public.services; v_line int; v_known text[];
+begin
+  if v_prev is not null then return v_prev; end if;
+  if p_qty is null or p_qty <= 0 then raise exception 'Quantity must be a whole number above 0' using errcode = 'BK002'; end if;
+  select * into w from public.work_orders where id = p_id for update;
+  if not found then raise exception 'Job not found' using errcode = 'BK005'; end if;
+  perform app.job_access(w.mechanic_id);
+  if w.status in ('completed', 'cancelled') then raise exception 'Labour can only be added to open jobs' using errcode = 'BK004'; end if;
+  select * into sv from public.services where id = p_service_id;
+  if not found then raise exception 'Service not found' using errcode = 'BK005'; end if;
+  update public.work_order_items set qty = qty + p_qty where work_order_id = p_id and kind = 'labor' and ref_id = p_service_id;
+  if not found then
+    select coalesce(max(line_no), 0) + 1 into v_line from public.work_order_items where work_order_id = p_id;
+    insert into public.work_order_items (id, work_order_id, line_no, kind, ref_id, name, qty, unit_price, duration_mins, short)
+      values (gen_random_uuid()::text, p_id, v_line, 'labor', sv.id, sv.name, p_qty, sv.labor_fee, sv.duration_mins, false);
+  end if;
+  select coalesce(array_agg(c->>'label'), '{}') into v_known from jsonb_array_elements(coalesce(w.checklist, '[]')) c;
+  update public.work_orders set checklist = coalesce(checklist, '[]') || coalesce((
+      select jsonb_agg(jsonb_build_object('label', x, 'done', false))
+      from jsonb_array_elements_text(coalesce(sv.checklist, '[]')) x where not (x = any (v_known))), '[]'),
+    updated_at = clock_timestamp()
+  where id = p_id;
+  return app.idem_end(p_idem, jsonb_build_object('ok', true));
+end $$;
+
+-- ---------------------------------------------------------------- v4 privileges (must stay LAST: the v1 block re-grants on every run)
+-- Staff: everyone signed in reads names, roles and colours; only the owner_staff_secrets() RPC returns PINs and login links.
+revoke all on public.staff from anon, authenticated;
+grant select (id, name, role, skills, daily_capacity_mins, color, active, labor_share_pct, updated_at) on public.staff to authenticated;
+do $$
+declare r record;
+begin
+  for r in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.prokind = 'f' and p.prosecdef loop
+    execute format('revoke all on function %s from public, anon', r.sig);
+    execute format('grant execute on function %s to authenticated', r.sig);
+  end loop;
+end $$;
+revoke all on all functions in schema app from public, anon, authenticated;
+grant execute on function app.my_role(), app.my_staff_id() to authenticated;
+
 notify pgrst, 'reload schema';

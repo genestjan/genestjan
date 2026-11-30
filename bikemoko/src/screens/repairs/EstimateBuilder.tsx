@@ -8,10 +8,11 @@ import { useLiveQuery, useProducts, useServices, useSettings, useStockMap } from
 import { available } from '@/domain/stock';
 import { findConflicts, jobTotals } from '@/domain/jobs';
 import { minsLabel } from '@/domain/util';
-import type { Estimate, EstimateStatus, JobLine } from '@/domain/types';
-import { Badge, Button, Card, Empty, Field, Modal, MoneyInput, PageHeader, SearchBox, Section, Segmented, Stat, Stepper, Textarea, Money, run, toast, cx } from '@/ui/kit';
+import type { AccountId, Estimate, EstimateStatus, JobLine } from '@/domain/types';
+import { ACCOUNTS } from '@/domain/cashflow';
+import { Badge, Button, Card, Empty, Field, Modal, MoneyInput, PageHeader, SearchBox, Section, Segmented, Select, Stat, Stepper, Textarea, Money, run, toast, cx } from '@/ui/kit';
 import { printHtml } from '@/lib/print';
-import { addLine, addMinsISO, bikeLabel, fromLocalInput, laborLine, matchProduct, matchService, nextHalfHour, partLine, quoteHtml, quoteText, setLinePrice, setLineQty, toLocalInput } from './helpers';
+import { EST_LABEL, addLine, addMinsISO, bikeLabel, fromLocalInput, laborLine, matchProduct, matchService, nextHalfHour, partLine, quoteHtml, quoteText, setLinePrice, setLineQty, toLocalInput } from './helpers';
 import { CustomerBikePicker, ScheduleFields, type ScheduleValue } from './parts';
 import { NotifyModal } from './NotifyPanel';
 
@@ -55,7 +56,7 @@ export default function EstimateBuilder() {
   const [quoteOpen, setQuoteOpen] = useState(false);
 
   if (!isNew && existing === undefined) return <PageHeader title="Estimate" sub="Loading" />;
-  if (!isNew && existing === null) return <Empty title="Estimate not found" action={<Link to="/repairs" className="text-brand">Back to repairs</Link>} />;
+  if (!isNew && existing === null) return <Empty title="Estimate not found" action={<Link to="/repairs" className="text-brand-text">Back to repairs</Link>} />;
 
   const persist = async (st: EstimateStatus = status) => {
     if (!customerId) throw new Error('Choose a customer first');
@@ -87,13 +88,13 @@ export default function EstimateBuilder() {
             <Button variant="ghost" icon={<ArrowLeft className="h-4 w-4" />} onClick={() => nav('/repairs')}>
               Back
             </Button>
-            <Badge tone={locked ? 'brand' : status === 'sent' ? 'info' : 'neutral'}>{status}</Badge>
+            <Badge tone={locked ? 'brand' : status === 'sent' ? 'info' : 'neutral'}>{EST_LABEL[status]}</Badge>
           </>
         }
       />
       {locked && (
         <Card className="mb-4 border-brand/40">
-          This estimate is already booked as a job. {linkedJob && <Link className="font-semibold text-brand" to={`/jobs/${linkedJob.id}`}>Open {linkedJob.jobNo}</Link>}
+          This estimate is already booked as a job. {linkedJob && <Link className="font-semibold text-brand-text" to={`/jobs/${linkedJob.id}`}>Open {linkedJob.jobNo}</Link>}
         </Card>
       )}
 
@@ -166,9 +167,9 @@ export default function EstimateBuilder() {
           totalMins={totals.durationMins}
           total={totals.total}
           onClose={() => setApprove(false)}
-          create={async (sched, deposit) => {
+          create={async (sched, deposit, account) => {
             const e = await persist();
-            const wo = await approveEstimateToJob(e.id, sched, deposit);
+            const wo = await approveEstimateToJob(e.id, sched, deposit, account);
             toast.ok(`Booked as ${wo.jobNo}`);
             nav(`/jobs/${wo.id}`);
           }}
@@ -239,7 +240,7 @@ function LineRow({ line, onQty, onPrice, disabled }: { line: JobLine; onQty: (n:
             {short && <Badge tone="warn">Will order</Badge>}
           </div>
         </div>
-        <button type="button" disabled={disabled} aria-label={`Remove ${line.name}`} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-faint hover:text-bad" onClick={() => onQty(0)}>
+        <button type="button" disabled={disabled} aria-label={`Remove ${line.name}`} className="bm-icon grid h-10 w-10 shrink-0 place-items-center rounded-lg text-faint hover:text-bad" onClick={() => onQty(0)}>
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
@@ -290,10 +291,11 @@ function QuoteModal({ open, onClose, input }: { open: boolean; onClose: () => vo
   );
 }
 
-function ApproveModal({ totalMins, total, onClose, create }: { totalMins: number; total: number; onClose: () => void; create: (s: { mechanicId: string; bay: string; start: string; end: string }, deposit: number) => Promise<void> }) {
+function ApproveModal({ totalMins, total, onClose, create }: { totalMins: number; total: number; onClose: () => void; create: (s: { mechanicId: string; bay: string; start: string; end: string }, deposit: number, account: AccountId) => Promise<void> }) {
   const jobs = useLiveQuery(() => db.workOrders.toArray(), [], []);
   const [sched, setSched] = useState<ScheduleValue>(() => ({ mechanicId: '', bay: 'Bay 1', start: toLocalInput(nextHalfHour()) }));
   const [deposit, setDeposit] = useState(0);
+  const [account, setAccount] = useState<AccountId>('cash');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -307,7 +309,7 @@ function ApproveModal({ totalMins, total, onClose, create }: { totalMins: number
     if (!start) return setError('Choose a start time');
     setBusy(true);
     try {
-      await create({ mechanicId: sched.mechanicId, bay: sched.bay, start, end }, Math.min(deposit, total));
+      await create({ mechanicId: sched.mechanicId, bay: sched.bay, start, end }, Math.min(deposit, total), account);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -324,6 +326,17 @@ function ApproveModal({ totalMins, total, onClose, create }: { totalMins: number
           <MoneyInput value={deposit} onChange={(v) => setDeposit(Math.min(v, total))} />
           <p className="mt-1 text-xs text-muted">At most the job total.</p>
         </Field>
+        {deposit > 0 && (
+          <Field label="Deposit paid by">
+            <Select value={account} onChange={(e) => setAccount(e.target.value as AccountId)}>
+              {ACCOUNTS.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
         {clash && <p className="rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-bad">Clash with job {clash.jobNo} ({clash.bay}). Pick another time, bay or mechanic.</p>}
         {error && <p className="rounded-xl border border-bad/40 bg-bad/10 p-3 text-sm text-bad">{error}</p>}
       </div>

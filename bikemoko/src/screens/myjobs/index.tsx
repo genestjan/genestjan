@@ -12,7 +12,7 @@ import { useTick } from './useTick';
 
 const ACTIVE: JobStatus[] = ['scheduled', 'checked_in', 'in_repair', 'waiting_parts', 'quality_check', 'ready'];
 const sameDay = (iso: string, d: Date) => new Date(iso).toDateString() === d.toDateString();
-const hm = (iso: string) => new Date(iso).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' });
+const hm = (iso: string) => new Date(iso).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
 
 export default function Screen() {
   const { staff } = useSession();
@@ -37,7 +37,7 @@ export default function Screen() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="My Jobs" sub={today.toLocaleDateString('en-PH', { weekday: 'long', day: 'numeric', month: 'long' })} />
+      <PageHeader title="My Jobs" sub={today.toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', weekday: 'long', day: 'numeric', month: 'long' })} />
       {isOwner && (
         <Field label="Mechanic">
           <Select value={mechanicId} onChange={(e) => setPicked(e.target.value)}>

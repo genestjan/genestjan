@@ -5,7 +5,7 @@ import { minsLabel } from '@/domain/util';
 import type { Customer, CustomerBike, WorkOrder } from '@/domain/types';
 import { rescheduleJob } from '@/data/actions';
 import { cx, run } from '@/ui/kit';
-import { blockRect, hhmm, isoAt, minsOfDay, minsToPx, movedStart, resizedDuration, rowAfterDrag, slotFromClick, SNAP_MINS } from './timeline';
+import { blockRect, clock12, isoAt, minsOfDay, minsToPx, movedStart, resizedDuration, rowAfterDrag, slotFromClick, SNAP_MINS } from './timeline';
 import { STATUS_BLOCK, laneOf, type Lane, type LaneMode } from './shared';
 
 const PX_PER_HOUR = 96;
@@ -123,7 +123,7 @@ export function DayTimeline({
           <div className="relative h-8 shrink-0" style={{ width }}>
             {Array.from({ length: hours }, (_, i) => (
               <div key={i} className="num absolute top-0 flex h-full items-center border-l border-line pl-2 text-xs text-muted" style={{ left: i * PX_PER_HOUR }}>
-                {hhmm((openHour + i) * 60)}
+                {clock12((openHour + i) * 60)}
               </div>
             ))}
           </div>
@@ -179,7 +179,8 @@ export function DayTimeline({
                       key={j.id}
                       role="button"
                       tabIndex={0}
-                      aria-label={`Job ${j.jobNo}, ${cust?.name ?? ''}, ${hhmm(s)} for ${d} minutes`}
+                      aria-label={`Job ${j.jobNo}, ${cust?.name ?? ''}, ${clock12(s)} for ${d} minutes`}
+                      title={`${j.jobNo} · ${cust?.name ?? 'Customer'} · ${bike ? `${bike.brand} ${bike.model}` : 'No bike'} · ${clock12(s)} to ${clock12(s + d)}`}
                       onKeyDown={(e) => e.key === 'Enter' && nav(`/jobs/${j.id}`)}
                       onClick={(e) => e.stopPropagation()}
                       onPointerDown={(e) => start(e, j, 'move')}
@@ -194,7 +195,7 @@ export function DayTimeline({
                         STATUS_BLOCK[j.status],
                         active ? 'z-30 cursor-grabbing opacity-90 shadow-pop' : 'z-10 cursor-grab',
                       )}
-                      style={{ left: r.left, width: Math.max(r.width, 24), height: ROW_H - 12, transform: dy ? `translateY(${dy}px)` : undefined }}
+                      style={{ left: r.left, width: Math.max(r.width, 72), height: ROW_H - 12, transform: dy ? `translateY(${dy}px)` : undefined }}
                     >
                       <div className="num truncate text-xs font-bold">{j.jobNo}</div>
                       <div className="truncate text-xs">{cust?.name ?? 'Customer'}</div>

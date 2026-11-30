@@ -2,7 +2,7 @@
 import { db } from '@/data/db';
 import { DEFAULT_SETTINGS, defaultServices } from '@/data/seed';
 import { saveService, saveSettings, saveStaff } from '@/data/settingsActions';
-import { setDevicePrefix } from '@/domain/util';
+import { getDevicePrefix, setDevicePrefix } from '@/domain/util';
 import type { Service, Settings, Staff } from '@/domain/types';
 import { STAFF_COLORS, cleanDeviceCode, type StaffDraft } from './helpers';
 
@@ -66,11 +66,23 @@ export async function commitOwnerSetup(s: OwnerSetup, queue: boolean): Promise<W
   return { staffIds: staff.map((x) => x.id), serviceIds: services.map((x) => x.id) };
 }
 
-/** Undo commitOwnerSetup when the cloud said no (nothing was queued in that case). */
-export async function rollbackSetup(w: Written): Promise<void> {
+/** What was on this device before the wizard wrote anything, so an undo puts it back exactly. */
+export interface Before {
+  prevSettings: unknown | null;
+  prevDevice: string;
+}
+
+export async function snapshotBefore(): Promise<Before> {
+  return { prevSettings: (await db.settings.get('shop')) ?? null, prevDevice: getDevicePrefix() };
+}
+
+/** Undo commitOwnerSetup when the cloud said no (nothing was queued in that case). Restores the shop profile and device code. */
+export async function rollbackSetup(w: Written, before: Before = { prevSettings: null, prevDevice: '' }): Promise<void> {
   await db.transaction('rw', [db.staff, db.settings, db.services], async () => {
     await db.staff.bulkDelete(w.staffIds);
     await db.services.bulkDelete(w.serviceIds);
-    await db.settings.delete('shop');
+    if (before.prevSettings) await db.settings.put(before.prevSettings as Settings);
+    else await db.settings.delete('shop');
   });
+  setDevicePrefix(before.prevDevice);
 }

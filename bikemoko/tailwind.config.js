@@ -13,7 +13,7 @@ export default {
         ink: v('ink'),
         muted: v('muted'),
         faint: v('faint'),
-        brand: { DEFAULT: v('brand'), ink: v('brand-ink'), soft: v('brand-soft') },
+        brand: { DEFAULT: v('brand'), ink: v('brand-ink'), soft: v('brand-soft'), text: v('brand-text') },
         ok: v('ok'),
         warn: v('warn'),
         bad: v('bad'),

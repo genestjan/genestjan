@@ -11,7 +11,7 @@ const peso = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP'
 const pesoShort = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 });
 
 /** ₱1,234.50 */
-export const money = (c: Centavos) => peso.format(c / 100);
+export const money = (c: Centavos) => peso.format(c === 0 || Math.abs(c) < 0.5 ? 0 : c / 100); // never prints -₱0.00
 /** ₱1,235 */
 export const moneyShort = (c: Centavos) => pesoShort.format(Math.round(c / 100));
 /** Parse "1,234.50" typed by a cashier into centavos. */

@@ -131,3 +131,5 @@ export function fitWithin(w: number, h: number, max = 1280): { w: number; h: num
   const k = max / longest;
   return { w: Math.round(w * k), h: Math.round(h * k) };
 }
+
+export const EST_LABEL: Record<'draft' | 'sent' | 'approved' | 'declined' | 'converted', string> = { draft: 'Draft', sent: 'Sent to customer', approved: 'Approved', declined: 'Declined', converted: 'Booked as job' };

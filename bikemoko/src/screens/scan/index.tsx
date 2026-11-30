@@ -7,6 +7,7 @@ import { db } from '@/data/db';
 import { findProductByCode } from '@/data/inventoryActions';
 import { useLiveQuery, useStockMap } from '@/data/hooks';
 import { useSession } from '@/app/session';
+import { can, canSell } from '@/app/permissions';
 import { available } from '@/domain/stock';
 import type { LocationCode, Product, PurchaseOrder } from '@/domain/types';
 import { ProductThumb } from '../inventory/ProductPhotos';
@@ -119,12 +120,13 @@ function WebCamera({ onClose, onCode }: { onClose: () => void; onCode: (c: strin
 function ResultSheet({ found, onClose, onCreate }: { found: { code: string; product: Product | null }; onClose: () => void; onCreate: (code: string) => void }) {
   const { product } = found;
   const nav = useNavigate();
+  const { role } = useSession();
   const { get } = useStockMap();
   const [step, setStep] = useState<Step>('menu');
 
   if (!product) {
     return (
-      <Modal open onClose={onClose} title="Not found" footer={<><Button block onClick={onClose}>Close</Button><Button block variant="primary" icon={<PackagePlus className="h-4 w-4" />} onClick={() => onCreate(found.code)}>Create product with this barcode</Button></>}>
+      <Modal open onClose={onClose} title="Not found" footer={<><Button block onClick={onClose}>Close</Button>{can(role, 'product.edit') && <Button block variant="primary" icon={<PackagePlus className="h-4 w-4" />} onClick={() => onCreate(found.code)}>Create product with this barcode</Button>}</>}>
         <p className="text-sm text-muted">Nothing in the catalogue matches <b className="num text-ink">{found.code}</b>.</p>
       </Modal>
     );
@@ -148,23 +150,23 @@ function ResultSheet({ found, onClose, onCreate }: { found: { code: string; prod
             </div>
           )}
           <div className="grid grid-cols-2 gap-3">
-            <Button size="xl" variant="primary" icon={<ShoppingCart className="h-5 w-5" />} onClick={() => nav(`/pos?add=${product.id}`)}>Sell</Button>
+            {canSell(role) && <Button size="xl" variant="primary" icon={<ShoppingCart className="h-5 w-5" />} onClick={() => nav(`/pos?add=${product.id}`)}>Sell</Button>}
             {!product.isBundle && (
               <>
-                <Button size="xl" icon={<Truck className="h-5 w-5" />} onClick={() => setStep('move')}>Move to Store</Button>
-                <Button size="xl" icon={<PackagePlus className="h-5 w-5" />} onClick={() => setStep('receive')}>Receive PO</Button>
-                <Button size="xl" icon={<SlidersHorizontal className="h-5 w-5" />} onClick={() => setStep('adjust')}>Adjust</Button>
+                {can(role, 'stock.transfer') && <Button size="xl" icon={<Truck className="h-5 w-5" />} onClick={() => setStep('move')}>Move to Store</Button>}
+                {can(role, 'po.receive') && <Button size="xl" icon={<PackagePlus className="h-5 w-5" />} onClick={() => setStep('receive')}>Receive PO</Button>}
+                {can(role, 'stock.count') && <Button size="xl" icon={<SlidersHorizontal className="h-5 w-5" />} onClick={() => setStep('adjust')}>Adjust</Button>}
               </>
             )}
           </div>
         </div>
-      ) : step === 'move' ? (
+      ) : step === 'move' && can(role, 'stock.transfer') ? (
         <MoveStep product={product} max={wh} onBack={() => setStep('menu')} onDone={onClose} />
-      ) : step === 'receive' ? (
+      ) : step === 'receive' && can(role, 'po.receive') ? (
         <ReceiveStep product={product} onBack={() => setStep('menu')} onDone={onClose} />
-      ) : (
+      ) : step === 'adjust' && can(role, 'stock.count') ? (
         <AdjustStep product={product} onBack={() => setStep('menu')} onDone={onClose} />
-      )}
+      ) : null}
     </Modal>
   );
 }
