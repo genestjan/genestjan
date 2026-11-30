@@ -20,14 +20,16 @@ export function laborShare(lines: Pick<JobLine, 'kind' | 'qty' | 'unitPrice'>[],
   return { mechanicId, pct: p, net, mechanic, shop: net - mechanic };
 }
 
-/** What each mechanic has earned minus what has been paid out. */
+/** What each mechanic has earned minus what has been paid out. Refunded labour (negative adjustments) comes off. */
 export function mechanicBalances(
   sales: { voided: boolean; labor: LaborShare | null }[],
   payouts: { refId: ID | null; amount: Centavos }[],
+  refunds: { labor: LaborShare | null }[] = [],
 ): Map<ID, { earned: Centavos; paid: Centavos; due: Centavos }> {
   const m = new Map<ID, { earned: number; paid: number; due: number }>();
   const get = (id: ID) => m.get(id) ?? (m.set(id, { earned: 0, paid: 0, due: 0 }), m.get(id)!);
   for (const s of sales) if (!s.voided && s.labor) get(s.labor.mechanicId).earned += s.labor.mechanic;
+  for (const r of refunds) if (r.labor) get(r.labor.mechanicId).earned += r.labor.mechanic;
   for (const p of payouts) if (p.refId) get(p.refId).paid += p.amount;
   for (const v of m.values()) v.due = v.earned - v.paid;
   return m;

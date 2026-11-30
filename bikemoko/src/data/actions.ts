@@ -5,6 +5,7 @@ import { db, nextNo } from './db';
 import { LedgerTx, expandBundles, levelId, unitCostOf } from '@/domain/stock';
 import { jobTotals, canMove, findConflicts } from '@/domain/jobs';
 import { settle } from '@/domain/payments';
+import { refundableQty } from '@/domain/refunds';
 import { reliabilityFrom } from '@/domain/po';
 import { laborShare, DEFAULT_SHARE } from '@/domain/labor';
 import { billDueDate, advanceDue, ACCOUNTS } from '@/domain/cashflow';
@@ -35,7 +36,7 @@ import type {
 const ALL = () => [
   db.staff, db.products, db.stock, db.movements, db.suppliers, db.supplierProducts, db.purchaseOrders,
   db.customers, db.bikes, db.services, db.estimates, db.workOrders, db.sales, db.shifts,
-  db.notifications, db.settings, db.counters, db.outbox, db.accounts, db.bills, db.expenses, db.cashEntries,
+  db.notifications, db.settings, db.counters, db.outbox, db.accounts, db.bills, db.expenses, db.cashEntries, db.refunds,
 ];
 
 // ---------- Input checks ----------
@@ -121,7 +122,9 @@ export async function recordSale(input: SaleInput): Promise<Sale> {
     if (serials.size) {
       for (const sale of await db.sales.toArray()) {
         if (sale.voided) continue;
-        for (const sl of sale.lines) if (sl.serial && serials.has(normSerial(sl.serial))) throw new Error(`Serial number ${sl.serial} was already sold on ${sale.receiptNo}`);
+        // A frame that was refunded is back in the shop and may be sold again.
+        const left = refundableQty(sale, await db.refunds.where('saleId').equals(sale.id).toArray());
+        for (const [i, sl] of sale.lines.entries()) if (sl.serial && left[i] > 0 && serials.has(normSerial(sl.serial))) throw new Error(`Serial number ${sl.serial} was already sold on ${sale.receiptNo}`);
       }
     }
     const parts = expandBundles(input.lines, allProducts);

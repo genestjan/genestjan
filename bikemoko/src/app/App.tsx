@@ -28,6 +28,8 @@ const Customers = lazyRetry(() => import('@/screens/customers'));
 const Reports = lazyRetry(() => import('@/screens/reports'));
 const Settings = lazyRetry(() => import('@/screens/settings'));
 const CashFlow = lazyRetry(() => import('@/screens/cashflow'));
+const SalesHistory = lazyRetry(() => import('@/screens/sales'));
+const Review = lazyRetry(() => import('@/screens/review'));
 const SetupWizard = lazyRetry(() => import('@/screens/setup').then((m) => ({ default: m.SetupWizard })));
 
 export default function App() {
@@ -82,6 +84,8 @@ export default function App() {
               <Route path="/reports" element={<Reports />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/cashflow" element={<CashFlow />} />
+              <Route path="/sales" element={<SalesHistory />} />
+              <Route path="/review" element={<Review />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>

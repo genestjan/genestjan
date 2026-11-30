@@ -6,7 +6,7 @@ import { byId, useLiveQuery, useProducts, useSettings, useStaff, useStock, useSu
 import { useSession } from '@/app/session';
 import { dayKey } from '@/domain/dates';
 import { minsLabel, money } from '@/domain/util';
-import type { CashEntry, PayMethod, PurchaseOrder, Sale, StockMovement, WorkOrder } from '@/domain/types';
+import type { CashEntry, PayMethod, PurchaseOrder, Refund, Sale, StockMovement, WorkOrder } from '@/domain/types';
 import { Meter } from '../dashboard/charts';
 import { downloadText } from '../settings/files';
 import { toCsv } from '../settings/csv';
@@ -39,17 +39,20 @@ function OwnerReports() {
   const sales = (useLiveQuery(() => db.sales.where('createdAt').between(fromISO, toISO, true, false).toArray(), [fromISO, toISO]) ?? []) as Sale[];
   const jobs = (useLiveQuery(() => db.workOrders.where('status').equals('completed').toArray(), []) ?? []) as WorkOrder[];
   const laborSales = (useLiveQuery(() => db.sales.filter((x) => !!x.labor).toArray(), []) ?? []) as Sale[];
+  // Refunds count in the period they were made in (the day the money went back), not the period of the sale.
+  const allRefunds = (useLiveQuery(() => db.refunds.toArray(), []) ?? []) as Refund[];
+  const refunds = useMemo(() => allRefunds.filter((r) => r.createdAt >= fromISO && r.createdAt < toISO), [allRefunds, fromISO, toISO]);
   const payouts = (useLiveQuery(() => db.cashEntries.where('refType').equals('payout').toArray(), []) ?? []) as CashEntry[];
   const pos = (useLiveQuery(() => db.purchaseOrders.toArray(), []) ?? []) as PurchaseOrder[];
   const recent = (useLiveQuery(() => db.movements.where('createdAt').aboveOrEqual(deadCutoff).toArray(), [deadCutoff]) ?? []) as StockMovement[];
 
   const pmap = useMemo(() => byId(products), [products]);
   const smap = useMemo(() => byId(staff), [staff]);
-  const sum = useMemo(() => summariseSales(sales, pmap), [sales, pmap]);
-  const top = useMemo(() => topProducts(sales, pmap), [sales, pmap]);
+  const sum = useMemo(() => summariseSales(sales, pmap, refunds), [sales, pmap, refunds]);
+  const top = useMemo(() => topProducts(sales, pmap, 8, refunds), [sales, pmap, refunds]);
   const dead = useMemo(() => deadStock(products, stock, recent, deadDays), [products, stock, recent, deadDays]);
   const mech = useMemo(() => mechanicProductivity(jobs, from, to), [jobs, from, to]);
-  const labor = useMemo(() => mechanicLabor(laborSales, payouts, from, to), [laborSales, payouts, from, to]);
+  const labor = useMemo(() => mechanicLabor(laborSales, payouts, from, to, allRefunds), [laborSales, payouts, from, to, allRefunds]);
   const sup = useMemo(() => supplierPerformance(suppliers, pos, from, to), [suppliers, pos, from, to]);
 
   const methodTotal = Object.values(sum.byMethod).reduce((a, b) => a + b, 0);
@@ -58,9 +61,11 @@ function OwnerReports() {
   const localStamp = (iso: string) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Manila' }).slice(0, 16); // 2026-11-30 14:05, shop time
 
   const exportSales = () => {
-    const rows: (string | number)[][] = [['receipt', 'date_time_manila', 'items', 'subtotal', 'discount', 'total', 'payments', 'voided']];
+    const rows: (string | number)[][] = [['receipt', 'date_time_manila', 'items', 'subtotal', 'discount', 'total', 'payments', 'voided', 'refunded']];
+    const refundedBy = new Map<string, number>();
+    for (const r of allRefunds) refundedBy.set(r.saleId, (refundedBy.get(r.saleId) ?? 0) + r.amount);
     for (const s of sales) {
-      rows.push([s.receiptNo, localStamp(s.createdAt), s.lines.reduce((n, l) => n + l.qty, 0), s.subtotal / 100, s.discount / 100, s.total / 100, s.payments.map((p) => `${p.method} ${p.amount / 100}`).join('; '), s.voided ? 'yes' : 'no']);
+      rows.push([s.receiptNo, localStamp(s.createdAt), s.lines.reduce((n, l) => n + l.qty, 0), s.subtotal / 100, s.discount / 100, s.total / 100, s.payments.map((p) => `${p.method} ${p.amount / 100}`).join('; '), s.voided ? 'yes' : 'no', (refundedBy.get(s.id) ?? 0) / 100]);
     }
     downloadText(`bikemoko-sales-${stamp}.csv`, toCsv(rows), 'text/csv');
   };
@@ -103,12 +108,13 @@ function OwnerReports() {
 
       <Section title="Sales summary">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          <Stat label="Net sales" value={money(sum.net)} hint={`${sum.count} sale${sum.count === 1 ? '' : 's'}`} />
+          <Stat label="Net sales" value={money(sum.net)} hint={`${sum.count} sale${sum.count === 1 ? '' : 's'}${sum.refunds ? `, after ${sum.refunds} refund${sum.refunds === 1 ? '' : 's'}` : ''}`} />
           <Stat label="Gross" value={money(sum.gross)} hint="Before discounts" />
           <Stat label="Discounts" value={money(sum.discounts)} />
           <Stat label="Average ticket" value={money(sum.avgTicket)} />
           <Stat label="Gross margin" value={money(sum.margin)} hint={sum.net ? `${pct(sum.marginPct)} of net, parts at cost` : undefined} tone="ok" />
           <Stat label="Cost of parts" value={money(sum.cost)} />
+          {sum.refunds > 0 && <Stat label="Refunded" value={money(sum.refunded)} hint="Already taken off net sales" tone="warn" />}
         </div>
         {sum.count === 0 && <p className="mt-3 text-sm text-muted">No sales in this period yet.</p>}
         <div className="mt-4 grid gap-4 md:grid-cols-2">

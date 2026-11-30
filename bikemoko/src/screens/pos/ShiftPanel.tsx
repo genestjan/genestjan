@@ -13,9 +13,17 @@ export function ShiftPanel({ open, onClose, shift, staff }: { open: boolean; onC
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState(false);
   const [done, setDone] = useState<{ counted: number; expected: number } | null>(null);
-  const sales = useLiveQuery(() => (shift ? db.sales.where('shiftId').equals(shift.id).toArray() : []), [shift?.id]) ?? [];
+  // This shift's sales, plus any sale voided while it was open (the void's cash left this drawer).
+  const sales =
+    useLiveQuery(async () => {
+      if (!shift) return [];
+      const own = await db.sales.where('shiftId').equals(shift.id).toArray();
+      const voided = await db.sales.filter((x) => x.voided && !!x.voidedAt && x.voidedAt >= shift.openedAt && x.shiftId !== shift.id).toArray();
+      return [...own, ...voided];
+    }, [shift?.id]) ?? [];
   const entries = useLiveQuery(() => db.cashEntries.where('accountId').equals('cash').toArray(), [], []) ?? [];
-  const r = shift ? reading(shift, sales, entries) : null;
+  const refunds = useLiveQuery(() => (shift ? db.refunds.where('createdAt').aboveOrEqual(shift.openedAt).toArray() : []), [shift?.id]) ?? [];
+  const r = shift ? reading(shift, sales, entries, refunds) : null;
 
   const close = () => {
     setDone(null);
@@ -77,6 +85,8 @@ export function ShiftPanel({ open, onClose, shift, staff }: { open: boolean; onC
             <Line k="Change given" v={-r.change} />
             {r.drawerIn > 0 && <Line k="Other cash in (deposits, top-ups)" v={r.drawerIn} />}
             {r.drawerOut > 0 && <Line k="Other cash out (bills, banking)" v={-r.drawerOut} />}
+            {r.voids > 0 && <Line k={`Voided sales (${r.voids}), cash given back`} v={-r.voidCash} />}
+            {r.refunds > 0 && <Line k={`Refunds (${r.refunds}), cash given back`} v={-r.refundCash} />}
             <div className="mt-2 flex justify-between border-t border-line pt-2 text-base font-bold">
               <span>Expected cash</span>
               <Money value={r.expectedCash} />

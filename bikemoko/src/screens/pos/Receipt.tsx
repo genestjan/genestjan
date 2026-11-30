@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { cx } from '@/ui/kit';
 import { money } from '@/domain/util';
 import { PAY_METHODS } from '@/domain/payments';
-import type { Customer, Sale, Settings } from '@/domain/types';
+import type { Customer, Refund, Sale, Settings } from '@/domain/types';
 
 export type ReceiptSize = '58' | '80' | 'a4';
 
@@ -21,10 +21,12 @@ interface Props {
   size: ReceiptSize;
   /** Render into document.body as the print copy (hidden on screen). */
   portal?: boolean;
+  /** Refunds made on this sale, printed under the totals. */
+  refunds?: Refund[];
 }
 
 /** Thermal receipt (58mm or 80mm) or A4 service invoice. Prints only this element. */
-export function Receipt({ sale, settings, customer, staffName, size, portal }: Props) {
+export function Receipt({ sale, settings, customer, staffName, size, portal, refunds = [] }: Props) {
   const a4 = size === 'a4';
   const small = size === '58';
   const method = (m: string) => PAY_METHODS.find((p) => p.id === m)?.label ?? m;
@@ -43,6 +45,13 @@ export function Receipt({ sale, settings, customer, staffName, size, portal }: P
         {settings?.phone && <div>{settings.phone}</div>}
         {a4 && <div className="mt-4 text-lg font-bold uppercase tracking-wide">{sale.workOrderId ? 'Service invoice' : 'Invoice'}</div>}
       </div>
+      {sale.voided && (
+        <div className="my-2 border-2 border-black py-1 text-center font-bold uppercase tracking-widest" data-testid="voided-stamp">
+          Voided
+          {sale.voidedAt && <div className="text-[0.85em] font-normal normal-case tracking-normal">{fmtDate(sale.voidedAt)}</div>}
+          {sale.voidReason && <div className="text-[0.85em] font-normal normal-case tracking-normal">Reason: {sale.voidReason}</div>}
+        </div>
+      )}
       <div className={cx('my-2 border-t border-dashed border-black pt-2', a4 && 'grid grid-cols-2 gap-x-6')}>
         <div>Receipt no: {sale.receiptNo}</div>
         <div>Date: {fmtDate(sale.createdAt)}</div>
@@ -78,6 +87,21 @@ export function Receipt({ sale, settings, customer, staffName, size, portal }: P
         ))}
         {paid > sale.total && sale.change > 0 && <Row k="Change" v={money(sale.change)} bold />}
       </div>
+      {refunds.length > 0 && (
+        <div className="mt-1 space-y-0.5 border-t border-dashed border-black pt-1">
+          {refunds.map((r) => (
+            <div key={r.id}>
+              <Row k={`Refund ${r.refundNo} (${fmtDate(r.createdAt)})`} v={`-${money(r.amount)}`} />
+              {r.lines.map((l, i) => (
+                <div key={i} className="pl-2 opacity-80">
+                  {l.qty} x {l.name}
+                </div>
+              ))}
+            </div>
+          ))}
+          <Row k="Total after refunds" v={money(sale.total - refunds.reduce((t, r) => t + r.amount, 0))} bold />
+        </div>
+      )}
       <div className="mt-3 border-t border-dashed border-black pt-2 text-center">
         {settings && settings.warrantyDays > 0 && <div>Warranty: {settings.warrantyDays} days on parts and labour</div>}
         {settings?.receiptFooter && <div className="mt-1">{settings.receiptFooter}</div>}

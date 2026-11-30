@@ -6,7 +6,7 @@ import { useSession } from '@/app/session';
 import { ACCOUNTS } from '@/domain/cashflow';
 import { mechanicBalances } from '@/domain/labor';
 import { uid } from '@/domain/util';
-import { EXPENSE_LABEL, type AccountId, type Bill, type CashEntry, type ExpenseCategory, type PlannedExpense, type Sale } from '@/domain/types';
+import { EXPENSE_LABEL, type AccountId, type Bill, type CashEntry, type ExpenseCategory, type PlannedExpense, type Refund, type Sale } from '@/domain/types';
 import { Badge, Button, Card, Drawer, Empty, Field, Input, Modal, Money, MoneyInput, Section, Segmented, Select, Table, Toggle, run, type Tone } from '@/ui/kit';
 import { AccountSelect, NegativeWarning, useBalances, type PayTarget } from './Pay';
 import { dayKey, manilaNoon } from '@/domain/dates';
@@ -181,11 +181,11 @@ function ExpenseDrawer({ initial, onClose }: { initial: Draft; onClose: () => vo
 
 // ---------- Mechanic shares ----------
 
-export function MechanicsTab({ sales, entries, pay }: { sales: Sale[]; entries: CashEntry[]; pay: (t: PayTarget) => void }) {
+export function MechanicsTab({ sales, entries, refunds = [], pay }: { sales: Sale[]; entries: CashEntry[]; refunds?: Refund[]; pay: (t: PayTarget) => void }) {
   const staff = useStaff();
   const me = useSession().staff;
   const names = useMemo(() => new Map(staff.map((s) => [s.id, s.name])), [staff]);
-  const bal = useMemo(() => mechanicBalances(sales, entries.filter((e) => e.refType === 'payout')), [sales, entries]);
+  const bal = useMemo(() => mechanicBalances(sales, entries.filter((e) => e.refType === 'payout'), refunds), [sales, entries, refunds]);
   const people = [...bal.entries()].sort((a, b) => b[1].due - a[1].due);
   const jobs = useMemo(() => sales.filter((s) => !s.voided && s.labor).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 15), [sales]);
   return (

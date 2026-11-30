@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, ScanBarcode, ShoppingCart, Boxes, ArrowLeftRight, Truck, CalendarClock, Wrench, Users, BarChart3, Settings, ClipboardList, Factory, Wallet,
+  LayoutDashboard, ScanBarcode, ReceiptText, ShieldAlert, ShoppingCart, Boxes, ArrowLeftRight, Truck, CalendarClock, Wrench, Users, BarChart3, Settings, ClipboardList, Factory, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import type { Role } from '@/domain/types';
@@ -22,6 +22,8 @@ const FRONT: Role[] = ['owner', 'cashier', 'advisor'];
 export const NAV: NavItem[] = [
   { to: '/', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard, roles: ['owner', 'cashier', 'advisor', 'warehouse'], group: 'Sell', key: '1' },
   { to: '/pos', label: 'POS Checkout', shortLabel: 'POS', icon: ShoppingCart, roles: FRONT, group: 'Sell', key: '2' },
+  { to: '/sales', label: 'Sales history', shortLabel: 'Sales', icon: ReceiptText, roles: ['owner', 'cashier'], group: 'Sell' },
+  { to: '/review', label: 'Needs review', shortLabel: 'Review', icon: ShieldAlert, roles: ['owner', 'cashier'], group: 'Sell' },
   { to: '/repairs', label: 'Estimates & Jobs', shortLabel: 'Repairs', icon: Wrench, roles: FRONT, group: 'Workshop', key: '3' },
   { to: '/calendar', label: 'Repair Calendar', shortLabel: 'Calendar', icon: CalendarClock, roles: ['owner', 'cashier', 'advisor', 'mechanic'], group: 'Workshop', key: '4' },
   { to: '/my-jobs', label: 'My Jobs', shortLabel: 'My jobs', icon: ClipboardList, roles: ['mechanic', 'owner'], group: 'Workshop' },

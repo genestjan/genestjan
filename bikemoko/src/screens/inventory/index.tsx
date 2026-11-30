@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Archive, Boxes, Layers, Plus, Printer, TrendingDown, TriangleAlert } from 'lucide-react';
 import { Badge, Button, Card, Empty, Money, PageHeader, SearchBox, Segmented, Stat, Table, cx, toast } from '@/ui/kit';
 import { db } from '@/data/db';
@@ -49,7 +50,9 @@ export default function Inventory() {
   const [view, setView] = useState<View>('all');
   const desktop = useDesktop();
   const [limit, setLimit] = useState(PAGE);
-  const [openId, setOpenId] = useState<string | null>(null);
+  // Needs review links here with ?product=<id> so the owner lands on that item, ready to count it.
+  const [params] = useSearchParams();
+  const [openId, setOpenId] = useState<string | null>(() => params.get('product'));
   const canEdit = can(useSession().role, 'product.edit');
   const [form, setForm] = useState<{ product?: Product } | null>(null);
 

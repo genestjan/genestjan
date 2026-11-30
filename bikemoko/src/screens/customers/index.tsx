@@ -6,7 +6,8 @@ import { db } from '@/data/db';
 import { useCustomers, useLiveQuery, useSettings } from '@/data/hooks';
 import { saveBike, saveCustomer } from '@/data/customersActions';
 import { jobTotals, JOB_STATUS } from '@/domain/jobs';
-import type { Channel, Customer, CustomerBike, NotificationLog, Sale, WorkOrder } from '@/domain/types';
+import { money } from '@/domain/util';
+import type { Channel, Customer, CustomerBike, NotificationLog, Refund, Sale, WorkOrder } from '@/domain/types';
 import { JOB_TONE } from '../reports/calc';
 
 const CHANNEL: Record<Channel, string> = { sms: 'SMS', messenger: 'Messenger', viber: 'Viber' };
@@ -18,6 +19,7 @@ export default function Customers() {
   const bikes = (useLiveQuery(() => db.bikes.toArray(), []) ?? []) as CustomerBike[];
   const sales = (useLiveQuery(() => db.sales.toArray(), []) ?? []) as Sale[];
   const jobs = (useLiveQuery(() => db.workOrders.toArray(), []) ?? []) as WorkOrder[];
+  const refunds = (useLiveQuery(() => db.refunds.toArray(), []) ?? []) as Refund[];
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -100,7 +102,7 @@ export default function Customers() {
         ]}
       />
 
-      <WarrantyLookup bikes={bikes} sales={sales} customers={customers} warrantyDays={settings?.warrantyDays ?? 30} onOpen={setOpenId} />
+      <WarrantyLookup bikes={bikes} sales={sales} refunds={refunds} customers={customers} warrantyDays={settings?.warrantyDays ?? 30} onOpen={setOpenId} />
 
       {(open || creating) && (
         <CustomerDrawer
@@ -123,20 +125,22 @@ export default function Customers() {
 
 // ---------- Warranty lookup ----------
 
-function WarrantyLookup({ bikes, sales, customers, warrantyDays, onOpen }: { bikes: CustomerBike[]; sales: Sale[]; customers: Customer[]; warrantyDays: number; onOpen: (id: string) => void }) {
+function WarrantyLookup({ bikes, sales, refunds, customers, warrantyDays, onOpen }: { bikes: CustomerBike[]; sales: Sale[]; refunds: Refund[]; customers: Customer[]; warrantyDays: number; onOpen: (id: string) => void }) {
   const [serial, setSerial] = useState('');
   const t = serial.trim().toLowerCase();
   const cust = useMemo(() => new Map(customers.map((c) => [c.id, c])), [customers]);
 
   const results = useMemo(() => {
     if (t.length < 3) return null;
+    // A refunded frame went back to the shop, so it has no warranty with that customer.
+    const back = new Set(refunds.flatMap((r) => r.lines.map((l) => `${r.saleId}:${l.lineIndex}`)));
     const soldHits = sales
       .filter((s) => !s.voided)
-      .flatMap((s) => s.lines.filter((l) => l.serial && l.serial.toLowerCase().includes(t)).map((l) => ({ sale: s, line: l })))
+      .flatMap((s) => s.lines.filter((l, i) => l.serial && l.serial.toLowerCase().includes(t) && !back.has(`${s.id}:${i}`)).map((l) => ({ sale: s, line: l })))
       .sort((a, b) => b.sale.createdAt.localeCompare(a.sale.createdAt));
     const bikeHits = bikes.filter((b) => b.serial && b.serial.toLowerCase().includes(t));
     return { soldHits, bikeHits };
-  }, [t, sales, bikes]);
+  }, [t, sales, bikes, refunds]);
 
   const status = (iso: string) => {
     const until = new Date(iso).getTime() + warrantyDays * 86_400_000;
@@ -209,6 +213,12 @@ function CustomerDrawer({ customer, bikes, onClose, onCreated }: { customer: Cus
 
   const jobs = (useLiveQuery(() => (id ? db.workOrders.where('customerId').equals(id).toArray() : []), [id]) ?? []) as WorkOrder[];
   const sales = (useLiveQuery(() => (id ? db.sales.where('customerId').equals(id).toArray() : []), [id]) ?? []) as Sale[];
+  const refunded = useLiveQuery(async () => {
+    const m = new Map<string, number>();
+    if (!id) return m;
+    for (const r of await db.refunds.filter((x) => x.customerId === id).toArray()) m.set(r.saleId, (m.get(r.saleId) ?? 0) + r.amount);
+    return m;
+  }, [id]) ?? new Map<string, number>();
   const notes = (useLiveQuery(() => (id ? db.notifications.where('customerId').equals(id).toArray() : []), [id]) ?? []) as NotificationLog[];
 
   const dirty = !customer || f.name !== customer.name || f.phone !== customer.phone || f.messenger !== customer.messenger || f.channel !== customer.channel || f.notes !== customer.notes;
@@ -311,7 +321,10 @@ function CustomerDrawer({ customer, bikes, onClose, onCreated }: { customer: Cus
                   {[...sales].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((s) => (
                     <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold">{s.receiptNo} {s.voided && <Badge tone="bad">Voided</Badge>}</div>
+                        <div className="text-sm font-semibold">
+                          {s.receiptNo} {s.voided && <Badge tone="bad">Voided</Badge>}
+                          {!s.voided && (refunded.get(s.id) ?? 0) > 0 && <Badge tone="warn">Refunded {money(refunded.get(s.id) ?? 0)}</Badge>}
+                        </div>
                         <div className="truncate text-xs text-muted">{dateOf(s.createdAt)} · {s.lines.map((l) => l.name).join(', ')}</div>
                       </div>
                       <Money value={s.total} strong />

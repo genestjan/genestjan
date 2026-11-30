@@ -1,6 +1,6 @@
 // Pure helpers for the POS screen. No React, no database.
-import type { CashEntry, Centavos, PayMethod, Product, Sale, Shift, StockLevel } from '@/domain/types';
-import { depositRefundOf, isDepositPayment } from '@/domain/cashflow';
+import type { CashEntry, Centavos, PayMethod, Product, Refund, Sale, Shift, StockLevel } from '@/domain/types';
+import { countsAsIn, depositRefundOf, docOutflows, isDepositPayment, isDocEntry } from '@/domain/cashflow';
 import { MAX_BUNDLE_DEPTH, levelId } from '@/domain/stock';
 
 /** Exact barcode or SKU match (case-insensitive) among active products. */
@@ -49,52 +49,82 @@ export function billTotals(subtotal: Centavos, discount: Centavos, deposit = 0) 
 }
 
 export interface Reading {
+  /** Sales that still stand (voided ones are not counted). */
   sales: number;
+  /** Money taken by method during the shift, including sales voided later (the void is its own line). */
   byMethod: Record<PayMethod, Centavos>;
   cashSales: Centavos;
   change: Centavos;
   /** Other cash that crossed the drawer during the shift: deposits taken, supplier bills paid, money banked. */
   drawerIn: Centavos;
   drawerOut: Centavos;
+  /** Voids and refunds during the shift. Cash is what left the drawer; total is every account. */
+  voids: number;
+  voidCash: Centavos;
+  refunds: number;
+  refundCash: Centavos;
+  refundTotal: Centavos;
   expectedCash: Centavos;
+  /** Sales that still stand, less refunds made during the shift. */
   total: Centavos;
 }
 
 const EMPTY_METHODS = (): Record<PayMethod, Centavos> => ({ cash: 0, gcash: 0, maya: 0, bank: 0, card: 0 });
 
+type ShiftWindow = Pick<Shift, 'id' | 'openingCash'> & Partial<Pick<Shift, 'openedAt' | 'closedAt'>>;
+
+/** Did this moment fall inside the shift? Without times (older callers), the shift id decides. */
+const inShift = (shift: ShiftWindow, at: string, shiftId: string | null) => {
+  if (!shift.openedAt) return shiftId === shift.id;
+  return at >= shift.openedAt && (!shift.closedAt || at <= shift.closedAt);
+};
+
 /**
  * X-reading for a shift. Expected cash = opening + cash taken - change given
- * + other cash that went into the drawer - cash that came out of it (cash book rows from open to close).
+ * + other cash that went into the drawer - cash that came out of it (cash book rows from open to close)
+ * - cash handed back by voids and refunds made during the shift.
  * A repair deposit is a cash book row when it is taken, so the deposit line on the final bill is left out.
+ * Voids and refunds are read from the sales and refund documents (every device has them), never from their cash book rows.
  */
-export function reading(shift: Pick<Shift, 'id' | 'openingCash'> & Partial<Pick<Shift, 'openedAt' | 'closedAt'>>, sales: Sale[], entries: CashEntry[] = []): Reading {
-  const mine = sales.filter((s) => s.shiftId === shift.id && !s.voided);
+export function reading(shift: ShiftWindow, sales: Sale[], entries: CashEntry[] = [], refunds: Refund[] = []): Reading {
+  const taken = sales.filter((s) => s.shiftId === shift.id && countsAsIn(s));
+  const standing = taken.filter((s) => !s.voided);
   const byMethod = EMPTY_METHODS();
   let change = 0;
   let total = 0;
-  for (const s of mine) {
+  for (const s of taken) {
     change += s.change - depositRefundOf(s);
-    total += s.total;
     for (const [i, p] of s.payments.entries()) if (!isDepositPayment(s, p, i)) byMethod[p.method] += p.amount;
   }
+  for (const s of standing) total += s.total;
+  const voided = sales.filter((s) => s.voided && s.voidedAt && inShift(shift, s.voidedAt, s.shiftId));
+  const mine = refunds.filter((r) => inShift(shift, r.createdAt, r.shiftId));
+  const voidCash = docOutflows(voided).reduce((t, o) => t + (o.accountId === 'cash' ? o.amount : 0), 0);
+  const refundCash = mine.reduce((t, r) => t + (r.accountId === 'cash' ? r.amount : 0), 0);
+  const refundTotal = mine.reduce((t, r) => t + r.amount, 0);
   let drawerIn = 0;
   let drawerOut = 0;
   for (const e of entries) {
-    if (e.accountId !== 'cash') continue;
+    if (e.accountId !== 'cash' || isDocEntry(e)) continue;
     if (shift.openedAt && e.date < shift.openedAt) continue;
     if (shift.closedAt && e.date > shift.closedAt) continue;
     if (e.direction === 'in') drawerIn += e.amount;
     else drawerOut += e.amount;
   }
   return {
-    sales: mine.length,
+    sales: standing.length,
     byMethod,
     cashSales: byMethod.cash,
     change,
     drawerIn,
     drawerOut,
-    expectedCash: shift.openingCash + byMethod.cash - change + drawerIn - drawerOut,
-    total,
+    voids: voided.length,
+    voidCash,
+    refunds: mine.length,
+    refundCash,
+    refundTotal,
+    expectedCash: shift.openingCash + byMethod.cash - change + drawerIn - drawerOut - voidCash - refundCash,
+    total: total - refundTotal,
   };
 }
 

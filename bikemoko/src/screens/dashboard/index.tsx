@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, Banknote, Wallet, Boxes, CalendarClock, CheckCircle2, ChevronRight, Clock, PackageX, PhoneCall, ScanBarcode, ShoppingCart, Truck, Wrench, FilePlus2, PackagePlus,
+  AlertTriangle, Banknote, ShieldAlert, Wallet, Boxes, CalendarClock, CheckCircle2, ChevronRight, Clock, PackageX, PhoneCall, ScanBarcode, ShoppingCart, Truck, Wrench, FilePlus2, PackagePlus,
 } from 'lucide-react';
 import { Badge, Button, Card, Empty, Section, Stat } from '@/ui/kit';
 import { db } from '@/data/db';
@@ -12,6 +12,7 @@ import { JOB_STATUS } from '@/domain/jobs';
 import { money } from '@/domain/util';
 import type { PurchaseOrder, Role, Sale, WorkOrder } from '@/domain/types';
 import { BarChart, Sparkline } from './charts';
+import { useReviewCount } from '../review/useReview';
 import { useForecast } from '../cashflow/useForecast';
 import { fmtDay } from '../cashflow/helpers';
 import { JOB_TONE, addDays, deadStock, followUpsDue, overduePOs, salesByDay, salesByHour, startOfDay } from '../reports/calc';
@@ -40,6 +41,7 @@ export default function Dashboard() {
   const stock = useStock();
   const customers = useCustomers();
   const staffList = useStaff();
+  const reviewCount = useReviewCount();
 
   const todayStart = startOfDay(new Date());
   const weekStartISO = addDays(todayStart, -6).toISOString();
@@ -114,6 +116,13 @@ export default function Dashboard() {
   const attention = (
     <Section title="Needs attention">
       <Card className="divide-y divide-line p-0">
+        {(role === 'owner' || role === 'cashier') && (
+          <AttnRow icon={<ShieldAlert className="h-4 w-4" />} tone={reviewCount ? 'bad' : 'neutral'} title="Needs review" to="/review" count={reviewCount ?? 0}>
+            <span className="text-sm text-muted" data-testid="review-tile">
+              {reviewCount ? 'Flagged sales, stock below zero or changes the cloud refused.' : 'Nothing to check.'}
+            </span>
+          </AttnRow>
+        )}
         <AttnRow icon={<PackageX className="h-4 w-4" />} tone="warn" title="Low stock" to="/transfers" count={d.lowList.length}>
           {d.lowList.length === 0 ? (
             <span className="text-sm text-muted">Everything is above its reorder point.</span>

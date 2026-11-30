@@ -6,7 +6,7 @@ import {
 import { dayKey } from '@/domain/dates';
 import { money } from '@/domain/util';
 import { mechanicBalances } from '@/domain/labor';
-import type { Account, AccountId, Bill, CashEntry, Centavos, ExpenseCategory, PaymentTerms, PlannedExpense, Sale } from '@/domain/types';
+import type { Account, AccountId, Bill, CashEntry, Centavos, ExpenseCategory, PaymentTerms, PlannedExpense, Refund, Sale } from '@/domain/types';
 
 const DAY = 86_400_000;
 export { dayKey };
@@ -24,9 +24,9 @@ export function poDueDate(terms: PaymentTerms, leadDays: number, now = Date.now(
 }
 
 /** Unpaid mechanic shares as one outflow on today. Null when nobody is owed. */
-export function mechanicOutflow(sales: Pick<Sale, 'voided' | 'labor'>[], payouts: Pick<CashEntry, 'refId' | 'amount'>[], now = Date.now()): Outflow | null {
+export function mechanicOutflow(sales: Pick<Sale, 'voided' | 'labor'>[], payouts: Pick<CashEntry, 'refId' | 'amount'>[], now = Date.now(), refunds: Pick<Refund, 'labor'>[] = []): Outflow | null {
   let due = 0;
-  for (const v of mechanicBalances(sales, payouts).values()) if (v.due > 0) due += v.due;
+  for (const v of mechanicBalances(sales, payouts, refunds).values()) if (v.due > 0) due += v.due;
   return due > 0 ? { date: dayKey(now), amount: due, label: 'Mechanic labour shares', kind: 'payout', refId: null } : null;
 }
 
@@ -34,6 +34,7 @@ export interface ForecastInput {
   accounts: Account[];
   sales: Sale[];
   entries: CashEntry[];
+  refunds?: Refund[];
   bills: Bill[];
   expenses: PlannedExpense[];
   days: number;
@@ -44,10 +45,10 @@ export interface ForecastInput {
 
 export function buildForecast(i: ForecastInput) {
   const now = i.now ?? Date.now();
-  const bal = balances(i.accounts, i.sales, i.entries);
+  const bal = balances(i.accounts, i.sales, i.entries, i.refunds ?? []);
   const total = totalBalance(bal);
   const outflows = upcomingOutflows(i.bills, i.expenses, i.days, now, i.supplierName);
-  const mech = mechanicOutflow(i.sales, i.entries.filter((e) => e.refType === 'payout'), now);
+  const mech = mechanicOutflow(i.sales, i.entries.filter((e) => e.refType === 'payout'), now, i.refunds ?? []);
   if (mech) outflows.unshift(mech);
   const dailyIn = avgDailyIn(i.sales, 30, now);
   const fc = forecast(total, outflows, dailyIn, i.days, i.buffer, now);

@@ -185,11 +185,11 @@ const TABLES = [
   'staff', 'products', 'stock', 'movements', 'suppliers', 'supplierProducts', 'purchaseOrders',
   'customers', 'bikes', 'services', 'estimates', 'workOrders', 'sales', 'shifts',
   'notifications', 'settings', 'counters', 'outbox',
-  'accounts', 'bills', 'expenses', 'cashEntries',
+  'accounts', 'bills', 'expenses', 'cashEntries', 'refunds',
 ] as const satisfies readonly (keyof BikemokoDB)[];
 
 /** Money tables added after the first backups were made. A backup without them still restores (they come back empty). */
-const OPTIONAL_TABLES: readonly (typeof TABLES)[number][] = ['accounts', 'bills', 'expenses', 'cashEntries'];
+const OPTIONAL_TABLES: readonly (typeof TABLES)[number][] = ['accounts', 'bills', 'expenses', 'cashEntries', 'refunds'];
 
 export const BACKUP_FORMAT = 'bikemoko-backup';
 
@@ -207,6 +207,10 @@ export async function exportBackup(): Promise<Backup> {
   await db.transaction('r', TABLES.map(tableOf), async () => {
     for (const t of TABLES) tables[t] = await tableOf(t).toArray();
   });
+  // An owner PIN typed for a cashier's void never leaves the device in a file. A void restored without it asks again (Needs review).
+  tables.outbox = (tables.outbox as { payload?: Record<string, unknown> }[]).map((r) =>
+    r.payload && typeof r.payload === 'object' && r.payload.ownerPin ? { ...r, payload: { ...r.payload, ownerPin: null } } : r,
+  );
   return { format: BACKUP_FORMAT, version: 1, exportedAt: nowISO(), tables };
 }
 

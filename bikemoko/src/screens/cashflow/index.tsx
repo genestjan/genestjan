@@ -144,7 +144,7 @@ function CashFlowScreen() {
         </div>
         {tab === 'bills' && <BillsTab bills={f.bills} supplierName={supplierName} pay={setPaying} />}
         {tab === 'expenses' && <ExpensesTab expenses={f.expenses} pay={setPaying} />}
-        {tab === 'mechanics' && <MechanicsTab sales={f.sales} entries={f.entries} pay={setPaying} />}
+        {tab === 'mechanics' && <MechanicsTab sales={f.sales} entries={f.entries} refunds={f.refunds} pay={setPaying} />}
         {tab === 'history' && <HistoryTab entries={f.entries} />}
       </div>
 

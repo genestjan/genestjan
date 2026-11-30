@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { db } from '@/data/db';
 import { useLiveQuery, useSuppliers } from '@/data/hooks';
-import type { Account, Bill, CashEntry, Centavos, PlannedExpense, Sale } from '@/domain/types';
+import type { Account, Bill, CashEntry, Centavos, PlannedExpense, Refund, Sale } from '@/domain/types';
 import { DEFAULT_BUFFER, buildForecast } from './helpers';
 
 const KEY = 'bm.cashBuffer';
@@ -38,17 +38,18 @@ export function useCashData() {
   const expenses = useLiveQuery(() => db.expenses.toArray(), [], EMPTY as PlannedExpense[]);
   const entries = useLiveQuery(() => db.cashEntries.toArray(), [], EMPTY as CashEntry[]);
   const sales = useLiveQuery(() => db.sales.toArray(), [], EMPTY as Sale[]);
+  const refunds = useLiveQuery(() => db.refunds.toArray(), [], EMPTY as Refund[]);
   const suppliers = useSuppliers();
-  return { accounts, bills, expenses, entries, sales, suppliers };
+  return { accounts, bills, expenses, entries, sales, refunds, suppliers };
 }
 
 export function useForecast(days = 30) {
   const data = useCashData();
   const [buffer, setBuffer] = useBuffer();
-  const { accounts, bills, expenses, entries, sales, suppliers } = data;
+  const { accounts, bills, expenses, entries, sales, refunds, suppliers } = data;
   const built = useMemo(() => {
     const names = new Map(suppliers.map((s) => [s.id, s.name]));
-    return buildForecast({ accounts, sales, entries, bills, expenses, days, buffer, supplierName: (id) => names.get(id) ?? 'Supplier' });
-  }, [accounts, sales, entries, bills, expenses, suppliers, days, buffer]);
+    return buildForecast({ accounts, sales, entries, refunds, bills, expenses, days, buffer, supplierName: (id) => names.get(id) ?? 'Supplier' });
+  }, [accounts, sales, entries, refunds, bills, expenses, suppliers, days, buffer]);
   return { ...data, ...built, days, buffer, setBuffer, hasAccounts: accounts.length > 0, hasSales: built.dailyIn > 0 };
 }

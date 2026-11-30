@@ -14,6 +14,7 @@ import type {
   NotificationLog,
   Product,
   PurchaseOrder,
+  Refund,
   Sale,
   Service,
   Settings,
@@ -38,6 +39,9 @@ export interface OutboxRow {
   createdAt: string;
   syncedAt: string | null;
   error: string | null;
+  /** Needs review: the owner looked at this refused change and marked it checked. */
+  reviewedAt?: string | null;
+  reviewedBy?: string | null;
 }
 
 export class BikemokoDB extends Dexie {
@@ -63,6 +67,7 @@ export class BikemokoDB extends Dexie {
   bills!: Table<Bill, string>;
   expenses!: Table<PlannedExpense, string>;
   cashEntries!: Table<CashEntry, string>;
+  refunds!: Table<Refund, string>;
 
   constructor(name = 'bikemoko') {
     super(name);
@@ -125,6 +130,16 @@ export class BikemokoDB extends Dexie {
       .upgrade(async (tx) => {
         await tx.table('expenses').toCollection().modify((e) => {
           if (e.anchorDay == null && e.frequency === 'monthly') e.anchorDay = manilaParts(e.nextDue).day;
+        });
+      });
+    // v5: voids, refunds and the Needs review list.
+    this.version(5)
+      .stores({ refunds: 'id, refundNo, saleId, shiftId, createdAt' })
+      .upgrade(async (tx) => {
+        await tx.table('sales').toCollection().modify((x) => {
+          if (x.reviewStock === undefined) x.reviewStock = false;
+          if (x.reviewedAt === undefined) x.reviewedAt = null;
+          if (x.voidedAt === undefined) x.voidedAt = null;
         });
       });
   }

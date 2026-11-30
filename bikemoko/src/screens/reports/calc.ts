@@ -1,7 +1,7 @@
 // Pure report maths. No database access here, so it is easy to test.
 import { jobTotals } from '@/domain/jobs';
 import { mechanicBalances } from '@/domain/labor';
-import type { JobStatus, Customer, PayMethod, Product, PurchaseOrder, Sale, StockLevel, StockMovement, Supplier, WorkOrder } from '@/domain/types';
+import type { JobStatus, Customer, PayMethod, Product, PurchaseOrder, Refund, Sale, StockLevel, StockMovement, Supplier, WorkOrder } from '@/domain/types';
 
 export const startOfDay = (d: Date) => {
   const x = new Date(d);
@@ -37,13 +37,19 @@ export interface SalesSummary {
   cost: number; // cost of goods sold
   margin: number; // net minus cost
   marginPct: number;
+  refunds: number; // how many refunds in the period
+  refunded: number; // money handed back by those refunds (already taken off net)
 }
 
-export function summariseSales(sales: Sale[], products: Map<string, Product>): SalesSummary {
+/**
+ * Sales for a period, net of the refunds made in that period (a refund counts on the day it was made).
+ * Refunded goods put back on the shelf leave the cost of goods; goods not put back stay a cost.
+ */
+export function summariseSales(sales: Sale[], products: Map<string, Product>, refunds: Refund[] = []): SalesSummary {
   const s: SalesSummary = {
     count: 0, gross: 0, discounts: 0, net: 0, avgTicket: 0,
     byMethod: { cash: 0, gcash: 0, maya: 0, bank: 0, card: 0 },
-    parts: 0, labor: 0, cost: 0, margin: 0, marginPct: 0,
+    parts: 0, labor: 0, cost: 0, margin: 0, marginPct: 0, refunds: 0, refunded: 0,
   };
   for (const sale of sales) {
     if (sale.voided) continue;
@@ -68,6 +74,20 @@ export function summariseSales(sales: Sale[], products: Map<string, Product>): S
       }
     }
   }
+  for (const r of refunds) {
+    s.refunds++;
+    s.refunded += r.amount;
+    s.net -= r.amount;
+    s.byMethod[r.accountId] -= r.amount;
+    for (const l of r.lines) {
+      const amt = l.qty * l.unitPrice;
+      if (l.kind === 'labor') s.labor -= amt;
+      else {
+        s.parts -= amt;
+        if (r.restock) s.cost -= l.qty * (l.unitCost ?? (l.productId ? products.get(l.productId)?.cost : 0) ?? 0);
+      }
+    }
+  }
   s.avgTicket = s.count ? Math.round(s.net / s.count) : 0;
   s.margin = s.net - s.cost;
   s.marginPct = s.net > 0 ? s.margin / s.net : 0;
@@ -82,7 +102,7 @@ export interface TopProduct {
   margin: number;
 }
 
-export function topProducts(sales: Sale[], products: Map<string, Product>, limit = 8): TopProduct[] {
+export function topProducts(sales: Sale[], products: Map<string, Product>, limit = 8, refunds: Refund[] = []): TopProduct[] {
   const m = new Map<string, TopProduct>();
   for (const sale of sales) {
     if (sale.voided) continue;
@@ -95,7 +115,18 @@ export function topProducts(sales: Sale[], products: Map<string, Product>, limit
       m.set(l.productId, e);
     }
   }
-  return [...m.values()].sort((a, b) => b.revenue - a.revenue).slice(0, limit);
+  // Refunded units come off (gross price, the same basis as revenue above).
+  for (const r of refunds) {
+    for (const l of r.lines) {
+      if (l.kind !== 'part' || !l.productId) continue;
+      const e = m.get(l.productId) ?? { productId: l.productId, name: l.name, qty: 0, revenue: 0, margin: 0 };
+      e.qty -= l.qty;
+      e.revenue -= l.qty * l.unitPrice;
+      e.margin -= l.qty * (l.unitPrice - (l.unitCost ?? products.get(l.productId)?.cost ?? 0));
+      m.set(l.productId, e);
+    }
+  }
+  return [...m.values()].filter((e) => e.qty > 0 || e.revenue > 0).sort((a, b) => b.revenue - a.revenue).slice(0, limit);
 }
 
 export interface DeadRow {
@@ -241,8 +272,9 @@ export function mechanicLabor(
   payouts: { refId: string | null; amount: number }[],
   from: Date,
   to: Date,
+  refunds: Pick<Refund, 'labor' | 'createdAt'>[] = [],
 ): MechanicLaborRow[] {
-  const bal = mechanicBalances(allSales, payouts);
+  const bal = mechanicBalances(allSales, payouts, refunds);
   const rows = new Map<string, MechanicLaborRow>();
   const get = (id: string) => rows.get(id) ?? (rows.set(id, { mechanicId: id, jobs: 0, net: 0, mechanic: 0, shop: 0, paid: 0, due: 0 }), rows.get(id)!);
   const f = from.getTime();
@@ -256,6 +288,16 @@ export function mechanicLabor(
     r.net += s.labor.net;
     r.mechanic += s.labor.mechanic;
     r.shop += s.labor.shop;
+  }
+  // Refunded labour: a negative adjustment in the period the refund was made. Jobs are not uncounted.
+  for (const x of refunds) {
+    if (!x.labor) continue;
+    const at = new Date(x.createdAt).getTime();
+    if (at < f || at >= t) continue;
+    const r = get(x.labor.mechanicId);
+    r.net += x.labor.net;
+    r.mechanic += x.labor.mechanic;
+    r.shop += x.labor.shop;
   }
   for (const [id, b] of bal) {
     const r = get(id);

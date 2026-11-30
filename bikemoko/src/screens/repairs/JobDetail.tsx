@@ -16,6 +16,8 @@ import { Badge, Button, Card, Empty, Field, Modal, Money, PageHeader, SearchBox,
 import { FLOW, JOB_TONE, bikeLabel, flowIndex, isOverdue, matchProduct, matchService, promptTrigger } from './helpers';
 import { Confirm, MechAvatar, useNow } from './parts';
 import { NotifyModal, NotifyPanel } from './NotifyPanel';
+import { DepositRefundModal } from '../sales/SaleActions';
+import { can } from '@/app/permissions';
 import { downscaleToDataUrl } from './photo';
 
 export default function JobDetail() {
@@ -30,6 +32,7 @@ export default function JobDetail() {
   const now = useNow(10_000);
   const [notify, setNotify] = useState<NotifyTrigger | null>(null);
   const [cancel, setCancel] = useState(false);
+  const [depositBack, setDepositBack] = useState(false);
   const [addPart, setAddPart] = useState(false);
   const [addLabour, setAddLabour] = useState(false);
   const [resched, setResched] = useState(false);
@@ -278,6 +281,16 @@ export default function JobDetail() {
             <Stat label="Deposit" value={<Money value={job.deposit} />} />
             <Stat label="Balance due" value={<Money value={balance} />} tone={balance ? 'warn' : 'ok'} />
           </div>
+          {job.status === 'cancelled' && job.deposit > 0 && !sale && can(role, 'sale.refund') && (
+            <Card className="flex flex-wrap items-center justify-between gap-3 border-warn/30">
+              <div className="text-sm">
+                The shop still holds a deposit of <Money value={job.deposit} strong /> for this cancelled job.
+              </div>
+              <Button size="lg" variant="danger" onClick={() => setDepositBack(true)}>
+                Hand back the deposit
+              </Button>
+            </Card>
+          )}
 
           {job.mechanicId && totals.labor > 0 && role === 'owner' && (
             <LaborSplit job={job} mechDefault={mech?.laborSharePct ?? 65} mechName={mech?.name ?? 'Mechanic'} owner={role === 'owner'} sale={sale ?? null} />
@@ -291,6 +304,7 @@ export default function JobDetail() {
         </div>
       </div>
 
+      <DepositRefundModal job={job} open={depositBack} onClose={() => setDepositBack(false)} />
       <Confirm open={cancel} title="Cancel this job?" confirmLabel="Cancel job" onClose={() => setCancel(false)} onConfirm={() => move('cancelled')}>
         Reserved parts go back on the shelf. This cannot be undone.
       </Confirm>

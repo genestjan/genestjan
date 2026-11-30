@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ProductThumb } from '../inventory/ProductPhotos';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, Clock, Minus, Printer, ScanBarcode, ShoppingCart, Trash2, UserRound, Wrench, X } from 'lucide-react';
+import { AlertTriangle, Ban, Clock, Minus, Printer, ReceiptText, RotateCcw, ScanBarcode, ShoppingCart, Trash2, UserRound, Wrench, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Badge, Button, Empty, IconButton, Input, Kbd, Modal, Money, Segmented, SearchBox, Stepper, run, toast, cx } from '@/ui/kit';
 import { db } from '@/data/db';
 import { completeRepairBilling, recordSale } from '@/data/actions';
@@ -16,6 +17,9 @@ import { billTotals, findByCode, matchesQuery, storeAvailable } from './helpers'
 import { PayModal } from './PayModal';
 import { ShiftPanel } from './ShiftPanel';
 import { Receipt, type ReceiptSize } from './Receipt';
+import { RefundModal, VoidModal } from '../sales/SaleActions';
+import { can } from '@/app/permissions';
+import { canVoidNow, refundableQty } from '@/domain/refunds';
 
 
 /** Height of the phone bottom nav, so the cart bar can sit just above it. Falls back to 72px. */
@@ -101,6 +105,10 @@ export default function Screen() {
   const [sale, setSale] = useState<Sale | null>(null);
   const [size, setSizeState] = useState<ReceiptSize>(readSize);
   const [busy, setBusy] = useState(false);
+  const [undo, setUndo] = useState<'void' | 'refund' | null>(null);
+  // The receipt on screen follows the database, so a void or refund shows on it at once.
+  const liveSale = useLiveQuery(() => (sale ? db.sales.get(sale.id) : undefined), [sale?.id]) ?? sale;
+  const saleRefunds = useLiveQuery(() => (sale ? db.refunds.where('saleId').equals(sale.id).toArray() : []), [sale?.id]) ?? [];
   const searchRef = useRef<HTMLInputElement>(null);
   const navH = useNavHeight();
   const phone = usePhone();
@@ -297,7 +305,7 @@ export default function Screen() {
   };
 
   // ---- keyboard ----
-  const modalOpen = payOpen || shiftOpen || cartOpen || !!confirm || !!sale;
+  const modalOpen = payOpen || shiftOpen || cartOpen || !!confirm || !!sale || !!undo;
   const keyRef = useRef({ modalOpen, openPay, askClear, q });
   keyRef.current = { modalOpen, openPay, askClear, q };
   useEffect(() => {
@@ -366,9 +374,16 @@ export default function Screen() {
             </span>
           </p>
         </div>
-        <Button icon={<Clock className="h-4 w-4" />} variant={shift ? 'secondary' : 'soft'} onClick={() => setShiftOpen(true)}>
-          {shift ? 'Shift open' : 'Open shift'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {can(role, 'sale.void') && (
+            <Link to="/sales">
+              <Button icon={<ReceiptText className="h-4 w-4" />}>Sales history</Button>
+            </Link>
+          )}
+          <Button icon={<Clock className="h-4 w-4" />} variant={shift ? 'secondary' : 'soft'} onClick={() => setShiftOpen(true)}>
+            {shift ? 'Shift open' : 'Open shift'}
+          </Button>
+        </div>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]">
@@ -507,20 +522,36 @@ export default function Screen() {
         <p className="text-sm text-muted">{confirm?.text}</p>
       </Modal>
 
-      {sale && (
+      {sale && liveSale && (
         <Modal
-          open
+          open={!undo}
           wide
           onClose={() => (setSale(null), focusSearch())}
-          title={`Receipt ${sale.receiptNo}`}
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              Receipt {liveSale.receiptNo}
+              {liveSale.voided && <Badge tone="bad">Voided</Badge>}
+              {!liveSale.voided && saleRefunds.length > 0 && <Badge tone="warn">Refunded</Badge>}
+            </span>
+          }
           footer={
-            <>
+            <div className="flex w-full flex-wrap gap-2">
               <Button icon={<Printer className="h-4 w-4" />} onClick={() => window.print()}>
                 Print
               </Button>
+              {can(role, 'sale.void') && !liveSale.voided && saleRefunds.length === 0 && canVoidNow(liveSale, { role, openShiftId: shift?.id ?? null }) && (
+                <Button variant="danger" icon={<Ban className="h-4 w-4" />} onClick={() => setUndo('void')}>
+                  Void
+                </Button>
+              )}
+              {can(role, 'sale.refund') && !liveSale.voided && refundableQty(liveSale, saleRefunds).some((n) => n > 0) && (
+                <Button variant="danger" icon={<RotateCcw className="h-4 w-4" />} onClick={() => setUndo('refund')}>
+                  Refund
+                </Button>
+              )}
               <Button
                 variant="primary"
-                block
+                className="min-w-[8rem] flex-1"
                 onClick={() => {
                   setSale(null);
                   focusSearch();
@@ -528,17 +559,18 @@ export default function Screen() {
               >
                 New sale
               </Button>
-            </>
+            </div>
           }
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <Money value={sale.total} className="font-display text-3xl font-bold" />
-              {sale.change > 0 && (
+              <Money value={liveSale.total} className={cx('font-display text-3xl font-bold', liveSale.voided && 'text-faint line-through')} />
+              {liveSale.change > 0 && !liveSale.voided && (
                 <div className="text-sm text-muted">
-                  Change <Money value={sale.change} strong className="text-ok" />
+                  Change <Money value={liveSale.change} strong className="text-ok" />
                 </div>
               )}
+              {liveSale.voided && <div className="text-sm text-bad">Voided{liveSale.voidReason ? `: ${liveSale.voidReason}` : ''}</div>}
             </div>
             <Segmented
               value={size}
@@ -551,11 +583,13 @@ export default function Screen() {
             />
           </div>
           <div className="max-h-[50vh] overflow-auto rounded-2xl border border-line bg-raised p-3">
-            <Receipt sale={sale} settings={settings} customer={customers.find((c) => c.id === sale.customerId)} staffName={staffList.find((s) => s.id === sale.staffId)?.name} size={size} />
+            <Receipt sale={liveSale} refunds={saleRefunds} settings={settings} customer={customers.find((c) => c.id === liveSale.customerId)} staffName={staffList.find((s) => s.id === liveSale.staffId)?.name} size={size} />
           </div>
-          <Receipt portal sale={sale} settings={settings} customer={customers.find((c) => c.id === sale.customerId)} staffName={staffList.find((s) => s.id === sale.staffId)?.name} size={size} />
+          {!undo && <Receipt portal sale={liveSale} refunds={saleRefunds} settings={settings} customer={customers.find((c) => c.id === liveSale.customerId)} staffName={staffList.find((s) => s.id === liveSale.staffId)?.name} size={size} />}
         </Modal>
       )}
+      {liveSale && <VoidModal sale={liveSale} open={undo === 'void'} onClose={() => setUndo(null)} />}
+      {liveSale && <RefundModal sale={liveSale} refunds={saleRefunds} open={undo === 'refund'} onClose={() => setUndo(null)} />}
     </div>
   );
 }

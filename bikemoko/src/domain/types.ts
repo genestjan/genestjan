@@ -262,6 +262,49 @@ export interface Sale {
   voided: boolean;
   createdAt: ISODate;
   labor: LaborShare | null; // snapshot taken at billing, never recalculated
+  /** When the sale was voided. Sales voided before this field existed have none (their money was never counted). */
+  voidedAt?: ISODate | null;
+  voidedBy?: ID | null;
+  voidReason?: string;
+  /** Set by the cloud when a sale needed fixing (stock below zero, price replaced, number taken). */
+  reviewStock?: boolean;
+  reviewNote?: string;
+  /** The owner looked at this sale in Needs review. */
+  reviewedAt?: ISODate | null;
+  reviewedBy?: ID | null;
+}
+
+/** One sale line handed back on a refund. lineIndex is the line's place in Sale.lines. */
+export interface RefundLine {
+  lineIndex: number;
+  productId: ID | null;
+  name: string;
+  qty: number;
+  unitPrice: Centavos;
+  kind: LineKind;
+  serial: string;
+  unitCost?: Centavos;
+}
+
+/**
+ * Money and goods handed back after a sale. The sale itself is never edited.
+ * `labor` is a negative adjustment to the mechanic's share (net, mechanic and shop are 0 or below).
+ */
+export interface Refund {
+  id: ID;
+  refundNo: string;
+  saleId: ID;
+  receiptNo: string;
+  lines: RefundLine[];
+  amount: Centavos;
+  accountId: AccountId;
+  reason: string;
+  restock: boolean;
+  labor: LaborShare | null;
+  customerId: ID | null;
+  staffId: ID | null;
+  shiftId: ID | null;
+  createdAt: ISODate;
 }
 
 /** How the labour on one bill is split. Snapshot so rate changes never rewrite history. */
@@ -387,7 +430,7 @@ export interface CashEntry {
   accountId: AccountId;
   amount: Centavos; // always positive
   category: ExpenseCategory | 'deposit' | 'other_income' | 'adjustment';
-  refType: 'bill' | 'expense' | 'payout' | 'deposit' | 'transfer' | 'manual';
+  refType: 'bill' | 'expense' | 'payout' | 'deposit' | 'transfer' | 'manual' | 'void' | 'refund';
   refId: ID | null;
   note: string;
   staffId: ID | null;

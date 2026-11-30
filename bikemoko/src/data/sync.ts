@@ -118,6 +118,25 @@ export function toRpc(action: string, payload: unknown, idem: string, clientAt: 
       return { fn: 'set_job_labor_share', args: { ...base, p_id: p.id, p_pct: p.pct ?? null } };
     case 'delete_supplier_product':
       return { fn: 'delete_row', args: { ...base, p_table: 'supplier_products', p_id: p.id } };
+    // v5: voids, refunds, deposit refunds and Needs review. The cloud writes the movements and cash book rows itself,
+    // using the ids sent here, so the next pull brings back the same rows instead of copies.
+    case 'void_sale':
+      return {
+        fn: 'void_sale',
+        args: {
+          ...base, p_sale_id: p.saleId, p_reason: p.reason ?? '', p_job_status: p.jobStatus ?? null, p_movements: p.movements ?? [],
+          p_entries: p.entries ?? [], p_owner_pin: p.ownerPin ?? null, p_client_at: p.voidedAt ?? clientAt,
+        },
+      };
+    case 'refund_sale':
+      return {
+        fn: 'refund_sale',
+        args: { ...base, p_refund: p.refund, p_movements: p.movements ?? [], p_entry_id: p.entry?.id ?? null, p_client_at: p.refund?.createdAt ?? clientAt },
+      };
+    case 'refund_deposit':
+      return { fn: 'refund_deposit', args: { ...base, p_job_id: p.jobId, p_entry: p.entry, p_client_at: p.entry?.date ?? clientAt } };
+    case 'mark_sale_reviewed':
+      return { fn: 'mark_sale_reviewed', args: { ...base, p_sale_id: p.id, p_client_at: p.reviewedAt ?? clientAt } };
     default:
       return null;
   }
@@ -169,6 +188,12 @@ export function isMissingFunction(error: { message?: string; code?: string } | n
 export function isMissingColumn(error: { message?: string; code?: string } | null): boolean {
   if (!error) return false;
   return error.code === '42703' || error.code === 'PGRST204' || /column .* does not exist/i.test(error.message ?? '');
+}
+
+/** A pull asked for a table the cloud does not have yet (older schema, e.g. refunds before v5). */
+export function isMissingTable(error: { message?: string; code?: string } | null, status = 0): boolean {
+  if (!error) return false;
+  return error.code === 'PGRST205' || error.code === '42P01' || (status === 404 && /could not find the table|relation .* does not exist/i.test(error.message ?? ''));
 }
 
 /** Shown when the cloud is missing something this version of the app needs. */
@@ -277,7 +302,10 @@ export async function pushOutbox(client: RpcClient): Promise<PushResult> {
       result.failed++;
       continue;
     }
-    await db.outbox.update(row.id!, { syncedAt: new Date().toISOString(), error: null, waiting: null } as Partial<OutboxRow>);
+    // The owner PIN a cashier's void carried is never kept once the cloud has it.
+    const sent = { syncedAt: new Date().toISOString(), error: null, waiting: null } as Partial<OutboxRow>;
+    if (row.payload && typeof row.payload === 'object' && (row.payload as Payload).ownerPin) sent.payload = { ...(row.payload as Payload), ownerPin: null };
+    await db.outbox.update(row.id!, sent);
     result.pushed++;
   }
   return result;
@@ -297,7 +325,7 @@ type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 
 const DATE_KEYS = new Set([
   'createdAt', 'expectedDate', 'receivedDate', 'scheduledStart', 'scheduledEnd', 'actualStart', 'actualEnd', 'timerSince', 'openedAt', 'closedAt',
-  'date', 'dueDate', 'nextDue', 'openingDate',
+  'date', 'dueDate', 'nextDue', 'openingDate', 'voidedAt', 'reviewedAt',
 ]);
 
 const camelKey = (k: string) => k.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -330,7 +358,7 @@ function jobLines(items: Row[] = []) {
 
 export interface PullTable {
   remote: string;
-  local: 'staff' | 'products' | 'stock' | 'movements' | 'suppliers' | 'supplierProducts' | 'purchaseOrders' | 'customers' | 'bikes' | 'services' | 'estimates' | 'workOrders' | 'sales' | 'shifts' | 'notifications' | 'settings' | 'accounts' | 'bills' | 'expenses' | 'cashEntries';
+  local: 'staff' | 'products' | 'stock' | 'movements' | 'suppliers' | 'supplierProducts' | 'purchaseOrders' | 'customers' | 'bikes' | 'services' | 'estimates' | 'workOrders' | 'sales' | 'shifts' | 'notifications' | 'settings' | 'accounts' | 'bills' | 'expenses' | 'cashEntries' | 'refunds';
   select: string;
   fromRow: (r: Row) => Row;
   order: string; // tie-breaker column for stable paging
@@ -414,6 +442,13 @@ export const PULL_TABLES: PullTable[] = [
   { remote: 'bills', local: 'bills', select: '*', order: 'id', fromRow: (r) => ({ ...camelRow(r), amount: Number(r.amount), paid: Number(r.paid) }) },
   { remote: 'planned_expenses', local: 'expenses', select: '*', order: 'id', fromRow: (r) => ({ ...camelRow(r), amount: Number(r.amount) }) },
   { remote: 'cash_entries', local: 'cashEntries', select: '*', order: 'id', fromRow: (r) => ({ ...camelRow(r), amount: Number(r.amount) }) },
+  // v5. A cloud without this table yet is skipped (see pullAll), never an error that stops the other tables.
+  {
+    remote: 'refunds', local: 'refunds', select: '*', order: 'id',
+    fromRow: (r) => ({
+      ...camelRow(r), amount: Number(r.amount), lines: Array.isArray(r.lines) ? r.lines : [], labor: r.labor ?? null, restock: !!r.restock,
+    }),
+  },
 ];
 
 /** Re-read a few seconds before the last cursor, so a row committed late (or with an equal timestamp) is never missed. */
@@ -464,6 +499,10 @@ export function touchedRows(action: string, payload: unknown): [LocalTable, stri
     case 'save_account': add('accounts', p.id); break;
     case 'save_expense': add('expenses', p.id); break;
     case 'delete_supplier_product': add('supplierProducts', p.id); break;
+    case 'void_sale': add('sales', p.saleId); add('workOrders', p.workOrderId); for (const e of p.entries ?? []) add('cashEntries', e?.id); break;
+    case 'refund_sale': add('refunds', p.refund?.id); add('sales', p.refund?.saleId); add('cashEntries', p.entry?.id); break;
+    case 'refund_deposit': add('workOrders', p.jobId); add('cashEntries', p.entry?.id); break;
+    case 'mark_sale_reviewed': add('sales', p.id); break;
     case 'update_level': add('stock', p.id ?? (p.productId && p.location ? `${p.productId}:${p.location}` : undefined)); break;
   }
   return out;
@@ -582,6 +621,8 @@ export async function pullAll(
         cols = '*';
         ({ data, error, status } = await page(cols));
       }
+      // A table this cloud does not have yet (schema.sql not run again): nothing to pull from it, carry on with the rest.
+      if (error && isMissingTable(error, status ?? 0)) break;
       if (error) return { rows: total, error: `${t.remote}: ${error.message}${status ? ` (${status})` : ''}` };
       const rows = data ?? [];
       if (rows.length) {

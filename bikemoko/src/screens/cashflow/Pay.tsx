@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { db } from '@/data/db';
 import { useLiveQuery } from '@/data/hooks';
 import { ACCOUNTS, balances } from '@/domain/cashflow';
-import type { Account, AccountId, CashEntry, Centavos, Sale } from '@/domain/types';
+import type { Account, AccountId, CashEntry, Centavos, Refund, Sale } from '@/domain/types';
 import { money } from '@/domain/util';
 import { Button, Field, Modal, MoneyInput, Select, Toggle, run } from '@/ui/kit';
 
@@ -13,7 +13,8 @@ export function useBalances(): Record<AccountId, Centavos> {
   const accounts = useLiveQuery(() => db.accounts.toArray(), [], NONE as Account[]);
   const sales = useLiveQuery(() => db.sales.toArray(), [], NONE as Sale[]);
   const entries = useLiveQuery(() => db.cashEntries.toArray(), [], NONE as CashEntry[]);
-  return useMemo(() => balances(accounts, sales, entries), [accounts, sales, entries]);
+  const refunds = useLiveQuery(() => db.refunds.toArray(), [], NONE as Refund[]);
+  return useMemo(() => balances(accounts, sales, entries, refunds), [accounts, sales, entries, refunds]);
 }
 
 export function AccountSelect({ value, onChange, label = 'Pay from' }: { value: AccountId; onChange: (a: AccountId) => void; label?: string }) {

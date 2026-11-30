@@ -61,6 +61,7 @@ const ACTIONS = [
   'import_products', 'create_po', 'set_po_status', 'receive_po', 'save_estimate', 'approve_estimate_to_job', 'create_job', 'reschedule_job',
   'set_job_status', 'toggle_timer', 'add_job_labor', 'add_job_part', 'update_job', 'complete_repair_billing', 'log_notification', 'open_shift',
   'close_shift', 'add_bill', 'add_cash_entry', 'save_account', 'save_expense', 'set_job_labor_share', 'delete_supplier_product',
+  'void_sale', 'refund_sale', 'refund_deposit', 'mark_sale_reviewed',
 ];
 
 const add = (action: string, payload: unknown) => db.outbox.add({ action, payload, createdAt: new Date().toISOString(), syncedAt: null, error: null });
@@ -88,7 +89,7 @@ beforeEach(() => {
 });
 
 describe('every outbox action against the old RPC signatures', () => {
-  it('only add_job_labor is missing; every other call fits the old argument names exactly', () => {
+  it('only add_job_labor and the v5 void and refund calls are missing; every other call fits the old argument names exactly', () => {
     const missing: string[] = [];
     for (const action of ACTIONS) {
       const call = toRpc(action, { id: 'x', po: { id: 'p' }, wo: { id: 'w' }, sale: { id: 's' }, product: { id: 'p' } }, 'idem', now());
@@ -104,7 +105,7 @@ describe('every outbox action against the old RPC signatures', () => {
       const required = params.slice(0, params.length - defaults);
       expect(required.filter((k) => !keys.includes(k)), `${action}: required arguments not sent`).toEqual([]);
     }
-    expect(missing).toEqual(['add_job_labor']);
+    expect(missing).toEqual(['add_job_labor', 'void_sale', 'refund_sale', 'refund_deposit', 'mark_sale_reviewed']);
   });
 
   it('the staff pull only names columns the old staff table has', () => {
