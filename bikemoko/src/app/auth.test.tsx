@@ -79,7 +79,7 @@ describe('session', () => {
     localStorage.setItem('bm.staff', 'x');
     app('/');
     await screen.findByText('Who is using this device?');
-    expect(localStorage.getItem('bm.staff')).toBeNull();
+    await waitFor(() => expect(localStorage.getItem('bm.staff')).toBeNull());
     expect(text()).not.toMatch(/SECRET/);
   });
 
