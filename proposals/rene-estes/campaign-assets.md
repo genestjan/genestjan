@@ -54,7 +54,7 @@ René
 
 **Pitch:** Season 2 is 10 new episodes, each about 30 minutes, responding to the interviews and ideas shaping our culture, read the way a filmmaker reads them. Better sound, a new set, and companion visual breakdowns for every episode.
 
-**Goal:** $8,000 minimum (core season). Stretch to $15,000 (companion breakdown videos and a live online screening).
+**Goal:** $5,000 minimum (core season, assumes ~100 backers at ~$50 average). Stretch to $10,000 (companion breakdown videos and a live online screening).
 **Length:** 30 days.
 
 **Reward tiers:**
@@ -70,7 +70,7 @@ René
 All rewards are digital. No shipping, no physical goods, low cost to fulfill.
 
 **Pre-launch "notify me" plan (4 to 6 weeks):**
-- Set up the Kickstarter pre-launch page and collect followers. Target 300 to 500 followers before launch.
+- Set up the Kickstarter pre-launch page and collect followers. Target 400+ followers and 800+ email subscribers before launch.
 - Email 5 in the sequence and a monthly newsletter mention link to the pre-launch page.
 - End each episode with a 20-second verbal CTA and pinned comment.
 - Two shorts a week tease Season 2 topics.
