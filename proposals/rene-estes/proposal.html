@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Witnessed, Funded, Growing</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0B2163;--navy2:#13307f;--ink:#1f2433;--muted:#5b6275;--gold:#C9963B;--gold2:#E8C77E;--cream:#FBF6EC;--line:#e6dcc6;--sage:#5E8C7A;--rose:#B5534A}
+@page{size:Letter;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,Arial,sans-serif;color:var(--ink);font-size:10.5pt;line-height:1.5;background:#fff}
+.page{width:8.5in;height:11in;position:relative;overflow:hidden;page-break-after:always;padding:.7in .75in .8in}
+.page:last-child{page-break-after:auto}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;color:var(--navy);line-height:1.15}
+h2{font-size:25pt;margin-bottom:6pt}
+h3{font-size:13pt;margin:10pt 0 4pt}
+.kicker{font-family:Inter;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-size:8pt;margin-bottom:6pt}
+.lede{font-family:'Cormorant Garamond',serif;font-size:15pt;color:var(--muted);margin-bottom:14pt;line-height:1.35}
+p{margin-bottom:7pt}
+.foot{position:absolute;bottom:.35in;left:.75in;right:.75in;display:flex;justify-content:space-between;font-size:7.5pt;color:var(--muted);border-top:1px solid var(--line);padding-top:6pt}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14pt}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12pt}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10pt}
+.card{background:var(--cream);border:1px solid var(--line);border-radius:10pt;padding:11pt 12pt}
+.card h4{font-family:'Playfair Display';color:var(--navy);font-size:11.5pt;margin-bottom:4pt}
+.card p,.card li{font-size:9.3pt}
+.stat{background:var(--navy);color:#fff;border-radius:10pt;padding:12pt;text-align:center}
+.stat b{display:block;font-family:'Playfair Display';font-size:24pt;color:var(--gold2);line-height:1.1}
+.stat span{font-size:8.3pt;opacity:.9}
+ul.tick{list-style:none}
+ul.tick li{padding-left:15pt;position:relative;margin-bottom:4pt}
+ul.tick li:before{content:"";position:absolute;left:0;top:5pt;width:7pt;height:7pt;border-radius:50%;background:var(--gold)}
+ul.x li:before{background:var(--rose)}
+table{width:100%;border-collapse:collapse;font-size:9.2pt}
+th{background:var(--navy);color:#fff;text-align:left;padding:6pt 7pt;font-weight:600}
+td{padding:5.5pt 7pt;border-bottom:1px solid var(--line)}
+tr:nth-child(even) td{background:#fcfaf5}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;background:var(--gold);color:#fff;border-radius:20pt;padding:1pt 8pt;font-size:7.5pt;font-weight:700;letter-spacing:.05em}
+.note{font-size:8pt;color:var(--muted)}
+.callout{border-left:4pt solid var(--gold);background:var(--cream);padding:10pt 13pt;border-radius:0 8pt 8pt 0;font-family:'Cormorant Garamond';font-size:13.5pt;color:var(--navy);margin:10pt 0}
+.draft{position:absolute;top:.3in;right:.75in;font-size:7.5pt;letter-spacing:.15em;color:var(--gold);font-weight:700}
+svg text{font-family:Inter,Arial,sans-serif}
+/* cover */
+.cover{background:var(--navy);color:#fff;padding:0}
+.cover .photo{position:absolute;right:0;top:0;width:4.1in;height:11in;background:url(img/Rene-Estes-hp-about2-749x1024.jpg) center/cover}
+.cover .photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--navy) 0%,rgba(11,33,99,.55) 35%,rgba(11,33,99,0) 70%)}
+.cover .inner{position:absolute;left:.75in;top:.75in;width:4.9in}
+.cover h1{color:#fff;font-size:40pt;font-weight:800;margin:26pt 0 12pt}
+.cover h1 em{color:var(--gold2);font-style:normal}
+.cover .sub{font-family:'Cormorant Garamond';font-size:17pt;color:#e9e4d6;line-height:1.35}
+.cover .meta{position:absolute;left:.75in;bottom:.75in;font-size:9pt;color:#cfd6ea;line-height:1.7}
+.cover .badge{position:absolute;left:.75in;bottom:2.1in;display:flex;align-items:center;gap:10pt;font-size:8.5pt;color:#e9e4d6}
+.cover .badge img{width:62pt;background:#fff;border-radius:8pt;padding:4pt}
+.goldbar{width:60pt;height:3pt;background:var(--gold);margin:14pt 0}
+</style></head><body>
+
+<!-- 1 COVER -->
+<section class="page cover">
+  <div class="photo"></div>
+  <div class="inner">
+    <img src="img/Rene-Estes-header-logo-1024x416.png" style="width:170pt">
+    <h1>Witnessed.<br>Funded.<br><em>Growing.</em></h1>
+    <div class="goldbar"></div>
+    <div class="sub">A 12-month digital growth and funding plan for Living in Synergy, the <i>Witnessed Not Sold</i> podcast, and the René Estes media literacy platform.</div>
+  </div>
+  <div class="badge"><img src="img/top-100-IE-Badge-300x282.png"><div>Cover feature,<br>Top 100 Innovators &amp; Entrepreneurs</div></div>
+  <div class="meta">Prepared for René Estes, Founder<br>and the Living in Synergy Board of Directors<br>Prepared by Genest Jan Ramirez · December 2026 · Draft for discussion</div>
+</section>
+
+<!-- 2 SUMMARY -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">Executive summary</div>
+  <h2>The plan on one page</h2>
+  <p class="lede">René already has what most nonprofits spend years building: a clear mission, real credentials, national press, and a voice people trust. What is missing is the machine that turns attention into an audience, and an audience into funding.</p>
+  <div class="grid4" style="margin-bottom:14pt">
+    <div class="stat"><b>2+2+1</b><span>2 episodes, 2 Shorts, 1 carousel every week</span></div>
+    <div class="stat"><b>1</b><span>funnel that turns viewers into subscribers, donors and backers</span></div>
+    <div class="stat"><b>20 hrs</b><span>of dedicated production and marketing work weekly</span></div>
+    <div class="stat"><b>$1,025</b><span>per month starting budget, all in (Foundation tier)</span></div>
+  </div>
+  <div class="grid2">
+    <div>
+      <h3>What we will do</h3>
+      <ul class="tick">
+        <li><b>Take production off René's plate.</b> She records. We edit, title, design, upload and distribute every episode.</li>
+        <li><b>Publish five days a week</b> on YouTube and LinkedIn, plus audio on Spotify and Apple through one pod.link page.</li>
+        <li><b>Build the funnel:</b> a free Media Literacy Field Guide, an email welcome series, and a clear path to give.</li>
+        <li><b>Set up the giving engine:</b> a free donation platform, a monthly giving circle, and Google's free nonprofit tools.</li>
+        <li><b>Run a well-prepared Kickstarter</b> for Season 2 once the audience is ready, then use the results in grant and lender applications.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>What the board and funders get</h3>
+      <ul class="tick">
+        <li>A predictable monthly cost with three clear budget options.</li>
+        <li>A monthly one-page report: subscribers, email list, donations and what we are changing.</li>
+        <li>Proof of public support (followers, donors, backers) that grant writers and lenders ask for.</li>
+        <li>Every account, file and login owned by Living in Synergy, never by a contractor.</li>
+      </ul>
+      <div class="callout">The goal for year one: grow from 106 subscribers to an engaged community of 1,200 to 2,500, with 800+ people on our own email list and a funded Season 2.</div>
+    </div>
+  </div>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>2</span></div>
+</section>
+
+<!-- 3 WHERE WE STAND -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">Starting point</div>
+  <h2>Where we stand today</h2>
+  <p class="lede">An honest audit, December 2026. Strong foundations, a few leaks to fix first.</p>
+  <div class="grid2">
+    <div class="card"><h4>Assets we can build on</h4><ul class="tick">
+      <li>Cover feature, Top 100 Innovators &amp; Entrepreneurs; Marquis Who's Who honoree</li>
+      <li>Film degrees, Geology BS, Naval Research Laboratory background, Wharton executive education</li>
+      <li>YouTube channel: 106 subscribers, 57 videos, podcast <i>Witnessed Not Sold</i> launched</li>
+      <li>Professional website (reneestes.com), The Video Mentor courses, an active Substack</li>
+      <li>A 501(c)(3) with a working board of three and a grant writer</li></ul></div>
+    <div class="card"><h4>Leaks to fix first</h4><ul class="tick x">
+      <li><b>livinginsynergy.com is not loading</b> (server error when tested). Donors and grantors have nowhere to land.</li>
+      <li>No email sign-up or free offer, so every visitor who leaves is lost.</li>
+      <li>No simple, visible way to donate or join monthly.</li>
+      <li>Original LinkedIn account locked; the new one needs to be built up.</li>
+      <li>Episodes take René too long to edit, so publishing is irregular.</li></ul></div>
+  </div>
+  <h3 style="margin-top:14pt">What the YouTube data already tells us</h3>
+  <p style="font-size:9.3pt">Views per video on René's channel. Personal, practical topics (money, identity, relationships) reached 400 to 750 people each. Recent media literacy videos are more important to the mission but have reached fewer people, mostly because of inconsistent posting. The newest podcast episode reached 106 views in 10 days, a healthy start to build on.</p>
+  <svg viewBox="0 0 700 215" width="100%">
+    <g font-size="9" fill="#5b6275">
+      <line x1="40" y1="180" x2="690" y2="180" stroke="#e6dcc6"/>
+      <text x="35" y="183" text-anchor="end">0</text><text x="35" y="104" text-anchor="end">400</text><text x="35" y="26" text-anchor="end">800</text>
+      <line x1="40" y1="101" x2="690" y2="101" stroke="#f1ebdc"/><line x1="40" y1="23" x2="690" y2="23" stroke="#f1ebdc"/>
+    </g>
+    <g fill="#C9963B">
+      <rect x="55" y="34" width="32" height="146" rx="3"/><rect x="100" y="50" width="32" height="130" rx="3"/><rect x="145" y="53" width="32" height="127" rx="3"/><rect x="190" y="79" width="32" height="101" rx="3"/><rect x="235" y="83" width="32" height="97" rx="3"/><rect x="280" y="98" width="32" height="82" rx="3"/>
+    </g>
+    <g fill="#0B2163">
+      <rect x="350" y="104" width="32" height="76" rx="3"/><rect x="395" y="172" width="32" height="8" rx="2"/><rect x="440" y="173" width="32" height="7" rx="2"/><rect x="485" y="175" width="32" height="5" rx="2"/><rect x="530" y="177" width="32" height="3" rx="1"/><rect x="575" y="179" width="32" height="1"/>
+    </g>
+    <rect x="630" y="159" width="32" height="21" rx="3" fill="#5E8C7A"/>
+    <g font-size="9" text-anchor="middle" fill="#1f2433" font-weight="600">
+      <text x="71" y="29">748</text><text x="116" y="45">664</text><text x="161" y="48">653</text><text x="206" y="74">519</text><text x="251" y="78">497</text><text x="296" y="93">419</text>
+      <text x="366" y="99">388</text><text x="411" y="167">41</text><text x="456" y="168">35</text><text x="501" y="170">23</text><text x="546" y="172">15</text><text x="591" y="174">3</text><text x="646" y="154">106</text>
+    </g>
+    <g font-size="9" text-anchor="middle" fill="#5b6275">
+      <text x="183" y="198">Money, identity, relationships</text><text x="480" y="198">Media literacy topics</text><text x="646" y="198">New podcast</text>
+      <text x="646" y="210">(first 10 days)</text>
+    </g>
+  </svg>
+  <p class="note">Source: public view counts on youtube.com/@RenéEstes, captured 2 December 2026. LinkedIn and Instagram figures to be confirmed with René.</p>
+  <div class="callout" style="font-size:12.5pt">The lesson: lead with the personal, everyday question, then deliver the media literacy insight. "How is this app changing your kids?" beats "Media literacy under attack."</div>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>3</span></div>
+</section>
+
+<!-- 4 FUNNEL -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">The strategy</div>
+  <h2>The Synergy Funnel</h2>
+  <p class="lede">One simple path. Every video, post and article points to the same next step, so attention turns into relationships, and relationships turn into support.</p>
+  <svg viewBox="0 0 700 470" width="100%">
+    <defs><marker id="a" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#C9963B"/></marker></defs>
+    <g>
+      <polygon points="40,10 660,10 610,95 90,95" fill="#0B2163"/>
+      <text x="350" y="42" text-anchor="middle" fill="#E8C77E" font-size="12" font-weight="700" letter-spacing="2">1. DISCOVER</text>
+      <text x="350" y="62" text-anchor="middle" fill="#fff" font-size="11">YouTube episodes &amp; Shorts · LinkedIn posts &amp; carousels · Spotify/Apple audio</text>
+      <text x="350" y="79" text-anchor="middle" fill="#cfd6ea" font-size="10">Substack articles · Google search (SEO + free Google Ad Grants)</text>
+      <polygon points="95,105 605,105 560,190 140,190" fill="#13307f"/>
+      <text x="350" y="137" text-anchor="middle" fill="#E8C77E" font-size="12" font-weight="700" letter-spacing="2">2. CONNECT</text>
+      <text x="350" y="157" text-anchor="middle" fill="#fff" font-size="11">Free download: "The Media Literacy Field Guide:</text>
+      <text x="350" y="173" text-anchor="middle" fill="#fff" font-size="11">7 Ways to Read Media Like a Filmmaker"</text>
+      <polygon points="145,200 555,200 510,285 190,285" fill="#C9963B"/>
+      <text x="350" y="232" text-anchor="middle" fill="#0B2163" font-size="12" font-weight="700" letter-spacing="2">3. NURTURE</text>
+      <text x="350" y="252" text-anchor="middle" fill="#fff" font-size="11">5-email welcome series + weekly newsletter</text>
+      <text x="350" y="268" text-anchor="middle" fill="#fff" font-size="10">The story, the mission, the best episodes</text>
+      <polygon points="195,295 505,295 465,380 235,380" fill="#5E8C7A"/>
+      <text x="350" y="327" text-anchor="middle" fill="#fff" font-size="12" font-weight="700" letter-spacing="2">4. SUPPORT</text>
+      <text x="350" y="347" text-anchor="middle" fill="#fff" font-size="10.5">Donate · Join the Witness Circle</text>
+      <text x="350" y="363" text-anchor="middle" fill="#fff" font-size="10.5">Back the Kickstarter · Take a course</text>
+      <rect x="240" y="392" width="220" height="62" rx="10" fill="#FBF6EC" stroke="#C9963B"/>
+      <text x="350" y="418" text-anchor="middle" fill="#0B2163" font-size="12" font-weight="700" letter-spacing="2">5. PROVE</text>
+      <text x="350" y="438" text-anchor="middle" fill="#1f2433" font-size="10">Data for grants, banks &amp; sponsors</text>
+    </g>
+    <path d="M610,420 C690,400 690,60 665,40" fill="none" stroke="#C9963B" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a)"/>
+    <text x="700" y="240" fill="#C9963B" font-size="9.5" font-weight="600" text-anchor="end" transform="rotate(90 690 240)">Funding pays for more content</text>
+  </svg>
+  <div class="grid3" style="margin-top:6pt">
+    <div class="card"><h4>Why a free guide?</h4><p>People rarely donate on first contact. A useful free resource earns their email, so we can keep the conversation going on our own channel, not at the mercy of an algorithm.</p></div>
+    <div class="card"><h4>Why email?</h4><p>We own the list. Crowdfunding research shows campaigns are won by the list built <i>before</i> launch. Every platform change leaves it untouched.</p></div>
+    <div class="card"><h4>Why several ways to give?</h4><p>Some people give $10 a month, some back a creative project, some take a course. Each path fits a different person and all of them feed the mission.</p></div>
+  </div>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>4</span></div>
+</section>
+
+<!-- 5 CONTENT ENGINE -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">The content engine</div>
+  <h2>Record once. Publish everywhere.</h2>
+  <p class="lede">René records two 30-minute episodes a week. Everything else is built from those recordings, so her time stays on thinking and speaking, not editing.</p>
+  <svg viewBox="0 0 700 255" width="100%">
+    <circle cx="350" cy="128" r="62" fill="#0B2163"/>
+    <text x="350" y="122" text-anchor="middle" fill="#E8C77E" font-size="12" font-weight="700">1 RECORDING</text>
+    <text x="350" y="140" text-anchor="middle" fill="#fff" font-size="10">30-min episode</text>
+    <g stroke="#C9963B" stroke-width="2"><line x1="290" y1="105" x2="190" y2="45"/><line x1="290" y1="150" x2="190" y2="210"/><line x1="410" y1="105" x2="510" y2="45"/><line x1="410" y1="150" x2="510" y2="210"/><line x1="288" y1="128" x2="160" y2="128"/><line x1="412" y1="128" x2="540" y2="128"/></g>
+    <g font-size="10">
+      <rect x="40" y="20" width="160" height="48" rx="8" fill="#FBF6EC" stroke="#e6dcc6"/><text x="120" y="40" text-anchor="middle" fill="#0B2163" font-weight="700">YouTube full episode</text><text x="120" y="56" text-anchor="middle" fill="#5b6275">chapters, thumbnail, SEO</text>
+      <rect x="10" y="104" width="160" height="48" rx="8" fill="#FBF6EC" stroke="#e6dcc6"/><text x="90" y="124" text-anchor="middle" fill="#0B2163" font-weight="700">Audio podcast</text><text x="90" y="140" text-anchor="middle" fill="#5b6275">Spotify, Apple via pod.link</text>
+      <rect x="40" y="188" width="160" height="48" rx="8" fill="#FBF6EC" stroke="#e6dcc6"/><text x="120" y="208" text-anchor="middle" fill="#0B2163" font-weight="700">1 to 2 Shorts</text><text x="120" y="224" text-anchor="middle" fill="#5b6275">YouTube Shorts + LinkedIn</text>
+      <rect x="500" y="20" width="160" height="48" rx="8" fill="#FBF6EC" stroke="#e6dcc6"/><text x="580" y="40" text-anchor="middle" fill="#0B2163" font-weight="700">LinkedIn carousel</text><text x="580" y="56" text-anchor="middle" fill="#5b6275">key ideas, branded slides</text>
+      <rect x="530" y="104" width="160" height="48" rx="8" fill="#FBF6EC" stroke="#e6dcc6"/><text x="610" y="124" text-anchor="middle" fill="#0B2163" font-weight="700">Newsletter</text><text x="610" y="140" text-anchor="middle" fill="#5b6275">Substack + email list</text>
+      <rect x="500" y="188" width="160" height="48" rx="8" fill="#FBF6EC" stroke="#e6dcc6"/><text x="580" y="208" text-anchor="middle" fill="#0B2163" font-weight="700">Website blog post</text><text x="580" y="224" text-anchor="middle" fill="#5b6275">transcript-based, for Google</text>
+    </g>
+  </svg>
+  <h3>The weekly rhythm</h3>
+  <table>
+    <tr><th>Day</th><th>YouTube</th><th>LinkedIn</th><th>Email / other</th></tr>
+    <tr><td><b>Mon</b></td><td>Episode A (full)</td><td>Episode post with key quote</td><td>Audio to Spotify/Apple</td></tr>
+    <tr><td><b>Tue</b></td><td>Short A</td><td>Short A (native video)</td><td></td></tr>
+    <tr><td><b>Wed</b></td><td>Community post</td><td>Carousel: "5 things this episode reveals"</td><td>Weekly newsletter</td></tr>
+    <tr><td><b>Thu</b></td><td>Episode B (full)</td><td>Episode post</td><td>Audio + blog post</td></tr>
+    <tr><td><b>Fri</b></td><td>Short B</td><td>Short B + comment engagement</td><td>Weekly numbers check</td></tr>
+  </table>
+  <div class="grid2" style="margin-top:10pt">
+    <div class="card"><h4>Season format</h4><p>Episodes run in seasons, as René planned. Season 1 is response episodes: René reacts to major interviews and ideas (for example Yuval Noah Harari's <i>Nexus</i>: "If we're so smart, why are we so stupid?"). Guest interviews come later, once the audience is there.</p></div>
+    <div class="card"><h4>Titles that travel</h4><p>Each title asks the question a parent, teacher or professional is already asking. Thumbnails use René's face, her navy and gold palette, and no more than four words.</p></div>
+  </div>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>5</span></div>
+</section>
+
+<!-- 6 CHANNELS -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">Channels</div>
+  <h2>Each platform has one job</h2>
+  <p class="lede">We focus on two main stages, YouTube and LinkedIn, and let the website and email list hold everything together. Instagram stays light until there is budget for it.</p>
+  <div class="grid2">
+    <div class="card"><h4>▶ YouTube · the main stage</h4><ul class="tick"><li>Two full episodes and two Shorts a week, organised into season playlists</li><li>Search-friendly titles, chapters, descriptions and pinned comment linking to the free guide</li><li>Apply to the YouTube Nonprofit Program for "link anywhere" cards to the donate page</li><li>Goal: 1,000 subscribers, then grow to a thought-leader level audience</li></ul></div>
+    <div class="card"><h4>in LinkedIn · authority &amp; funders</h4><ul class="tick"><li>Where board members, sponsors, educators and grant-makers already are</li><li>Native video clips, carousels and René's commentary 3 to 5 times a week</li><li>Rebuild the profile: headline, featured section with Top 100 cover and podcast</li><li>Apply for LinkedIn for Nonprofits discounts; Living in Synergy company page</li></ul></div>
+    <div class="card"><h4>◎ Websites · the home base</h4><ul class="tick"><li><b>Restore livinginsynergy.com</b> in week one: mission, board, donate, podcast</li><li>Landing page for the free Field Guide, and a clean Donate page</li><li>Basic SEO on reneestes.com: page titles, speed, a blog post per episode</li><li>Apply for <b>Google Ad Grants</b>: up to $10,000 a month in free Google search ads for eligible nonprofits</li></ul></div>
+    <div class="card"><h4>✉ Email &amp; audio · the relationship</h4><ul class="tick"><li>Free email tool (MailerLite free plan or Substack) with a 5-email welcome series</li><li>One weekly newsletter: the episode, one insight, one way to help</li><li>Audio version on Spotify and Apple, all linked from a single pod.link page</li><li>We will advise and test audio, since this is new for René, and report what works</li></ul></div>
+  </div>
+  <h3 style="margin-top:14pt">Context: why video podcasts on YouTube</h3>
+  <div class="grid3">
+    <div class="stat"><b>31%</b><span>of US weekly podcast listeners use YouTube most, ahead of Spotify (27%) and Apple (15%)</span></div>
+    <div class="stat"><b>390M+</b><span>Spotify users have streamed a video podcast, per Spotify</span></div>
+    <div class="stat"><b>Free</b><span>Canva Pro for nonprofits, Zeffy donations, pod.link, Google Ad Grants</span></div>
+  </div>
+  <p class="note" style="margin-top:6pt">Sources: Edison Research via TheWrap (2025); Spotify via TheWrap; program pages from Canva, Zeffy, Google. Eligibility for each nonprofit program will be confirmed during setup.</p>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>6</span></div>
+</section>
+
+<!-- 7 FUNDING -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">The funding ecosystem</div>
+  <h2>Five ways the work gets funded</h2>
+  <p class="lede">No single source carries the mission. Each layer builds proof for the next, which is exactly what grant-makers and lenders look for.</p>
+  <svg viewBox="0 0 700 150" width="100%">
+    <g font-size="10" text-anchor="middle">
+      <rect x="0" y="40" width="128" height="70" rx="10" fill="#0B2163"/><text x="64" y="70" fill="#E8C77E" font-weight="700">1. DONATIONS</text><text x="64" y="88" fill="#fff">one-time gifts</text>
+      <rect x="143" y="40" width="128" height="70" rx="10" fill="#13307f"/><text x="207" y="70" fill="#E8C77E" font-weight="700">2. WITNESS CIRCLE</text><text x="207" y="88" fill="#fff">monthly givers</text>
+      <rect x="286" y="40" width="128" height="70" rx="10" fill="#C9963B"/><text x="350" y="70" fill="#0B2163" font-weight="700">3. KICKSTARTER</text><text x="350" y="88" fill="#fff">Season 2 project</text>
+      <rect x="429" y="40" width="128" height="70" rx="10" fill="#5E8C7A"/><text x="493" y="70" fill="#fff" font-weight="700">4. GRANTS</text><text x="493" y="88" fill="#fff">foundations</text>
+      <rect x="572" y="40" width="128" height="70" rx="10" fill="#1f2433"/><text x="636" y="70" fill="#E8C77E" font-weight="700">5. LOANS</text><text x="636" y="88" fill="#fff">CDFI / lenders</text>
+    </g>
+    <g fill="#C9963B"><path d="M130,75 l10,0" stroke="#C9963B" stroke-width="2"/><path d="M273,75 l10,0" stroke="#C9963B" stroke-width="2"/><path d="M416,75 l10,0" stroke="#C9963B" stroke-width="2"/><path d="M559,75 l10,0" stroke="#C9963B" stroke-width="2"/></g>
+    <text x="350" y="20" text-anchor="middle" font-size="10" fill="#5b6275">Earned audience  →  proven public support  →  institutional funding</text>
+    <text x="350" y="138" text-anchor="middle" font-size="9.5" fill="#5b6275">Plus earned income from The Video Mentor courses and readings, which support René directly</text>
+  </svg>
+  <div class="grid2">
+    <div class="card"><h4>Donations &amp; the Witness Circle</h4><p>A free donation platform such as <b>Zeffy</b> (no platform fee; donors may add an optional tip) on livinginsynergy.com, with tax receipts sent automatically. A monthly giving circle at $10, $25 and $50 gives the nonprofit predictable income, which lenders value.</p></div>
+    <div class="card"><h4>Kickstarter, done right this time</h4><p>Kickstarter does not allow charity fundraising, but a creative project with rewards is allowed. So we frame it as <b>"Witnessed Not Sold, Season 2"</b>, with digital rewards. Fees: 5% plus about 3 to 5% payment processing, taken from funds raised. Pledges are not tax-deductible.</p></div>
+    <div class="card"><h4>Grants</h4><p>Large funders (Knight, Carnegie, MacArthur) back established groups like the News Literacy Project, so year one targets smaller health, education and community foundations, working with René's grant writer. Our job is the evidence package: audience numbers, donor count, Kickstarter results and episode reach.</p></div>
+    <div class="card"><h4>Loans</h4><p>This plan doubles as the marketing budget for lender conversations. National nonprofit lenders often start around $250,000, so regional CDFIs and community loan funds (often $50,000 or less) are the realistic fit. Recurring Witness Circle income strengthens any application.</p></div>
+  </div>
+  <h3>Kickstarter readiness rule</h3>
+  <p>We launch only when at least <b>300 people</b> have tapped "Notify me on launch" and the email list is 600+. Industry data puts typical email-to-backer conversion at 1 to 5%, and "notify me" followers at 20 to 40%. Launching too early is why the first attempt was paused, and René was right to pause it.</p>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>7</span></div>
+</section>
+
+<!-- 8 ROADMAP -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">Roadmap</div>
+  <h2>The next 12 months</h2>
+  <p class="lede">Build the foundation, find the formula, raise with proof, then scale.</p>
+  <svg viewBox="0 0 700 330" width="100%">
+    <g font-size="9" fill="#5b6275" text-anchor="middle">
+      <text x="207" y="14">M1</text><text x="246" y="14">M2</text><text x="285" y="14">M3</text><text x="324" y="14">M4</text><text x="363" y="14">M5</text><text x="402" y="14">M6</text><text x="441" y="14">M7</text><text x="480" y="14">M8</text><text x="519" y="14">M9</text><text x="558" y="14">M10</text><text x="597" y="14">M11</text><text x="636" y="14">M12</text>
+    </g>
+    <g stroke="#f1ebdc"><line x1="188" y1="20" x2="188" y2="325"/><line x1="305" y1="20" x2="305" y2="325"/><line x1="422" y1="20" x2="422" y2="325"/><line x1="539" y1="20" x2="539" y2="325"/><line x1="656" y1="20" x2="656" y2="325"/></g>
+    <g font-size="10" fill="#1f2433">
+      <text x="0" y="42">Fix livinginsynergy.com + donate</text><rect x="190" y="32" width="70" height="14" rx="7" fill="#B5534A"/>
+      <text x="0" y="66">Free guide + landing page + emails</text><rect x="190" y="56" width="100" height="14" rx="7" fill="#0B2163"/>
+      <text x="0" y="90">Nonprofit tools (Ad Grants, YouTube)</text><rect x="210" y="80" width="110" height="14" rx="7" fill="#13307f"/>
+      <text x="0" y="114">2 episodes + 2 Shorts + carousel/wk</text><rect x="190" y="104" width="466" height="14" rx="7" fill="#C9963B"/>
+      <text x="0" y="138">LinkedIn rebuild + daily presence</text><rect x="190" y="128" width="466" height="14" rx="7" fill="#E8C77E"/>
+      <text x="0" y="162">Website SEO + blog per episode</text><rect x="230" y="152" width="426" height="14" rx="7" fill="#5E8C7A"/>
+      <text x="0" y="186">Witness Circle monthly giving</text><rect x="300" y="176" width="356" height="14" rx="7" fill="#13307f"/>
+      <text x="0" y="210">Kickstarter rebuild + "notify me"</text><rect x="330" y="200" width="150" height="14" rx="7" fill="#C9963B"/>
+      <text x="0" y="234">Kickstarter live (30 days)</text><rect x="480" y="224" width="45" height="14" rx="7" fill="#B5534A"/>
+      <text x="0" y="258">Grant evidence packs</text><rect x="420" y="248" width="236" height="14" rx="7" fill="#5E8C7A"/>
+      <text x="0" y="282">Season 2: guest interviews</text><rect x="540" y="272" width="116" height="14" rx="7" fill="#0B2163"/>
+      <text x="0" y="306">Monthly report to René + board</text>
+      <g fill="#1f2433"><circle cx="227" cy="302" r="4"/><circle cx="266" cy="302" r="4"/><circle cx="305" cy="302" r="4"/><circle cx="344" cy="302" r="4"/><circle cx="383" cy="302" r="4"/><circle cx="422" cy="302" r="4"/><circle cx="461" cy="302" r="4"/><circle cx="500" cy="302" r="4"/><circle cx="539" cy="302" r="4"/><circle cx="578" cy="302" r="4"/><circle cx="617" cy="302" r="4"/><circle cx="656" cy="302" r="4"/></g>
+    </g>
+  </svg>
+  <div class="grid4" style="margin-top:6pt">
+    <div class="card"><span class="pill">M1 to M3</span><h4 style="margin-top:5pt">Foundation</h4><p>Fix the website, launch the free guide and donate page, start the weekly rhythm.</p></div>
+    <div class="card"><span class="pill">M4 to M6</span><h4 style="margin-top:5pt">Find the formula</h4><p>Double down on the topics and formats that grow. Launch the Witness Circle. Build "notify me" list.</p></div>
+    <div class="card"><span class="pill">M7 to M9</span><h4 style="margin-top:5pt">Raise with proof</h4><p>Kickstarter for Season 2, timed to the readiness rule. First grant evidence pack.</p></div>
+    <div class="card"><span class="pill">M10 to M12</span><h4 style="margin-top:5pt">Scale</h4><p>Guest interviews, larger grant and loan applications, plan year two.</p></div>
+  </div>
+  <h3>Year two and beyond</h3>
+  <p style="font-size:9.5pt">A paid course, <i>Read Media Like a Filmmaker</i>, hosted alongside The Video Mentor; workshops for schools and parent groups; speaking; corporate sponsorship of seasons; and any future Living in Synergy programs, each scoped and budgeted separately once the base is strong.</p>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>8</span></div>
+</section>
+
+<!-- 9 HOURS -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">The work</div>
+  <h2>Where the 20 hours go each week</h2>
+  <p class="lede">Every hour is assigned. The build work is heavier in months one to three, then that time shifts to the Kickstarter and grant support.</p>
+  <svg viewBox="0 0 700 270" width="100%">
+    <g font-size="10.5" fill="#1f2433">
+      <text x="0" y="22">Episode editing (2 x 30 min)</text><rect x="230" y="10" width="256" height="18" rx="4" fill="#0B2163"/><text x="494" y="24" font-weight="700">8 hrs</text>
+      <text x="0" y="54">Shorts (2) + captions</text><rect x="230" y="42" width="64" height="18" rx="4" fill="#13307f"/><text x="302" y="56" font-weight="700">2 hrs</text>
+      <text x="0" y="86">Thumbnails, titles, SEO, uploads, audio</text><rect x="230" y="74" width="64" height="18" rx="4" fill="#C9963B"/><text x="302" y="88" font-weight="700">2 hrs</text>
+      <text x="0" y="118">LinkedIn carousel + posts + engagement</text><rect x="230" y="106" width="64" height="18" rx="4" fill="#E8C77E"/><text x="302" y="120" font-weight="700">2 hrs</text>
+      <text x="0" y="150">Newsletter + email list</text><rect x="230" y="138" width="48" height="18" rx="4" fill="#5E8C7A"/><text x="286" y="152" font-weight="700">1.5 hrs</text>
+      <text x="0" y="182">Funnel, website, Kickstarter, grant support</text><rect x="230" y="170" width="96" height="18" rx="4" fill="#B5534A"/><text x="334" y="184" font-weight="700">3 hrs</text>
+      <text x="0" y="214">Analytics, report, weekly call</text><rect x="230" y="202" width="48" height="18" rx="4" fill="#1f2433"/><text x="286" y="216" font-weight="700">1.5 hrs</text>
+      <line x1="0" y1="236" x2="700" y2="236" stroke="#e6dcc6"/>
+      <text x="0" y="258" font-weight="700" font-size="12" fill="#0B2163">Total</text><text x="230" y="258" font-weight="700" font-size="12" fill="#0B2163">20 hours per week</text>
+    </g>
+  </svg>
+  <div class="grid2">
+    <div class="card"><h4>What René does (about 3 to 4 hrs/week)</h4><ul class="tick"><li>Record two episodes (René's voice and ideas are the product)</li><li>Approve titles and the weekly plan on a 30-minute call</li><li>Reply to comments and messages that need her personally</li></ul></div>
+    <div class="card"><h4>What Jan handles</h4><ul class="tick"><li>Everything from raw recording to published post, on every platform</li><li>All design in Canva using René's existing brand kit and graphics</li><li>Funnel, email, website, tracking, reporting and campaign setup</li></ul></div>
+  </div>
+  <div class="callout">If the board chooses the Growth or Momentum tier, extra hours go to guest-interview episodes, more Shorts per episode, and hands-on Kickstarter and grant campaign work.</div>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>9</span></div>
+</section>
+
+<!-- 10 BUDGET -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">Investment</div>
+  <h2>Budget: three options</h2>
+  <p class="lede">Start lean and scale as funding arrives. Free nonprofit tools come first, so the money goes to the work.</p>
+  <div class="grid3">
+    <div class="card" style="text-align:center"><span class="pill">START HERE</span><h4 style="margin-top:6pt;font-size:15pt">Foundation</h4><div style="font-family:'Playfair Display';font-size:24pt;color:var(--navy)">$1,025<span style="font-size:10pt">/mo</span></div><p class="note">$12,300 for 12 months</p><ul class="tick" style="text-align:left;margin-top:6pt"><li>20 hrs/week</li><li>2 episodes, 2 Shorts, 1 carousel weekly</li><li>Full funnel + donate setup</li><li>Kickstarter prep</li></ul></div>
+    <div class="card" style="text-align:center;border:2px solid var(--gold)"><span class="pill" style="background:var(--navy)">RECOMMENDED</span><h4 style="margin-top:6pt;font-size:15pt">Growth</h4><div style="font-family:'Playfair Display';font-size:24pt;color:var(--navy)">$1,690<span style="font-size:10pt">/mo</span></div><p class="note">$20,280 for 12 months</p><ul class="tick" style="text-align:left;margin-top:6pt"><li>28 hrs/week</li><li>Everything in Foundation</li><li>4 Shorts weekly, light Instagram</li><li>Small paid promotion of the free guide</li></ul></div>
+    <div class="card" style="text-align:center"><span class="pill">FULL SPEED</span><h4 style="margin-top:6pt;font-size:15pt">Momentum</h4><div style="font-family:'Playfair Display';font-size:24pt;color:var(--navy)">$2,660<span style="font-size:10pt">/mo</span></div><p class="note">$31,920 for 12 months</p><ul class="tick" style="text-align:left;margin-top:6pt"><li>40 hrs/week</li><li>Everything in Growth</li><li>Guest interviews + outreach</li><li>Full Kickstarter and grant campaign management</li></ul></div>
+  </div>
+  <h3>Monthly line items</h3>
+  <table>
+    <tr><th>Item</th><th class="num">Foundation</th><th class="num">Growth</th><th class="num">Momentum</th><th>Notes</th></tr>
+    <tr><td>Production &amp; marketing (Jan)</td><td class="num">$1,000</td><td class="num">$1,500</td><td class="num">$2,200</td><td>Can be split into two payments a month</td></tr>
+    <tr><td>Software &amp; tools</td><td class="num">$25</td><td class="num">$40</td><td class="num">$60</td><td>Free nonprofit plans first</td></tr>
+    <tr><td>Paid promotion</td><td class="num">$0</td><td class="num">$150</td><td class="num">$400</td><td>Plus free Google Ad Grants if approved</td></tr>
+    <tr><td><b>Monthly total</b></td><td class="num"><b>$1,025</b></td><td class="num"><b>$1,690</b></td><td class="num"><b>$2,660</b></td><td></td></tr>
+    <tr><td><b>12-month total</b></td><td class="num"><b>$12,300</b></td><td class="num"><b>$20,280</b></td><td class="num"><b>$31,920</b></td><td></td></tr>
+  </table>
+  <h3>One-time and campaign costs</h3>
+  <table>
+    <tr><th>Item</th><th class="num">Estimate</th><th>Notes</th></tr>
+    <tr><td>Kickstarter video, graphics, rewards</td><td class="num">$500 to $1,500</td><td>Digital rewards keep costs low</td></tr>
+    <tr><td>Kickstarter and payment fees</td><td class="num">about 8 to 10%</td><td>Taken from funds raised, not paid upfront</td></tr>
+  </table>
+  <p class="note" style="margin-top:8pt">Hours and scope are negotiable. Fixed monthly fees, not hourly billing. Tool prices confirmed at setup. Existing website hosting is reused.</p>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>10</span></div>
+</section>
+
+<!-- 11 KPIs -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">Measuring success</div>
+  <h2>What we expect, and how we'll know</h2>
+  <p class="lede">These are planning ranges based on the Foundation tier and consistent weekly publishing, not guarantees. We report against them every month and adjust.</p>
+  <svg viewBox="0 0 700 250" width="100%">
+    <g font-size="9" fill="#5b6275">
+      <line x1="50" y1="210" x2="680" y2="210" stroke="#e6dcc6"/>
+      <line x1="50" y1="130" x2="680" y2="130" stroke="#f1ebdc"/><line x1="50" y1="50" x2="680" y2="50" stroke="#f1ebdc"/>
+      <text x="44" y="213" text-anchor="end">0</text><text x="44" y="133" text-anchor="end">1,250</text><text x="44" y="53" text-anchor="end">2,500</text>
+      <text x="50" y="228" text-anchor="middle">Today</text><text x="207" y="228" text-anchor="middle">Month 3</text><text x="365" y="228" text-anchor="middle">Month 6</text><text x="522" y="228" text-anchor="middle">Month 9</text><text x="680" y="228" text-anchor="end">Month 12</text>
+    </g>
+    <polygon points="50,203 207,194 365,178 522,152 680,133 680,50 522,108 365,152 207,184 50,203" fill="#C9963B" opacity=".25"/>
+    <polyline points="50,203 207,189 365,165 522,130 680,92" fill="none" stroke="#C9963B" stroke-width="3"/>
+    <polygon points="50,210 207,204 365,191 522,175 680,159 680,114 522,150 365,172 207,197 50,210" fill="#0B2163" opacity=".18"/>
+    <polyline points="50,210 207,201 365,182 522,163 680,137" fill="none" stroke="#0B2163" stroke-width="3"/>
+    <g font-size="10" font-weight="600"><rect x="70" y="20" width="12" height="12" fill="#C9963B"/><text x="88" y="30" fill="#1f2433">YouTube subscribers (106 to 1,200 to 2,500)</text><rect x="370" y="20" width="12" height="12" fill="#0B2163"/><text x="388" y="30" fill="#1f2433">Email list (0 to 800 to 1,500)</text></g>
+  </svg>
+  <table style="margin-top:6pt">
+    <tr><th>Measure</th><th class="num">Today</th><th class="num">Month 6</th><th class="num">Month 12</th></tr>
+    <tr><td>YouTube subscribers</td><td class="num">106</td><td class="num">500 to 900</td><td class="num">1,200 to 2,500</td></tr>
+    <tr><td>Episodes published</td><td class="num">irregular</td><td class="num">about 50</td><td class="num">about 100 + 100 Shorts</td></tr>
+    <tr><td>Email subscribers</td><td class="num">0</td><td class="num">300 to 600</td><td class="num">800 to 1,500</td></tr>
+    <tr><td>Witness Circle monthly donors</td><td class="num">0</td><td class="num">10 to 25</td><td class="num">30 to 75</td></tr>
+    <tr><td>Kickstarter "notify me" followers</td><td class="num">0</td><td class="num">150 to 300</td><td class="num">launched</td></tr>
+    <tr><td>Kickstarter Season 2 goal</td><td class="num">n/a</td><td class="num">prep</td><td class="num">$7,500 to $10,000</td></tr>
+  </table>
+  <div class="grid2" style="margin-top:10pt">
+    <div class="card"><h4>The monthly one-page report</h4><p>Growth by channel, top 3 pieces of content and why, list growth, donations, Kickstarter readiness, and what we change next month. Written for René and the board in plain language.</p></div>
+    <div class="card"><h4>Numbers that matter most</h4><p>Not just views. We track <b>email sign-ups per episode</b>, <b>cost per sign-up</b> when we promote, <b>donor conversion</b>, and <b>watch time</b>, because those are what funders and the algorithm reward.</p></div>
+  </div>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>11</span></div>
+</section>
+
+<!-- 12 RISKS -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">Risks</div>
+  <h2>What could go wrong, and our plan</h2>
+  <p class="lede">A plan that only lists upside is not one a board or bank should trust.</p>
+  <table>
+    <tr><th style="width:27%">Risk</th><th style="width:12%">Likelihood</th><th>How we reduce it</th></tr>
+    <tr><td><b>Growth is slower than planned</b></td><td>Medium</td><td>Monthly review of what works; shift to proven topics (practical, personal angles) quickly. Ranges, not promises.</td></tr>
+    <tr><td><b>Copyright claims on response episodes</b></td><td>Medium</td><td>Use short clips only, with real commentary and analysis, and cite sources on screen and in descriptions. Keep fair-use notes per episode.</td></tr>
+    <tr><td><b>Recording schedule slips</b></td><td>Medium</td><td>Keep a two-episode buffer. Batch-record when possible. Shorts and carousels can run from back catalog.</td></tr>
+    <tr><td><b>Kickstarter falls short</b></td><td>Low to medium</td><td>Launch only after the readiness rule is met (300 "notify me", 600+ emails). Conservative goal; stretch goals for upside.</td></tr>
+    <tr><td><b>Funding arrives later than expected</b></td><td>Medium</td><td>Foundation tier is the minimum; scope can shrink to bi-weekly payments of $500 without losing the weekly rhythm.</td></tr>
+    <tr><td><b>Platform or account lockouts</b></td><td>Low</td><td>All accounts owned by Living in Synergy, two-factor login, a shared password manager, and the email list as the backup channel.</td></tr>
+    <tr><td><b>Board continuity</b></td><td>Medium</td><td>The public visibility this plan builds also helps recruit new board members. Monthly reporting keeps the current board informed.</td></tr>
+    <tr><td><b>Nonprofit program approvals denied</b></td><td>Low to medium</td><td>Google, YouTube, Canva and LinkedIn programs are bonuses; the budget does not depend on any of them.</td></tr>
+  </table>
+  <div class="callout" style="margin-top:14pt">Ownership principle: every login, file, list and channel belongs to René and Living in Synergy. If we ever part ways, nothing is lost.</div>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>12</span></div>
+</section>
+
+<!-- 13 NEXT STEPS -->
+<section class="page">
+  <div class="draft">DRAFT FOR DISCUSSION</div>
+  <div class="kicker">Next steps</div>
+  <h2>Getting started</h2>
+  <p class="lede">Within two weeks of approval, the website is back, the first edited episodes are live and the free guide is collecting emails.</p>
+  <svg viewBox="0 0 700 120" width="100%">
+    <line x1="60" y1="45" x2="640" y2="45" stroke="#e6dcc6" stroke-width="3"/>
+    <g text-anchor="middle" font-size="10">
+      <circle cx="60" cy="45" r="20" fill="#0B2163"/><text x="60" y="50" fill="#fff" font-weight="700">1</text><text x="60" y="85" fill="#1f2433" font-weight="600">Review call</text><text x="60" y="100" fill="#5b6275">questions &amp; changes</text>
+      <circle cx="205" cy="45" r="20" fill="#0B2163"/><text x="205" y="50" fill="#fff" font-weight="700">2</text><text x="205" y="85" fill="#1f2433" font-weight="600">Board approval</text><text x="205" y="100" fill="#5b6275">choose a tier</text>
+      <circle cx="350" cy="45" r="20" fill="#C9963B"/><text x="350" y="50" fill="#fff" font-weight="700">3</text><text x="350" y="85" fill="#1f2433" font-weight="600">Access &amp; kickoff</text><text x="350" y="100" fill="#5b6275">logins, brand files</text>
+      <circle cx="495" cy="45" r="20" fill="#C9963B"/><text x="495" y="50" fill="#fff" font-weight="700">4</text><text x="495" y="85" fill="#1f2433" font-weight="600">Week 1 to 2</text><text x="495" y="100" fill="#5b6275">site fixed, episodes live</text>
+      <circle cx="640" cy="45" r="20" fill="#5E8C7A"/><text x="640" y="50" fill="#fff" font-weight="700">5</text><text x="640" y="85" fill="#1f2433" font-weight="600">Month 1 report</text><text x="640" y="100" fill="#5b6275">first results</text>
+    </g>
+  </svg>
+  <div class="grid2" style="margin-top:8pt">
+    <div class="card"><h4>What we need from René</h4><ul class="tick"><li>Access to YouTube, LinkedIn, website and hosting (shared securely)</li><li>Raw episode files and existing Canva brand kit and graphics</li><li>Existing Kickstarter draft, for us to refine</li><li>501(c)(3) letter, for the nonprofit program applications</li><li>Contact with the grant writer to align the evidence pack</li></ul></div>
+    <div class="card"><h4>About Genest Jan Ramirez</h4><p>8+ years as a remote marketing and operations partner for founders and coaches: video and podcast editing in Descript and Canva, YouTube and social media growth, funnels and email, Kajabi, and Meta ads. Industrial Engineer by training, so the focus is systems that keep running. Jan edited René's earlier Video Mentor videos, so we start with a working relationship and a known style.</p></div>
+  </div>
+  <div class="card" style="margin-top:14pt;background:#fff">
+    <h4>Approval</h4>
+    <p class="note">Selected tier: ☐ Foundation ($1,025/mo) &nbsp;&nbsp; ☐ Growth ($1,690/mo) &nbsp;&nbsp; ☐ Momentum ($2,660/mo) &nbsp;&nbsp; Payment: ☐ monthly ☐ every 2 weeks</p>
+    <div class="grid2" style="margin-top:22pt">
+      <div style="border-top:1px solid var(--ink);padding-top:4pt" class="note">René Estes, Founder, Living in Synergy · Date</div>
+      <div style="border-top:1px solid var(--ink);padding-top:4pt" class="note">Genest Jan Ramirez · Date</div>
+    </div>
+  </div>
+  <h3 style="margin-top:14pt">Sources</h3>
+  <p class="note">Kickstarter rules and fees: help.kickstarter.com. Email and "notify me" conversion: Kickstarter blog (LaunchBoom) and BackerKit. Kickstarter category success rates: ICPSR (2009 to 2020). Google Ad Grants: google.com/grants. YouTube Nonprofit Program: support.google.com/youtube/answer/3545195. Canva for Nonprofits; Zeffy; LinkedIn for Nonprofits. Podcast audience: Edison Research and Spotify via TheWrap. Lending: Nonprofit Finance Fund; Opportunity Finance Network. Channel data: René Estes YouTube and websites, 2 December 2026.</p>
+  <div class="foot"><span>René Estes · Living in Synergy · Growth &amp; Funding Plan</span><span>13</span></div>
+</section>
+</body></html>
