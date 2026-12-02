@@ -34,3 +34,9 @@ Consult the advisor (Opus 5.5):
 - before starting a large plan,
 - when the same error happens a second time,
 - before calling a long task done.
+
+## Messages for Jan to send
+
+Whenever drafting a message, email, DM or reply for the owner to send, put the
+final text inside a plain fenced code block (```text) so it is easy to copy and
+paste. No em dashes.
