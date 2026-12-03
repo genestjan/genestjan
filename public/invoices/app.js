@@ -1686,6 +1686,7 @@ function initTime() {
     addPeople: () => (partner() ? [] : null), // partners only add their own time
     canEdit: who => !partner() || who === 'me',
     canStart: projectId => (partner() ? partnerCanStart(projectId) : ''),
+    stopOther: id => stopOther(id),
     entries: () => (partner() ? [...Object.values(PS.log.entries).map(e => ({ ...e, who: 'me' })), ...Object.entries(PS.others).flatMap(([id, o]) => o.log.entries.map(e => ({ ...e, who: id })))] : allEntries()),
     timer: () => (partner() ? PS.log.timer : S.log.timer),
     setTimer: t => {
@@ -1709,9 +1710,9 @@ function initTime() {
       save();
       afterTimeChange();
     },
-    working: () => (partner() ? Object.values(PS.others).filter(o => tracking(o.log.timer)).map(o => {
+    working: () => (partner() ? Object.entries(PS.others).filter(([, o]) => tracking(o.log.timer)).map(([id, o]) => {
       const pr = o.projects.find(x => x.id === o.log.timer.projectId);
-      return { name: o.name, project: pr ? `${pr.clientName} · ${pr.name}` : '', note: o.log.timer.note, since: o.log.timer.startedAt };
+      return { name: o.name, project: pr ? `${pr.clientName} · ${pr.name}` : '', note: o.log.timer.note, since: o.log.timer.startedAt, stopId: id };
     }) : ownerWorking()),
     emptyText: () => (!partner() ? (projectList().length ? 'No time this week yet.' : 'Add a project under Clients first, then start the timer.')
       : PS.ws.projects.length ? 'No time this week yet.' : 'No projects yet. Jan adds the ones you work on, and they show here.'),
@@ -2628,7 +2629,7 @@ async function importPayroll(password) {
 // address of their team channel, the work Jan shares with them, and their own time.
 let MODE = 'owner';
 const cleanRawKey = k => (typeof k === 'string' && /^[A-Za-z0-9+/]{43}=$/.test(k) ? k : '');
-const blankPartnerState = () => ({ me: { id: '', name: '' }, key: '', token: '', gistId: '', ws: TK.cleanWorkspace(null), log: TK.emptyLog(), others: {}, firstRun: false, at: 0, err: '' });
+const blankPartnerState = () => ({ me: { id: '', name: '' }, key: '', token: '', gistId: '', ws: TK.cleanWorkspace(null), log: TK.emptyLog(), others: {}, stops: {}, firstRun: false, at: 0, err: '' });
 let PS = blankPartnerState();
 function loadPartner(o) {
   PS = blankPartnerState();
@@ -2641,10 +2642,11 @@ function loadPartner(o) {
   for (const [id, x] of Object.entries(o.others && typeof o.others === 'object' ? o.others : {})) {
     if (validId(id) && x && typeof x === 'object') PS.others[id] = { name: str(x.name, 80), projects: Array.isArray(x.projects) ? x.projects : [], log: TK.normalizeLog(x.log) };
   }
+  for (const [id, v] of Object.entries(o.stops && typeof o.stops === 'object' ? o.stops : {})) if (validId(id) && v && +v.s > 0) PS.stops[id] = { s: +v.s, at: +v.at || 0 };
   PS.firstRun = !!o.firstRun;
   PS.at = +o.at || 0;
 }
-const partnerDump = () => ({ v: 1, role: 'partner', me: PS.me, key: PS.key, token: PS.token, gistId: PS.gistId, ws: PS.ws, log: TK.logDoc(PS.log), others: PS.others, firstRun: PS.firstRun, at: PS.at, ui: { tab: PARTNER_TABS.includes(UI.tab) ? UI.tab : 'time' } });
+const partnerDump = () => ({ v: 1, role: 'partner', me: PS.me, key: PS.key, token: PS.token, gistId: PS.gistId, ws: PS.ws, log: TK.logDoc(PS.log), others: PS.others, stops: PS.stops, firstRun: PS.firstRun, at: PS.at, ui: { tab: PARTNER_TABS.includes(UI.tab) ? UI.tab : 'time' } });
 function setMode(m) {
   MODE = m;
   document.body.classList.toggle('partner', m === 'partner');
@@ -2688,15 +2690,51 @@ const sinceText = ms => {
   const at = new Date(ms), time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   return iso(at) === iso(today()) ? time : `${at.toLocaleDateString('en-US', { weekday: 'short' })} ${time}`;
 };
+// a timer someone asked to stop (it was left on) no longer counts, even before its owner's device catches up
+function applyStops(all) {
+  const asks = [PS.stops, ...Object.values(all).map(o => o.stops || {})];
+  for (const [id, o] of Object.entries(all)) {
+    const s = o.log.timer.startedAt;
+    if (s && id !== PS.me.id && asks.some(a => a[id] && a[id].s === s)) o.log.timer = TK.cleanTimer({ projectId: '', note: '', startedAt: 0, updatedAt: o.log.timer.updatedAt });
+  }
+}
+const longMs = () => { const n = num(S.business.timerLong); return (n > 0 && n <= 24 ? n : 6) * 3600000; };
+// stop a teammate's timer that was clearly left on (running longer than the reminder time)
+function stopOther(id) {
+  const o = PS.others[id];
+  if (!o || !tracking(o.log.timer)) return;
+  const t = o.log.timer;
+  if (Date.now() - t.startedAt <= longMs()) { toast(`${o.name}'s timer hasn't been running long. Ask them first.`); return; }
+  if (!confirm(`Stop ${o.name}'s timer? It has been running since ${sinceText(t.startedAt)}. Their time is saved up to now, and they'll be told.`)) return;
+  PS.stops[id] = { s: t.startedAt, at: Date.now() };
+  o.log.timer = TK.cleanTimer({ projectId: '', note: '', startedAt: 0, updatedAt: t.updatedAt });
+  save();
+  syncChannel();
+  if (timeView) timeView.render();
+  toast(`${o.name}'s timer is stopped. You can start yours now.`);
+}
 async function syncBoard() {
   const board = PS.ws.board;
   if (!board || !PS.me.id) return;
   const all = await TK.readBoard(PS.token, board);
   if (!all) return;
-  const mine = () => ({ name: PS.me.name, projects: partnerProjects().map(p => ({ id: p.id, clientId: p.clientId, name: p.name, clientName: p.clientName, color: p.color })), log: TK.logDoc(PS.log) });
   const cur = all[PS.me.id];
   delete all[PS.me.id];
+  // stops this device asked for are kept until that timer is gone (checked before the stops are applied)
+  for (const id of Object.keys(PS.stops)) if (!all[id] || all[id].log.timer.startedAt !== PS.stops[id].s) delete PS.stops[id];
+  applyStops(all);
+  // another partner stopped this device's timer (it was left on): it ends at the time they stopped it
+  const t0 = PS.log.timer;
+  const by = t0.startedAt && Object.values(all).find(o => o.stops[PS.me.id] && o.stops[PS.me.id].s === t0.startedAt);
+  if (by) {
+    const end = Math.max(by.stops[PS.me.id].at, t0.startedAt), minutes = Math.min(Math.round((end - t0.startedAt) / 60000), 1440);
+    const hm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    if (minutes >= 1) PS.log.entries['e' + t0.startedAt.toString(36)] = TK.cleanEntry({ id: 'e' + t0.startedAt.toString(36), projectId: t0.projectId, date: iso(new Date(t0.startedAt)), minutes, start: hm(new Date(t0.startedAt)), end: hm(new Date(end)), note: t0.note, source: 'timer', edited: 1, createdAt: Date.now(), updatedAt: Date.now() });
+    PS.log.timer = TK.cleanTimer({ projectId: '', note: '', startedAt: 0, updatedAt: TK.stamp(t0) });
+    toast(`${by.name || 'Your teammate'} stopped your timer: it had been running since ${sinceText(t0.startedAt)}. ${TK.fmtHM(minutes)} was saved; fix it on the Time tab if you stopped earlier.`);
+  }
   PS.others = all;
+  const mine = () => ({ name: PS.me.name, projects: partnerProjects().map(p => ({ id: p.id, clientId: p.clientId, name: p.name, clientName: p.clientName, color: p.color })), log: TK.logDoc(PS.log), stops: PS.stops });
   // two timers on the same client started within moments of each other: the later one gives way
   const t = PS.log.timer;
   const myP = tracking(t) && partnerProjects().find(p => p.id === t.projectId);
@@ -2716,11 +2754,13 @@ async function partnerCanStart(projectId) {
   let all;
   try { all = await TK.readBoard(PS.token, board); } catch (e) { return "Can't check whether someone else is tracking right now. Check your internet and try again, or add the time afterwards with + Add time."; }
   if (!all) return '';
+  applyStops(all);
   const busy = Object.entries(all).find(([id, o]) => id !== PS.me.id && tracking(o.log.timer) && sameClient(timerProject(o), mineP));
   if (!busy) return '';
   const o = busy[1];
   PS.others[busy[0]] = o;
-  return `${o.name || 'Someone'} is already tracking time for ${mineP.clientName} since ${sinceText(o.log.timer.startedAt)}. Only one person can track a client at a time; another client is fine.`;
+  const left = Date.now() - o.log.timer.startedAt > longMs();
+  return `${o.name || 'Someone'} is already tracking time for ${mineP.clientName} since ${sinceText(o.log.timer.startedAt)}. Only one person can track a client at a time; another client is fine.${left ? ` If ${o.name || 'they'} forgot it, tap Stop it next to their name above the timer.` : ''}`;
 }
 const partnerProjects = () => {
   const names = Object.fromEntries(PS.ws.clients.map(c => [c.id, c.name]));
