@@ -11,7 +11,8 @@
     "ruflo-mods@ruflo": true,
     "ruflo-swarm@ruflo": true,
     "safe-anything@safe-anything": true,
-    "superpowers@superpowers-marketplace": true
+    "superpowers@superpowers-marketplace": true,
+    "rea@rea": true
   },
   "extraKnownMarketplaces": {
     "expo-plugins": {
@@ -54,6 +55,12 @@
       "source": {
         "source": "github",
         "repo": "obra/superpowers-marketplace"
+      }
+    },
+    "rea": {
+      "source": {
+        "source": "github",
+        "repo": "morluto/rea"
       }
     }
   }
