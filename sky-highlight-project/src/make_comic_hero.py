@@ -7,8 +7,8 @@ cv2.setNumThreads(2)
 
 SRC = "work/upscale/hero_rgba_2x.png"
 OUT = "work/comic"
-P = dict(bil_passes=3, bil_d=9, bil_sc=28, bil_ss=7, k=12, post_mix=0.85, skin_post_mix=0.3,
-         sat=1.28, contrast=1.10, green_boost=1.25, canny=(5, 16), ink_w=2.6, ink_strength=0.92,
+P = dict(bil_passes=3, bil_d=9, bil_sc=28, bil_ss=7, k=12, post_mix=0.85, skin_post_mix=0.15,
+         sat=1.34, contrast=1.08, bright=1.08, green_boost=1.25, canny=(5, 16), ink_w=2.6, ink_strength=0.92,
          face_rx=0.095, face_ry=0.115, border_pct=2.2, line_pct=0.5, pad=150,
          shadow_off=(26, 32), shadow_sigma=16, shadow_op=0.30)
 
@@ -77,6 +77,7 @@ def main():
     vk = np.where(green > 0.3, 1.12, 1.0)
     hsv[..., 2] = np.clip(hsv[..., 2] * vk, 0, 255)
     col = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32)
+    col = np.clip(col * P["bright"], 0, 255)
     # contrast around mid, mildly (S-curve keeps blacks rich); less on face
     c = P["contrast"] * (1 - face) + 1.05 * face
     col = np.clip((col - 110) * c[..., None] + 110, 0, 255)
@@ -120,7 +121,7 @@ def main():
     u = (xx * np.cos(th) + yy * np.sin(th)) / sp; v = (-xx * np.sin(th) + yy * np.cos(th)) / sp
     dist = np.sqrt((u - np.round(u)) ** 2 + (v - np.round(v)) ** 2)
     dots = (1 - smoothstep(0.20, 0.30, dist)) * dark * (ink < 0.3)
-    col = col + dots[..., None] * np.array([26, 18, 16], np.float32)  # lift dots slightly (BGR)
+    # halftone dot lift removed (it muddied the jersey on the relit hero)
     col = np.clip(col, 0, 255)
 
     # 3. sticker outline

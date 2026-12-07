@@ -5,7 +5,7 @@ class Grader:
     def __init__(self, cfg, W, H, seed=11):
         g = cfg["grade"]; self.g = g; sp = cfg["spot"]; self.g_spot_sigma, self.spot_gain, self.spot_dim = sp["sigma"], sp["gain"], sp["dim"]; self.W, self.H = W, H
         x = np.linspace(0, 1, 256)
-        b = x ** g["gamma"]; s = b * b * (3 - 2 * b); y = b + g["contrast"] * (s - b)
+        b = np.clip(x * g.get("exposure", 1.0), 0, 1) ** g["gamma"]; s = b * b * (3 - 2 * b); y = b + g["contrast"] * (s - b)
         y = y - g["black"] * (1 - y) ** 3
         y = np.where(y > 0.86, 0.86 + 0.14 * np.tanh((y - 0.86) / 0.14), y)       # soft highlight roll-off, no clipping
         sh = (1 - y) ** 2
@@ -53,5 +53,7 @@ class Grader:
             k = np.exp(-d2)
             mult = 1 + a * (self.spot_gain * k - self.spot_dim * (1 - k))
             m = m * cv2.resize(mult, (self.W, self.H), interpolation=cv2.INTER_LINEAR)[..., None]
-        xf = xf * m + self.grain[(f // 2) % 6]
+        xf = xf * m
+        xf = np.where(xf > 205, 205 + 50 * np.tanh((xf - 205) / 50), xf)      # soft shoulder after the spotlight lift
+        xf = xf + self.grain[(f // 2) % 6]
         return xf

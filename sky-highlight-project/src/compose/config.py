@@ -11,13 +11,13 @@ DEFAULT = {
     "letterbox169_aspect": 2.0,
     "zoom_cap169": True,                                                      # keep head+feet inside the letterboxed picture in 16:9
     # ---- grade ----
-    "grade": {"gamma": 1.08, "contrast": 0.50, "black": 0.03, "shadow_cool": 0.035, "highlight_warm": 0.05,
-              "sat_global": 0.90, "sat_green": 1.12, "vignette": 0.25, "grain": 2.6, "grain_size": 0.7},
-    "spot": {"gain": 0.13, "dim": 0.10, "sigma": 0.30, "keys": [[1.8, 0.0], [2.5, 1.0], [5.6, 1.0], [6.4, 0.55], [7.5, 0.4]]},
+    "grade": {"exposure": 1.10, "gamma": 0.90, "contrast": 0.38, "black": 0.0, "shadow_cool": 0.035, "highlight_warm": 0.05,
+              "sat_global": 0.94, "sat_green": 1.12, "vignette": 0.20, "grain": 2.6, "grain_size": 0.7},
+    "spot": {"gain": 0.65, "dim": 0.06, "sigma": 0.20, "keys": [[0.0, 0.75], [2.0, 1.0], [5.6, 1.0], [6.4, 0.8], [7.4, 0.6]]},
     # ---- impact ----
     "impact_f": 360,
     "shake": {"len": 13, "max_px": 12.0, "seed": 7, "freq": 0.85, "decay": 0.28},
-    "bloom": {"peak": 0.22, "tau": 4.0, "thr": 0.55},
+    "bloom": {"peak": 0.12, "tau": 4.0, "thr": 0.55},
     "trail": {"f_start": 360, "f_end": 420, "length": 24, "width": 20.0, "core": 5.0, "glow": 1.0},
     # ---- transition ----
     "transition": {"start": 438, "peak": 450, "decay": 14, "whip_px": 220},
