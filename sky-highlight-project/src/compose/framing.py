@@ -18,8 +18,8 @@ class Camera:
         f = np.arange(n); z = zi(f / cfg["fps"])
         if aspect == "169" and cfg["zoom_cap169"]:
             ph = self.W / cfg["letterbox169_aspect"]
-            hgt = (self.bb[:, 3] - self.bb[:, 1]) * 1.04 + 40
-            cap = np.maximum(1.0, ph / (hgt * 8 / 9))
+            hgt = (self.bb[:, 3] - self.bb[:, 1]) * 1.0 + 30
+            cap = np.maximum(1.0, 0.93 * ph / (hgt * 8 / 9))
             z = gaussian_filter1d(np.minimum(z, cap), 15, mode="nearest")
             z = np.maximum(1.0, np.minimum(z, cap * 1.01))
         p = cfg["punch"]; k = f - cfg["impact_f"]
