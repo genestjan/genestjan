@@ -15,7 +15,8 @@ REAL = 0.5                       # slope at 1x real time
 V_APPROACH = 0.75 * REAL         # f0..119: 0.75x
 V_SLOW = 0.25 * REAL             # deep slow-mo: 0.25x speed = 8 output frames per source frame
 APPR_END, TRANS_HALF = 120, 6    # approach->slow blend, smoothstep over f114..126
-RAMP_START, RAMP_END = 340, 348  # SNAP: smoothstep V_SLOW -> REAL over 8 frames (0.13 s)
+RAMP_START, RAMP_END = 348, 354  # SNAP: smoothstep V_SLOW -> REAL over 6 frames (0.1 s); 1x run-in n114..n117 = f354..f360
+REAL_THRESH = 0.9 * REAL         # speed >= 0.9x: no interpolation, use real frame floor(s) (impact n117 first appears exactly at f360)
 POST_REAL_END = 378              # n117..n126 at 1x (ball leaving), f360..378
 POST_EASE = 12                   # frames to ease from 1x down to the follow-through slow-mo
 S_END_TARGET = 138.0             # source position at f449 (plate extracted to n140; clip ends n157)
@@ -55,18 +56,26 @@ def build():
 
 def main():
     s, ve = build()
-    frac = np.abs(s - np.round(s)) > 1e-3
-    seg = {"approach f0-119": (0, 120), "slow+snap f120-347": (120, 348), "1x f348-377": (348, 378), "post f378-449": (378, 450)}
+    v = np.append(np.diff(s), np.diff(s)[-1])          # forward slope per output frame
+    fast = v >= REAL_THRESH - 1e-9
+    nearint = np.abs(s - np.round(s)) < 1e-3
+    render = []                                         # per output frame: [n_floor, t]; t == 0 -> real source frame (no RIFE)
+    for f in range(FINALE_F):
+        if fast[f]: render.append([int(np.floor(s[f] + 1e-6)), 0.0])
+        elif nearint[f]: render.append([int(round(s[f])), 0.0])
+        else: render.append([int(np.floor(s[f])), round(float(s[f] - np.floor(s[f])), 5)])
+    frac = np.array([r[1] > 0 for r in render])
+    seg = {"approach f0-119": (0, 120), "slow f120-347": (120, 348), "snap+1x run-in f348-359": (348, 360), "post f360-449": (360, 450)}
     out = {
         "fps_out": FPS_OUT, "impact_frame": IMPACT_F, "impact_s": IMPACT_F / FPS_OUT,
         "finale_start_s": FINALE_F / FPS_OUT, "end_s": END_F / FPS_OUT,
         "frames_total": END_F, "source_fps": 30, "source_index": "decode-order frame index n, fractional = interpolate between floor(n) and floor(n)+1 (t = n - floor(n))",
-        "source_pos": [round(float(x), 5) for x in s],
-        "source_pos_frames_450_779": "freeze",
+        "render": render, "real_frame_rule": "speed >= 0.9x -> floor(s), no interpolation",
+        "source_pos": [round(float(x), 5) for x in s] + ["freeze"] * (END_F - FINALE_F),
         "hero_frame": "freeze",
         "interpolated_frames_needed": int(frac.sum()),
         "interpolated_by_segment": {k: int(frac[a:b].sum()) for k, (a, b) in seg.items()},
-        "design": {"approach_speed": 0.75, "slow_speed": 0.25, "snap_ramp_frames": [RAMP_START, RAMP_END],
+        "design": {"approach_speed": 0.75, "slow_speed": 0.25, "snap_ramp_frames": [RAMP_START, RAMP_END], "real_frames_used": int((~frac).sum()),
                    "post_impact_end_slope": round(float(ve), 4)},
     }
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "work", "timing.json")
@@ -82,7 +91,7 @@ def main():
         ax[1].plot(f[:-1], np.diff(s) / REAL, lw=1.5); ax[1].axvline(IMPACT_F, c="r", ls="--")
         ax[1].set_ylabel("speed (x real time)"); ax[1].set_xlabel("output frame"); ax[1].grid(alpha=.3)
         for a in ax:
-            for x in (120, 348, 450): a.axvline(x, c="gray", ls=":", lw=.8)
+            for x in (120, 354, 450): a.axvline(x, c="gray", ls=":", lw=.8)
         fig.tight_layout(); fig.savefig(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "work", "rife_test", "retime_curve.png")), dpi=100)
 
 if __name__ == "__main__":
