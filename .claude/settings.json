@@ -1,6 +1,4 @@
 {
-  "effortLevel": "high",
-  "advisorModel": "claude-opus-5-5",
   "enabledPlugins": {
     "expo@expo-plugins": true,
     "building-react-native-apps@callstack-agent-skills": true,
@@ -14,7 +12,9 @@
     "ruflo-swarm@ruflo": true,
     "safe-anything@safe-anything": true,
     "superpowers@superpowers-marketplace": true,
-    "rea@rea": true
+    "rea@rea": true,
+    "watch@claude-video": true,
+    "remotion@remotion": true
   },
   "extraKnownMarketplaces": {
     "expo-plugins": {
@@ -64,6 +64,20 @@
         "source": "github",
         "repo": "morluto/rea"
       }
+    },
+    "claude-video": {
+      "source": {
+        "source": "github",
+        "repo": "bradautomates/claude-video"
+      }
+    },
+    "remotion": {
+      "source": {
+        "source": "github",
+        "repo": "remotion-dev/claude-code-plugin"
+      }
     }
-  }
+  },
+  "effortLevel": "high",
+  "advisorModel": "claude-opus-5-5"
 }
