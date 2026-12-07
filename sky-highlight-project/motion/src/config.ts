@@ -6,7 +6,7 @@ import override from './timing.override.json';
 export type Keyframe = {t: number; x: number; y: number}; // t in seconds, x/y as fraction of frame
 export type Point = {x: number; y: number};
 
-const o = override as {impact_s?: number; finale_start_s?: number; end_s?: number};
+const o = override as Partial<Record<'impact_s' | 'finale_start_s' | 'end_s' | 'silver_hold_end_s' | 'flip_start_s' | 'flip_end_s' | 'boom_start_s' | 'boom_hit_s', number>>;
 const fs0 = o.finale_start_s ?? 7.5;
 
 export const config = {
@@ -52,7 +52,12 @@ export const config = {
     titleIn: fs0 + 0.5,
     subtitleIn: fs0 + 1.1,
     footerIn: fs0 + 1.6,
-    end: o.end_s ?? 13.0,
+    end: o.end_s ?? 15.0,
+    silverHoldEnd: o.silver_hold_end_s ?? 11.0,
+    flipStart: o.flip_start_s ?? 11.0, // silver card flips away; its final shine ends here
+    flipEnd: o.flip_end_s ?? 11.5,
+    boomStart: o.boom_start_s ?? 11.5, // BOOM card visible from here
+    boomHit: o.boom_hit_s ?? 11.6, // BOOM! pops in
   },
   bars: {
     landscapeAspect: 2.39, // 16:9 frame -> 2.39:1 picture
@@ -99,8 +104,7 @@ export const config = {
     badgeSize: 46,
     crestHeight: 118,
     holoSpeed: 220, // border shimmer speed, design units / s
-    shineBeforeEnd: 1.0, // final shine sweep starts this many seconds before timing.end
-    shineDuration: 0.9,
+    shineDuration: 0.9, // the final shine ends exactly at timing.flipStart
   },
 };
 

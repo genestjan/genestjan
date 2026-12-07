@@ -1,1 +1,10 @@
-{}
+{
+  "impact_s": 6,
+  "finale_start_s": 7.5,
+  "end_s": 15,
+  "silver_hold_end_s": 11,
+  "flip_start_s": 11,
+  "flip_end_s": 11.5,
+  "boom_start_s": 11.5,
+  "boom_hit_s": 11.6
+}

@@ -1,0 +1,46 @@
+"""All tunables for the compositor. Override any key with a JSON file (--config path) deep-merged on top."""
+import copy, json
+from .common import ROOT
+
+DEFAULT = {
+    "fps": 60, "frames": 780, "footage_frames": 450, "band": 2160,
+    # ---- framing ----
+    "zoom_keys": [[0.0, 1.00], [2.0, 1.08], [5.5, 1.12], [13.0, 1.12]],   # (seconds, zoom) beat1 push-in, beat2 gentle, beat3 hold
+    "punch": {"amount": 0.025, "tau": 5.0},                                  # small zoom punch at impact
+    "subject_frac": {"916": [0.5, 0.48], "169": [0.5, 0.5]},                  # where the tracked subject sits in the (uncovered) frame
+    "letterbox169_aspect": 2.39,
+    "zoom_cap169": True,                                                      # keep head+feet inside the letterboxed picture in 16:9
+    # ---- grade ----
+    "grade": {"gamma": 1.08, "contrast": 0.50, "black": 0.03, "shadow_cool": 0.035, "highlight_warm": 0.05,
+              "sat_global": 0.90, "sat_green": 1.12, "vignette": 0.25, "grain": 2.6, "grain_size": 0.7},
+    "spot": {"gain": 0.13, "dim": 0.10, "sigma": 0.30, "keys": [[1.8, 0.0], [2.5, 1.0], [5.6, 1.0], [6.4, 0.55], [7.5, 0.4]]},
+    # ---- impact ----
+    "impact_f": 360,
+    "shake": {"len": 13, "max_px": 12.0, "seed": 7, "freq": 0.85, "decay": 0.28},
+    "bloom": {"peak": 0.55, "tau": 4.0, "thr": 0.55},
+    "trail": {"f_start": 360, "f_end": 420, "length": 30, "width": 20.0, "core": 5.0, "glow": 1.0},
+    # ---- transition ----
+    "transition": {"start": 438, "peak": 450, "decay": 14, "whip_px": 220},
+    # ---- finale (per aspect). hero placed by pivot (fractions of frame) and height (fraction of frame height) ----
+    "finale": {
+        "bg_zoom": [1.00, 1.03], "hero_zoom": [1.00, 1.07],
+        "916": {"hero_h_frac": 0.40, "pivot": [0.50, 0.55], "plate_crop_cy": 0.5},
+        "169": {"hero_h_frac": 0.78, "pivot": [0.50, 0.52], "plate_crop_cy_full": 1930},
+        "light_dir": [-0.6, -0.8],          # direction TOWARDS the light (x right, y down): from upper left
+        "rim": 0.55, "shadow": 0.45,
+        "rays": 0.30, "particles": 70,
+        "silver": {"lift": 0.18, "gain": 0.82, "gamma": 0.85, "tint": [1.03, 1.0, 0.97]},   # BGR tint
+    },
+    "hero_2x": False,
+}
+
+def deep(a, b):
+    for k, v in b.items():
+        if isinstance(v, dict) and isinstance(a.get(k), dict): deep(a[k], v)
+        else: a[k] = v
+    return a
+
+def load(path=None):
+    c = copy.deepcopy(DEFAULT)
+    if path: deep(c, json.load(open(path)))
+    return c
