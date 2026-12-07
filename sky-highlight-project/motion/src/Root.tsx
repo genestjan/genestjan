@@ -1,15 +1,49 @@
 import React from 'react';
 import {Composition} from 'remotion';
+import {AllOverlays} from './components/AllOverlays';
+import {Badge} from './components/Badge';
+import {Callout} from './components/Callout';
+import {FinaleBack} from './components/FinaleBack';
+import {FinaleFront} from './components/FinaleFront';
+import {Impact} from './components/Impact';
+import {Letterbox} from './components/Letterbox';
+import {config, defaultProps} from './config';
 import {Overlay} from './Overlay';
 
-const FPS = 60;
-const DURATION = 780;
+const formats = [
+  {suffix: '169', width: 1920, height: 1080},
+  {suffix: '916', width: 1080, height: 1920},
+] as const;
 
-export const RemotionRoot: React.FC = () => {
-  return (
-    <>
-      <Composition id="Overlay169" component={Overlay} durationInFrames={DURATION} fps={FPS} width={1920} height={1080} />
-      <Composition id="Overlay916" component={Overlay} durationInFrames={DURATION} fps={FPS} width={1080} height={1920} />
-    </>
-  );
-};
+const layers = [
+  {id: 'Letterbox', component: Letterbox},
+  {id: 'Badge', component: Badge},
+  {id: 'Callout', component: Callout},
+  {id: 'Impact', component: Impact},
+  {id: 'FinaleBack', component: FinaleBack},
+  {id: 'FinaleFront', component: FinaleFront},
+] as const;
+
+const duration = Math.round(config.timing.end * config.fps);
+
+export const RemotionRoot: React.FC = () => (
+  <>
+    {formats.map((f) => (
+      <React.Fragment key={f.suffix}>
+        <Composition id={`Overlay${f.suffix}`} component={Overlay} durationInFrames={duration} fps={config.fps} width={f.width} height={f.height} defaultProps={defaultProps} />
+        <Composition
+          id={`AllOverlays${f.suffix}`}
+          component={AllOverlays}
+          durationInFrames={duration}
+          fps={config.fps}
+          width={f.width}
+          height={f.height}
+          defaultProps={{...defaultProps, showBackground: true}}
+        />
+        {layers.map((l) => (
+          <Composition key={l.id} id={`${l.id}${f.suffix}`} component={l.component} durationInFrames={duration} fps={config.fps} width={f.width} height={f.height} defaultProps={defaultProps} />
+        ))}
+      </React.Fragment>
+    ))}
+  </>
+);

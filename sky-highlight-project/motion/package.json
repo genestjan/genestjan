@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "sync-timing": "node scripts/sync-timing.mjs",
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts Overlay169"
   },
