@@ -94,7 +94,7 @@ export const config = {
     badgeSize: 46,
     crestHeight: 118,
     holoSpeed: 220, // border shimmer speed, design units / s
-    shineAt: 12.0, // final shine sweep start (s)
+    shineBeforeEnd: 1.0, // final shine sweep starts this many seconds before timing.end
     shineDuration: 0.9,
   },
 };

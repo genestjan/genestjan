@@ -18,7 +18,7 @@ export const AllOverlays: React.FC<AllOverlaysProps> = ({config, showBackground,
     <Callout config={config} />
     <Badge config={config} />
     <FinaleFront config={config} />
-    <Letterbox config={config} />
     <Impact config={config} />
+    <Letterbox config={config} />
   </AbsoluteFill>
 );

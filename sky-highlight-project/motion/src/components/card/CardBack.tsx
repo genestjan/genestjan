@@ -59,7 +59,7 @@ export const CardBack: React.FC<{config: SkyConfig; t: number; mode?: CardMode}>
             style={{
               position: 'absolute',
               inset: 0,
-              backgroundImage: `url(${staticFile('foil.png')})`,
+              backgroundImage: `url(${staticFile('foil.jpg')})`,
               backgroundSize: '1500px 1500px',
               backgroundPosition: `${-t * 30}px ${-t * 18}px`,
               opacity: 0.2,

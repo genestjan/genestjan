@@ -45,7 +45,7 @@ export const CardFront: React.FC<{config: SkyConfig; t: number; mode?: CardMode}
   const border = prog(t, T0, 0.4, easeInOut);
   const shimmerX = -((t * card.holoSpeed) % 1000);
   const sigReveal = prog(t, timing.subtitleIn + 0.3, 0.9, easeInOut);
-  const shine = prog(t, card.shineAt, card.shineDuration, easeInOut);
+  const shine = prog(t, timing.end - card.shineBeforeEnd, card.shineDuration, easeInOut);
   const ink = colors.cardInk;
   const label: React.CSSProperties = {fontFamily: LABEL_FONT, color: ink, whiteSpace: 'nowrap', lineHeight: 1};
   const ruleP = prog(t, timing.subtitleIn, 0.7, easeInOut);

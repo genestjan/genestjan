@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const src = path.resolve(here, '../../work/timing.json');
+const src = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(here, '../../work/timing.json');
 const dst = path.resolve(here, '../src/timing.override.json');
 if (!fs.existsSync(src)) {
   console.log('no work/timing.json, keeping', dst);

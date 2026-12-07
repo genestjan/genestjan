@@ -29,5 +29,6 @@ col = col * (0.92 + 0.14 * shade[..., None])
 sp = pnoise(0.8, 3)
 col += (np.clip(sp - 2.6, 0, None) * 0.5)[..., None]
 img = (np.clip(col, 0, 1) * 255).astype(np.uint8)
-Image.fromarray(img).save('public/foil.png', optimize=True)
+Image.fromarray(img).save('scripts/foil_2048.png', optimize=True)
+Image.open('scripts/foil_2048.png').convert('RGB').resize((1024, 1024), Image.LANCZOS).save('public/foil.jpg', quality=88)
 print('foil ok')
