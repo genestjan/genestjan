@@ -30,15 +30,16 @@ def build_props(cfg, force_track=False):
             kfs.append({"t": f / 60, "x": round(p[0] / cam.W, 4), "y": round(p[1] / cam.H, 4)})
         c = json.loads(json.dumps(live))
         c["anchors"][key] = kfs
+        if asp == "169": c["bars"]["landscapeAspect"] = cfg["letterbox169_aspect"]
         ip = cam.pt(cfg["impact_f"], contact, shake=False)
         c["impactPoint"][key] = {"x": round(ip[0] / cam.W, 4), "y": round(ip[1] / cam.H, 4)}
         json.dump({"config": c}, open(f"{ROOT}/work/comp/props_{asp}.json", "w"))
         print(asp, "impact point", c["impactPoint"][key], "anchor0", kfs[0], "anchorN", kfs[-1])
     return live
 
-def render(comp, rng, props):
+def render(comp, rng, props, clean=True):
     out = f"{ROOT}/work/comp/ov/{comp}"
-    if os.path.isdir(out):
+    if clean and os.path.isdir(out):
         for f in os.listdir(out): os.remove(f"{out}/{f}")
     cmd = ["npx", "remotion", "render", "src/index.ts", comp, out, "--sequence", "--image-format=png", f"--frames={rng}",
            "--browser-executable=/opt/pw-browsers/chromium", "--concurrency=2", "--log=error", f"--props={props}"]
@@ -54,3 +55,6 @@ def main(argv):
         p = f"{ROOT}/work/comp/props_{asp}.json"
         render(f"Callout{asp}", f"{int(live['timing']['callout']['in']*60)-2}-{int(live['timing']['callout']['out']*60)+3}", p)
         render(f"Impact{asp}", f"{cfg['impact_f']}-{cfg['impact_f']+68}", p)
+        render(f"Badge{asp}", "0-140", p)
+        render(f"Letterbox{asp}", "0-60", p)
+        render(f"Letterbox{asp}", "440-520", p, clean=False)

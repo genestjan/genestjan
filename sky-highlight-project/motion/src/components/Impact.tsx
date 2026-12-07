@@ -21,7 +21,7 @@ export const Impact: React.FC<OverlayProps> = ({config: cfg}) => {
   const maxR = Math.max(w, h) * 0.6;
 
   // 4-frame white flash, hard hit then decay
-  const flashOpacity = [0.92, 0.6, 0.3, 0.12][rel] ?? 0;
+  const flashOpacity = [0.4, 0.2, 0.08, 0][rel] ?? 0;
   // central glow (radial gradient, no blur filter)
   const glow = interpolate(rel, [0, 24], [0.75, 0], {extrapolateRight: 'clamp'});
   const glowScale = interpolate(rel, [0, 24], [0.6, 1.5], {extrapolateRight: 'clamp', easing: ringEase});

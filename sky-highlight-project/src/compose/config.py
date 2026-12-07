@@ -8,7 +8,7 @@ DEFAULT = {
     "zoom_keys": [[0.0, 1.00], [2.0, 1.08], [5.5, 1.12], [13.0, 1.12]],   # (seconds, zoom) beat1 push-in, beat2 gentle, beat3 hold
     "punch": {"amount": 0.025, "tau": 5.0},                                  # small zoom punch at impact
     "subject_frac": {"916": [0.58, 0.48], "169": [0.55, 0.53]},                  # where the tracked subject sits in the (uncovered) frame
-    "letterbox169_aspect": 2.39,
+    "letterbox169_aspect": 2.0,
     "zoom_cap169": True,                                                      # keep head+feet inside the letterboxed picture in 16:9
     # ---- grade ----
     "grade": {"gamma": 1.08, "contrast": 0.50, "black": 0.03, "shadow_cool": 0.035, "highlight_warm": 0.05,
@@ -17,7 +17,7 @@ DEFAULT = {
     # ---- impact ----
     "impact_f": 360,
     "shake": {"len": 13, "max_px": 12.0, "seed": 7, "freq": 0.85, "decay": 0.28},
-    "bloom": {"peak": 0.55, "tau": 4.0, "thr": 0.55},
+    "bloom": {"peak": 0.22, "tau": 4.0, "thr": 0.55},
     "trail": {"f_start": 360, "f_end": 420, "length": 24, "width": 20.0, "core": 5.0, "glow": 1.0},
     # ---- transition ----
     "transition": {"start": 438, "peak": 450, "decay": 14, "whip_px": 220},
@@ -31,7 +31,7 @@ DEFAULT = {
         "rays": 0.30, "particles": 70,
         "silver": {"lift": 0.18, "gain": 0.82, "gamma": 0.85, "tint": [1.03, 1.0, 0.97]},   # BGR tint
     },
-    "boom": {"push": [1.00, 1.04], "hero_h_card": 0.77, "pivot_card": [0.50, 0.56], "hero_pop": [0.92, 1.03], "hero_push": 1.06,
+    "boom": {"push": [1.00, 1.04], "hero_h_card": 0.68, "pivot_card": [0.56, 0.64], "hero_pop": [0.92, 1.03], "hero_push": 1.06,
              "flip": {"overshoot_deg": 5.0, "distance": 2.6, "darken": 0.40}, "hit": {"flash": 0.85, "flash_frames": 6, "shake_px": 7.0, "burst": 0.8}},
     "hero_2x": False,
 }

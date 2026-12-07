@@ -12,7 +12,7 @@ def bloom(img, f, cfg):
     sm = cv2.resize(img, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
     hi = np.clip(sm - b["thr"] * 255, 0, None) * (1 / (1 - b["thr"]))
     # also lift everything a touch (exposure kick)
-    bl = 0.65 * cv2.GaussianBlur(hi, (0, 0), 9) + 0.35 * cv2.GaussianBlur(hi, (0, 0), 3) + 0.25 * sm
+    bl = 0.65 * cv2.GaussianBlur(hi, (0, 0), 9) + 0.35 * cv2.GaussianBlur(hi, (0, 0), 3)
     bl = cv2.resize(bl, (W, H), interpolation=cv2.INTER_LINEAR)
     bl *= np.array([0.92, 1.0, 1.06], np.float32)  # BGR: warm
     return img + bl * amt
