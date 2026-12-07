@@ -29,6 +29,10 @@ TIMELINE = dict(            # seconds
     drone_fade_in=1.0, riser_len=2.5,
     crowd_start=7.6, crowd_end=11.5, ambience_end=7.5,
     flip_pre=0.30, suck_len=0.35, ring_out=0.6,
+    hook_hit=0.22,          # scroll-stopper: reverse swell 0 -> hook_hit, hit lands at hook_hit
+    riser_gap=0.12,         # riser cuts to silence this long before impact
+    roar_end=None,          # crowd roar fades out by flip_end unless set
+    TEXT_POPS=[1.0, 5.0],   # times (s) of on-screen text pops; each gets a short swoosh that peaks at the pop
 )
 # Master timing: work/timing.json is the source of truth (defaults above are the fallback).
 TIMING_JSON = Path(__file__).resolve().parents[2] / "work" / "timing.json"
@@ -49,7 +53,8 @@ def load_timeline():
 STEM_PEAK_DB = -3.0         # every stem is peak-normalised to this
 MIX_GAIN_DB = dict(drone=-13, heartbeat=-9, riser=-10, impact_boom=0, kick_thud=-2,
                    whoosh=-9, swell=-8, crowd=-17, ambience=-24,
-                   flip=-10, boom2=+1.5, stab=-6, crowd2=-11)
+                   flip=-10, boom2=+1.5, stab=-6, crowd2=-11,
+                   hook_hit=-8, sub_drop=-3, roar=-16, text_pops=-14, shimmer=-11)
 LOUDNORM = dict(I=-14.0, TP=-1.5, LRA=11.0)
 EDGE_FADE = 0.003           # s, anti-click fade on hard cuts / starts
 
@@ -186,11 +191,13 @@ def make_riser(c):
     amp = u ** 2.2 * 0.9 + 0.1 * u
     L = (y + 1.6 * nz) * amp; R = (y + 1.6 * nz2) * amp
     x = norm_peak(np.column_stack([L, R]))
+    cut = T(c["riser_len"] - c["riser_gap"])                            # cut to silence just before the drop
+    x[cut:] = 0; x[cut - T(0.006):cut] *= np.linspace(1, 0, T(0.006))[:, None]
     return fade(x, 0.05, EDGE_FADE)
 
 def make_impact_boom(c):
     n = T(1.6); t = tt(n)
-    f = 35 + 45 * np.exp(-t / 0.22)                                   # 80 -> 35 Hz
+    f = 30 + 60 * np.exp(-t / 0.10)
     ph = 2 * np.pi * np.cumsum(f) / SR
     body = np.sin(ph) * np.exp(-t / 0.55) * np.minimum(1, t / 0.002)
     body += 0.3 * np.sin(2 * ph + 0.5) * np.exp(-t / 0.2)             # warmth
@@ -352,17 +359,95 @@ def make_stab(c):
     y = reverb(y, 1.8, 0.28, 59, length=n, damp=7000)
     return norm_peak(y)
 
+def make_hook_hit(c):
+    """Scroll-stopper: reversed noise/tone swell into a short punchy hit at hook_hit (<= 0.3 s)."""
+    h = c["hook_hit"]; r = np.random.default_rng(101); n = T(h + 0.8); y = np.zeros((n, 2))
+    m = T(h); tm = tt(m)
+    sw = bpf(r.standard_normal(m), 1200, 9000) * np.exp(-tm / 0.07)
+    sw += 0.6 * np.sin(2 * np.pi * np.cumsum(300 * 2 ** (-tm / h * 2.5)) / SR) * np.exp(-tm / 0.09)
+    sw = sw[::-1].copy() * np.minimum(1, (m - np.arange(m)) / T(0.002))   # reversed: swells up, ends on the hit
+    y[:m] += np.column_stack([sw, np.roll(sw, 7)]) * 0.6
+    nh = n - m; t = tt(nh)
+    f = 45 + 110 * np.exp(-t / 0.03)
+    body = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.16) * np.minimum(1, t / 0.001)
+    body = np.tanh(1.5 * body)
+    tick = bpf(r.standard_normal(nh), 2500, 9000) * np.exp(-t / 0.012)
+    air = hpf(r.standard_normal(nh), 5000) * np.exp(-t / 0.05) * 0.25
+    hit = body + 0.7 * tick + air
+    y[m:] += reverb(np.column_stack([hit, np.roll(hit, 5)]), 0.5, 0.12, 103, length=nh)
+    return fade(norm_peak(y), 0.0, 0.1)
+
+def make_sub_drop(c):
+    """Sub-bass drop exactly at impact: pitch-falling sine, the weight under the kick/boom."""
+    n = T(1.8); t = tt(n)
+    f = 30 + 60 * np.exp(-t / 0.10)
+    y = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.3) * np.minimum(1, t / 0.0015)
+    y += 0.25 * np.sin(4 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.15)
+    y = np.tanh(1.4 * y) / np.tanh(1.4)
+    y *= np.where(t > 1.4, np.cos(0.5 * np.pi * np.clip((t - 1.4) / 0.4, 0, 1)), 1)
+    return fade(norm_peak(np.column_stack([y, y])), 0.0, 0.05)
+
+def make_roar(c):
+    """Crowd roar: formant-filtered noise + cheer bursts, swells after impact, fades under the card flip."""
+    end = c["roar_end"] or c["flip_end"]; L = end - c["impact"]; n = T(L); t = tt(n); u = t / L
+    r = np.random.default_rng(202); out = []
+    fade_start = c["silver_hold_end"] - 1.5 - c["impact"]
+    env = np.minimum(1, t / 2.5) ** 2 * np.clip((L - t) / (L - fade_start), 0, 1) ** 1.5
+    for ch in range(2):
+        nz = r.standard_normal(n)
+        body = sum(a * bpf(nz, f * 0.7, f * 1.3) for f, a in [(350, 0.8), (800, 1.0), (1700, 0.7), (3200, 0.35)])
+        bursts = np.zeros(n)                                              # cheer bursts, denser as it builds
+        for tk in np.sort(r.uniform(0.3, L, int(14 * L))):
+            if r.uniform() > 0.25 + 0.75 * min(1, tk / 3.0): continue
+            w = r.uniform(0.12, 0.4); i = T(tk); k = min(T(2 * w), n - i)
+            bursts[i:i + k] += r.uniform(0.4, 1.0) * np.sin(np.pi * np.arange(k) / max(k, 1)) ** 2
+        cheer = bpf(r.standard_normal(n), 900, 3500) * bursts
+        out.append((body * (0.55 + 0.45 * lpf(r.standard_normal(n), 3, 1) * 6) + 1.3 * cheer) * env)
+    return fade(norm_peak(np.column_stack(out)), 0.02, 0.1)
+
+def make_text_pops(c):
+    """Full-length track holding a short swoosh at each TEXT_POPS time (peaks on the pop, tiny tick after)."""
+    n = T(c["total"]); y = np.zeros((n, 2)); r = np.random.default_rng(303)
+    for k, tp in enumerate(c["TEXT_POPS"]):
+        pre = 0.28; post = 0.10; m = T(pre + post); ts = tt(m); u = ts / (pre + post)
+        fc = 500 * (9000 / 500) ** np.clip(ts / pre, 0, 1)                # rising sweep into the pop
+        sw = svf(r.standard_normal(m), fc, 2.0, "bp")
+        env = np.where(ts < pre, (ts / pre) ** 2.0, np.exp(-(ts - pre) / 0.025)) * np.minimum(1, ts / 0.005)
+        sw *= env
+        i0 = T(tp - pre); a = max(0, -i0); sw = sw[a:]; i0 = max(i0, 0); j = min(i0 + len(sw), n)
+        pan = 0.5 + 0.2 * (1 if k % 2 else -1); p = np.clip(u[a:] * 0 + pan, 0, 1) * np.pi / 2
+        y[i0:j] += (np.column_stack([sw * np.cos(p), sw * np.sin(p)]))[:j - i0]
+    return norm_peak(y)
+
+def make_shimmer(c):
+    """Holo-card sparkle: bright upward noise sweep plus pentatonic glass pings, starting on boom_hit."""
+    n = T(2.0); t = tt(n); r = np.random.default_rng(404); u = t / 2.0
+    fc = 2500 * (13000 / 2500) ** np.clip(t / 1.0, 0, 1)
+    nz = [svf(r.standard_normal(n), fc * (1 + 0.02 * ch), 3.0, "bp") for ch in range(2)]
+    env = np.minimum(1, t / 0.01) * np.exp(-(t / 0.7) ** 2) * 0.5
+    y = np.column_stack([nz[0] * env, nz[1] * env])
+    freqs = [1174.66, 1479.98, 1760.0, 2349.3, 2959.96, 3520.0, 4698.6]
+    for tk in np.sort(r.uniform(0.0, 1.5, 22)):
+        f = r.choice(freqs); i = T(tk); k = min(T(0.5), n - i); tp = tt(k)
+        ping = (np.sin(2 * np.pi * f * tp) + 0.3 * np.sin(2 * np.pi * f * 2.76 * tp)) * np.exp(-tp / 0.12) * np.minimum(1, tp / 0.001)
+        ping *= (1.0 - 0.6 * tk / 1.5) * r.uniform(0.4, 1.0); pan = r.uniform(0.1, 0.9)
+        y[i:i + k, 0] += ping * np.cos(pan * np.pi / 2); y[i:i + k, 1] += ping * np.sin(pan * np.pi / 2)
+    return fade(norm_peak(hpf(y, 900)), 0.0, 0.3)
+
 STEMS = dict(drone=make_drone, heartbeat=make_heartbeat, riser=make_riser,
              impact_boom=make_impact_boom, kick_thud=make_kick, whoosh=make_whoosh,
              swell=make_swell, crowd=make_crowd, ambience=make_ambience,
-             flip=make_flip, boom2=make_boom2, stab=make_stab, crowd2=make_crowd2)
+             flip=make_flip, boom2=make_boom2, stab=make_stab, crowd2=make_crowd2,
+             hook_hit=make_hook_hit, sub_drop=make_sub_drop, roar=make_roar,
+             text_pops=make_text_pops, shimmer=make_shimmer)
 
 def offsets(c):                                                         # timeline placement (s)
     return dict(drone=0.0, heartbeat=c["heartbeat_start"], riser=c["impact"] - c["riser_len"],
                 impact_boom=c["impact"], kick_thud=c["impact"], whoosh=c["impact"],
                 swell=c["finale_start"], crowd=c["crowd_start"], ambience=0.0,
                 flip=c["flip_start"] - c["flip_pre"], boom2=c["boom_hit"] - c["suck_len"],
-                stab=c["boom_hit"], crowd2=c["boom_hit"])
+                stab=c["boom_hit"], crowd2=c["boom_hit"],
+                hook_hit=0.0, sub_drop=c["impact"], roar=c["impact"], text_pops=0.0, shimmer=c["boom_hit"])
 
 # ---------------------------------------------------------------- mix & mastering
 def write(path, x): sf.write(str(path), x.astype(np.float64), SR, subtype="PCM_24")
