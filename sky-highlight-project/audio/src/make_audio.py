@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Procedural, royalty-free audio stems for the 13 s sky-highlight film.
+"""Procedural, royalty-free audio stems for the 15 s sky-highlight film.
 
 Everything is synthesised from maths (numpy/scipy); no samples are used.
 Run:  .venv/bin/python audio/src/make_audio.py [--impact 6.0]
@@ -23,14 +23,33 @@ TIMELINE = dict(            # seconds
     hook_start=0.0, hook_end=2.0,
     windup_start=2.0, windup_end=5.5,
     impact=6.0,             # change this (or --impact) and impact-locked stems follow
-    finale_start=7.5, total=13.0,
+    finale_start=7.5, total=15.0,
+    silver_hold_end=11.0, flip_start=11.0, flip_end=11.5, boom_start=11.5, boom_hit=11.6,
     heartbeat_start=0.5, heartbeat_bpm=(70.0, 110.0), heartbeat_silence=0.15,
     drone_fade_in=1.0, riser_len=2.5,
-    crowd_start=7.6, crowd_end=12.5, ambience_end=7.5,
+    crowd_start=7.6, crowd_end=11.5, ambience_end=7.5,
+    flip_pre=0.30, suck_len=0.35, ring_out=0.6,
 )
+# Master timing: work/timing.json is the source of truth (defaults above are the fallback).
+TIMING_JSON = Path(__file__).resolve().parents[2] / "work" / "timing.json"
+TIMING_MAP = dict(impact_s="impact", finale_start_s="finale_start", silver_hold_end_s="silver_hold_end",
+                  flip_start_s="flip_start", flip_end_s="flip_end", boom_start_s="boom_start",
+                  boom_hit_s="boom_hit", end_s="total")
+
+def load_timeline():
+    c = dict(TIMELINE)
+    try:
+        d = json.loads(TIMING_JSON.read_text())
+        for k, v in TIMING_MAP.items():
+            if k in d: c[v] = float(d[k])
+        print(f"timing: loaded {TIMING_JSON}")
+    except (OSError, ValueError) as e:
+        print(f"timing: {TIMING_JSON} unavailable ({e}); using built-in defaults")
+    return c
 STEM_PEAK_DB = -3.0         # every stem is peak-normalised to this
 MIX_GAIN_DB = dict(drone=-13, heartbeat=-9, riser=-10, impact_boom=0, kick_thud=-2,
-                   whoosh=-9, swell=-8, crowd=-17, ambience=-24)
+                   whoosh=-9, swell=-8, crowd=-17, ambience=-24,
+                   flip=-10, boom2=+1.5, stab=-6, crowd2=-11)
 LOUDNORM = dict(I=-14.0, TP=-1.5, LRA=11.0)
 EDGE_FADE = 0.003           # s, anti-click fade on hard cuts / starts
 
@@ -208,15 +227,13 @@ def make_whoosh(c):
     return fade(norm_peak(x), 0.002, 0.08)
 
 def make_swell(c):
-    L = c["total"] - c["finale_start"]; n = T(L); t = tt(n)
-    rel = L - 1.7                                                       # notes release, reverb rings on
+    L = c["boom_hit"] + 0.25 - c["finale_start"]; n = T(L); t = tt(n)   # runs just past the 2nd hit, fades under it
     notes = [73.42, 110.0, 146.83, 185.0, 220.0, 293.66, 369.99, 440.0, 659.26]   # D2 A2 D3 F#3 A3 D4 F#4 A4 E5(9)
     amps  = [1.0, 0.8, 0.9, 0.7, 0.8, 0.7, 0.55, 0.5, 0.28]
     build = 2.5                                                         # 7.5 -> 10.0
     u = np.clip(t / build, 0, 1)
     fc = 600 + 4200 * u ** 1.5                                          # opens like brass/strings
     env = (u ** 2.2) * (0.85 + 0.15 * u)
-    env *= np.where(t > rel, np.cos(0.5 * np.pi * np.clip((t - rel) / 0.5, 0, 1)) ** 2, 1)
     Lc = np.zeros(n); Rc = np.zeros(n)
     for ni, (f0, a) in enumerate(zip(notes, amps)):
         for vi, det in enumerate([-11, 0, 11]):                         # chorus voices
@@ -228,10 +245,14 @@ def make_swell(c):
     x = np.column_stack([Lc, Rc]) * env[:, None]
     x = norm_peak(x)
     x = reverb(x, 3.6, 0.55, 23, length=n, damp=5000)
-    return fade(norm_peak(x), 0.01, 0.9)
+    # sustain, then duck ~-6 dB into the card flip (silver_hold_end -> flip_end), held until the boom
+    d0 = c["silver_hold_end"] - c["finale_start"]; d1 = c["flip_end"] - c["finale_start"]
+    s_ = np.clip((t - d0) / (d1 - d0), 0, 1); s_ = 0.5 - 0.5 * np.cos(np.pi * s_)
+    x = x * (1 - 0.5 * s_)[:, None]
+    return fade(norm_peak(x) * 1.0, 0.01, 0.25)
 
-def make_crowd(c):
-    L = c["crowd_end"] - c["crowd_start"]; n = T(L); t = tt(n)
+def make_crowd(c, L=None, attack=0.6, decay_frac=0.78, power=1.5):
+    L = L or (c["crowd_end"] - c["crowd_start"]); n = T(L); t = tt(n)
     out = []
     for ch in range(2):
         nz = rng.standard_normal(n)
@@ -240,8 +261,11 @@ def make_crowd(c):
         y *= 0.6 + 0.4 * lfo(n, 5.0 + ch * 0.7, ch)                     # applause/cheer flutter
         out.append(y)
     x = np.column_stack(out)
-    env = np.minimum(1, t / 0.6) ** 2 * np.clip((L - t) / (L * 0.78), 0, 1) ** 1.5
+    env = np.minimum(1, t / attack) ** 2 * np.clip((L - t) / (L * decay_frac), 0, 1) ** power
     return fade(norm_peak(x * env[:, None]), 0.02, 0.05)
+
+def make_crowd2(c):                                   # wash returns louder after the boom, fades to the end
+    return make_crowd(c, L=c["total"] - c["boom_hit"], attack=0.12, decay_frac=1.0, power=1.2)
 
 def make_ambience(c):
     n = T(c["ambience_end"]); t = tt(n); out = []
@@ -254,14 +278,91 @@ def make_ambience(c):
     x = np.column_stack(out)
     return fade(norm_peak(x), 0.8, 0.4)
 
+def make_flip(c):
+    """Card-flip swish: small riser into it, then a bright short whoosh panned L -> R over flip_start..flip_end."""
+    pre = c["flip_pre"]; fl = c["flip_end"] - c["flip_start"]
+    n = T(pre + fl + 0.05); t = tt(n); y = np.zeros(n); pan_sig = np.zeros(n)
+    ir = T(pre); u = np.arange(ir) / ir
+    riser = svf(rng.standard_normal(ir), 700 * 2 ** (u * 3.0), 2.0, "bp") * (u ** 2.0) * 0.45
+    sw = n - ir; ts = np.arange(sw) / SR; us = np.clip(ts / fl, 0, 1)
+    fc = 2500 * (11000 / 2500) ** us                                    # bright upward sweep
+    swish = svf(rng.standard_normal(sw), fc, 1.6, "bp")
+    env = np.exp(-0.5 * ((ts - 0.55 * fl) / (0.2 * fl)) ** 2)           # short bell, peak ~55% through the flip
+    env *= np.minimum(1, ts / 0.02)
+    y[:ir] += riser; y[ir:] += swish * env * 1.0
+    p = np.concatenate([np.full(ir, 0.0), us]) * np.pi / 2              # equal-power pan, L -> R across the flip
+    x = np.column_stack([y * np.cos(p), y * np.sin(p)])
+    return fade(norm_peak(x), 0.01, 0.04)
+
+def make_boom2(c):
+    """Comic punch: reversed-cymbal suck (ends exactly at the hit) + sub boom + snappy transient."""
+    sl = T(c["suck_len"]); n = sl + T(1.7); y = np.zeros((n, 2))
+    # reversed cymbal: inharmonic metallic partials + HF noise, decaying forward, then time-reversed
+    m = sl; tm = tt(m); r = np.random.default_rng(77)
+    cym = hpf(r.standard_normal(m), 3500) * np.exp(-tm / 0.09)
+    for f in (3170, 4330, 5770, 7210, 8660):
+        cym += 0.15 * np.sin(2 * np.pi * f * tm + r.uniform(0, 6.28)) * np.exp(-tm / 0.1)
+    cym = cym[::-1].copy()
+    cym *= np.minimum(1, (m - np.arange(m)) / T(0.002))                 # 2 ms taper so it meets the hit cleanly
+    sk = np.column_stack([cym, np.roll(cym, 9)]) * 0.35
+    y[:sl] += sk
+    # hit starts exactly at index sl
+    nh = n - sl; t = tt(nh)
+    f = 32 + 58 * np.exp(-t / 0.16); ph = 2 * np.pi * np.cumsum(f) / SR
+    body = np.sin(ph) * np.exp(-t / 0.5) * np.minimum(1, t / 0.0015)
+    body += 0.35 * np.sin(2 * ph + 0.4) * np.exp(-t / 0.15)
+    body = np.tanh(1.9 * body) / np.tanh(1.9)
+    body *= np.where(t > 1.3, np.cos(0.5 * np.pi * np.clip((t - 1.3) / 0.4, 0, 1)), 1)
+    mc = T(0.02); tc = tt(mc)
+    click = hpf(r.standard_normal(mc), 1800) * np.exp(-tc / 0.004)
+    pop_f = 190 * np.exp(-tc / 0.05) + 90
+    pop = np.sin(2 * np.pi * np.cumsum(pop_f) / SR) * np.exp(-tc / 0.012)         # comic "pow" pitch drop
+    snap = bpf(r.standard_normal(T(0.12)), 1500, 7000) * np.exp(-tt(T(0.12)) / 0.025)
+    h = body.copy(); h[:mc] += 0.9 * click + 0.7 * pop; h[:len(snap)] += 0.5 * snap
+    hit = reverb(np.column_stack([h, h]), 1.0, 0.15, 41, length=nh)
+    y[sl:] += hit
+    return fade(norm_peak(y), 0.0, 0.05)
+
+def pluck_stack(freqs, dur, vel=1.0, bright=6000, att=0.006, rel=0.08, det=7):
+    n = T(dur); t = tt(n); L = np.zeros(n); R = np.zeros(n)
+    env = np.minimum(1, t / att) * np.where(t > dur - rel, np.cos(0.5 * np.pi * np.clip((t - (dur - rel)) / rel, 0, 1)) ** 2, 1)
+    env *= 0.75 + 0.25 * np.exp(-t / 0.15)
+    for k, f0 in enumerate(freqs):
+        for vi, d in enumerate((-det, det)):
+            f = np.full(n, f0 * 2 ** (d / 1200)); v = saw_add(f, np.full(n, bright), maxh=20)
+            pan = 0.5 + (0.3 if vi else -0.3) + 0.03 * ((k % 3) - 1)
+            L += v * np.cos(pan * np.pi / 2); R += v * np.sin(pan * np.pi / 2)
+    return np.column_stack([L, R]) * env[:, None] * vel
+
+def make_stab(c):
+    """Bright triumphant D-major restatement: stab pattern, rising arpeggio, held chord, ring-out."""
+    L = c["total"] - c["boom_hit"]; n = T(L); y = np.zeros((n, 2))
+    D3, A3, D4, Fs4, A4, D5, Fs5, A5, D6 = 146.83, 220.0, 293.66, 369.99, 440.0, 587.33, 739.99, 880.0, 1174.66
+    chord = [D3, A3, D4, Fs4, A4, D5, Fs5]
+    def put(t0, x):
+        i = T(t0); j = min(i + len(x), n)
+        if i < n: y[i:j] += x[:j - i]
+    put(0.0, pluck_stack(chord, 0.42, 1.0))                              # restatement hit
+    for t0, vel in [(0.25, 0.7), (0.5, 0.85), (0.875, 0.8), (1.0, 0.9)]:  # syncopated stabs
+        put(t0, pluck_stack([A3, D4, Fs4, A4, D5], 0.16, vel))
+    arp = [D4, Fs4, A4, D5, Fs5, A5, D6, A5]                             # rising arpeggio, 16ths at 0.125 s
+    for i, f in enumerate(arp):
+        put(1.25 + 0.125 * i, pluck_stack([f, f * 2], 0.2, 0.55 + 0.05 * i, bright=8000))
+    put(2.25, pluck_stack(chord + [D6], L - 2.25, 1.0, rel=0.3))         # final held chord, rings out
+    y = reverb(y, 1.8, 0.28, 59, length=n, damp=7000)
+    return norm_peak(y)
+
 STEMS = dict(drone=make_drone, heartbeat=make_heartbeat, riser=make_riser,
              impact_boom=make_impact_boom, kick_thud=make_kick, whoosh=make_whoosh,
-             swell=make_swell, crowd=make_crowd, ambience=make_ambience)
+             swell=make_swell, crowd=make_crowd, ambience=make_ambience,
+             flip=make_flip, boom2=make_boom2, stab=make_stab, crowd2=make_crowd2)
 
 def offsets(c):                                                         # timeline placement (s)
     return dict(drone=0.0, heartbeat=c["heartbeat_start"], riser=c["impact"] - c["riser_len"],
                 impact_boom=c["impact"], kick_thud=c["impact"], whoosh=c["impact"],
-                swell=c["finale_start"], crowd=c["crowd_start"], ambience=0.0)
+                swell=c["finale_start"], crowd=c["crowd_start"], ambience=0.0,
+                flip=c["flip_start"] - c["flip_pre"], boom2=c["boom_hit"] - c["suck_len"],
+                stab=c["boom_hit"], crowd2=c["boom_hit"])
 
 # ---------------------------------------------------------------- mix & mastering
 def write(path, x): sf.write(str(path), x.astype(np.float64), SR, subtype="PCM_24")
@@ -276,12 +377,15 @@ def build_mix(c, stems):
     a = np.abs(mix); over = a > knee
     mix[over] = np.sign(mix[over]) * (knee + (ceil - knee) * np.tanh((a[over] - knee) / (ceil - knee)))
     mix -= mix.mean(axis=0, keepdims=True)                              # remove any DC
+    mix = mix[:T(c["total"])]
+    n = T(c["ring_out"]); w = np.cos(0.5 * np.pi * np.arange(n) / n) ** 2   # clean ring-out to silence
+    mix[-n:] *= w[:, None]; mix[-1] = 0
     return mix
 
 def ff(args):
     return subprocess.run(["ffmpeg", "-hide_banner", "-nostats", *args], capture_output=True, text=True)
 
-def loudnorm_two_pass(src, dst):
+def loudnorm_two_pass(src, dst, c_total):
     p = LOUDNORM
     f1 = f"loudnorm=I={p['I']}:TP={p['TP']}:LRA={p['LRA']}:print_format=json"
     r = ff(["-i", str(src), "-af", f1, "-f", "null", "-"])
@@ -289,6 +393,9 @@ def loudnorm_two_pass(src, dst):
     f2 = (f"loudnorm=I={p['I']}:TP={p['TP']}:LRA={p['LRA']}:measured_I={m['input_i']}:measured_TP={m['input_tp']}"
           f":measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
     r2 = ff(["-y", "-i", str(src), "-af", f2, "-ar", str(SR), "-c:a", "pcm_s24le", str(dst)])
+    x, _ = sf.read(str(dst)); N = T(c_total)
+    x = x[:N] if len(x) >= N else np.pad(x, ((0, N - len(x)), (0, 0)))
+    write(dst, x)
     return m, r2.returncode
 
 def ebur128(path):
@@ -313,18 +420,22 @@ def run_checks(c, stems, mix_path, norm_path):
     ok("no DC offset (mix_norm)", dc < 1e-3, f"mean L/R = {nm.mean(axis=0)}")
     sdc = max(np.abs(x.mean(axis=0)).max() for x in stems.values())
     ok("no DC offset (stems)", sdc < 2e-3, f"max stem mean {sdc:.2e}")
-    # impact transient: 4 ms HP-filtered energy, 1 ms hop
+    # onset detection: 4 ms HP-filtered energy, 1 ms hop; largest 1 ms jump within +-50 ms of each expected hit
     mono = hpf(nm.mean(axis=1), 1500, 4); w = T(0.004); h = T(0.001)
     e = np.array([np.sqrt(np.mean(mono[i:i + w] ** 2)) for i in range(0, len(mono) - w, h)]) + 1e-9
-    pk = np.argmax(e) * h / SR
-    de = np.diff(20 * np.log10(e)); onset = (np.argmax(de) + 1) * h / SR
-    a0, a1 = int((imp - 0.05) * 1000), int((imp + 0.05) * 1000); lo = a0 + int(np.argmax(de[a0:a1]))
-    onset = (lo + 1) * h / SR
-    ok("impact transient at impact time", abs(pk - imp) < 0.02 and abs(onset - imp) < 0.02,
-       f"global HF-energy peak at {pk:.3f}s; largest 1 ms onset jump within +-50 ms of impact {de[lo]:.1f} dB at {onset:.3f}s (impact {imp}s)")
-    # loudest region
+    de = np.diff(20 * np.log10(e))
+    for nme, tx in [("impact", imp), ("second hit", c["boom_hit"])]:
+        a0, a1 = int((tx - 0.05) * 1000), int((tx + 0.05) * 1000); lo = a0 + int(np.argmax(de[a0:a1]))
+        onset = (lo + 1) * h / SR
+        ok(f"{nme} onset within +-5 ms of {tx:.3f}s", abs(onset - tx) <= 0.005,
+           f"onset {onset:.3f}s (jump {de[lo]:.1f} dB), error {1000*(onset-tx):+.1f} ms")
+    ok("duration exact", len(nm) == T(c["total"]) and len(mix) == T(c["total"]),
+       f"mix {len(mix)} / mix_norm {len(nm)} samples (expected {T(c['total'])})")
+    ok("ends in silence", np.abs(nm[-1]).max() < 1e-4 and np.sqrt(np.mean(nm[-T(0.01):] ** 2)) < 1e-3,
+       f"last sample {np.abs(nm[-1]).max():.1e}; fade over final {c['ring_out']} s")
     rms = np.array([np.sqrt(np.mean(nm[i:i + T(0.1)] ** 2)) for i in range(0, len(nm) - T(0.1), T(0.05))])
-    ok("impact is loudest moment", abs(np.argmax(rms) * 0.05 - imp) < 0.5, f"loudest 100 ms window at {np.argmax(rms)*0.05:.2f}s")
+    ok("a hit is the loudest moment", min(abs(np.argmax(rms) * 0.05 - imp), abs(np.argmax(rms) * 0.05 - c["boom_hit"])) < 0.5,
+       f"loudest 100 ms window at {np.argmax(rms)*0.05:.2f}s")
     # stem boundaries
     off = offsets(c)
     for k, x in stems.items():
@@ -335,7 +446,7 @@ def run_checks(c, stems, mix_path, norm_path):
     worst = 0; where = ""
     for k, x in stems.items():
         for tb in {off[k], off[k] + len(x) / SR}:
-            if tb <= 0.01 or tb >= c["total"] - 0.01 or abs(tb - imp) < 0.02: continue
+            if tb <= 0.01 or tb >= c["total"] - 0.01 or abs(tb - imp) < 0.02 or abs(tb - c["boom_hit"]) < 0.02: continue
             i = T(tb); seg = d[max(0, i - T(0.001)):i + T(0.001)].max()
             ctx = np.percentile(d[max(0, i - T(0.05)):i + T(0.05)], 99) + 1e-6
             r = seg / ctx
@@ -344,14 +455,15 @@ def run_checks(c, stems, mix_path, norm_path):
     # isolated-click scan over the whole mix_norm: sample step vs local median step (impact +-20 ms excluded)
     from scipy.ndimage import median_filter
     dn = np.abs(np.diff(nm, axis=0)).max(axis=1); med = median_filter(dn, size=T(0.04), mode="nearest") + 1e-6
-    r = dn / med; ii = T(imp); r[max(0, ii - T(0.02)):ii + T(0.02)] = 0
+    r = dn / med; ii = T(imp); jj = T(c["boom_hit"])
+    for q in (ii, jj): r[max(0, q - T(0.02)):q + T(0.02)] = 0
     ok("no isolated clicks anywhere (mix_norm)", r.max() < 40, f"worst step/local-median ratio {r.max():.1f} at {r.argmax()/SR:.3f}s; "
-       f"impact-window max step {dn[max(0, ii - T(0.02)):ii + T(0.02)].max():.3f} (intentional transient)")
+       f"hit windows (+-20 ms) excluded as intentional transients")
     return res
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--impact", type=float); a = ap.parse_args()
-    c = dict(TIMELINE)
+    c = load_timeline()
     if a.impact is not None: c["impact"] = a.impact
     OUT.mkdir(parents=True, exist_ok=True)
     stems = {}
@@ -361,7 +473,7 @@ def main():
         print(f"stem {k:12s} {len(stems[k])/SR:6.2f}s  peak {20*np.log10(np.abs(stems[k]).max()):.1f} dBFS  @ {offsets(c)[k]:.2f}s")
     mix = build_mix(c, stems); mp = OUT / "mix.wav"; write(mp, mix)
     npth = OUT / "mix_norm.wav"
-    m, rc = loudnorm_two_pass(mp, npth)
+    m, rc = loudnorm_two_pass(mp, npth, c["total"])
     print("loudnorm pass 1 measured:", {k: m[k] for k in ("input_i", "input_tp", "input_lra", "input_thresh", "target_offset")}, "rc2", rc)
     print("mix      ebur128:", ebur128(mp)); en = ebur128(npth); print("mix_norm ebur128:", en)
     ff(["-y", "-i", str(npth), "-lavfi", "showspectrumpic=s=1600x800:legend=1:scale=log", "-frames:v", "1", str(OUT / "mix_spectrum.png")])

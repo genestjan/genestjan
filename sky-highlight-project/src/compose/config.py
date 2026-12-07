@@ -3,7 +3,7 @@ import copy, json
 from .common import ROOT
 
 DEFAULT = {
-    "fps": 60, "frames": 780, "footage_frames": 450, "band": 2160,
+    "fps": 60, "frames": 900, "footage_frames": 450, "band": 2160,
     # ---- framing ----
     "zoom_keys": [[0.0, 1.00], [2.0, 1.08], [5.5, 1.12], [13.0, 1.12]],   # (seconds, zoom) beat1 push-in, beat2 gentle, beat3 hold
     "punch": {"amount": 0.025, "tau": 5.0},                                  # small zoom punch at impact
@@ -31,6 +31,8 @@ DEFAULT = {
         "rays": 0.30, "particles": 70,
         "silver": {"lift": 0.18, "gain": 0.82, "gamma": 0.85, "tint": [1.03, 1.0, 0.97]},   # BGR tint
     },
+    "boom": {"push": [1.00, 1.04], "hero_h_frac": {"916": 0.40, "169": 0.78}, "pivot": {"916": [0.50, 0.55], "169": [0.50, 0.52]},
+             "flip": {"overshoot_deg": 5.0, "distance": 2.6, "darken": 0.40}, "hit": {"flash": 0.85, "flash_frames": 6, "shake_px": 7.0, "burst": 0.8}},
     "hero_2x": False,
 }
 
@@ -43,4 +45,11 @@ def deep(a, b):
 def load(path=None):
     c = copy.deepcopy(DEFAULT)
     if path: deep(c, json.load(open(path)))
+    t = json.load(open(f"{ROOT}/work/timing.json")); fps = t["fps_out"]
+    c["fps"] = fps; c["frames"] = int(t["frames_total"]); c["end_s"] = float(t["end_s"])
+    c["impact_f"] = int(t["impact_frame"])
+    c["finale_start_f"] = int(round(t["finale_start_s"] * fps))
+    c["silver_end_f"] = int(round(t.get("silver_hold_end_s", t["end_s"]) * fps))
+    c["flip_start_f"] = int(round(t.get("flip_start_s", t["end_s"]) * fps)); c["flip_end_f"] = int(round(t.get("flip_end_s", t["end_s"]) * fps))
+    c["boom_start_f"] = int(round(t.get("boom_start_s", t["end_s"]) * fps)); c["boom_hit_f"] = int(round(t.get("boom_hit_s", t["end_s"]) * fps))
     return c

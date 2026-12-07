@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "export-card-rect": "node --experimental-strip-types scripts/export_card_rect.mjs",
     "sync-timing": "node scripts/sync-timing.mjs",
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts Overlay169"

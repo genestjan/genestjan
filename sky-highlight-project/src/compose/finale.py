@@ -40,13 +40,14 @@ class Finale:
         self.hk = cv2.resize(hk * 255, sz, interpolation=cv2.INTER_AREA).astype(np.float32)
         self.dk = cv2.resize(dk * 255, sz, interpolation=cv2.INTER_AREA).astype(np.float32)
         self.card_mask = card_mask
-        self._hero(hero2x)
+        self.span = float(cfg['silver_end_f'] - 450)
+        self.hero_layer = HeroLayer(cfg, aspect, hero2x, fc[aspect], None, self.span)
         self._particles()
         self._rays_grid()
 
     # -------- background with parallax --------
     def bg(self, f):
-        p = (f - 450) / 329.0; z = 1 + (self.fc["bg_zoom"][1] - 1) * ease(p) * 1.0
+        p = (f - 450) / self.span; z = 1 + (self.fc["bg_zoom"][1] - 1) * ease(p) * 1.0
         cx, cy = self.C[0] * self.s0, self.C[1] * self.s0
         r = z * self.sb / self.s0
         M = np.float32([[r, 0, self.W / 2 - cx * r], [0, r, self.H / 2 - cy * r]])
@@ -55,6 +56,14 @@ class Finale:
         dk = cv2.warpAffine(self.dk, M, (self.W, self.H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         m = self.card_mask[..., None]
         return hk * m + dk * (1 - m)
+
+    def bg_dark(self, f):
+        p = (f - 450) / self.span; z = 1 + (self.fc['bg_zoom'][1] - 1) * ease(p)
+        cx, cy = self.C[0] * self.s0, self.C[1] * self.s0; r = z * self.sb / self.s0
+        M = np.float32([[r, 0, self.W / 2 - cx * r], [0, r, self.H / 2 - cy * r]])
+        return cv2.warpAffine(self.dk, M, (self.W, self.H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+    def hero(self, img, f): return self.hero_layer.draw(img, f)
 
     # -------- rays --------
     def _rays_grid(self):
@@ -105,17 +114,18 @@ class Finale:
         add = cv2.resize(L + B, (self.W, self.H), interpolation=cv2.INTER_LINEAR)[..., None] * 255 * (0.7 if not front else 0.5)
         return 255 - (255 - np.clip(img, 0, 255)) * (255 - np.clip(add, 0, 255)) / 255
 
-    # -------- hero --------
-    def _hero(self, hero2x):
-        fc = self.fc; fa = fc[self.aspect]; bb = json.load(open(f"{ROOT}/work/hero/bbox.json"))
+
+class HeroLayer:
+    def __init__(self, cfg, aspect, hero2x, fa, path2x=None, span=210.0):
+        self.W, self.H = OUT[aspect]; fc = cfg["finale"]; self.fc = fc; self.span = span
+        bb = json.load(open(f"{ROOT}/work/hero/bbox.json"))
         x0, y0, x1, y1 = bb["bbox_xyxy"]
         if hero2x:
-            im = cv2.imread(f"{ROOT}/work/upscale/hero_rgba_2x.png", cv2.IMREAD_UNCHANGED)
+            im = cv2.imread(path2x or f"{ROOT}/work/upscale/hero_rgba_2x.png", cv2.IMREAD_UNCHANGED)
             meta = json.load(open(f"{ROOT}/work/upscale/hero_2x_meta.json")); ox, oy = meta["crop_origin"]; res = meta["scale"]
         else:
             full = cv2.imread(f"{ROOT}/work/hero/hero_rgba.png", cv2.IMREAD_UNCHANGED)
             ox, oy, res = 889, 1372, 1; im = full[oy:oy + 1076, ox:ox + 959]
-        self.hero_src_res = res
         imf = im.astype(np.float32); a = imf[..., 3:] / 255
         pm = np.concatenate([imf[..., :3] * a, a], 2)
         pivot_full = ((x0 + x1) / 2, (y0 + y1) / 2)
@@ -167,11 +177,15 @@ class Finale:
         self.hero_A = (fa["pivot"][0] * self.W, fa["pivot"][1] * self.H)
         self.hz = fc["hero_zoom"]
 
-    def hero(self, img, f):
-        p = (f - 450) / 329.0; z = 1 + (self.hz[1] - 1) * ease(p); r = z / self.hz[1]
+    def layer(self, f):
+        p = (f - 450) / self.span if self.span else 1.0; z = 1 + (self.hz[1] - 1) * ease(p); r = z / self.hz[1]
         qx, qy = self.pivot_c; ax, ay = self.hero_A
         M = np.float32([[r, 0, ax - qx * r], [0, r, ay - qy * r]])
         h4 = cv2.warpAffine(self.can, M, (self.W, self.H), flags=cv2.INTER_LINEAR, borderValue=0)
         sh = cv2.warpAffine(self.shadow, M, (self.W, self.H), flags=cv2.INTER_LINEAR, borderValue=0)
+        return h4, sh
+
+    def draw(self, img, f):
+        h4, sh = self.layer(f)
         img = img * (1 - sh[..., None] * np.array([1.0, 1.0, 0.97], np.float32))
         return h4[..., :3] + img * (1 - h4[..., 3:])
