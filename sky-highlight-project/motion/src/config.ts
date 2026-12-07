@@ -35,7 +35,7 @@ export const config = {
     // card palette
     cardInk: '#262c3b',
     cardGreen: '#5C8E1A', // readable green for initials on the light card
-    gold1: '#C9A54A',
+    gold1: '#B8902F',
     gold2: '#F1D98A',
     bars: '#000000',
     qaBackground: '#7d8288', // only used by AllOverlays preview
@@ -82,13 +82,13 @@ export const config = {
   card: {
     ghostOpacity: 0.55, // B&W ghost portrait
     playerImage: '', // optional cut-out in public/ (used by PosterCard only), e.g. 'player.png'
-    titleWidth: 880, // big foil SKY width
-    titleBaselineY: 1010,
-    signatureBaselineY: 1062,
+    titleWidth: 840, // big foil SKY width
+    titleBaselineY: 1050,
+    signatureBaselineY: 1112,
     numberCap: 250, // big foil "5" cap height
     fullNameSize: 34,
     positionSize: 28,
-    signatureSize: 112,
+    signatureSize: 92,
     footerLineSize: 30,
     nameSize: 72,
     badgeSize: 46,

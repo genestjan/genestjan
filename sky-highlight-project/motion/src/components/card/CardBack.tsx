@@ -80,7 +80,7 @@ export const CardBack: React.FC<{config: SkyConfig; t: number; mode?: CardMode}>
           />
           {/* number */}
           <div style={{position: 'absolute', inset: 0, clipPath: `inset(0 0 ${(1 - numReveal) * 100}% 0)`, transform: `translateY(${(1 - numP) * 70}px)`}}>
-            <FoilText text={text.number || '5'} family={DISPLAY_FONT} metrics={m.num} fs={numFs} x={64} baselineY={74 + card.numberCap + 56} t={t} sweepAt={timing.titleIn + 0.4} ink={colors.cardInk} />
+            <FoilText text={text.number || '5'} family={DISPLAY_FONT} metrics={m.num} fs={numFs} x={64} baselineY={74 + card.numberCap + 72} t={t} sweepAt={timing.titleIn + 0.4} ink={colors.cardInk} />
           </div>
           {/* hero word */}
           <div style={{position: 'absolute', inset: 0, clipPath: `inset(0 0 ${(1 - titleReveal) * 100}% 0)`, transform: `translateY(${(1 - titleP) * 110}px)`}}>

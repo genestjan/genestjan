@@ -23,7 +23,8 @@ type Props = {
 
 /** Iridescent foil lettering: foil.png clipped to text, drifting, plus a one-off specular sweep. */
 export const FoilText: React.FC<Props> = ({text, family, weight = 400, metrics, fs, x, baselineY, centred, t, sweepAt, letterSpacing = 0, ink}) => {
-  const top = baselineY - metrics.base * fs;
+  // empirical +0.058em: Chrome's used ascent differs slightly from canvas fontBoundingBox
+  const top = baselineY - (metrics.base + 0.058) * fs;
   const sweep = prog(t, sweepAt, 0.9, easeInOut);
   const p = 20 + sweep * 60; // percent, see background-position maths for a 300%-wide band layer
   const common: React.CSSProperties = {

@@ -84,7 +84,7 @@ export const CardFront: React.FC<{config: SkyConfig; t: number; mode?: CardMode}
             </div>
           )}
           {/* full name above the hero word */}
-          <div style={{...label, position: 'absolute', left: 0, width: CARD_W, textAlign: 'center', top: card.titleBaselineY - 1010 + 380, fontWeight: 600, fontSize: card.fullNameSize, letterSpacing: '0.24em', ...stagger(timing.titleIn + 0.35)}}>
+          <div style={{...label, position: 'absolute', left: 0, width: CARD_W, textAlign: 'center', top: card.titleBaselineY - card.titleWidth * 0.652 - 68, fontWeight: 600, fontSize: card.fullNameSize, letterSpacing: '0.24em', ...stagger(timing.titleIn + 0.35)}}>
             <FullName text={text.fullName} color={ink} hi={colors.cardGreen} />
           </div>
 
@@ -112,29 +112,29 @@ export const CardFront: React.FC<{config: SkyConfig; t: number; mode?: CardMode}
           </div>
 
           {/* footer line + rule */}
-          <div style={{...label, position: 'absolute', left: 0, width: CARD_W, textAlign: 'center', top: 1112, fontWeight: 700, fontSize: card.footerLineSize, letterSpacing: '0.2em', ...stagger(timing.subtitleIn)}}>
+          <div style={{...label, position: 'absolute', left: 0, width: CARD_W, textAlign: 'center', top: 1148, fontWeight: 700, fontSize: card.footerLineSize, letterSpacing: '0.2em', ...stagger(timing.subtitleIn)}}>
             <Bullets text={text.footerLine} accent={colors.cardGreen} />
           </div>
-          <div style={{position: 'absolute', left: 64, top: 1166, width: 872, height: 2, background: 'linear-gradient(90deg, rgba(150,158,176,0), #9aa3b8 20%, #9aa3b8 80%, rgba(150,158,176,0))', transform: `scaleX(${ruleP})`}} />
+          <div style={{position: 'absolute', left: 64, top: 1198, width: 872, height: 2, background: 'linear-gradient(90deg, rgba(150,158,176,0), #9aa3b8 20%, #9aa3b8 80%, rgba(150,158,176,0))', transform: `scaleX(${ruleP})`}} />
 
           {/* bottom row: name | crests + swatches | badge */}
-          <div style={{position: 'absolute', left: 64, top: 1198, ...stagger(timing.footerIn)}}>
+          <div style={{position: 'absolute', left: 64, top: 1224, ...stagger(timing.footerIn)}}>
             <div style={{fontFamily: DISPLAY_FONT, fontSize: card.nameSize, lineHeight: 1, color: ink, letterSpacing: '0.01em'}}>{text.athlete}</div>
             <div style={{...label, fontWeight: 600, fontSize: 26, letterSpacing: '0.34em', marginTop: 8}}>{text.surname}</div>
             <div style={{width: 64, height: 5, background: colors.accent, marginTop: 14, boxShadow: 'none', outline: `1px solid ${ink}`}} />
           </div>
 
-          <div style={{position: 'absolute', left: 0, width: CARD_W, top: 1190, display: 'flex', justifyContent: 'center', gap: 22, ...stagger(timing.subtitleIn + 0.15)}}>
+          <div style={{position: 'absolute', left: 0, width: CARD_W, top: 1214, display: 'flex', justifyContent: 'center', gap: 22, ...stagger(timing.subtitleIn + 0.15)}}>
             <Img src={staticFile('crest_rangers.png')} style={{height: card.crestHeight, width: card.crestHeight}} />
             <Img src={staticFile('crest_coachjames.png')} style={{height: card.crestHeight, width: card.crestHeight}} />
           </div>
-          <div style={{position: 'absolute', left: 0, width: CARD_W, top: 1330, display: 'flex', justifyContent: 'center', gap: 14, ...stagger(timing.footerIn + 0.1)}}>
+          <div style={{position: 'absolute', left: 0, width: CARD_W, top: 1346, display: 'flex', justifyContent: 'center', gap: 14, ...stagger(timing.footerIn + 0.1)}}>
             {[colors.primary, colors.accent, '#FFFFFF'].map((c, i) => (
               <div key={i} style={{width: 26, height: 26, borderRadius: 13, background: c, border: `2px solid ${i === 2 ? '#9aa3b8' : 'rgba(255,255,255,0.9)'}`, outline: '1px solid rgba(60,70,95,0.45)'}} />
             ))}
           </div>
 
-          <div style={{position: 'absolute', right: 64, top: 1208, ...stagger(timing.footerIn + 0.1), textAlign: 'right'}}>
+          <div style={{position: 'absolute', right: 64, top: 1242, ...stagger(timing.footerIn + 0.1), textAlign: 'right'}}>
             <div style={{...label, fontWeight: 800, fontSize: card.badgeSize, letterSpacing: '0.22em', marginRight: '-0.22em'}}>{text.badgeCard}</div>
             <div style={{height: 6, marginTop: 12, backgroundImage: HOLO, backgroundSize: '200% 100%', backgroundPosition: `${-(t * 60) % 200}% 0`}} />
           </div>
