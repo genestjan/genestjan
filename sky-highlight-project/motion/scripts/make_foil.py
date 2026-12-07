@@ -10,12 +10,12 @@ def pnoise(sigma, seed):
     return (f - f.mean()) / f.std()
 warp = pnoise(60, 11) * 0.035 + pnoise(20, 12) * 0.012
 # thin diagonal bands, integer frequencies keep the tile seamless
-ph = 6 * x + 5 * y + 3 * warp * 10
+ph = 7 * x + 6 * y + 0.12 * warp * 10
 ph2 = 9 * x - 4 * y + 0.37
 band = np.sin(2 * np.pi * ph) * 0.8 + np.sin(2 * np.pi * ph2) * 0.2
 # pastel rainbow from cosine palette
 d = np.array([0.0, 0.33, 0.67])
-rainbow = 0.5 + 0.5 * np.cos(2 * np.pi * (band[..., None] * 0.55 + d))
+rainbow = 0.5 + 0.5 * np.cos(2 * np.pi * (band[..., None] * 0.5 + d))
 # soft diagonal light gradient + pearl base
 light = 0.5 + 0.5 * np.sin(2 * np.pi * (1 * x + 1 * y) + 0.6)
 base = 0.80 + 0.12 * light

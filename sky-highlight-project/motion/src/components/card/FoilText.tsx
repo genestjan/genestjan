@@ -42,7 +42,7 @@ export const FoilText: React.FC<Props> = ({text, family, weight = 400, metrics, 
   return (
     <>
       {/* hard edge + offset shadow, no blur */}
-      <div style={{...common, color: 'transparent', WebkitTextStroke: `${fs * 0.022}px ${ink}`, left: x + fs * 0.012, top: top + fs * 0.016, opacity: 0.9}}>{text}</div>
+      <div style={{...common, color: 'transparent', WebkitTextStroke: `${fs * 0.026}px ${ink}`, left: x + fs * 0.012, top: top + fs * 0.016, opacity: 0.9}}>{text}</div>
       <div
         style={{
           ...common,
@@ -53,6 +53,7 @@ export const FoilText: React.FC<Props> = ({text, family, weight = 400, metrics, 
           backgroundSize: `300% 100%, 1100px 1100px`,
           backgroundPosition: `${p}% 0, ${-t * 70}px ${t * 40}px`,
           backgroundRepeat: 'no-repeat, repeat',
+          WebkitTextStroke: `${fs * 0.011}px ${ink}`,
         }}
       >
         {text}

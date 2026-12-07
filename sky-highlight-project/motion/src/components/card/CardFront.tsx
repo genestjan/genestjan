@@ -84,14 +84,19 @@ export const CardFront: React.FC<{config: SkyConfig; t: number; mode?: CardMode}
             </div>
           )}
           {/* full name above the hero word */}
-          <div style={{...label, position: 'absolute', left: 0, width: CARD_W, textAlign: 'center', top: card.titleBaselineY - card.titleWidth * 0.652 - 68, fontWeight: 600, fontSize: card.fullNameSize, letterSpacing: '0.24em', ...stagger(timing.titleIn + 0.35)}}>
+          <div style={{...label, position: 'absolute', left: 0, width: CARD_W, textAlign: 'center', top: card.titleBaselineY - card.titleWidth * 0.652 - card.fullNameGap, fontWeight: 600, fontSize: card.fullNameSize, letterSpacing: '0.24em', ...stagger(timing.titleIn + 0.35)}}>
             <FullName text={text.fullName} color={ink} hi={colors.cardGreen} />
           </div>
 
-          {/* signature */}
-          <div style={{position: 'absolute', left: 60, top: card.signatureBaselineY - card.signatureSize * 1.05, transform: 'rotate(-5deg)', transformOrigin: '0 100%'}}>
+          {/* swatches + signature: left column under the number */}
+          <div style={{position: 'absolute', left: 64, top: card.swatchTop, display: 'flex', gap: 12, ...stagger(timing.footerIn)}}>
+            {[colors.primary, colors.accent, '#FFFFFF'].map((c, i) => (
+              <div key={i} style={{width: 30, height: 30, background: c, border: `2px solid ${colors.cardInk}`}} />
+            ))}
+          </div>
+          <div style={{position: 'absolute', left: 60, top: card.signatureTop, transform: 'rotate(-4deg)', transformOrigin: '0 100%'}}>
             <div style={{clipPath: `inset(-20% ${(1 - sigReveal) * 100}% -20% 0)`, position: 'relative'}}>
-              <div style={{fontFamily: SCRIPT_FONT, fontSize: card.signatureSize, lineHeight: 1, color: 'rgba(60,40,0,0.55)', whiteSpace: 'nowrap', position: 'absolute', left: 3, top: 4}}>{text.signature}</div>
+              <div style={{fontFamily: SCRIPT_FONT, fontSize: card.signatureSize, lineHeight: 1, color: 'rgba(60,40,0,0.5)', whiteSpace: 'nowrap', position: 'absolute', left: 2, top: 3}}>{text.signature}</div>
               <div
                 style={{
                   fontFamily: SCRIPT_FONT,
@@ -103,7 +108,7 @@ export const CardFront: React.FC<{config: SkyConfig; t: number; mode?: CardMode}
                   backgroundClip: 'text',
                   backgroundImage: `linear-gradient(100deg, ${colors.gold1} 0%, ${colors.gold2} 35%, ${colors.gold1} 60%, ${colors.gold2} 100%)`,
                   position: 'relative',
-                  padding: '0 12px',
+                  padding: '0 10px',
                 }}
               >
                 {text.signature}
@@ -128,12 +133,6 @@ export const CardFront: React.FC<{config: SkyConfig; t: number; mode?: CardMode}
             <Img src={staticFile('crest_rangers.png')} style={{height: card.crestHeight, width: card.crestHeight}} />
             <Img src={staticFile('crest_coachjames.png')} style={{height: card.crestHeight, width: card.crestHeight}} />
           </div>
-          <div style={{position: 'absolute', left: 0, width: CARD_W, top: 1346, display: 'flex', justifyContent: 'center', gap: 14, ...stagger(timing.footerIn + 0.1)}}>
-            {[colors.primary, colors.accent, '#FFFFFF'].map((c, i) => (
-              <div key={i} style={{width: 26, height: 26, borderRadius: 13, background: c, border: `2px solid ${i === 2 ? '#9aa3b8' : 'rgba(255,255,255,0.9)'}`, outline: '1px solid rgba(60,70,95,0.45)'}} />
-            ))}
-          </div>
-
           <div style={{position: 'absolute', right: 64, top: 1242, ...stagger(timing.footerIn + 0.1), textAlign: 'right'}}>
             <div style={{...label, fontWeight: 800, fontSize: card.badgeSize, letterSpacing: '0.22em', marginRight: '-0.22em'}}>{text.badgeCard}</div>
             <div style={{height: 6, marginTop: 12, backgroundImage: HOLO, backgroundSize: '200% 100%', backgroundPosition: `${-(t * 60) % 200}% 0`}} />

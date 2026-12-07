@@ -10,8 +10,14 @@ export const PosterCard: React.FC<OverlayProps> = ({config}) => {
   const t = config.timing.finaleStart + 3.5; // fully settled, before the final shine
   const r = useCardRect('poster');
   const img = config.card.playerImage;
+  const bg = config.card.posterBackground;
   return (
     <AbsoluteFill>
+      {bg ? (
+        <Img src={staticFile(bg)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'}} />
+      ) : (
+        <AbsoluteFill style={{background: 'linear-gradient(160deg, #e9ecf0 0%, #c9cdd4 100%)'}} />
+      )}
       <CardBack config={config} t={t} mode="poster" />
       {img && (
         <Img src={staticFile(img)} style={{position: 'absolute', left: r.x + r.w * 0.11, top: r.y + r.h * 0.12, width: r.w * 0.78, height: r.h * 0.86, objectFit: 'contain', objectPosition: 'bottom'}} />

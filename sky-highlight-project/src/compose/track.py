@@ -39,11 +39,14 @@ def run(step=3, threads=2, force=False):
         ys, xs = np.nonzero(lab == i)
         # use bbox centre (stable) weighted with centroid
         cx = (xs.min() + xs.max()) / 2 * 2160 / 512; cy = (ys.min() + ys.max()) / 2 * 2160 / 512
-        prev = np.array([cx, cy]); pts[n] = [float(cx), float(cy), float(s[cv2.CC_STAT_AREA]) * (2160 / 512) ** 2]
+        prev = np.array([cx, cy]); k_ = 2160 / 512
+        mx, my = float(xs.mean() * k_), float(ys.mean() * k_)   # mask centroid (torso-weighted, less arm-jitter)
+        pts[n] = [mx, my, float(s[cv2.CC_STAT_AREA]) * k_ ** 2, float(xs.min() * k_), float(ys.min() * k_), float(xs.max() * k_), float(ys.max() * k_)]
         print(n, pts[n], flush=True)
     json.dump({"raw": {str(k): v for k, v in pts.items()}}, open(out + ".raw", "w"))
     return finalize(pts)
 
+SIGMA_F = 24.0
 def finalize(pts, out=None):
     out = out or f"{ROOT}/work/comp/track.json"
     tm = timing()
@@ -51,12 +54,15 @@ def finalize(pts, out=None):
     X = np.array([pts[k][0] for k in ks]); Y = np.array([pts[k][1] for k in ks])
     # median filter to reject outliers then strong low-pass (sigma in samples)
     from scipy.signal import medfilt
+    T = np.array([[pts[k][3], pts[k][4], pts[k][5], pts[k][6]] for k in ks])
     X = medfilt(X, 5); Y = medfilt(Y, 5)
-    Xs = gaussian_filter1d(X, 2.0, mode="nearest"); Ys = gaussian_filter1d(Y, 2.0, mode="nearest")
     per = []
-    for f in range(450):
-        n, t = tm["render"][f]; s = n + t
-        per.append([float(np.interp(s, ks, Xs)), float(np.interp(s, ks, Ys))])
-    res = {"source_n": ks, "x": Xs.tolist(), "y": Ys.tolist(), "frames": per}
+    # interpolate to output-frame time, then strong low-pass in OUTPUT frames (sigma ~ 0.4 s)
+    S = np.array([tm["render"][f][0] + tm["render"][f][1] for f in range(450)])
+    cols = [np.interp(S, ks, v) for v in (X, Y, T[:, 0], T[:, 1], T[:, 2], T[:, 3])]
+    sm = [gaussian_filter1d(c, SIGMA_F, mode="nearest") for c in cols]
+    per = [[float(sm[0][f]), float(sm[1][f])] for f in range(450)]
+    ext = [[float(sm[2][f]), float(sm[3][f]), float(sm[4][f]), float(sm[5][f])] for f in range(450)]  # head/feet extents
+    res = {"source_n": ks, "frames": per, "bbox_frames": ext}
     json.dump(res, open(out, "w"))
     return res

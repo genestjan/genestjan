@@ -80,15 +80,20 @@ export const config = {
   },
   // Holographic trading card (finale). Sizes are in card design units: the card is 1000 wide x 1400 tall.
   card: {
-    ghostOpacity: 0.55, // B&W ghost portrait
+    ghostOpacity: 0.45, // B&W ghost portrait
+    faceWash: 0.3, // white wash over the see-through card interior (0 = fully clear)
+    posterBackground: '', // optional plate in public/ behind the PosterCard; '' = neutral light-grey gradient
     playerImage: '', // optional cut-out in public/ (used by PosterCard only), e.g. 'player.png'
-    titleWidth: 840, // big foil SKY width
-    titleBaselineY: 1050,
-    signatureBaselineY: 1112,
-    numberCap: 250, // big foil "5" cap height
+    titleWidth: 780, // big foil SKY width
+    titleBaselineY: 1090,
+    signatureTop: 438, // signature sits in the left column under the swatches
+    swatchTop: 392,
+    numberCap: 220, // big foil "5" cap height
     fullNameSize: 34,
+    fullNameGap: 96, // distance from the top of the big SKY up to the full-name line
+
     positionSize: 28,
-    signatureSize: 92,
+    signatureSize: 60,
     footerLineSize: 30,
     nameSize: 72,
     badgeSize: 46,

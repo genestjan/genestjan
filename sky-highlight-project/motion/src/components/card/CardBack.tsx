@@ -9,6 +9,10 @@ import {useMetrics} from './metrics';
 
 export const RADIUS = 46;
 
+// rounded-rect path (shadow rings only, so the see-through card interior stays clean)
+const rr = (x: number, y: number, w: number, h: number, r: number) =>
+  `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+
 /** Everything that sits BEHIND the player cut-out: card face, ghost portrait, foil SKY and number. */
 export const CardBack: React.FC<{config: SkyConfig; t: number; mode?: CardMode}> = ({config: cfg, t, mode = 'video'}) => {
   const {fps} = useVideoConfig();
@@ -38,12 +42,16 @@ export const CardBack: React.FC<{config: SkyConfig; t: number; mode?: CardMode}>
     <AbsoluteFill>
       <div style={{position: 'absolute', left: r.x, top: r.y, width: CARD_W, height: CARD_H, transform: `scale(${r.k})`, transformOrigin: '0 0'}}>
         {/* layered translucent drop shadow, no blur */}
-        {shadowStep.map((o, i) => (
-          <div
-            key={i}
-            style={{position: 'absolute', left: -(i * 6), top: 10 + i * 8, width: CARD_W + i * 12, height: CARD_H + i * 10, borderRadius: RADIUS + i * 6, background: `rgba(0,0,0,${o * face})`}}
-          />
-        ))}
+        <svg width={CARD_W} height={CARD_H} style={{position: 'absolute', left: 0, top: 0, overflow: 'visible'}}>
+          {shadowStep.map((o, i) => (
+            <path
+              key={i}
+              fillRule="evenodd"
+              fill={`rgba(0,0,0,${o * face})`}
+              d={`${rr(-(i * 6), 10 + i * 8, CARD_W + i * 12, CARD_H + i * 10, RADIUS + i * 6)} ${rr(0, 0, CARD_W, CARD_H, RADIUS)}`}
+            />
+          ))}
+        </svg>
         <div
           style={{
             position: 'absolute',
@@ -51,29 +59,18 @@ export const CardBack: React.FC<{config: SkyConfig; t: number; mode?: CardMode}>
             borderRadius: RADIUS,
             overflow: 'hidden',
             opacity: face,
-            background: 'linear-gradient(158deg, #ffffff 0%, #eef1f6 38%, #dfe4ec 62%, #f7f8fb 100%)',
+            background: `radial-gradient(ellipse at 50% 45%, rgba(255,255,255,${card.faceWash}) 0%, rgba(255,255,255,${card.faceWash}) 55%, rgba(18,22,28,0.3) 100%)`,
           }}
         >
-          {/* faint holo wash */}
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              backgroundImage: `url(${staticFile('foil.jpg')})`,
-              backgroundSize: '1500px 1500px',
-              backgroundPosition: `${-t * 30}px ${-t * 18}px`,
-              opacity: 0.2,
-            }}
-          />
           {/* ghost portrait */}
           <Img
             src={staticFile('portrait_ghost.png')}
             style={{
               position: 'absolute',
-              left: 500,
-              top: 24,
-              width: 450,
-              height: 540,
+              left: 555,
+              top: 14,
+              width: 417,
+              height: 500,
               opacity: card.ghostOpacity * ghost,
               transform: `translateY(${(1 - ghost) * 26}px)`,
             }}
