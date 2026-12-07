@@ -69,10 +69,10 @@ export const CardBack: React.FC<{config: SkyConfig; t: number; mode?: CardMode}>
             src={staticFile('portrait_ghost.png')}
             style={{
               position: 'absolute',
-              left: 555,
-              top: 14,
-              width: 417,
-              height: 500,
+              left: 505,
+              top: 8,
+              width: 475,
+              height: 570,
               opacity: card.ghostOpacity * ghost,
               transform: `translateY(${(1 - ghost) * 26}px)`,
             }}

@@ -40,6 +40,7 @@ export const BoomFront: React.FC<{config: SkyConfig; t: number; mode?: CardMode}
   const lower = prog(t, nameAt + 0.2, 0.4, easeOut);
   const burst5 = interpolate(t - (nameAt + 0.3), [0, 0.1, 0.22], [0, 1.2, 1], {...clamp, easing: Easing.out(Easing.cubic)});
 
+  const badge = interpolate(t - (timing.boomHit + 0.1), [0, 0.1, 0.24], [0, 1.15, 1], {...clamp, easing: Easing.out(Easing.cubic)});
   const fsS = boom.nameWidth / m.surname.w;
   const capS = m.surname.cap * fsS;
   const fsF = boom.firstSize;
@@ -111,6 +112,24 @@ export const BoomFront: React.FC<{config: SkyConfig; t: number; mode?: CardMode}
               <text x={868} y={1340} textAnchor="middle" fontFamily={COMIC_FONT} fontSize={66} fill="#14141c">
                 #{text.number}
               </text>
+            </g>
+
+            {/* colour headshot badge, top-left: starburst + white/black rings + SKY ribbon */}
+            <g transform={`translate(${boom.headshotX} ${boom.headshotY}) scale(${badge}) translate(${-boom.headshotX} ${-boom.headshotY})`}>
+              <path d={starPath(boom.headshotX, boom.headshotY, boom.headshotSize * 0.66, 13, 0.7, 0.2)} fill="#ffd21a" stroke="#14141c" strokeWidth={8} strokeLinejoin="round" />
+              <circle cx={boom.headshotX} cy={boom.headshotY} r={boom.headshotSize / 2 + 16} fill="#14141c" />
+              <circle cx={boom.headshotX} cy={boom.headshotY} r={boom.headshotSize / 2 + 8} fill="#fff" />
+              <clipPath id="hsClip">
+                <circle cx={boom.headshotX} cy={boom.headshotY} r={boom.headshotSize / 2} />
+              </clipPath>
+              <image href={staticFile('headshot_circle.png')} x={boom.headshotX - boom.headshotSize / 2} y={boom.headshotY - boom.headshotSize / 2} width={boom.headshotSize} height={boom.headshotSize} clipPath="url(#hsClip)" />
+              <circle cx={boom.headshotX} cy={boom.headshotY} r={boom.headshotSize / 2} fill="none" stroke="#14141c" strokeWidth={4} />
+              <g transform={`rotate(-6 ${boom.headshotX} ${boom.headshotY + boom.headshotSize / 2})`}>
+                <path d={`M${boom.headshotX - 70} ${boom.headshotY + boom.headshotSize / 2 - 6} h140 l-10 46 h-140 z`} fill="#ff7a1a" stroke="#14141c" strokeWidth={5} strokeLinejoin="round" />
+                <text x={boom.headshotX - 5} y={boom.headshotY + boom.headshotSize / 2 + 32} textAnchor="middle" fontFamily={COMIC_FONT} fontSize={42} letterSpacing={3} fill="#fff" stroke="#14141c" strokeWidth={1.5}>
+                  {text.athlete}
+                </text>
+              </g>
             </g>
 
             {/* clear acrylic slab: bevelled translucent edge + highlights */}

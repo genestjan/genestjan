@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill} from 'remotion';
+import {AbsoluteFill, Img, staticFile} from 'remotion';
 import type {OverlayProps} from '../config';
 import {easeIn, easeInOut, easeOut, prog, sampleKeyframes, useT} from '../anim';
 import {useLayout} from '../layout';
@@ -23,8 +23,8 @@ export const Callout: React.FC<OverlayProps> = ({config: cfg}) => {
   const line = prog(t, tIn + 0.1, 0.45, easeInOut) * (1 - prog(t, tOut - 0.4, 0.3, easeInOut));
   const tag = prog(t, tIn + 0.3, 0.55, easeOut) * (1 - prog(t, tOut - 0.55, 0.3, easeIn));
 
-  const W = 430 * u;
   const H = 172 * u;
+  const W = 430 * u + H;
   const gapX = 120 * u;
   const gapY = 100 * u;
   const toLeft = ax > w * 0.6 || (L.portrait && ax > w * 0.5);
@@ -85,6 +85,9 @@ export const Callout: React.FC<OverlayProps> = ({config: cfg}) => {
         }}
       >
         <div style={{width: 10 * u, background: colors.accent}} />
+        <div style={{width: H - 28 * u, height: H - 28 * u, margin: `${14 * u}px 0 ${14 * u}px ${18 * u}px`, borderRadius: '50%', border: `${4 * u}px solid ${colors.accent}`, boxSizing: 'content-box', flex: 'none', overflow: 'hidden', background: '#bfe3ff'}}>
+          <Img src={staticFile('headshot_circle.png')} style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+        </div>
         <div style={{padding: `${14 * u}px ${28 * u}px`, display: 'flex', flexDirection: 'column', justifyContent: 'center'}}>
           <div
             style={{

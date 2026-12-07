@@ -96,10 +96,13 @@ export const config = {
     firstSize: 112, // "SKY" above the surname
     nameTilt: -5,
     crestSize: 98,
+    headshotSize: 250, // colour headshot badge diameter (design units, ~25% of card width)
+    headshotX: 180, // badge centre
+    headshotY: 205,
   },
   // Holographic trading card (finale). Sizes are in card design units: the card is 1000 wide x 1400 tall.
   card: {
-    ghostOpacity: 0.45, // B&W ghost portrait
+    ghostOpacity: 0.85, // B&W ghost portrait (high contrast so he is recognisable)
     faceWash: 0.3, // white wash over the see-through card interior (0 = fully clear)
     posterBackground: '', // optional plate in public/ behind the PosterCard; '' = neutral light-grey gradient
     playerImage: '', // optional cut-out in public/ (used by PosterCard only), e.g. 'player.png'

@@ -16,7 +16,7 @@ col = rgb.copy(); col.putalpha(cut.split()[3])
 col.save('public/headshot_color.png')
 # circle version over a soft sky gradient, face-centred
 S = 900
-cx, cy, r = 500, 420, 400  # 2x crop coords, face-centred with headroom
+cx, cy, r = 500, 470, 400  # 2x crop coords, face-centred with headroom
 box = (cx - r, cy - r, cx + r, cy + r)
 face = col.crop(box).resize((S, S), Image.LANCZOS)
 bg = Image.new('RGB', (S, S))
