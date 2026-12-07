@@ -18,9 +18,11 @@ DEFAULT = {
     "impact_f": 360,
     "shake": {"len": 13, "max_px": 12.0, "seed": 7, "freq": 0.85, "decay": 0.28},
     "bloom": {"peak": 0.12, "tau": 4.0, "thr": 0.55},
+    "impact_fx": {"len": 8, "lines": 0.9, "n_lines": 64, "r_in": 0.20, "line_decay": 0.8, "flash": 0.55, "flash_len": 5},   # speed lines + neon flash, f360..f367
+    "kinetic": {"f0": 230, "f1": 330},
     "trail": {"f_start": 360, "f_end": 420, "length": 24, "width": 20.0, "core": 5.0, "glow": 1.0},
     # ---- transition ----
-    "transition": {"start": 438, "peak": 450, "decay": 14, "whip_px": 220},
+    "transition": {"start": 438, "peak": 450, "decay": 14, "whip_px": 220, "flash_peak": 0.86, "gain": 0.8},   # flash_peak/gain cap the whip white-out (<=2 frames above mean 235)
     # ---- finale (per aspect). hero placed by pivot (fractions of frame) and height (fraction of frame height) ----
     "finale": {
         "bg_zoom": [1.00, 1.03], "hero_zoom": [1.00, 1.07],
@@ -33,6 +35,8 @@ DEFAULT = {
     },
     "boom": {"push": [1.00, 1.04], "hero_h_card": 0.68, "pivot_card": [0.53, 0.61], "hero_pop": [0.92, 1.03], "hero_push": 1.06,
              "flip": {"overshoot_deg": 5.0, "distance": 2.6, "darken": 0.40}, "hit": {"flash": 0.85, "flash_frames": 6, "shake_px": 7.0, "burst": 0.8}},
+    "boom_fx": {"slab_pad": 0.036, "shadow": 0.38, "glass": 0.30, "gloss": 0.075, "reflect": 0.20, "fade_extra": 4,
+                "shines": [[11.8, 12.6], [13.5, 14.3]], "shine": 0.9, "shine_angle": 38.0, "shine_width": 0.085},
     "hero_2x": False,
 }
 

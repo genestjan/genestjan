@@ -105,12 +105,13 @@ def transition(img, f, cfg):
         h2 = cv2.filter2D(h2, -1, ker, borderType=cv2.BORDER_REFLECT)
         blurred = cv2.resize(h2, (W, H), interpolation=cv2.INTER_LINEAR)
         img = img * (1 - p) + blurred * p
-    img = img * (1 + 1.2 * p ** 2)
+    img = img * (1 + t.get("gain", 1.2) * p ** 2)
     return img
 
 def flash_alpha(f, cfg):
     t = cfg["transition"]
+    pk = t.get("flash_peak", 1.0)   # cap so the whip never sits at pure white for more than ~2 frames
     if f < t["start"] + 4: return 0.0
-    if f <= t["peak"]: return float(((f - (t["start"] + 4)) / (t["peak"] - t["start"] - 4)) ** 2.2)
+    if f <= t["peak"]: return pk * float(((f - (t["start"] + 4)) / (t["peak"] - t["start"] - 4)) ** 2.2)
     k = (f - t["peak"]) / t["decay"]
-    return float(max(0.0, 1 - k) ** 2)
+    return pk * float(max(0.0, 1 - k) ** 2)

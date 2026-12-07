@@ -123,7 +123,7 @@ class Flip:
         return pm[..., :3] * dark + out * (1 - a)
 
     # ---- hit FX ----
-    def hit(self, img, f):
+    def hit(self, img, f, light=0.0):
         c = self.cfg; k = f - c["boom_hit_f"]; hc = self.bc["hit"]
         if k < 0 or k > 28: return img
         cx, cy = self.rect[0] + self.rect[2] / 2, self.rect[1] + self.rect[3] / 2
@@ -139,7 +139,12 @@ class Flip:
             cv2.line(add, (int((cx + np.cos(a) * r0) / 2), int((cy + np.sin(a) * r0) / 2)), (int((cx + np.cos(a) * r1) / 2), int((cy + np.sin(a) * r1) / 2)), (0.5 * al, 0.9 * al, 1.0 * al), 2, cv2.LINE_AA)
         add = cv2.GaussianBlur(add, (0, 0), 1.5) * 255 * hc["burst"]
         add = cv2.resize(add, (W, H), interpolation=cv2.INTER_LINEAR)
-        img = 255 - (255 - np.clip(img, 0, 255)) * (255 - np.clip(add, 0, 255)) / 255
+        scr = 255 - (255 - np.clip(img, 0, 255)) * (255 - np.clip(add, 0, 255)) / 255
+        if light > 0:   # screen-blended white vanishes on the light stage: normal-over a deeper neon tint instead
+            m = np.clip(add.max(-1, keepdims=True) / 255 * 1.1, 0, 1) * 0.55
+            lit = img * (1 - m) + np.array([40, 205, 120], np.float32) * m
+            img = scr * (1 - light) + lit * light
+        else: img = scr
         if k < hc["flash_frames"]:
             fa = hc["flash"] * (1 - k / hc["flash_frames"]) ** 2
             img = img * (1 - fa) + 255 * fa

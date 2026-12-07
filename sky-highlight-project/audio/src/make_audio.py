@@ -32,7 +32,7 @@ TIMELINE = dict(            # seconds
     hook_hit=0.22,          # scroll-stopper: reverse swell 0 -> hook_hit, hit lands at hook_hit
     riser_gap=0.12,         # riser cuts to silence this long before impact
     roar_end=None,          # crowd roar fades out by flip_end unless set
-    TEXT_POPS=[1.0, 5.0],   # times (s) of on-screen text pops; each gets a short swoosh that peaks at the pop
+    TEXT_POPS=[0.65, 2.7],  # Badge panel snaps ~0.65s, Callout tag ~2.7s (measured from overlay alpha); each gets a short swoosh that peaks at the pop
 )
 # Master timing: work/timing.json is the source of truth (defaults above are the fallback).
 TIMING_JSON = Path(__file__).resolve().parents[2] / "work" / "timing.json"

@@ -80,6 +80,14 @@ export const config = {
       {t: 5.2, x: 0.54, y: 0.58},
     ] as Keyframe[],
   },
+  // Kinetic word block (before the snap). x/y = centre as fraction of frame, placed clear of the tracked subject and the callout tag.
+  kinetic: {
+    text: 'WATCH THIS',
+    in: 4.0,
+    out: 5.3,
+    portrait: {x: 0.5, y: 0.155, size: 168},
+    landscape: {x: 0.25, y: 0.45, size: 172},
+  },
   impactPoint: {
     landscape: {x: 0.52, y: 0.62} as Point,
     portrait: {x: 0.5, y: 0.6} as Point,

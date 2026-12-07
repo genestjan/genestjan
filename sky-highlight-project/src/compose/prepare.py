@@ -56,5 +56,6 @@ def main(argv):
         render(f"Callout{asp}", f"{int(live['timing']['callout']['in']*60)-2}-{int(live['timing']['callout']['out']*60)+3}", p)
         render(f"Impact{asp}", f"{cfg['impact_f']}-{cfg['impact_f']+68}", p)
         render(f"Badge{asp}", "0-140", p)
+        render(f"KineticText{asp}", f"{cfg['kinetic']['f0']}-{cfg['kinetic']['f1']}", p)
         render(f"Letterbox{asp}", "0-60", p)
         render(f"Letterbox{asp}", "440-520", p, clean=False)

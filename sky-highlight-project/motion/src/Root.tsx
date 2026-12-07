@@ -6,6 +6,7 @@ import {Callout} from './components/Callout';
 import {FinaleBack} from './components/FinaleBack';
 import {FinaleFront} from './components/FinaleFront';
 import {Impact} from './components/Impact';
+import {KineticText} from './components/KineticText';
 import {Letterbox} from './components/Letterbox';
 import {config, defaultProps} from './config';
 import {Overlay} from './Overlay';
@@ -22,6 +23,7 @@ const layers = [
   {id: 'Badge', component: Badge},
   {id: 'Callout', component: Callout},
   {id: 'Impact', component: Impact},
+  {id: 'KineticText', component: KineticText},
   {id: 'FinaleBack', component: FinaleBack},
   {id: 'FinaleFront', component: FinaleFront},
   {id: 'BoomBack', component: BoomBackLayer},
