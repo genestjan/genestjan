@@ -12,3 +12,4 @@ __pycache__/
 .env.*
 !.env.example
 SKY_highlight_*.mp4
+SKY_poster*.png
