@@ -24,14 +24,14 @@ DEFAULT = {
     # ---- finale (per aspect). hero placed by pivot (fractions of frame) and height (fraction of frame height) ----
     "finale": {
         "bg_zoom": [1.00, 1.03], "hero_zoom": [1.00, 1.07],
-        "916": {"hero_h_frac": 0.40, "pivot": [0.50, 0.55], "plate_crop_cy": 0.5},
-        "169": {"hero_h_frac": 0.78, "pivot": [0.50, 0.52], "plate_crop_cy_full": 1930},
+        "916": {"hero_h_frac": 0.28, "pivot": [0.50, 0.51], "plate_crop_cy": 0.5},
+        "169": {"hero_h_frac": 0.355, "pivot": [0.50, 0.605], "plate_crop_cy_full": 1930},
         "light_dir": [-0.6, -0.8],          # direction TOWARDS the light (x right, y down): from upper left
         "rim": 0.55, "shadow": 0.45,
         "rays": 0.30, "particles": 70,
         "silver": {"lift": 0.18, "gain": 0.82, "gamma": 0.85, "tint": [1.03, 1.0, 0.97]},   # BGR tint
     },
-    "boom": {"push": [1.00, 1.04], "hero_h_frac": {"916": 0.40, "169": 0.78}, "pivot": {"916": [0.50, 0.55], "169": [0.50, 0.52]},
+    "boom": {"push": [1.00, 1.04], "hero_h_frac": {"916": 0.28, "169": 0.355}, "pivot": {"916": [0.50, 0.51], "169": [0.50, 0.605]},
              "flip": {"overshoot_deg": 5.0, "distance": 2.6, "darken": 0.40}, "hit": {"flash": 0.85, "flash_frames": 6, "shake_px": 7.0, "burst": 0.8}},
     "hero_2x": False,
 }

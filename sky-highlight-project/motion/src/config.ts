@@ -58,6 +58,7 @@ export const config = {
     flipEnd: o.flip_end_s ?? 11.5,
     boomStart: o.boom_start_s ?? 11.5, // BOOM card visible from here
     boomHit: o.boom_hit_s ?? 11.6, // BOOM! pops in
+    externalFlip: true, // true: the compositor flips the cards (silver stays flat until flipEnd; BOOM layers drawn from flipStart, unflipped)
   },
   bars: {
     landscapeAspect: 2.39, // 16:9 frame -> 2.39:1 picture
@@ -82,6 +83,19 @@ export const config = {
   impactPoint: {
     landscape: {x: 0.52, y: 0.62} as Point,
     portrait: {x: 0.5, y: 0.6} as Point,
+  },
+  // Comic-pop BOOM card (same card rectangle as the silver card). Design units: 1000 x 1400.
+  boom: {
+    word: 'BOOM!',
+    width: 790, // BOOM! lettering width
+    baselineY: 590, // vertical centre of the lettering
+    burstRadius: 400,
+    tilt: -8, // degrees
+    nameWidth: 780, // RAMIREZ width
+    nameBaselineY: 1205,
+    firstSize: 112, // "SKY" above the surname
+    nameTilt: -5,
+    crestSize: 98,
   },
   // Holographic trading card (finale). Sizes are in card design units: the card is 1000 wide x 1400 tall.
   card: {

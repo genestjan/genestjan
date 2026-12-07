@@ -52,9 +52,10 @@ class Flip:
             r = np.hypot(xx - w / 2, yy - h / 2) / h
             img = np.zeros((h, w, 3), np.float32)
             img[..., 0] = 40 + 30 * rays; img[..., 1] = 190 + 40 * rays - 120 * r; img[..., 2] = 255
+            img = np.clip(img, 0, 255).astype(np.uint8)
             cv2.putText(img, "BOOM!", (int(w * 0.08), int(h * 0.55)), cv2.FONT_HERSHEY_DUPLEX, w / 130, (20, 20, 20), int(w / 40) + 3, cv2.LINE_AA)
             cv2.putText(img, "(placeholder)", (int(w * 0.3), int(h * 0.9)), cv2.FONT_HERSHEY_SIMPLEX, w / 500, (20, 20, 20), 2, cv2.LINE_AA)
-            self.placeholder = img
+            self.placeholder = img.astype(np.float32)
         return self.placeholder
 
     def boom_face(self, f, mask):

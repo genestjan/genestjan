@@ -9,6 +9,7 @@ import {Impact} from './components/Impact';
 import {Letterbox} from './components/Letterbox';
 import {config, defaultProps} from './config';
 import {Overlay} from './Overlay';
+import {BoomBackLayer, BoomFrontLayer, BoomPoster, BoomPreview} from './components/boom/BoomLayers';
 import {PosterCard} from './components/PosterCard';
 
 const formats = [
@@ -23,6 +24,9 @@ const layers = [
   {id: 'Impact', component: Impact},
   {id: 'FinaleBack', component: FinaleBack},
   {id: 'FinaleFront', component: FinaleFront},
+  {id: 'BoomBack', component: BoomBackLayer},
+  {id: 'BoomFront', component: BoomFrontLayer},
+  {id: 'BoomPreview', component: BoomPreview},
 ] as const;
 
 const duration = Math.round(config.timing.end * config.fps);
@@ -46,6 +50,7 @@ export const RemotionRoot: React.FC = () => (
         ))}
       </React.Fragment>
     ))}
+    <Composition id="BoomPoster" component={BoomPoster} durationInFrames={1} fps={config.fps} width={1080} height={1512} defaultProps={defaultProps} />
     <Composition id="PosterCard" component={PosterCard} durationInFrames={1} fps={config.fps} width={1080} height={1512} defaultProps={defaultProps} />
   </>
 );

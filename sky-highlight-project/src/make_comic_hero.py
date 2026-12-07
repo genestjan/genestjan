@@ -92,9 +92,6 @@ def main():
     ed = (keep * 255).astype(np.uint8)
     L2 = lbl.reshape(H, W).astype(np.int32)
     dif = np.zeros((H, W), bool)
-    for sh in ((0, 1), (1, 0)):
-        nb = np.roll(L2, sh, (0, 1))
-        dd = np.linalg.norm(cen[L2] - cen[nb], axis=-1) if False else None
     cd = np.linalg.norm(cen[:, None] - cen[None], axis=-1)            # label-pair Lab distance
     for sh in ((0, 1), (1, 0)):
         nb = np.roll(L2, sh, (0, 1))
@@ -102,6 +99,9 @@ def main():
     dif = cv2.morphologyEx(dif.astype(np.uint8) * 255, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
     dif = np.where(cv2.GaussianBlur(sm, (0, 0), 0.1).max(-1) > 0, dif, 0).astype(np.uint8)
     ed = np.maximum(ed, dif)
+    n2, l2, st2, _ = cv2.connectedComponentsWithStats((ed > 0).astype(np.uint8), connectivity=8)
+    big = np.where(st2[:, cv2.CC_STAT_AREA] >= 70)[0]; big = big[big > 0]
+    ed = (np.isin(l2, big) * 255).astype(np.uint8)
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
     ed = cv2.dilate(ed, k)
     ink = cv2.GaussianBlur(ed.astype(np.float32) / 255, (0, 0), 1.0)
@@ -128,13 +128,22 @@ def main():
     Hc, Wc = H + 2 * pad, W + 2 * pad
     A = np.zeros((Hc, Wc), np.float32); A[pad:pad + H, pad:pad + W] = a
     mask = (A > 0.4).astype(np.uint8)
+    # bridge ball to boot (capsule) so the ball is part of ONE sticker silhouette
+    bxo, byo, bro = int(bx + pad), int(by + pad), int(br)
+    sub = np.zeros_like(mask); sub[pad:pad + H, pad:pad + W] = (a > 0.5)
+    ballm = np.zeros_like(mask); cv2.circle(ballm, (bxo, byo), bro, 1, -1)
+    rest = sub & (1 - ballm)
+    ry_, rx_ = np.where(rest > 0)
+    dd_ = (ry_ - byo) ** 2 + (rx_ - bxo) ** 2; k_ = np.argmin(dd_)
+    cv2.line(mask, (bxo, byo), (int(rx_[k_]), int(ry_[k_])), 1, int(bro * 0.9))
     dist = cv2.distanceTransform(1 - mask, cv2.DIST_L2, 5)
-    def disk(r):
-        s = np.clip(r + 0.5 - dist, 0, 1)
-        # smooth the contour (rounds concave notches) then re-sharpen with AA
-        s = cv2.GaussianBlur(s, (0, 0), 7.0)
-        return smoothstep(0.4, 0.6, s)
-    white = np.maximum(disk(R), A); black = np.maximum(disk(R + Lw), white)
+    s0 = cv2.GaussianBlur((dist <= R).astype(np.float32), (0, 0), 10)
+    wb = (s0 > 0.5).astype(np.uint8)
+    sd = cv2.distanceTransform(1 - wb, cv2.DIST_L2, 5) - cv2.distanceTransform(wb, cv2.DIST_L2, 5)
+    white = np.maximum(np.clip(0.5 - sd, 0, 1), A)
+    black = np.maximum(np.clip(Lw + 0.5 - sd, 0, 1), white)
+    ncomp = cv2.connectedComponents((white > 0.5).astype(np.uint8))[0] - 1
+    print("white components:", ncomp)
     shadow = np.zeros_like(black)
     dx, dy = P["shadow_off"]
     M = np.float32([[1, 0, dx], [0, 1, dy]])
