@@ -11,3 +11,4 @@ __pycache__/
 .env
 .env.*
 !.env.example
+SKY_highlight_*.mp4
