@@ -1,4 +1,4 @@
-# portrait_ghost.png and crest.png from raw/ via rembg
+# portrait_ghost.png from raw/ via rembg (birefnet-general)
 import os, numpy as np
 from PIL import Image, ImageOps, ImageEnhance
 os.environ['U2NET_HOME'] = '/home/user/genestjan/sky-highlight-project/models'
@@ -20,9 +20,4 @@ a = a * fade[:, None]
 out = Image.merge('LA', (g, Image.fromarray((a * 255).astype(np.uint8))))
 out = out.convert('RGBA').resize((gw * 2, gh * 2), Image.LANCZOS)
 out.save('public/portrait_ghost.png')
-# --- crest
-cr = Image.open(f'{root}/raw/FB_IMG_1796645301343.jpg').convert('RGB')
-cut = remove(cr, session=new_session('isnet-general-use', providers=['CPUExecutionProvider']))
-cut = cut.crop(cut.getbbox())
-cut.save('public/crest.png')
-print('assets ok', out.size, cut.size)
+print('portrait ok', out.size)  # crests: see make_crests.py

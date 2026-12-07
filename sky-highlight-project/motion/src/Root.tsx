@@ -9,6 +9,7 @@ import {Impact} from './components/Impact';
 import {Letterbox} from './components/Letterbox';
 import {config, defaultProps} from './config';
 import {Overlay} from './Overlay';
+import {PosterCard} from './components/PosterCard';
 
 const formats = [
   {suffix: '169', width: 1920, height: 1080},
@@ -45,5 +46,6 @@ export const RemotionRoot: React.FC = () => (
         ))}
       </React.Fragment>
     ))}
+    <Composition id="PosterCard" component={PosterCard} durationInFrames={1} fps={config.fps} width={1080} height={1512} defaultProps={defaultProps} />
   </>
 );

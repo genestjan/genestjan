@@ -15,11 +15,15 @@ export const config = {
     badge: 'DISTRICT 10 • GSCAA',
     athlete: 'SKY',
     team: 'SPED RANGERS',
-    subtitle: 'SPED RANGERS • DISTRICT 10',
-    footer: 'GSCAA',
-    number: '5', // jersey number, shown as "#5" in the callout; set '' to hide
+    fullName: 'SHAN KYLE YUAN L. RAMIREZ', // first letters of the first three words spell SKY (highlighted)
+    surname: 'RAMIREZ',
+    position: 'LEFT WING / STRIKER', // '' hides it
+    signature: 'Shan Ramirez #5',
+    footerLine: '#5 • SPED RANGERS • DISTRICT 10',
+    badgeCard: 'GSCAA',
     // GSCAA = General Santos City Athletic Association (reference only, not rendered)
     footerLong: 'General Santos City Athletic Association',
+    number: '5', // jersey number, shown as "#5" in the callout; set '' to hide
   },
   colors: {
     // Kit: black with neon-green leopard print (sampled from the jersey)
@@ -27,7 +31,12 @@ export const config = {
     accent: '#A6F03C', // neon green
     secondary: '#739C32', // sampled darker green, for gradients
     ink: '#FFFFFF',
-    panel: 'rgba(8,12,28,0.86)',
+    panel: 'rgba(14,14,16,0.88)',
+    // card palette
+    cardInk: '#262c3b',
+    cardGreen: '#5C8E1A', // readable green for initials on the light card
+    gold1: '#C9A54A',
+    gold2: '#F1D98A',
     bars: '#000000',
     qaBackground: '#7d8288', // only used by AllOverlays preview
   },
@@ -69,13 +78,24 @@ export const config = {
     landscape: {x: 0.52, y: 0.62} as Point,
     portrait: {x: 0.5, y: 0.6} as Point,
   },
-  finale: {
-    // fraction of frame width the SKY title fills
-    titleWidth: {landscape: 0.66, portrait: 0.7},
-    // vertical centre of the title (fraction of frame height)
-    titleY: {landscape: 0.4, portrait: 0.36},
-    subtitleY: {landscape: 0.8, portrait: 0.69},
-    footerY: {landscape: 0.88, portrait: 0.755},
+  // Holographic trading card (finale). Sizes are in card design units: the card is 1000 wide x 1400 tall.
+  card: {
+    ghostOpacity: 0.55, // B&W ghost portrait
+    playerImage: '', // optional cut-out in public/ (used by PosterCard only), e.g. 'player.png'
+    titleWidth: 880, // big foil SKY width
+    titleBaselineY: 1010,
+    signatureBaselineY: 1062,
+    numberCap: 250, // big foil "5" cap height
+    fullNameSize: 34,
+    positionSize: 28,
+    signatureSize: 112,
+    footerLineSize: 30,
+    nameSize: 72,
+    badgeSize: 46,
+    crestHeight: 118,
+    holoSpeed: 220, // border shimmer speed, design units / s
+    shineAt: 12.0, // final shine sweep start (s)
+    shineDuration: 0.9,
   },
 };
 
