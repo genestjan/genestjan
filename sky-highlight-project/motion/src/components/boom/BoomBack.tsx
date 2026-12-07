@@ -43,7 +43,7 @@ export const BoomBack: React.FC<{config: SkyConfig; t: number; mode?: CardMode}>
   return (
     <AbsoluteFill>
       <div style={{position: 'absolute', left: r.x + (r.w * (1 - sx)) / 2, top: r.y, width: CARD_W, height: CARD_H, transform: `scale(${r.k * sx}, ${r.k})`, transformOrigin: '0 0'}}>
-        <div style={{position: 'absolute', inset: 0, borderRadius: BOOM_RADIUS, overflow: 'hidden', background: '#fff'}}>
+        <div style={{position: 'absolute', inset: 0, borderRadius: BOOM_RADIUS, overflow: 'hidden', background: '#fff', boxShadow: '0 0 70px 18px rgba(255,255,255,0.85), 0 24px 70px rgba(70,90,150,0.35)'}}>
           <Img src={staticFile(foil)} style={{position: 'absolute', left: 0, top: 0, width: CARD_W, height: CARD_H, transform: `scale(${bgPunch})`, transformOrigin: '50% 45%'}} />
           {/* slow prism shimmer: sliding rainbow, no blur */}
           <div
@@ -63,15 +63,21 @@ export const BoomBack: React.FC<{config: SkyConfig; t: number; mode?: CardMode}>
           <svg width={CARD_W} height={CARD_H} style={{position: 'absolute', left: 0, top: 0}}>
             <defs>
               <radialGradient id="burstFill" cx="50%" cy="50%" r="55%">
-                <stop offset="0" stopColor="#38bdf8" />
-                <stop offset="1" stopColor="#1d3fd8" />
+                <stop offset="0" stopColor="#fff" />
+                <stop offset="1" stopColor="#fff" stopOpacity="0" />
               </radialGradient>
+              <linearGradient id="burstRainbow" x1="0" y1="0" x2="1" y2="1">
+                {['#ff4fa3', '#ffb12b', '#fff04a', '#4cf0a0', '#3cc4ff', '#9a6bff', '#ff4fa3'].map((c, i) => (
+                  <stop key={c + i} offset={i / 6} stopColor={c} />
+                ))}
+              </linearGradient>
             </defs>
             {/* comic burst behind the word */}
             {visible > 0 && (
               <g transform={`translate(${cx} ${boom.baselineY}) scale(${burstP * pulse}) rotate(${(t - hit) * 2}) translate(${-cx} ${-boom.baselineY})`}>
                 <path d={starPath(cx, boom.baselineY, boom.burstRadius, 15, 0.66)} fill="#fff" stroke="#fff" strokeWidth={46} strokeLinejoin="round" />
-                <path d={starPath(cx, boom.baselineY, boom.burstRadius, 15, 0.66)} fill="url(#burstFill)" stroke="#14141c" strokeWidth={14} strokeLinejoin="round" />
+                <path d={starPath(cx, boom.baselineY, boom.burstRadius, 15, 0.66)} fill="url(#burstRainbow)" stroke="#14141c" strokeWidth={14} strokeLinejoin="round" />
+                <path d={starPath(cx, boom.baselineY, boom.burstRadius, 15, 0.66)} fill="url(#burstFill)" opacity={0.55} />
                 <path d={starPath(cx, boom.baselineY, boom.burstRadius * 0.8, 15, 0.66, 0.1)} fill="none" stroke="#fff" strokeWidth={5} strokeLinejoin="round" opacity={0.7} />
               </g>
             )}

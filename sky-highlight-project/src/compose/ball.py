@@ -3,7 +3,7 @@ import json, cv2, numpy as np
 from .common import ROOT
 
 def detect(n, ymin=1000, ymax=2100):
-    im = cv2.imread(f"{ROOT}/work/plate/f_{n:04d}.png")
+    im = cv2.imread(f"{ROOT}/work/plate_detect/f_{n:04d}.png")
     hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
     m = ((hsv[..., 2] > 140) & (hsv[..., 1] < 110)).astype(np.uint8)
     m[:ymin] = 0; m[ymax:] = 0
@@ -22,7 +22,7 @@ def detect(n, ymin=1000, ymax=2100):
     return best
 
 def refine(n, c, r):
-    im = cv2.imread(f"{ROOT}/work/plate/f_{n:04d}.png").astype(np.int32)
+    im = cv2.imread(f"{ROOT}/work/plate_detect/f_{n:04d}.png").astype(np.int32)
     R = int(r * 2.2); x0, y0 = int(max(0, c[0] - R)), int(max(0, c[1] - R)); x1, y1 = int(min(2160, c[0] + R)), int(min(2160, c[1] + R))
     w = im[y0:y1, x0:x1]; B, G, Rr = w[..., 0], w[..., 1], w[..., 2]
     V = w.max(2)

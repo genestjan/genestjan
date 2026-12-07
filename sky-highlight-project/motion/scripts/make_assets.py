@@ -6,8 +6,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageOps
 from rembg import new_session, remove
 root = '/home/user/genestjan/sky-highlight-project'
-im = Image.open(f'{root}/raw/FB_IMG_1796645255127.jpg').convert('RGB')
-crop = im.crop((690, 120, 1190, 720))
+im = Image.open(f'{root}/raw/refs/5.jpg').convert('RGB')
+crop = im.crop((380, 620, 780, 1020))  # face only, above the hands
 cut = remove(crop, session=new_session('birefnet-general', providers=['CPUExecutionProvider']))
 cut = cut.resize((cut.width * 2, cut.height * 2), Image.LANCZOS)
 # colour headshot (gentle lift, no sharpening)
@@ -16,7 +16,7 @@ col = rgb.copy(); col.putalpha(cut.split()[3])
 col.save('public/headshot_color.png')
 # circle version over a soft sky gradient, face-centred
 S = 900
-cx, cy, r = 500, 470, 400  # 2x crop coords, face-centred with headroom
+cx, cy, r = 400, 390, 385  # 2x crop coords, face-centred with headroom
 box = (cx - r, cy - r, cx + r, cy + r)
 face = col.crop(box).resize((S, S), Image.LANCZOS)
 bg = Image.new('RGB', (S, S))

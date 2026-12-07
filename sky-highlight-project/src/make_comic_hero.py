@@ -7,8 +7,8 @@ cv2.setNumThreads(2)
 
 SRC = "work/upscale/hero_rgba_2x.orig.png"  # un-relit, natural colour (the relit file is posterised/blotchy)
 OUT = "work/comic"
-P = dict(bil_passes=3, bil_d=9, bil_sc=28, bil_ss=7, k=12, post_mix=0.0, skin_post_mix=0.0,
-         sat=1.34, contrast=1.08, bright=1.08, green_boost=1.25, canny=(5, 16), ink_w=2.6, ink_strength=0.30, shadow_lift=0.56, shadow_fill=36,
+P = dict(bil_passes=1, bil_d=9, bil_sc=28, bil_ss=7, k=12, post_mix=0.0, skin_post_mix=0.0,
+         sat=1.34, contrast=1.08, bright=1.08, green_boost=1.25, canny=(5, 16), ink_w=2.6, ink_strength=0.30, shadow_lift=0.45, shadow_fill=52,
          face_rx=0.095, face_ry=0.115, border_pct=2.2, line_pct=0.5, pad=150,
          shadow_off=(26, 32), shadow_sigma=16, shadow_op=0.30)
 
@@ -44,6 +44,7 @@ def main():
     sm = base.copy()
     for _ in range(P["bil_passes"]):
         sm = cv2.bilateralFilter(sm, P["bil_d"], P["bil_sc"], P["bil_ss"])
+    sm = (sm * (1 - face[..., None]) + base * face[..., None]).astype(np.uint8)   # face keeps its own detail
     lab = cv2.cvtColor(sm, cv2.COLOR_BGR2LAB).astype(np.float32)
     inside = a > 0.5
     pts = lab[inside]; rng = np.random.default_rng(1)
@@ -125,7 +126,9 @@ def main():
     col = np.clip(col, 0, 255)
     # natural-colour lift: open up the near-black kit/hair so folds and detail read (gamma + small fill)
     cn = col / 255.0
-    col = np.clip((255 * cn ** P["shadow_lift"]) * (1 - 0.0) + P["shadow_fill"] * (1 - cn) ** 3, 0, 255)
+    lifted = np.clip(255 * cn ** P["shadow_lift"] + P["shadow_fill"] * (1 - cn) ** 3, 0, 255)
+    wl = ((1 - face) * (1 - 0.85 * skin))[..., None]       # keep face and skin as shot, lift only kit / hair
+    col = col * (1 - wl) + lifted * wl
 
     # 3. sticker outline
     pad = P["pad"]; R = P["border_pct"] / 100 * subj_h; Lw = P["line_pct"] / 100 * subj_h

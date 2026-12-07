@@ -32,10 +32,11 @@ type ComicTextProps = {
   black?: number; // black stroke width
   shadow?: number; // hard offset shadow distance
   letterSpacing?: number;
+  fill?: string; // flat fill instead of the fiery gradient
 };
 
 /** Comic lettering: fiery gradient fill, heavy black stroke, white outer stroke, hard offset shadow. No blur. */
-export const ComicText: React.FC<ComicTextProps> = ({id, text, family, fs, x, y, capTop, anchor = 'middle', white = 40, black = 24, shadow = 12, letterSpacing = 0}) => {
+export const ComicText: React.FC<ComicTextProps> = ({id, text, family, fs, x, y, capTop, anchor = 'middle', white = 40, black = 24, shadow = 12, letterSpacing = 0, fill}) => {
   const common = {
     x,
     y,
@@ -64,7 +65,7 @@ export const ComicText: React.FC<ComicTextProps> = ({id, text, family, fs, x, y,
       <text {...common} fill="#14141c" stroke="#14141c" strokeWidth={black}>
         {text}
       </text>
-      <text {...common} fill={`url(#${id})`}>
+      <text {...common} fill={fill ?? `url(#${id})`}>
         {text}
       </text>
     </g>

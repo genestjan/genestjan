@@ -31,7 +31,7 @@ DEFAULT = {
         "rays": 0.30, "particles": 70,
         "silver": {"lift": 0.18, "gain": 0.82, "gamma": 0.85, "tint": [1.03, 1.0, 0.97]},   # BGR tint
     },
-    "boom": {"push": [1.00, 1.04], "hero_h_card": 0.62, "pivot_card": [0.54, 0.67], "hero_pop": [0.92, 1.03], "hero_push": 1.06,
+    "boom": {"push": [1.00, 1.04], "hero_h_card": 0.68, "pivot_card": [0.53, 0.61], "hero_pop": [0.92, 1.03], "hero_push": 1.06,
              "flip": {"overshoot_deg": 5.0, "distance": 2.6, "darken": 0.40}, "hit": {"flash": 0.85, "flash_frames": 6, "shake_px": 7.0, "burst": 0.8}},
     "hero_2x": False,
 }

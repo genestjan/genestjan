@@ -88,17 +88,17 @@ export const config = {
   boom: {
     word: 'BOOM!',
     width: 790, // BOOM! lettering width
-    baselineY: 590, // vertical centre of the lettering
-    burstRadius: 400,
+    baselineY: 400, // vertical centre of the lettering (top of the card)
+    burstRadius: 440,
     tilt: -8, // degrees
     nameWidth: 780, // RAMIREZ width
     nameBaselineY: 1205,
     firstSize: 112, // "SKY" above the surname
     nameTilt: -5,
     crestSize: 98,
-    headshotSize: 250, // colour headshot badge diameter (design units, ~25% of card width)
-    headshotX: 180, // badge centre
-    headshotY: 205,
+    headshotSize: 190, // colour headshot badge diameter (design units, ~25% of card width)
+    headshotX: 150, // badge centre
+    headshotY: 150,
   },
   // Holographic trading card (finale). Sizes are in card design units: the card is 1000 wide x 1400 tall.
   card: {

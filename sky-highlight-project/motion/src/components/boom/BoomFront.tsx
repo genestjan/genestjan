@@ -93,7 +93,7 @@ export const BoomFront: React.FC<{config: SkyConfig; t: number; mode?: CardMode}
             {nameOn > 0 && (
               <g transform={`translate(${500 + shake} ${nameBase - capS / 2}) rotate(${boom.nameTilt}) scale(${slam}) translate(-500 ${-(nameBase - capS / 2)})`}>
                 <ComicText id="surFill" text={text.surname} family={COMIC_FONT} fs={fsS} x={500} y={nameBase} capTop={nameBase - capS} white={34} black={20} shadow={10} />
-                <ComicText id="firstFill" text={text.athlete} family={COMIC_FONT} fs={fsF} x={500 - boom.nameWidth / 2 + 20} y={nameBase - capS - 36} capTop={nameBase - capS - 36 - capF} anchor="start" white={26} black={15} shadow={8} letterSpacing={0.06} />
+                <ComicText id="firstFill" text={text.athlete} family={COMIC_FONT} fs={fsF} x={500 - boom.nameWidth / 2 + 20} y={nameBase - capS - 36} capTop={nameBase - capS - 36 - capF} anchor="start" white={26} black={15} shadow={8} letterSpacing={0.06} fill="#fff" />
               </g>
             )}
 
