@@ -1,0 +1,7 @@
+raw/
+work/
+node_modules/
+.venv/
+models/
+*.mp4
+!output/*.mp4
