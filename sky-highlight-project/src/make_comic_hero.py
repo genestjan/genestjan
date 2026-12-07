@@ -82,7 +82,7 @@ def main():
     c = P["contrast"] * (1 - face) + 1.05 * face
     col = np.clip((col - 110) * c[..., None] + 110, 0, 255)
 
-    col = np.clip((col - 128) * (1 + 0.22 * ball[..., None]) + 128 + 14 * ball[..., None], 0, 255)
+    col = np.clip((col - 128) * (1 + 0.10 * ball[..., None]) + 128 - 12 * ball[..., None], 0, 255)
 
     # 2. ink lines (not on face)
     g = cv2.cvtColor(sm, cv2.COLOR_BGR2GRAY)

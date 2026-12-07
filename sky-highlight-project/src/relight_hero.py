@@ -54,7 +54,9 @@ def main():
     # 2. linear-light exposure + gentle filmic toe (neutral darks are re-handled in step 4)
     lin = to_lin(src_d[..., ::-1].astype(np.float32))
     Y = lin @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-    g = 2.0 ** P["exposure"]; lin = lin * g; Y = Y * g
+    bx, by, br = (bb["ball_centre"][0] - ox) * 2, (bb["ball_centre"][1] - oy) * 2, bb["ball_radius"] * 2
+    ball = 1 - smoothstep(0.95, 1.15, np.sqrt((xx - bx) ** 2 + (yy - by) ** 2) / br)
+    g = 2.0 ** (P["exposure"] * (1 - 0.85 * ball)); lin = lin * g[..., None]; Y = Y * g   # ball is already bright: barely lift it
     kk = P["toe_k"]
     Yo = Y * (1 + kk) / (Y + kk)
     Yo = np.where(Yo > 0.8, 0.8 + 0.2 * (1 - np.exp(-(Yo - 0.8) / 0.2)), Yo)
