@@ -1,4 +1,6 @@
 {
+  "effortLevel": "high",
+  "advisorModel": "claude-opus-5-5",
   "enabledPlugins": {
     "expo@expo-plugins": true,
     "building-react-native-apps@callstack-agent-skills": true,
@@ -77,7 +79,5 @@
         "repo": "remotion-dev/claude-code-plugin"
       }
     }
-  },
-  "effortLevel": "high",
-  "advisorModel": "claude-opus-5-5"
+  }
 }
