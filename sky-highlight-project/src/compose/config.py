@@ -11,7 +11,7 @@ DEFAULT = {
     "letterbox169_aspect": 2.0,
     "zoom_cap169": True,                                                      # keep head+feet inside the letterboxed picture in 16:9
     # ---- grade ----
-    "grade": {"exposure": 1.10, "gamma": 0.90, "contrast": 0.38, "black": 0.0, "shadow_cool": 0.035, "highlight_warm": 0.05,
+    "grade": {"exposure": 0.97, "gamma": 1.0, "contrast": 0.30, "black": 0.0, "shadow_cool": 0.035, "highlight_warm": 0.05,
               "sat_global": 0.94, "sat_green": 1.12, "vignette": 0.20, "grain": 2.6, "grain_size": 0.7},
     "spot": {"gain": 0.65, "dim": 0.06, "sigma": 0.20, "keys": [[0.0, 0.75], [2.0, 1.0], [5.6, 1.0], [6.4, 0.8], [7.4, 0.6]]},
     # ---- impact ----
