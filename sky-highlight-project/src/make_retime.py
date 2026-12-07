@@ -10,7 +10,7 @@ import json, os, sys
 import numpy as np
 
 FPS_OUT, IMPACT_F, IMPACT_N = 60, 360, 117.0
-FINALE_F, END_F = 450, 780
+FINALE_F, END_F = 450, 900
 REAL = 0.5                       # slope at 1x real time
 V_APPROACH = 0.75 * REAL         # f0..119: 0.75x
 V_SLOW = 0.25 * REAL             # deep slow-mo: 0.25x speed = 8 output frames per source frame
@@ -73,6 +73,7 @@ def main():
         "render": render, "real_frame_rule": "speed >= 0.9x -> floor(s), no interpolation",
         "source_pos": [round(float(x), 5) for x in s] + ["freeze"] * (END_F - FINALE_F),
         "hero_frame": "freeze",
+        "silver_hold_end_s": 11.0, "flip_start_s": 11.0, "flip_end_s": 11.5, "boom_start_s": 11.5, "boom_hit_s": 11.6,
         "interpolated_frames_needed": int(frac.sum()),
         "interpolated_by_segment": {k: int(frac[a:b].sum()) for k, (a, b) in seg.items()},
         "design": {"approach_speed": 0.75, "slow_speed": 0.25, "snap_ramp_frames": [RAMP_START, RAMP_END], "real_frames_used": int((~frac).sum()),
