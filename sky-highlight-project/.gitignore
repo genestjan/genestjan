@@ -4,6 +4,10 @@ node_modules/
 .venv/
 models/
 *.mp4
-!output/*.mp4
+output/
 audio/stems/
 *.wav
+motion/public/
+*.png
+*.jpg
+*.mov
