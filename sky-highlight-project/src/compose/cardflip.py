@@ -32,8 +32,16 @@ class Flip:
         self.back, self.front = Seq("BoomBack" + aspect), Seq("BoomFront" + aspect)
         comic = f"{ROOT}/work/comic/hero_comic_rgba.png"
         self.comic = os.path.exists(comic)
-        fa = {"hero_h_frac": self.bc["hero_h_frac"][aspect], "pivot": self.bc["pivot"][aspect]}
-        self.hero = HeroLayer(cfg, aspect, True, fa, comic if self.comic else None, 0) if (hero2x or self.comic) else None
+        hit, end = cfg["boom_hit_f"], cfg["frames"] - 1
+        sm = lambda t: (lambda t: t * t * (3 - 2 * t))(min(max(t, 0.0), 1.0))
+        hp = self.bc["hero_pop"]
+        def zfun(f):
+            if f < hit: return hp[0]
+            k = f - hit
+            z = hp[0] + (hp[1] - hp[0]) * sm(k / 6) if k < 6 else hp[1] + (1.0 - hp[1]) * sm((k - 6) / 9) if k < 15 else 1.0
+            return z * (1 + (self.bc["hero_push"] - 1) * sm((f - hit) / max(1, end - hit)))
+        fa = {"hero_h_frac": self.bc["hero_h_card"] * h / self.H, "pivot": [(x + self.bc["pivot_card"][0] * w) / self.W, (y + self.bc["pivot_card"][1] * h) / self.H]}
+        self.hero = HeroLayer(cfg, aspect, True, fa, comic, 0, True, zfun, hp[1] * self.bc["hero_push"]) if self.comic else (HeroLayer(cfg, aspect, True, fa, None, 0, False, zfun, hp[1] * self.bc["hero_push"]) if hero2x else None)
         self.have_boom = bool(self.back and self.front)
         self.placeholder = None
         self.rng = np.random.default_rng(3)

@@ -116,28 +116,35 @@ class Finale:
 
 
 class HeroLayer:
-    def __init__(self, cfg, aspect, hero2x, fa, path2x=None, span=210.0):
-        self.W, self.H = OUT[aspect]; fc = cfg["finale"]; self.fc = fc; self.span = span
+    def __init__(self, cfg, aspect, hero2x, fa, path2x=None, span=210.0, comic=False, zfun=None, zmax=None):
+        self.W, self.H = OUT[aspect]; fc = cfg["finale"]; self.fc = fc; self.span = span; self.comic = comic
         bb = json.load(open(f"{ROOT}/work/hero/bbox.json"))
         x0, y0, x1, y1 = bb["bbox_xyxy"]
-        if hero2x:
+        if comic:
+            im = cv2.imread(path2x, cv2.IMREAD_UNCHANGED)
+            ns = cv2.imread(f"{ROOT}/work/comic/hero_comic_noshadow_rgba.png", cv2.IMREAD_UNCHANGED)
+            ys, xs = np.nonzero(ns[..., 3] > 127)
+            res = 1; pivot_src = ((xs.min() + xs.max()) / 2, (ys.min() + ys.max()) / 2); height_src = float(ys.max() - ys.min())
+        elif hero2x:
             im = cv2.imread(path2x or f"{ROOT}/work/upscale/hero_rgba_2x.png", cv2.IMREAD_UNCHANGED)
             meta = json.load(open(f"{ROOT}/work/upscale/hero_2x_meta.json")); ox, oy = meta["crop_origin"]; res = meta["scale"]
+            pivot_src = (((x0 + x1) / 2 - ox) * res, ((y0 + y1) / 2 - oy) * res); height_src = (y1 - y0) * res
         else:
             full = cv2.imread(f"{ROOT}/work/hero/hero_rgba.png", cv2.IMREAD_UNCHANGED)
             ox, oy, res = 889, 1372, 1; im = full[oy:oy + 1076, ox:ox + 959]
+            pivot_src = (((x0 + x1) / 2 - ox), ((y0 + y1) / 2 - oy)); height_src = (y1 - y0)
+        self.zmax = zmax or fc["hero_zoom"][1]
+        self.zfun = zfun or (lambda f: 1 + (fc["hero_zoom"][1] - 1) * ease((f - 450) / self.span if self.span else 1.0))
         imf = im.astype(np.float32); a = imf[..., 3:] / 255
         pm = np.concatenate([imf[..., :3] * a, a], 2)
-        pivot_full = ((x0 + x1) / 2, (y0 + y1) / 2)
-        sh = fa["hero_h_frac"] * self.H / (y1 - y0)               # out px per full px
-        zmax = fc["hero_zoom"][1]
-        k = sh * zmax / res                                       # prebuilt scale vs source pixels
+        k = fa["hero_h_frac"] * self.H / height_src * self.zmax   # prebuilt scale vs source pixels
         pad = int(0.25 * max(im.shape[:2]) * k)
         w2, h2 = int(round(im.shape[1] * k)), int(round(im.shape[0] * k))
         hp = cv2.resize(pm, (w2, h2), interpolation=cv2.INTER_AREA)
         A = hp[..., 3]
+        if comic: fc = dict(fc, rim=0.0, shadow=0.0)
         # tidy edge: slight alpha contrast, scale colour with it (kills halo)
-        A2 = np.clip((A - 0.10) / 0.80, 0, 1); A2 = A2 * A2 * (3 - 2 * A2) * 0.3 + A2 * 0.7
+        A2 = A if comic else np.clip((A - 0.10) / 0.80, 0, 1); A2 = A2 if comic else A2 * A2 * (3 - 2 * A2) * 0.3 + A2 * 0.7
         ratio = np.where(A > 1e-4, A2 / np.maximum(A, 1e-4), 0)[..., None]
         hp[..., :3] *= np.minimum(ratio, 1.0); hp[..., 3] = A2
         A = hp[..., 3]
@@ -173,12 +180,11 @@ class HeroLayer:
         sh_ = sh_ * (1 - np.clip(Ac * 1.0, 0, 1))                  # only outside the body (body occludes)
         self.can, self.shadow = can, sh_
         # pivot in canvas px
-        self.pivot_c = ((pivot_full[0] - ox) / res * k + pad, (pivot_full[1] - oy) / res * k + pad)
+        self.pivot_c = (pivot_src[0] * k + pad, pivot_src[1] * k + pad)
         self.hero_A = (fa["pivot"][0] * self.W, fa["pivot"][1] * self.H)
-        self.hz = fc["hero_zoom"]
 
     def layer(self, f):
-        p = (f - 450) / self.span if self.span else 1.0; z = 1 + (self.hz[1] - 1) * ease(p); r = z / self.hz[1]
+        r = self.zfun(f) / self.zmax
         qx, qy = self.pivot_c; ax, ay = self.hero_A
         M = np.float32([[r, 0, ax - qx * r], [0, r, ay - qy * r]])
         h4 = cv2.warpAffine(self.can, M, (self.W, self.H), flags=cv2.INTER_LINEAR, borderValue=0)

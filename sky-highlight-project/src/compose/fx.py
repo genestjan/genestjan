@@ -32,7 +32,7 @@ class BallPath:
     def D(self, s):
         return np.array([np.interp(s, self.sk, self.sv[:, 0]), np.interp(s, self.sk, self.sv[:, 1])])
     def P(self, s):
-        if s > self.n1: return self.P_end + self.v_end * (s - self.n1)
+        if s > self.n1: return self.P_end   # ball has left the frame: freeze head (trail then collapses and fades)
         return self.cs(max(s, self.n0))
     def hist(self, s_hist, s_cur):
         """position of ball at source pos s_hist expressed in frame coords of s_cur"""

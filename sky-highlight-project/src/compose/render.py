@@ -74,9 +74,9 @@ class Pipe:
         x = self.trail.draw(x, f)
         x = fx.transition(x, f, cfg)
         x = np.clip(x, 0, 255)
-        x = over(x, self.ov["Letterbox"].get(f)); x = over(x, self.ov["Badge"].get(f, False)); x = over(x, self.ov["Callout"].get(f, False))
         dx, dy = cam.shake[min(f, 449)]
-        x = over(x, self.ov["Impact"].get(f, False), dx, dy)
+        x = over(x, self.ov["Impact"].get(f, False), dx, dy)      # flash/shockwave under the bars
+        x = over(x, self.ov["Letterbox"].get(f)); x = over(x, self.ov["Badge"].get(f, False)); x = over(x, self.ov["Callout"].get(f, False))
         return x
 
     def finale(self, f):
@@ -97,7 +97,7 @@ class Pipe:
             else: face = FL.boom_face(f, self.mask); silver = False
             x = FL.place(bgx, face, th, 1.0, silver)
         else:
-            p = min(1.0, (f - c["boom_start_f"]) / max(1, c["frames"] - 1 - c["boom_start_f"]))
+            p = min(1.0, max(0.0, (f - c["boom_hit_f"]) / max(1, c["frames"] - 1 - c["boom_hit_f"])))
             z = c["boom"]["push"][0] + (c["boom"]["push"][1] - c["boom"]["push"][0]) * (p * p * (3 - 2 * p) * 0.5 + p * 0.5)
             x = FL.place(bgx, FL.boom_face(f, self.mask), self.cfg["boom"]["flip"].get("rest_deg", 180.0), z, False)
             x = FL.hit(x, f); x = FL.shake(x, f)
