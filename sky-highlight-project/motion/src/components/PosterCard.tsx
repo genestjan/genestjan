@@ -7,7 +7,7 @@ import {useCardRect} from './card/geometry';
 
 /** Static settled card (5:7). Render with --scale=3 for print. Optional card.playerImage sits between the layers. */
 export const PosterCard: React.FC<OverlayProps> = ({config}) => {
-  const t = config.timing.finaleStart + 3.5; // fully settled, before the final shine
+  const t = Math.min(config.timing.finaleStart + 3.5, config.timing.flipStart - 1); // fully settled, before shine/flip
   const r = useCardRect('poster');
   const img = config.card.playerImage;
   const bg = config.card.posterBackground;

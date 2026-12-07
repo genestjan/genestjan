@@ -9,6 +9,7 @@ from .grade import Grader
 from .overlays import Seq, over
 from . import fx
 from .finale import Finale, ease
+from .cardflip import Flip
 
 AUDIO = f"{ROOT}/audio/stems/mix_norm.wav"
 
@@ -32,7 +33,7 @@ def card_mask(sfx, W, H):
     for name in ("FinaleFront", "FinaleBack"):
         s = Seq(name + sfx)
         if not s: continue
-        a = s.get(779)[..., 3]
+        a = s.get(659)[..., 3]
         A = a if A is None else np.maximum(A, a)
     if A is None: return None
     solid = (A > 0.5).astype(np.uint8)
@@ -53,7 +54,9 @@ class Pipe:
         for k, v in self.ov.items():
             if not v: print(f"[warn] overlay {k}{sfx} missing", flush=True)
         h2 = args.hero_2x and os.path.exists(f"{ROOT}/work/upscale/hero_rgba_2x.png")
-        self.fin = Finale(cfg, aspect, h2, card_mask(sfx, self.W, self.H)) if (args.frames[1] > 450) else None
+        self.mask = card_mask(sfx, self.W, self.H) if (args.frames[1] > 450) else None
+        self.fin = Finale(cfg, aspect, h2, self.mask) if (args.frames[1] > 450) else None
+        self.flip = Flip(cfg, aspect, self.fin, h2) if self.fin else None
         self.spot_keys = np.array(cfg["spot"]["keys"])
         self.tc = json.load(open(f"{ROOT}/work/comp/track.json"))["frames"]
         self.proc = None
@@ -85,8 +88,26 @@ class Pipe:
         x = over(x, self.ov["Letterbox"].get(f))
         return x
 
+    def flip_stage(self, f):
+        c, F, FL = self.cfg, self.fin, self.flip
+        bgx = F.bg_dark(f); bgx = F.rays(bgx, f); bgx = F.particles(bgx, f, False)
+        if f < c["flip_end_f"]:
+            th = FL.theta(f)
+            if th < 90: face = FL.silver_face(self.finale(f), self.mask); silver = True
+            else: face = FL.boom_face(f, self.mask); silver = False
+            x = FL.place(bgx, face, th, 1.0, silver)
+        else:
+            p = min(1.0, (f - c["boom_start_f"]) / max(1, c["frames"] - 1 - c["boom_start_f"]))
+            z = c["boom"]["push"][0] + (c["boom"]["push"][1] - c["boom"]["push"][0]) * (p * p * (3 - 2 * p) * 0.5 + p * 0.5)
+            x = FL.place(bgx, FL.boom_face(f, self.mask), self.cfg["boom"]["flip"].get("rest_deg", 180.0), z, False)
+            x = FL.hit(x, f); x = FL.shake(x, f)
+        x = F.particles(x, f, True)
+        return x
+
     def frame(self, f, band):
-        x = self.footage(f, band) if f < self.cfg["footage_frames"] else self.finale(f)
+        if f < self.cfg["footage_frames"]: x = self.footage(f, band)
+        elif f < self.cfg["flip_start_f"]: x = self.finale(f)
+        else: x = self.flip_stage(f)
         fa = fx.flash_alpha(f, self.cfg)
         if fa > 0: x = x * (1 - fa) + 255 * fa
         out = np.clip(x + 0.5, 0, 255).astype(np.uint8)
@@ -94,14 +115,14 @@ class Pipe:
         return out
 
     def open(self, path):
-        a = self.args; full = a.frames == (0, 780)
+        a = self.args; full = a.frames == (0, N_FRAMES)
         c = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{self.pw}x{self.ph}", "-r", "60", "-i", "-"]
         if full: c += ["-i", AUDIO]
         c += ["-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+bicubic,format=yuv420p",
               "-c:v", "libx264", "-preset", "fast" if a.preview else "slow", "-crf", "23" if a.preview else str(a.crf), "-profile:v", "high",
               "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
               "-threads", str(a.x264_threads), "-movflags", "+faststart", "-r", "60"]
-        if full: c += ["-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-t", "13.0", "-frames:v", "780"]
+        if full: c += ["-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-t", f"{END_S:.3f}", "-frames:v", str(N_FRAMES)]
         else: c += ["-an"]
         self.proc = subprocess.Popen(c + [path], stdin=subprocess.PIPE)
 
@@ -109,7 +130,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="SKY highlight compositor")
     ap.add_argument("--aspect", default="both", choices=["both", "916", "169"])
     ap.add_argument("--preview", action="store_true"); ap.add_argument("--config")
-    ap.add_argument("--frames", default="0-779", help="a-b inclusive (partial renders skip audio)")
+    ap.add_argument("--frames", default=None, help="a-b inclusive (partial renders skip audio)")
     ap.add_argument("--stills", help="write PNG stills of --frames into this dir instead of encoding (full res unless --preview)")
     ap.add_argument("--stills-step", type=int, default=1)
     ap.add_argument("--hero-2x", action=argparse.BooleanOptionalAction, default=True)
@@ -117,7 +138,9 @@ def main(argv=None):
     ap.add_argument("--out-dir", default=f"{ROOT}/output"); ap.add_argument("--suffix", default="")
     ap.add_argument("--require-all-footage", action="store_true")
     a = ap.parse_args(argv)
-    lo, hi = [int(v) for v in a.frames.split("-")]; a.frames = (lo, hi + 1)
+    global N_FRAMES, END_S
+    t_ = timing(); N_FRAMES = int(t_["frames_total"]); END_S = float(t_["end_s"])
+    lo, hi = [int(v) for v in a.frames.split("-")] if a.frames else (0, N_FRAMES - 1); a.frames = (lo, hi + 1)
     if a.frames[1] - a.frames[0] != 780 and a.frames != (0, 780) and not a.stills: pass
     cfg = load(a.config); tm = timing()
     band = Band()

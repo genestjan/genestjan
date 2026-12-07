@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {continueRender, delayRender} from 'remotion';
-import {anton, barlow, vibes} from '../../fonts';
+import {anton, bangers, barlow, vibes} from '../../fonts';
 
 export type GlyphMetrics = {w: number; cap: number; base: number}; // in em; base = baseline from top at line-height 1
 
@@ -23,7 +23,7 @@ export const useMetrics = (specs: {key: string; text: string; family: string; we
   const [res, setRes] = useState<Record<string, GlyphMetrics> | null>(null);
   const sig = JSON.stringify(specs);
   useEffect(() => {
-    Promise.all([anton.waitUntilDone(), barlow.waitUntilDone(), vibes.waitUntilDone()]).then(() => {
+    Promise.all([anton.waitUntilDone(), barlow.waitUntilDone(), vibes.waitUntilDone(), bangers.waitUntilDone()]).then(() => {
       const out: Record<string, GlyphMetrics> = {};
       for (const s of specs) out[s.key] = measure(s.text, s.family, s.weight);
       setRes(out);

@@ -4,6 +4,7 @@ import type {SkyConfig} from '../../config';
 import {easeInOut, easeOut, prog} from '../../anim';
 import {DISPLAY_FONT, LABEL_FONT, SCRIPT_FONT} from '../../fonts';
 import {Bullets} from '../Bullets';
+import {silverFlipX} from './flip';
 import {CARD_H, CARD_W, CardMode, useCardRect} from './geometry';
 import {RADIUS} from './CardBack';
 
@@ -36,7 +37,8 @@ export const CardFront: React.FC<{config: SkyConfig; t: number; mode?: CardMode}
   const r = useCardRect(mode);
   const {timing, text, card, colors} = cfg;
   const T0 = timing.finaleStart;
-  if (t < T0 - 0.01) return null;
+  const sx = silverFlipX(t, timing);
+  if (t < T0 - 0.01 || sx <= 0.001) return null;
 
   const stagger = (start: number, dur = 0.55) => {
     const p = prog(t, start, dur, easeOut);
@@ -52,7 +54,7 @@ export const CardFront: React.FC<{config: SkyConfig; t: number; mode?: CardMode}
 
   return (
     <AbsoluteFill>
-      <div style={{position: 'absolute', left: r.x, top: r.y, width: CARD_W, height: CARD_H, transform: `scale(${r.k})`, transformOrigin: '0 0'}}>
+      <div style={{position: 'absolute', left: r.x + (r.w * (1 - sx)) / 2, top: r.y, width: CARD_W, height: CARD_H, transform: `scale(${r.k * sx}, ${r.k})`, transformOrigin: '0 0'}}>
         {/* holo border */}
         <svg width={CARD_W} height={CARD_H} style={{position: 'absolute', left: 0, top: 0, overflow: 'visible'}}>
           <defs>

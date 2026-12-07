@@ -4,6 +4,7 @@ import type {SkyConfig} from '../../config';
 import {easeInOut, easeOut, prog} from '../../anim';
 import {DISPLAY_FONT} from '../../fonts';
 import {FoilText} from './FoilText';
+import {silverFlipX} from './flip';
 import {CARD_H, CARD_W, CardMode, useCardRect} from './geometry';
 import {useMetrics} from './metrics';
 
@@ -23,7 +24,8 @@ export const CardBack: React.FC<{config: SkyConfig; t: number; mode?: CardMode}>
     {key: 'num', text: text.number || '5', family: DISPLAY_FONT, weight: 400},
   ]);
   const T0 = timing.finaleStart;
-  if (!m || t < T0 - 0.01) return null;
+  const sx = silverFlipX(t, timing);
+  if (!m || t < T0 - 0.01 || sx <= 0.001) return null;
 
   const face = prog(t, T0 + 0.1, 0.45, easeOut);
   const ghost = prog(t, T0 + 0.35, 0.8, easeOut);
@@ -40,7 +42,7 @@ export const CardBack: React.FC<{config: SkyConfig; t: number; mode?: CardMode}>
 
   return (
     <AbsoluteFill>
-      <div style={{position: 'absolute', left: r.x, top: r.y, width: CARD_W, height: CARD_H, transform: `scale(${r.k})`, transformOrigin: '0 0'}}>
+      <div style={{position: 'absolute', left: r.x + (r.w * (1 - sx)) / 2, top: r.y, width: CARD_W, height: CARD_H, transform: `scale(${r.k * sx}, ${r.k})`, transformOrigin: '0 0'}}>
         {/* layered translucent drop shadow, no blur */}
         <svg width={CARD_W} height={CARD_H} style={{position: 'absolute', left: 0, top: 0, overflow: 'visible'}}>
           {shadowStep.map((o, i) => (

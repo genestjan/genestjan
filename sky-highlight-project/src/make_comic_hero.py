@@ -8,7 +8,7 @@ cv2.setNumThreads(2)
 SRC = "work/upscale/hero_rgba_2x.png"
 OUT = "work/comic"
 P = dict(bil_passes=3, bil_d=9, bil_sc=28, bil_ss=7, k=12, post_mix=0.85, skin_post_mix=0.3,
-         sat=1.28, contrast=1.10, green_boost=1.25, canny=(14, 40), ink_w=2.6, ink_strength=0.92,
+         sat=1.28, contrast=1.10, green_boost=1.25, canny=(5, 16), ink_w=2.6, ink_strength=0.92,
          face_rx=0.095, face_ry=0.115, border_pct=2.2, line_pct=0.5, pad=150,
          shadow_off=(26, 32), shadow_sigma=16, shadow_op=0.30)
 
@@ -81,6 +81,8 @@ def main():
     c = P["contrast"] * (1 - face) + 1.05 * face
     col = np.clip((col - 110) * c[..., None] + 110, 0, 255)
 
+    col = np.clip((col - 128) * (1 + 0.22 * ball[..., None]) + 128 + 14 * ball[..., None], 0, 255)
+
     # 2. ink lines (not on face)
     g = cv2.cvtColor(sm, cv2.COLOR_BGR2GRAY)
     g = cv2.GaussianBlur(g, (0, 0), 2.5)
@@ -88,12 +90,26 @@ def main():
     n, lab_cc, st, _ = cv2.connectedComponentsWithStats(ed, connectivity=8)
     keep = np.isin(lab_cc, np.where(st[:, cv2.CC_STAT_AREA] >= 40)[0][1:] if n > 1 else [])
     ed = (keep * 255).astype(np.uint8)
+    L2 = lbl.reshape(H, W).astype(np.int32)
+    dif = np.zeros((H, W), bool)
+    for sh in ((0, 1), (1, 0)):
+        nb = np.roll(L2, sh, (0, 1))
+        dd = np.linalg.norm(cen[L2] - cen[nb], axis=-1) if False else None
+    cd = np.linalg.norm(cen[:, None] - cen[None], axis=-1)            # label-pair Lab distance
+    for sh in ((0, 1), (1, 0)):
+        nb = np.roll(L2, sh, (0, 1))
+        dif |= (L2 != nb) & (cd[L2, nb] > 28)
+    dif = cv2.morphologyEx(dif.astype(np.uint8) * 255, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    dif = np.where(cv2.GaussianBlur(sm, (0, 0), 0.1).max(-1) > 0, dif, 0).astype(np.uint8)
+    ed = np.maximum(ed, dif)
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
     ed = cv2.dilate(ed, k)
     ink = cv2.GaussianBlur(ed.astype(np.float32) / 255, (0, 0), 1.0)
     ink = smoothstep(0.25, 0.75, ink)
     # keep ink away from silhouette edge (outline handles it) and off the face
-    ink = ink * (1 - face) * cv2.erode(a, np.ones((7, 7), np.uint8))
+    rim = np.clip(a - cv2.erode(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))), 0, 1)
+    rim = smoothstep(0.2, 0.8, cv2.GaussianBlur(rim, (0, 0), 1.2))
+    ink = np.maximum(ink * cv2.erode(a, np.ones((5, 5), np.uint8)), rim * 0.9) * (1 - face)
     ink_col = np.array([28, 12, 14], np.float32)  # near-black, slightly warm (BGR)
     col = col * (1 - ink[..., None] * P["ink_strength"]) + ink_col * ink[..., None] * P["ink_strength"]
 
@@ -116,8 +132,8 @@ def main():
     def disk(r):
         s = np.clip(r + 0.5 - dist, 0, 1)
         # smooth the contour (rounds concave notches) then re-sharpen with AA
-        s = cv2.GaussianBlur(s, (0, 0), 3.0)
-        return smoothstep(0.35, 0.65, s)
+        s = cv2.GaussianBlur(s, (0, 0), 7.0)
+        return smoothstep(0.4, 0.6, s)
     white = np.maximum(disk(R), A); black = np.maximum(disk(R + Lw), white)
     shadow = np.zeros_like(black)
     dx, dy = P["shadow_off"]
