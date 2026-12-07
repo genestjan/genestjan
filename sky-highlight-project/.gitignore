@@ -5,3 +5,5 @@ node_modules/
 models/
 *.mp4
 !output/*.mp4
+audio/stems/
+*.wav
