@@ -53,10 +53,10 @@
   <div class="card" role="dialog" aria-label="Settings">
     <h2>Settings</h2>
     <label class="row"><span>Speak replies</span><input type="checkbox" id="speak" checked></label>
-    <label class="row"><span>Metallic AI effect (my voice only)</span><input type="checkbox" id="fx" checked></label>
+    <label class="row"><span>Metallic AI effect (laptop voices)</span><input type="checkbox" id="fx" checked></label>
     <label class="row"><span>Hands-free (listen again after I speak)</span><input type="checkbox" id="hands"></label>
     <label for="src">Voice source</label>
-    <select id="src"><option value="phone">Phone voice</option><option value="mine">My voice (laptop GPT-SoVITS)</option></select>
+    <select id="src"><option value="phone">Phone voice</option><option value="ultron">Ultron voice (laptop, Kokoro)</option><option value="mine">My own voice (laptop, GPT-SoVITS)</option></select>
     <label for="voice">Phone voice</label>
     <select id="voice"></select>
     <label for="rate">Speed <output id="rateo">0.92</output></label>
@@ -66,6 +66,7 @@
     <div class="btns"><button id="testv" class="chip" aria-label="Test the voice">Test voice</button><button id="forget" class="chip danger" aria-label="Forget PIN">Forget PIN</button><button id="close" class="primary" aria-label="Close settings">Done</button></div>
   </div>
 </div>
+<script src="ringmod.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

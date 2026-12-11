@@ -160,41 +160,36 @@
     return audio.play().catch(fin);
   }
   let actx = null, fxStop = null;
-  // Original robotic chain: weighted EQ + 40 Hz ring mod + short flanger + detuned double + compressor.
+  // Metallic AI effect on the laptop voices: Pizzicato's ring modulator (ringmod.js, MIT, after BBC R&D),
+  // 40 Hz carrier kept low in the mix as in voicebox's battle_droid example.
   async function playFx(blob, done) {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw new Error("no webaudio");
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC || !window.RingModulator) throw new Error("no webaudio");
     if (!actx) actx = new AC();
     await actx.resume();
     const buf = await actx.decodeAudioData(await blob.arrayBuffer());
-    const x = actx, mk = (rate) => { const s = x.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate; return s; };
-    const s1 = mk(1), s2 = mk(0.94), bus = x.createGain(), out = x.createDynamicsCompressor(), an = x.createAnalyser();
-    an.fftSize = 512;
-    const eq = x.createBiquadFilter(); eq.type = "lowshelf"; eq.frequency.value = 120; eq.gain.value = 7;
-    const pk = x.createBiquadFilter(); pk.type = "peaking"; pk.frequency.value = 120; pk.Q.value = 1; pk.gain.value = 4;
-    s1.connect(eq); eq.connect(pk); pk.connect(bus);                       // (a) dry weighted path
-    const ring = x.createGain(); ring.gain.value = 0; const osc = x.createOscillator(); osc.frequency.value = 40;
-    osc.connect(ring.gain); const rm = x.createGain(); rm.gain.value = 0.25;
-    s1.connect(ring); ring.connect(rm); rm.connect(bus);                    // (b) ring-modulated path
-    const d2 = x.createGain(); d2.gain.value = 0.3; s2.connect(d2); d2.connect(bus);   // (d) deeper double
-    const dl = x.createDelay(0.05); dl.delayTime.value = 0.008; const fb = x.createGain(); fb.gain.value = 0.35;
-    const wet = x.createGain(); wet.gain.value = 0.4; const sum = x.createGain();
-    bus.connect(sum); bus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(sum);   // (c) comb/flanger
-    sum.connect(out); out.connect(an); an.connect(x.destination);
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const rm = new window.RingModulator(actx, { speed: 40, distortion: 1, mix: 0.25 });
+    // voicebox's chain ends with Normalize; the ring modulator's wet path has a gain of 3, so bring the peak back under 1.
+    const lvl = actx.createGain(); lvl.gain.value = 0.45;
+    const an = actx.createAnalyser(); an.fftSize = 512;
+    src.connect(rm.inputNode); rm.outputNode.connect(lvl); lvl.connect(an); an.connect(actx.destination);
     setMode("speaking"); status("Speaking…");
     const data = new Uint8Array(an.fftSize);
     const iv = setInterval(() => { an.getByteTimeDomainData(data); let s = 0; for (const v of data) s += (v - 128) * (v - 128); energy = Math.min(1, Math.sqrt(s / data.length) / 40); }, 50);
     let fin = false;
-    const end = () => { if (fin) return; fin = true; clearInterval(iv); fxStop = null; try { osc.stop(); } catch (e) {} try { sum.disconnect(); an.disconnect(); } catch (e) {} done(); };
-    fxStop = () => { fin = true; clearInterval(iv); fxStop = null; try { s1.stop(); s2.stop(); osc.stop(); } catch (e) {} };
-    s2.onended = end;
-    osc.start(); s1.start(); s2.start();
+    const cleanup = () => { clearInterval(iv); fxStop = null; rm.stop(); try { an.disconnect(); } catch (e) {} };
+    const end = () => { if (fin) return; fin = true; cleanup(); done(); };
+    fxStop = () => { if (fin) return; fin = true; try { src.stop(); } catch (e) {} cleanup(); };
+    src.onended = end;
+    src.start();
   }
   async function speak(text, done) {
     if (!cfg.speak || !text) return done();
     keepAwake(true);
-    if (cfg.src === "mine") {
+    if (cfg.src === "ultron" || cfg.src === "mine") {
       try {
-        const r = await api("/api/tts", { text });
+        const r = await api("/api/tts", { text, engine: cfg.src === "ultron" ? "kokoro" : "sovits" });
         if (r.status === 401) { needPin("That PIN was not accepted. Try again."); return done(); }
         if (r.ok) {
           const blob = await r.blob();

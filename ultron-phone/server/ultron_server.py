@@ -41,6 +41,9 @@ DEFAULTS = {
     "timeout_seconds": 180,
     "max_turns": 8,
     "user_name": "Jan",
+    "kokoro_url": "http://127.0.0.1:8880/v1/audio/speech",
+    "kokoro_voice": "am_michael",
+    "kokoro_speed": 0.95,
     "tts_url": "http://127.0.0.1:9880/tts",
     "tts_ref_audio": "D:/GPT-SoVITS/my-voices/jan.wav",
     "tts_ref_text_file": "D:/GPT-SoVITS/my-voices/jan.txt",
@@ -361,8 +364,18 @@ class Bridge:
         return None, None, classify(err + "\n" + out)
 
     # -- tts
-    def tts(self, text):
-        """Returns (bytes_or_None, error_or_None)."""
+    def tts(self, text, engine="sovits"):
+        """Returns (bytes_or_None, error_or_None).
+
+        engine "kokoro": the Ultron voice, a stock Kokoro voice from a local Kokoro-FastAPI
+        server (https://github.com/remsky/Kokoro-FastAPI, Apache-2.0, OpenAI-style API).
+        engine "sovits": the owner's own voice from a local GPT-SoVITS server."""
+        if engine == "kokoro":
+            payload = json.dumps({
+                "model": "kokoro", "input": text, "voice": str(self.cfg["kokoro_voice"]),
+                "response_format": "wav", "speed": float(self.cfg["kokoro_speed"]),
+            }).encode("utf-8")
+            return self._post_audio(self.cfg["kokoro_url"], payload)
         try:
             ref_audio = self.cfg["tts_ref_audio"]
             with open(self.cfg["tts_ref_text_file"], "r", encoding="utf-8") as f:
@@ -375,8 +388,10 @@ class Bridge:
             "prompt_text": prompt, "prompt_lang": "en",
             "text_split_method": "cut5", "media_type": "wav",
         }).encode("utf-8")
-        req = urllib.request.Request(self.cfg["tts_url"], data=payload,
-                                     headers={"Content-Type": "application/json"})
+        return self._post_audio(self.cfg["tts_url"], payload)
+
+    def _post_audio(self, url, payload):
+        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=120) as r:
                 return r.read(), None
@@ -525,7 +540,8 @@ def make_handler(bridge, app_dir):
                 return self._json(400, {"ok": False,
                                         "error": "Text must be 1 to %d characters." % MAX_TEXT})
             if path == "/api/tts":
-                audio, err = bridge.tts(text)
+                engine = body.get("engine") if body.get("engine") in ("kokoro", "sovits") else "sovits"
+                audio, err = bridge.tts(text, engine)
                 if audio is None:
                     return self._json(503, {"ok": False, "error": err})
                 return self._send(200, audio, "audio/wav")

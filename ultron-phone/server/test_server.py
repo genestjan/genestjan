@@ -240,5 +240,39 @@ class ServerTest(unittest.TestCase):
         self.assertLess(__import__("time").time() - t0, old + 9)
 
 
+    def test_kokoro_voice(self):
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        got = {}
+
+        class Kokoro(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_POST(self):
+                got["path"] = self.path
+                got["body"] = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("Content-Length", "8")
+                self.end_headers()
+                self.wfile.write(b"RIFFfake")
+
+        k = HTTPServer(("127.0.0.1", 0), Kokoro)
+        threading.Thread(target=k.serve_forever, daemon=True).start()
+        old = self.srv.bridge.cfg["kokoro_url"]
+        self.srv.bridge.cfg["kokoro_url"] = "http://127.0.0.1:%d/v1/audio/speech" % k.server_address[1]
+        try:
+            st, p, h = self.req("POST", "/api/tts", {"text": "Hello Jan", "pin": PIN, "engine": "kokoro"})
+        finally:
+            self.srv.bridge.cfg["kokoro_url"] = old
+            k.shutdown()
+            k.server_close()
+        self.assertEqual(st, 200)
+        self.assertEqual(p, b"RIFFfake")
+        self.assertEqual(got["path"], "/v1/audio/speech")
+        self.assertEqual(got["body"], {"model": "kokoro", "input": "Hello Jan", "voice": "am_michael",
+                                       "response_format": "wav", "speed": 0.95})
+
+
 if __name__ == "__main__":
     unittest.main()
