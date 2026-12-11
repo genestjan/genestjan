@@ -78,15 +78,18 @@
   }
 
   // ---------- API ----------
-  async function api(path, body) {
-    const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ pin }, body)) });
-    return r;
+  // The laptop stops Claude after 180 s, so give up a little later in case the laptop went to sleep mid-reply.
+  async function api(path, body, ms = 200000) {
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), ms);
+    try {
+      return await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ pin }, body)), signal: ac.signal });
+    } finally { clearTimeout(timer); }
   }
   function needPin(msg) { pin = ""; store("ultron-pin"); $("pinerr").textContent = msg || ""; $("pinscreen").hidden = false; $("pin").value = ""; setTimeout(() => $("pin").focus(), 50); }
 
   async function health() {
     try {
-      const j = await (await fetch("/api/health", { cache: "no-store" })).json();
+      const j = await (await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined })).json();
       if (j && j.claude_found === false) status("Laptop is on, but Claude Code is not found.");
       else idleStatus();
     } catch (e) { status("Can't reach the laptop. Is the Ultron server running?"); }
