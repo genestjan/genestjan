@@ -1,0 +1,16 @@
+{
+  "pin": "",
+  "host": "0.0.0.0",
+  "port": 8765,
+  "workdir": "D:\\Agency",
+  "claude_command": "",
+  "allowed_tools": "WebSearch,WebFetch,Read,Glob,Grep",
+  "allow_edits": false,
+  "timeout_seconds": 180,
+  "max_turns": 8,
+  "user_name": "Jan",
+  "tts_url": "http://127.0.0.1:9880/tts",
+  "tts_ref_audio": "D:/GPT-SoVITS/my-voices/jan.wav",
+  "tts_ref_text_file": "D:/GPT-SoVITS/my-voices/jan.txt",
+  "env": {}
+}

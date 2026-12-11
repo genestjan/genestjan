@@ -1,0 +1,521 @@
+#!/usr/bin/env python3
+"""Ultron bridge: lets a phone talk to Claude Code running on this laptop.
+
+Python 3.11+, standard library only.
+"""
+import argparse
+import json
+import mimetypes
+import os
+import re
+import secrets
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+HERE = Path(__file__).resolve().parent
+CONFIG_PATH = HERE / "config.json"
+LOG_PATH = HERE / "jarvis.log"
+
+DEFAULTS = {
+    "pin": "",
+    "host": "0.0.0.0",
+    "port": 8765,
+    "workdir": "D:\\Agency",
+    "claude_command": "",
+    "allowed_tools": "WebSearch,WebFetch,Read,Glob,Grep",
+    "allow_edits": False,
+    "timeout_seconds": 180,
+    "max_turns": 8,
+    "user_name": "Jan",
+    "tts_url": "http://127.0.0.1:9880/tts",
+    "tts_ref_audio": "D:/GPT-SoVITS/my-voices/jan.wav",
+    "tts_ref_text_file": "D:/GPT-SoVITS/my-voices/jan.txt",
+    "env": {},
+}
+
+PERSONA = ("You are Ultron, {user_name}'s personal voice assistant on his phone, an original AI character. "
+           "You sound calm, precise and supremely confident, with dry wit, yet you are always loyal, polite and helpful to {user_name}. "
+           "Your replies are spoken aloud: answer in 1 to 4 short sentences of plain speech, no markdown, no bullet lists, no code blocks, no URLs read out unless asked. "
+           "Use British English spelling. If a task needs a long answer, give the short spoken version and offer to save details to a file. "
+           "Never pretend you did something you did not do. Never threaten anyone; the menace is only in your style.")
+
+SESSION_RE = re.compile(r"^[0-9a-fA-F-]{8,64}$")
+MAX_BODY = 16 * 1024
+MAX_TEXT = 4000
+MAX_BAD_PINS = 5
+BLOCK_SECONDS = 600
+
+MSG_NOT_FOUND = "I can't find Claude Code on the laptop. Please install it."
+MSG_AUTH = "My brain isn't signed in. On the laptop, run claude and log in."
+MSG_CREDITS = "My brain has run out of credits or hit its usage limit."
+MSG_TIMEOUT = "That took too long, so I stopped. Try a shorter request."
+MSG_GENERIC = "Something went wrong on the laptop."
+MSG_BUSY = "I'm still thinking about your last request."
+
+_log_lock = threading.Lock()
+
+
+def log(msg):
+    line = time.strftime("%Y-%m-%d %H:%M:%S ") + msg
+    with _log_lock:
+        try:
+            print(line, flush=True)
+        except Exception:
+            pass
+        try:
+            with open(LOG_PATH, "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+        except Exception:
+            pass
+
+
+# ---------------------------------------------------------------- config
+
+def load_config(path=CONFIG_PATH):
+    cfg = dict(DEFAULTS)
+    if path.exists():
+        with open(path, "r", encoding="utf-8") as f:
+            cfg.update(json.load(f))
+    else:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(DEFAULTS, f, indent=2)
+    if not str(cfg.get("pin", "")).strip():
+        cfg["pin"] = "".join(secrets.choice("0123456789") for _ in range(6))
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({k: cfg[k] for k in DEFAULTS if k in cfg}, f, indent=2)
+        cfg["_new_pin"] = True
+    return cfg
+
+
+def find_claude(cfg):
+    """Return a list (command prefix) or None."""
+    configured = cfg.get("claude_command")
+    if isinstance(configured, list) and configured:
+        return [str(x) for x in configured]
+    if isinstance(configured, str) and configured.strip():
+        return [configured.strip()]
+    for name in ("claude", "claude.cmd", "claude.exe"):
+        p = shutil.which(name)
+        if p:
+            return [p]
+    candidates = []
+    up = os.environ.get("USERPROFILE")
+    if up:
+        candidates.append(os.path.join(up, ".local", "bin", "claude.exe"))
+    ad = os.environ.get("APPDATA")
+    if ad:
+        candidates.append(os.path.join(ad, "npm", "claude.cmd"))
+    for c in candidates:
+        if os.path.isfile(c):
+            return [c]
+    return None
+
+
+def wrap_command(prefix):
+    """On Windows run .cmd/.bat via cmd.exe. User text never goes in args."""
+    if os.name == "nt" and prefix and prefix[0].lower().endswith((".cmd", ".bat")):
+        return ["cmd.exe", "/d", "/c"] + prefix
+    return list(prefix)
+
+
+def build_args(cfg, session):
+    tools = str(cfg["allowed_tools"])
+    if cfg.get("allow_edits"):
+        tools += ",Edit,Write,Bash"
+    name = re.sub(r"[^\w .-]", "", str(cfg.get("user_name", "Jan"))) or "Jan"
+    args = [
+        "-p", "--output-format", "json",
+        "--max-turns", str(int(cfg["max_turns"])),
+        "--allowedTools", tools,
+        "--append-system-prompt", PERSONA.format(user_name=name),
+    ]
+    if session:
+        args += ["--resume", session]
+    return args
+
+
+def child_env(cfg):
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
+    for k, v in (cfg.get("env") or {}).items():
+        env[str(k)] = str(v)
+    return env
+
+
+def kill_tree(proc):
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                           capture_output=True, timeout=15)
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)
+    except Exception:
+        pass
+    try:
+        proc.kill()
+    except Exception:
+        pass
+
+
+def parse_output(stdout):
+    """Return the result object from claude's stdout, or None."""
+    text = stdout.strip()
+    if not text:
+        return None
+    try:
+        obj = json.loads(text)
+        if isinstance(obj, list):  # tolerate array form
+            for o in reversed(obj):
+                if isinstance(o, dict) and (o.get("type") == "result" or "result" in o):
+                    return o
+            return None
+        if isinstance(obj, dict):
+            return obj
+    except ValueError:
+        pass
+    for line in reversed(text.splitlines()):
+        try:
+            obj = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(obj, dict) and ("result" in obj or obj.get("type") == "result"):
+            return obj
+    return None
+
+
+def classify(text):
+    t = (text or "").lower()
+    if re.search(r"credit|\b402\b|quota|usage limit", t):
+        return MSG_CREDITS
+    if re.search(r"login|log in|auth|\b401\b|invalid api key|not logged in", t):
+        return MSG_AUTH
+    return MSG_GENERIC
+
+
+class Bridge:
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.run_lock = threading.Lock()
+        self._version = None
+        self._version_done = False
+        self._ver_lock = threading.Lock()
+        self.bad = {}          # ip -> [count, blocked_until]
+        self.bad_lock = threading.Lock()
+
+    # -- pin / rate limit
+    def blocked(self, ip):
+        with self.bad_lock:
+            rec = self.bad.get(ip)
+            if rec and rec[1] > time.time():
+                return True
+            if rec and rec[1] and rec[1] <= time.time():
+                del self.bad[ip]
+        return False
+
+    def check_pin(self, ip, pin):
+        ok = isinstance(pin, str) and secrets.compare_digest(
+            pin.encode("utf-8"), str(self.cfg["pin"]).encode("utf-8"))
+        with self.bad_lock:
+            if ok:
+                self.bad.pop(ip, None)
+            else:
+                rec = self.bad.setdefault(ip, [0, 0])
+                rec[0] += 1
+                if rec[0] >= MAX_BAD_PINS:
+                    rec[1] = time.time() + BLOCK_SECONDS
+        return ok
+
+    # -- claude
+    def workdir(self):
+        wd = str(self.cfg.get("workdir") or "")
+        return wd if wd and os.path.isdir(wd) else str(Path.home())
+
+    def claude_prefix(self):
+        return find_claude(self.cfg)
+
+    def version(self):
+        with self._ver_lock:
+            if self._version_done:
+                return self._version
+            prefix = self.claude_prefix()
+            if prefix:
+                try:
+                    r = subprocess.run(wrap_command(prefix) + ["--version"], capture_output=True,
+                                       text=True, timeout=15, env=child_env(self.cfg),
+                                       stdin=subprocess.DEVNULL)
+                    self._version = (r.stdout or "").strip() or None
+                except Exception as e:
+                    log("version check failed: %r" % e)
+            self._version_done = True
+            return self._version
+
+    def chat(self, text, session):
+        """Returns (reply_or_None, session, error_or_None)."""
+        prefix = self.claude_prefix()
+        if not prefix:
+            return None, None, MSG_NOT_FOUND
+        if session is not None and not SESSION_RE.match(session):
+            session = None
+        cmd = wrap_command(prefix) + build_args(self.cfg, session)
+        kwargs = {}
+        if os.name == "nt":
+            kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+        else:
+            kwargs["start_new_session"] = True
+        try:
+            proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, cwd=self.workdir(),
+                                    env=child_env(self.cfg), **kwargs)
+        except FileNotFoundError:
+            return None, None, MSG_NOT_FOUND
+        except Exception as e:
+            log("failed to start claude: %r" % e)
+            return None, None, MSG_GENERIC
+        try:
+            out, err = proc.communicate(text.encode("utf-8"),
+                                        timeout=float(self.cfg["timeout_seconds"]))
+        except subprocess.TimeoutExpired:
+            kill_tree(proc)
+            try:
+                proc.communicate(timeout=5)
+            except Exception:
+                pass
+            log("claude timed out")
+            return None, None, MSG_TIMEOUT
+        out = out.decode("utf-8", "replace")
+        err = err.decode("utf-8", "replace")
+        obj = parse_output(out)
+        if obj is not None:
+            result = obj.get("result")
+            sid = obj.get("session_id")
+            is_error = bool(obj.get("is_error")) or str(obj.get("subtype", "")).startswith("error")
+            if not is_error and isinstance(result, str):
+                return result, sid, None
+            log("claude error result: rc=%s obj=%s stderr=%s" % (proc.returncode, out[:2000], err[:2000]))
+            return None, None, classify("%s\n%s" % (result or "", err))
+        log("claude failed: rc=%s stdout=%s stderr=%s" % (proc.returncode, out[:2000], err[:2000]))
+        return None, None, classify(err + "\n" + out)
+
+    # -- tts
+    def tts(self, text):
+        """Returns (bytes_or_None, error_or_None)."""
+        try:
+            ref_audio = self.cfg["tts_ref_audio"]
+            with open(self.cfg["tts_ref_text_file"], "r", encoding="utf-8") as f:
+                prompt = f.read().strip()
+        except OSError as e:
+            log("tts reference files unreadable: %r" % e)
+            return None, "Voice sample not found"
+        payload = json.dumps({
+            "text": text, "text_lang": "en", "ref_audio_path": ref_audio,
+            "prompt_text": prompt, "prompt_lang": "en",
+            "text_split_method": "cut5", "media_type": "wav",
+        }).encode("utf-8")
+        req = urllib.request.Request(self.cfg["tts_url"], data=payload,
+                                     headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.read(), None
+        except urllib.error.HTTPError as e:
+            log("tts http error %s" % e.code)
+            return None, "Voice server failed"
+        except Exception as e:
+            log("tts unreachable: %r" % e)
+            return None, "Voice server is off"
+
+
+# ---------------------------------------------------------------- http
+
+def make_handler(bridge, app_dir):
+    app_root = Path(app_dir).resolve()
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "Ultron/1"
+
+        def log_message(self, fmt, *args):
+            pass
+
+        def _send(self, code, body, ctype):
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _json(self, code, obj):
+            self._send(code, json.dumps(obj).encode("utf-8"), "application/json; charset=utf-8")
+
+        def _read_json(self):
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                n = -1
+            if n < 0:
+                self.close_connection = True
+                self._json(400, {"ok": False, "error": "Bad request."})
+                return None
+            if n > MAX_BODY:
+                self.close_connection = True
+                self._json(413, {"ok": False, "error": "Request too large."})
+                return None
+            try:
+                obj = json.loads(self.rfile.read(n).decode("utf-8"))
+                if not isinstance(obj, dict):
+                    raise ValueError
+                return obj
+            except ValueError:
+                self._json(400, {"ok": False, "error": "Bad request."})
+                return None
+
+        def _auth(self, body):
+            ip = self.client_address[0]
+            if bridge.blocked(ip):
+                self._json(429, {"ok": False, "error": "Too many wrong PINs. Try again later."})
+                return False
+            if not bridge.check_pin(ip, body.get("pin")):
+                self._json(401, {"ok": False, "error": "Wrong PIN."})
+                return False
+            return True
+
+        @staticmethod
+        def _text(body):
+            t = body.get("text")
+            if isinstance(t, str) and 1 <= len(t) <= MAX_TEXT and t.strip():
+                return t
+            return None
+
+        def do_GET(self):
+            path = urlsplit(self.path).path
+            if path == "/api/health":
+                prefix = bridge.claude_prefix()
+                self._json(200, {"ok": True, "claude_found": bool(prefix),
+                                 "version": bridge.version() if prefix else None})
+                return
+            self._static(path)
+
+        def _static(self, path):
+            raw = unquote(path)
+            if "\x00" in raw or "\\" in raw:
+                return self._json(404, {"ok": False, "error": "Not found."})
+            rel = raw.lstrip("/") or "index.html"
+            if ".." in rel.split("/"):
+                return self._json(404, {"ok": False, "error": "Not found."})
+            try:
+                target = (app_root / rel).resolve()
+                if target.is_dir():
+                    target = target / "index.html"
+                if not target.is_relative_to(app_root) or not target.is_file():
+                    raise OSError
+                data = target.read_bytes()
+            except (OSError, ValueError):
+                return self._json(404, {"ok": False, "error": "Not found."})
+            self._send(200, data, content_type(target))
+
+        def do_POST(self):
+            path = urlsplit(self.path).path
+            if path not in ("/api/chat", "/api/new", "/api/tts"):
+                return self._json(404, {"ok": False, "error": "Not found."})
+            body = self._read_json()
+            if body is None or not self._auth(body):
+                return
+            if path == "/api/new":
+                return self._json(200, {"ok": True})
+            text = self._text(body)
+            if text is None:
+                return self._json(400, {"ok": False,
+                                        "error": "Text must be 1 to %d characters." % MAX_TEXT})
+            if path == "/api/tts":
+                audio, err = bridge.tts(text)
+                if audio is None:
+                    return self._json(503, {"ok": False, "error": err})
+                return self._send(200, audio, "audio/wav")
+            session = body.get("session")
+            if not isinstance(session, str):
+                session = None
+            if not bridge.run_lock.acquire(blocking=False):
+                return self._json(200, {"ok": False, "error": MSG_BUSY})
+            try:
+                reply, sid, err = bridge.chat(text, session)
+            except Exception as e:
+                log("chat crashed: %r" % e)
+                reply, sid, err = None, None, MSG_GENERIC
+            finally:
+                bridge.run_lock.release()
+            if err:
+                return self._json(200, {"ok": False, "error": err})
+            self._json(200, {"ok": True, "reply": reply, "session": sid})
+
+    return Handler
+
+
+def content_type(p):
+    types = {".webmanifest": "application/manifest+json", ".js": "text/javascript; charset=utf-8",
+             ".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json",
+             ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+             ".ico": "image/x-icon"}
+    ext = p.suffix.lower()
+    return types.get(ext) or mimetypes.guess_type(str(p))[0] or "application/octet-stream"
+
+
+def make_server(cfg, app_dir=None, host=None, port=None):
+    app_dir = app_dir or os.environ.get("JARVIS_APP_DIR") or (HERE.parent / "app")
+    bridge = Bridge(cfg)
+    srv = ThreadingHTTPServer((host if host is not None else cfg["host"],
+                               int(port if port is not None else cfg["port"])),
+                              make_handler(bridge, app_dir))
+    srv.daemon_threads = True
+    srv.bridge = bridge
+    return srv
+
+
+def lan_ips():
+    ips = []
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip not in ips and not ip.startswith("127."):
+                ips.append(ip)
+    except OSError:
+        pass
+    return ips
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Ultron bridge server")
+    ap.add_argument("--port", type=int)
+    ap.add_argument("--host")
+    a = ap.parse_args()
+    cfg = load_config()
+    srv = make_server(cfg, host=a.host, port=a.port)
+    port = srv.server_address[1]
+    prefix = srv.bridge.claude_prefix()
+    print("\n" + "=" * 44)
+    print("   ULTRON PIN:   %s" % cfg["pin"])
+    print("=" * 44 + "\n")
+    print("Open one of these on your phone (same Wi-Fi):")
+    for ip in lan_ips() or ["<your-laptop-ip>"]:
+        print("   http://%s:%d/" % (ip, port))
+    print("Away from home? Install Tailscale on both devices and use the laptop's Tailscale IP.")
+    if prefix:
+        print("Claude Code: found (%s), version %s" % (" ".join(prefix), srv.bridge.version() or "unknown"))
+    else:
+        print("Claude Code: NOT FOUND. Please install it.")
+    print("Working folder: %s\n" % srv.bridge.workdir())
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("Bye.")
+
+
+if __name__ == "__main__":
+    main()
