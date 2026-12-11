@@ -20,6 +20,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .b{padding:8px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap;word-wrap:break-word}
 .b.you{align-self:flex-end;background:#3a1020;border:1px solid #7a2236}
 .b.jarvis{align-self:flex-start;background:#1a0c12;border:1px solid #4a1a24;color:#ffd9d2}
+.b strong{color:#fff0ee}
+.b code{font-family:ui-monospace,Consolas,monospace;background:#2a1420;padding:0 4px;border-radius:4px}
 #form{display:flex;gap:8px;margin-top:8px}
 #text{flex:1;min-width:0;background:#0f080d;color:#fff0ee;border:1px solid #4a1a24;border-radius:14px;padding:12px;font:inherit}
 #send,.primary{background:#b3122b;color:#fff;border:0;border-radius:6px;padding:0 18px;font:inherit;min-height:48px}

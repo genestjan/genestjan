@@ -63,8 +63,26 @@
   const idleStatus = () => status(voiceBlocked || !SR ? "Type a message below" : "Tap the orb or mic to talk");
   function note(msg) { const n = $("note"); n.textContent = msg; n.hidden = !msg; }
   function bubble(who, text) {
-    const d = document.createElement("div"); d.className = "b " + who; d.textContent = text;
+    const d = document.createElement("div"); d.className = "b " + who;
+    if (who === "you") d.textContent = text; else rich(d, text);
     $("log").appendChild(d); $("log").scrollTop = 1e9;
+  }
+  // Ultron's on-screen details use simple markdown. Show **bold**, `code`, headings and bullets
+  // without the symbols. Safe: only text nodes, <strong> and <code> are made, never innerHTML.
+  function rich(el, text) {
+    const lines = String(text).split("\n").filter(l => !/^\s*```/.test(l));
+    lines.forEach((line, i) => {
+      if (i) el.appendChild(document.createTextNode("\n"));
+      const l = line.replace(/^\s*#{1,6}\s+(.+)$/, "**$1**").replace(/^(\s*)[-*+]\s+/, "$1\u2022 ");
+      for (const part of l.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) {
+        if (!part) continue;
+        let n;
+        if (/^\*\*[^*]+\*\*$/.test(part)) { n = document.createElement("strong"); n.textContent = part.slice(2, -2); }
+        else if (/^`[^`]+`$/.test(part)) { n = document.createElement("code"); n.textContent = part.slice(1, -1); }
+        else n = document.createTextNode(part);
+        el.appendChild(n);
+      }
+    });
   }
   $("toggle").onclick = () => {
     const h = $("log").classList.toggle("hidden");
@@ -259,9 +277,19 @@
 
   // ---------- form, pin, settings ----------
   $("form").onsubmit = e => { e.preventDefault(); const v = $("text").value; $("text").value = ""; stopListen(); send(v); };
-  $("pinform").onsubmit = e => {
+  // Check the PIN with the laptop straight away, so a typo is caught here and not at the first question.
+  $("pinform").onsubmit = async e => {
     e.preventDefault(); const v = $("pin").value.trim(); if (!v) return;
-    pin = v; store("ultron-pin", pin); $("pinscreen").hidden = true; $("pinerr").textContent = ""; health();
+    const btn = $("pinform").querySelector("button"); btn.disabled = true; $("pinerr").textContent = "Checking…";
+    pin = v;
+    try {
+      const r = await api("/api/new", {}, 15000);
+      if (r.status === 401) { needPin("That PIN was not accepted. Try again."); return; }
+      if (r.status === 429) { needPin("Too many wrong PINs. Wait 10 minutes, then try again."); return; }
+      if (!r.ok) { $("pinerr").textContent = "The laptop said no (" + r.status + "). Try again."; return; }
+    } catch (err) { $("pinerr").textContent = "Can't reach the laptop. Is Ultron running, and is Tailscale on?"; return; }
+    finally { btn.disabled = false; }
+    store("ultron-pin", pin); $("pinscreen").hidden = true; $("pinerr").textContent = ""; health();
   };
   $("newchat").onclick = async () => {
     stopAll(); stopListen(); session = ""; store("ultron-session"); $("log").innerHTML = ""; $("live").textContent = "";

@@ -1,61 +1,134 @@
-ULTRON FOR YOUR PHONE: START HERE
-=================================
-Your phone talks. Your laptop thinks (with Claude Code). Ultron answers out loud.
+ULTRON: START HERE
+==================
+You talk to your phone. Your laptop thinks with Claude (Claude Code, on your
+own Claude plan). Ultron answers out loud, in Ultron's voice.
 
-  Phone (Ultron app)  --->  Laptop (Ultron server)  --->  Claude Code
-                      <---    spoken reply        <---
+  Phone (Ultron app)  --->  Laptop (Ultron)  --->  Claude Code
+                      <---  spoken reply     <---
 
-The laptop must be ON, with the Ultron window open, for Ultron to answer.
+For Ultron to answer, the laptop must be switched on, signed in to Windows
+and on the internet. While it is plugged in, the lid can be closed (the setup
+arranges that in Part 1, step 9).
 
-What is in this folder
-  Start-Ultron.bat           double-click to start Ultron on the laptop
-  Allow-Ultron-Firewall.bat  run once, so your phone can reach the laptop
-  server\                    the laptop part (do not change)
-  app\                       the phone app (do not change)
-  START-HERE.txt             this file
-
-
-PART 1. Put the folder on drive D (2 minutes)
-  1. Right-click the zip. Click "Extract All...". Click "Extract".
-  2. Open the new folder. Click the folder "ultron-phone" once. Press Ctrl + C.
-  3. Press Windows key + E. Click "This PC", double-click "Local Disk (D:)".
-  4. Press Ctrl + V. Now you have D:\ultron-phone
+What you need
+  - Your Windows laptop, plugged in, on the internet.
+  - Your Android phone.
+  - A Claude Pro or Max plan (or an Openference key, see Part 4).
+  - About 30 minutes, once.
 
 
-PART 2. Check Python is installed (2 minutes)
-  1. Press the Windows key, type  powershell  and press Enter.
-  2. Type   py --version   and press Enter.
-     - You see "Python 3.11" or a bigger number?  Good. Go to Part 3.
-     - Red writing or a number smaller than 3.11?  Type this and press Enter:
-         winget install --id Python.Python.3.12 -e
-       Type Y if it asks. When it finishes, close PowerShell and open it again.
+PART 1. INSTALL ULTRON ON THE LAPTOP (one paste, 15 to 30 minutes)
+  1. Turn on the laptop. Plug in the charger. Check the Wi-Fi symbol near the
+     clock (bottom right of the screen) shows you are connected.
+  2. Press the Windows key (the key with the four-squares logo, bottom left of
+     the keyboard). Type   powershell   . A list appears. Click
+     "Windows PowerShell" (a blue square icon with  >_  on it).
+     A blue window opens with white writing. This is PowerShell.
+  3. Copy this whole line (select it with the mouse, then press Ctrl and C):
+
+     irm https://raw.githubusercontent.com/genestjan/genestjan/claude/sleepy-planck-6lxen6/ultron-phone/install.ps1 | iex
+
+  4. Click once inside the blue window. Right-click: the line appears.
+     Press Enter.
+  5. You see "Downloading Ultron into C:\Users\(your name)\Ultron ..." and then
+     "ULTRON SETUP" in red letters.
+     It now works through STEP 1 of 7 to STEP 7 of 7 by itself. When it asks a
+     question ending in [Y/n], type  Y  and press Enter.
+     - If Windows shows a box "Do you want to allow this app to make changes?",
+       click Yes.
+  6. STEP 2 (the voice) is the slow one: 5 to 20 minutes. At the end you HEAR
+     Ultron say "Good evening. Ultron is online." from the laptop speakers.
+  7. STEP 3 checks Claude. If it says Claude did not answer, a second window
+     opens. Do Part 3 below in that window, then press Enter in the blue one.
+  8. STEP 4 asks "Set up Tailscale?". Type  Y  and press Enter.
+     - A Tailscale page opens in your browser. Click "Sign in with Google" and
+       pick your Google account. Remember which one: the phone must use the
+       same account. Click "Connect" if it asks.
+     - If a page asks you to "Enable HTTPS" or "Enable Serve", click Enable.
+  9. STEP 5 asks two questions. Type  Y  and Enter for both (start Ultron with
+     the laptop, and keep the laptop awake while it is plugged in, even with the
+     lid closed).
+ 10. At the end you see "ULTRON IS READY" in green, and a dark web page opens
+     with a big black-and-white square (a QR code) and your 6-number PIN.
+     Leave that page open and do Part 2.
+
+  IF IT LOOKS DIFFERENT
+  - Red writing that says "STOPPED": take a photo of the window and send it to
+    Claude. Then you can paste the line from step 3 again; it carries on where
+    it stopped.
+  - Red text that scrolls past but the setup keeps going: that is normal, the
+    tools print warnings in red. Only "STOPPED" matters.
+  - It says "'irm' is not recognized": you opened Command Prompt (a black
+    window). Close it and open "Windows PowerShell" exactly as in step 2.
 
 
-PART 3. Check Claude Code is signed in (5 minutes)  <-- the most important part
-  Ultron's brain is Claude Code on your laptop. It must be signed in.
-  1. In PowerShell type   claude --version   and press Enter.
-     - You see a number like "2.1.300 (Claude Code)"?  Good, go to step 2.
-     - Red writing?  Install it: type   irm https://claude.ai/install.ps1 | iex
-       and press Enter. Close PowerShell, open it again, then do step 1 again.
-  2. Type   claude -p "Say hello in five words"   and press Enter.
-     - It answers with a short hello?  Claude Code works. Go to Part 4.
-     - It says "Invalid API key", "Please run /login" or "not logged in":
-       a. Type   claude   and press Enter.
-       b. Type   /login   and press Enter. Choose your Claude account.
-       c. A browser page opens. Sign in. Click "Authorize".
-       d. Copy the code it shows, go back to PowerShell, right-click to paste,
-          press Enter. When it says "Login successful", type  /exit  and Enter.
-       e. Do step 2 again.
-  NOTE: Claude Code needs a paid Claude plan (Pro or Max) OR an Openference key
-  with credits. If you have no Claude plan, do PART 3b.
+PART 2. PUT ULTRON ON YOUR PHONE (5 minutes)
+  1. On the phone, open the Play Store (the coloured triangle icon). Search for
+     Tailscale. Tap Install, then Open.
+  2. Tap "Sign in with Google" and pick the SAME Google account as on the
+     laptop. When the phone asks "Connection request", tap OK. You now see your
+     laptop in Tailscale's list with a green dot.
+  3. Open the phone's Camera. Point it at the QR code on the laptop screen.
+     A link appears at the bottom of the camera picture. Tap it.
+     (No link? In Chrome, type the address shown on the laptop page, for
+     example  https://your-laptop.tail1234.ts.net )
+  4. Chrome opens a dark page with ULTRON at the top and a PIN box. Type the
+     6-number PIN from the laptop page. Tap Unlock.
+  5. Tap the three dots at the top right of Chrome. Tap "Install app" (on some
+     phones it says "Add to home screen"), then "Install". Ultron now has its
+     own icon on your home screen.
+  6. Tap the big red orb in the middle. Chrome asks to use the microphone.
+     Tap "Allow" (or "While using the app"). Say: "Good evening, Ultron."
+     The orb spins, then Ultron answers out loud.
+
+  IF IT LOOKS DIFFERENT
+  - "This site can't be reached": open Tailscale on the phone and switch it on
+    (the big switch at the top). Is the laptop on?
+  - Android allows ONE VPN at a time. If you use another VPN app on the phone,
+    switch it off: Tailscale must be the one that is on.
+  - Wrong PIN 5 times blocks that phone for 10 minutes. Wait, then try again.
 
 
-PART 3b. Use Openference instead of a Claude plan (only if you need it)
-  Do this AFTER Part 5 step 2 (that is when the file server\config.json appears).
-  1. Close the black Ultron window.
-  2. Open D:\ultron-phone\server. Right-click "config.json", "Open with", "Notepad".
+PART 3. SIGN CLAUDE IN (only if the setup asks)
+  Ultron's brain is Claude Code on the laptop, on your Claude plan.
+  In the window that opened (it shows Claude Code):
+  1. Type   /login   and press Enter. Choose "Claude account with
+     subscription" (your Pro or Max plan).
+  2. A browser page opens. Sign in to Claude. Click "Authorize".
+  3. If the page shows a code: copy it, go back to the window, right-click to
+     paste, press Enter.
+  4. When it says "Login successful", type   /exit   and press Enter.
+  5. Go back to the blue setup window and press Enter.
+
+
+EVERY DAY
+  Laptop: nothing to do. Ultron starts by itself when you turn on the laptop
+          and sign in (a small "Ultron server" window sits in the taskbar at
+          the bottom of the screen; leave it there).
+  Phone:  tap the Ultron icon, tap the red orb, talk.
+  "New chat" (top of the app) makes Ultron forget the conversation so far.
+
+
+THE SETTINGS ON THE PHONE (tap "Settings" at the top of the app)
+  Speak replies        Ultron reads the first part of each answer out loud;
+                       longer details stay on the screen.
+  Hands-free           after Ultron speaks, it listens again by itself.
+  Voice                "Ultron voice (made on the laptop)" is the real one.
+                       "Phone voice" is a backup that works even if the
+                       laptop's voice is off.
+  Ultron voice style   the voices the laptop has, best first.
+  Test voice           plays a short sentence.
+  Forget PIN           locks Ultron on this phone until you type the PIN again.
+
+
+PART 4. USE OPENFERENCE INSTEAD OF A CLAUDE PLAN (only if you need it)
+  1. Right-click the small "Ultron server" window in the taskbar, click
+     Close window.
+  2. Press Windows key + E. In the address bar at the top type
+        %USERPROFILE%\Ultron\server
+     and press Enter. Right-click "config.json", "Open with", "Notepad".
   3. Find the line   "env": {}   (near the bottom).
-  4. Select exactly   {}   on that line and replace it with this (copy it):
+  4. Select exactly   {}   on that line and replace it with this:
        {"ANTHROPIC_BASE_URL": "https://api.openference.com",
         "ANTHROPIC_AUTH_TOKEN": "PASTE_YOUR_OPENFERENCE_KEY_HERE",
         "ANTHROPIC_DEFAULT_HAIKU_MODEL": "DeepSeek-V4.1-Flash",
@@ -64,106 +137,42 @@ PART 3b. Use Openference instead of a Claude plan (only if you need it)
   5. Replace PASTE_YOUR_OPENFERENCE_KEY_HERE with your key from
      openference.com/user/tokens. Keep the quote marks.
      NEVER paste your key into a chat with anyone, including Claude.
-  6. Press Ctrl + S. Close Notepad. Double-click Start-Ultron.bat again.
-  Your Openference account needs credits (openference.com/user/billing/credits).
+  6. Press Ctrl + S. Close Notepad. In the Ultron folder, double-click
+     Start-Ultron.bat.
 
 
-PART 4. Let your phone reach the laptop (1 minute, only once)
-  1. Open D:\ultron-phone
-  2. Right-click "Allow-Ultron-Firewall.bat". Click "Run as administrator".
-  3. Click "Yes". It says "Done". Press any key.
-  Also: make sure your home Wi-Fi is set as a "Private" network:
-  Windows key, type  Wi-Fi settings , Enter, click your Wi-Fi name,
-  click "Private network".
-
-
-PART 5. Start Ultron on the laptop (1 minute)
-  1. Open D:\ultron-phone and double-click "Start-Ultron.bat".
-     (If a blue box says "Windows protected your PC": click "More info",
-      then "Run anyway".)
-  2. The first time, Windows Defender may ask "Allow access?". Tick
-     "Private networks" and click "Allow".
-  3. A black window opens. Read it. It shows:
-       - your PIN (6 numbers). Write it down.
-       - one or more addresses. Use the one that starts with  http://192.168.
-         (ignore ones starting 172. or 10.)
-         If you see "<your-laptop-ip>" or no 192.168 address: press the Windows
-         key, type  cmd , Enter, type  ipconfig , Enter, and look for
-         "IPv4 Address" under "Wireless LAN adapter Wi-Fi", for example
-         192.168.1.23. Your address is then  http://192.168.1.23:8765
-       - "Claude Code: found"
-  4. Leave this window open. Minimise it with the  -  button.
-
-
-PART 6. Open Ultron on your Samsung phone (3 minutes)
-  Your phone must be on the SAME Wi-Fi as the laptop.
-  1. On the phone, open Chrome.
-  2. Tap the address bar. Type the address from the black window,
-     for example   192.168.1.23:8765   and tap Go.
-  3. Ultron opens. Type the PIN from the black window. Tap the button.
-  4. Make it an app: tap the 3 dots (top right), tap "Add to home screen",
-     tap "Install" (or "Add"). Now Ultron has its own icon.
-  5. Try it: type "Good morning Ultron" in the box at the bottom, tap send.
-     The orb spins, then Ultron answers out loud.
-
-
-PART 7. Turn on the microphone (5 minutes)
-  Chrome only lets a website use the microphone on secure (https) addresses.
-  Your laptop address starts with http, so we tell Chrome to trust it.
-  1. On the phone, open Chrome. In the address bar type:
-        chrome://flags/#unsafely-treat-insecure-origin-as-secure
-     and tap Go.
-  2. You see "Insecure origins treated as secure". Tap the box under it and
-     type your Ultron address with http, for example:
-        http://192.168.1.23:8765
-  3. Tap the button next to it and choose "Enabled".
-  4. Tap "Relaunch" at the bottom.
-  5. Open Ultron again. Tap the big mic button. Chrome asks to use the
-     microphone. Tap "Allow" (or "While using the app").
-  6. Talk: "Ultron, what can you do?"
-  IF THE FLAG IS NOT THERE: tap the text box instead and use the small mic on
-  your Samsung keyboard. That always works. (Or ask me about Tailscale, which
-  gives a secure address that also works away from home. It needs a free
-  Tailscale login, so I will only set it up if you say yes.)
-
-
-PART 8. Use Ultron in your own voice (optional)
+PART 5. ULTRON IN YOUR OWN VOICE (optional)
   1. On the laptop, start your voice server: double-click
      D:\Agency\tools\start-voice.bat and wait for "Uvicorn running".
-  2. In Ultron on the phone, tap the gear, choose "My voice (laptop)".
-  If the voice server is off, Ultron uses the phone's British voice instead.
+  2. On the phone: Settings, Voice, "My own voice (laptop, GPT-SoVITS)".
+  If your voice server is off, Ultron uses its own voice instead.
 
 
-EVERY DAY
-  Laptop: double-click Start-Ultron.bat (leave the window open).
-  Phone:  tap the Ultron icon, tap the mic, talk.
+PART 6. WITHOUT TAILSCALE (home Wi-Fi only)
+  If you answered N to Tailscale, Ultron only works on your home Wi-Fi, and
+  Chrome only allows the microphone on https addresses, so:
+  1. The setup asked Windows to let your phone in (you clicked Yes). If you
+     skipped it: open the Ultron folder, right-click
+     "Allow-Ultron-Firewall.bat", click "Run as administrator", click Yes.
+     Also set your Wi-Fi as Private: Windows key, type  Wi-Fi settings ,
+     Enter, click your Wi-Fi name, choose "Private network".
+  2. On the phone, open Chrome and type in the address bar:
+        chrome://flags/#unsafely-treat-insecure-origin-as-secure
+     Tap the box under "Insecure origins treated as secure" and type your
+     Ultron address (the laptop page shows it, for example
+     http://192.168.1.23:8765 ). Set it to "Enabled". Tap "Relaunch".
+  3. If the flag is not there, tap the text box in Ultron instead and use the
+     small mic on your phone's keyboard.
 
 
-SAFETY (already built in)
-  - Every request needs your PIN. 5 wrong PINs blocks that device for 10 minutes.
-  - Ultron can READ files in D:\Agency and search the web. It cannot change,
-    delete or run anything on your laptop. (If you ever want that, ask Claude
-    in chat first; it is a setting called allow_edits and it is risky.)
-  - It only works on your home Wi-Fi. Strangers on the internet cannot reach it.
-  - Each question uses Claude Code, so it counts against your Claude plan
-    or Openference credits like any other Claude Code use.
+PART 7. MAKE ULTRON'S VOICE A LITTLE HIGHER OR LOWER
+  1. Open Notepad on config.json as in Part 4, steps 1 and 2.
+  2. Find   "ultron_pitch": 0.0   . Change 0.0 to  1.0  for a little higher,
+     or  -1.0  for a little lower (one step is one musical semitone).
+  3. Ctrl + S, close Notepad, double-click Start-Ultron.bat.
 
 
-IF SOMETHING GOES WRONG
-  Phone says "Can't reach the laptop"   -> Is the black window open? Same Wi-Fi?
-                                           Did you do Part 4? Is Monggols VPN
-                                           switched on on the laptop? Switch it
-                                           off and try again.
-  Ultron says "My brain isn't signed in" -> Do Part 3 again.
-  Ultron says "run out of credits"       -> Your Claude plan limit or Openference
-                                           credits are used up.
-  "Claude Code is not found"             -> Do Part 3, step 1, then restart
-                                           Start-Ultron.bat.
-  The mic button does nothing            -> Do Part 7, or use the keyboard mic.
-  Anything else: take a screenshot of the black window and send it to Claude.
-
-
-IF ULTRON STILL WON'T CONNECT: THE BACKUP PLAN (no setup)
+PART 8. IF ULTRON STILL WON'T CONNECT: THE BACKUP PLAN (no setup)
   Claude's own app can talk to Claude Code on your laptop too (no orb, no
   Ultron voice, but it works):
   1. On the laptop, in PowerShell, type   cd D:\Agency   Enter, then
@@ -171,4 +180,79 @@ IF ULTRON STILL WON'T CONNECT: THE BACKUP PLAN (no setup)
   2. On the phone, install "Claude" from the Play Store and sign in with the
      same Claude account.
   3. Tap "Code" and pick your laptop session. Tap the keyboard mic to talk.
-  (Another free option I compared: the "Happy" app, github.com/slopus/happy.)
+
+
+PART 9. USE A VOICE ACTOR'S VOICE (optional, see VOICE-ACTOR-BRIEF.txt)
+  Only with a voice actor's written permission. The recording stays on your
+  laptop and is never uploaded anywhere.
+  1. Save the actor's file as  actor.wav  in  %USERPROFILE%\Ultron\server\voices
+  2. Copying a voice needs Kyutai's voice-copying model, unlocked once with a
+     free Hugging Face account:
+     a. In Chrome, go to huggingface.co/join and make an account.
+     b. Go to huggingface.co/kyutai/pocket-tts . A grey box asks you to agree
+        to Kyutai's rules (only copy a voice with permission). Leave "Company
+        or university" empty. Under "I want to use this model for" choose
+        "Fun". Click "Agree and access repository".
+     c. Go to huggingface.co/settings/tokens, click "Create new token", click
+        "Read", name it  ultron , click "Create token", click Copy.
+     d. Open Windows PowerShell (Part 1, step 2) and paste this, then Enter:
+          & "$env:USERPROFILE\Ultron\server\.venv\Scripts\hf.exe" auth login
+        When it asks for the token, right-click to paste it (it stays
+        invisible) and press Enter. If it asks "Add token as git credential?",
+        type  n  and Enter.
+  3. Close the "Ultron server" window and double-click Start-Ultron.bat.
+     The first answer after that takes a little longer (Ultron is copying the
+     voice once and saving the copy). Then: Settings, Ultron voice style,
+     "Voice actor".
+
+
+SAFETY (already built in)
+  - Every request needs your PIN. 5 wrong PINs block that device for 10
+    minutes; 20 wrong PINs in total block everyone for 10 minutes.
+  - Ultron can only READ files in D:\Agency (or in the Ultron workspace folder
+    if D:\Agency does not exist) and search the web. It cannot change, delete
+    or run anything on your laptop, and it ignores the laptop's own Claude
+    settings and add-ons.
+  - With Tailscale, Ultron's address only opens on YOUR devices signed in to
+    your Tailscale account. Strangers on the internet cannot reach it, and
+    Ultron refuses Tailscale's public "Funnel" sharing even if it is switched
+    on by mistake.
+  - Each question uses Claude Code, so it counts against your Claude plan
+    (or Openference credits) like any other Claude Code use.
+
+
+IF SOMETHING GOES WRONG
+  Phone says "Can't reach the laptop"    -> Is the laptop on? Is Tailscale
+                                            switched on on the phone? Is the
+                                            "Ultron server" window open on the
+                                            laptop? Is Monggols VPN on the
+                                            laptop switched on? Switch it off.
+  Ultron says "My brain isn't signed in" -> Do Part 3 in a PowerShell window:
+                                            type  claude  and Enter first.
+  Ultron says "run out of credits"       -> Your Claude plan limit (or
+                                            Openference credits) is used up.
+  Ultron answers in the phone's voice    -> Settings, Voice, choose "Ultron
+                                            voice". If it still happens, the
+                                            message under the orb says why.
+  The orb does nothing when tapped       -> Use the https address (Part 2), or
+                                            the keyboard mic (Part 6, step 3).
+  Anything else: take a photo of the "Ultron server" window and send it to
+  Claude.
+
+
+WHAT IS IN THIS FOLDER
+  setup.ps1                  the installer (safe to run again)
+  Start-Ultron.bat           starts Ultron by hand
+  Allow-Ultron-Firewall.bat  only for Part 6
+  VOICE-ACTOR-BRIEF.txt      how to hire a voice actor, the legal way
+  server\                    the laptop part
+  app\                       the phone app
+
+
+CREDITS
+  Voice engine: Pocket TTS by Kyutai (MIT code, CC-BY-4.0 model).
+  Ultron's voice was designed from a written description with Qwen3-TTS
+  VoiceDesign (Apache-2.0). It is not a copy of any real person's voice.
+  Backup voice: Kokoro-82M (Apache-2.0) through kokoro-onnx (MIT).
+  Ultron effect: the Film Learnin' Ultron voice tutorial, with FFmpeg's
+  robot echo and the Pizzicato ring modulator (MIT) for your own voice.

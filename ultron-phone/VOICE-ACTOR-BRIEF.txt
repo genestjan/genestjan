@@ -116,5 +116,5 @@ STEP 5: WHEN THE FILE ARRIVES
      C:\Users\(your name)\Ultron\server\voices\actor.wav
    (Make the "voices" folder if it is not there: right-click inside the
    "server" folder, New, Folder, type voices, press Enter.)
-3. Follow "PART 9: USE A VOICE ACTOR'S VOICE" in START-HERE.txt. It turns
+3. Follow "PART 9. USE A VOICE ACTOR'S VOICE" in START-HERE.txt. It turns
    the recording into Ultron's voice on your laptop.
