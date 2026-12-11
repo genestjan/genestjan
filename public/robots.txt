@@ -7,6 +7,7 @@ Disallow: /payroll/
 Disallow: /BekiEakinsdraftwebsite/
 Disallow: /monggols/
 Disallow: /fetch/driver/
+Disallow: /lcs-reviewer/
 
 # AI search and answer engines (named so the welcome is explicit).
 User-agent: GPTBot
@@ -23,5 +24,6 @@ Disallow: /payroll/
 Disallow: /BekiEakinsdraftwebsite/
 Disallow: /monggols/
 Disallow: /fetch/driver/
+Disallow: /lcs-reviewer/
 
 Sitemap: https://genestjanramirez.com/sitemap.xml

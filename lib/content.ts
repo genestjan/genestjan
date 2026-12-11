@@ -62,7 +62,7 @@ export const system = {
     'Your customer takes a route through your business. It starts with attention and it ends with money, and there are more steps in between than most people count. Here is the route. Click any stop to see what I do there.',
   ],
   nodes: [
-    { id: 'strategy', label: 'Strategy', detail: 'Work out who we are actually talking to and what the offer needs to be before spending anything' },
+    { id: 'strategy', label: 'Strategy', detail: 'Work out who you are actually talking to and what the offer needs to be before spending anything' },
     { id: 'content', label: 'Content', detail: 'Plan and produce the posts, videos, articles and lead magnets that earn the attention' },
     { id: 'social', label: 'Social', detail: 'Publish, engage, manage community, track what performs and why' },
     { id: 'meta-ads', label: 'Meta Ads', detail: 'Build, launch and optimise Facebook and Instagram campaigns for leads, sales and DM conversations' },
