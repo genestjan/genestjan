@@ -185,7 +185,7 @@ async function readBoard(token, board) {
     if (!m) continue;
     const d = await openFile(board.key, f, token);
     if (!d || d.unreadable) continue;
-    out[m[1]] = { name: str(d.name, 80), projects: (Array.isArray(d.projects) ? d.projects : []).filter(x => x && validId(x.id)).map(x => ({ id: x.id, clientId: validId(x.clientId) ? x.clientId : '', name: str(x.name, 120), clientName: str(x.clientName, 120), color: COLORS.includes(x.color) ? x.color : COLORS[0] })), log: normalizeLog(d.log) };
+    out[m[1]] = { name: str(d.name, 80), projects: (Array.isArray(d.projects) ? d.projects : []).filter(x => x && validId(x.id)).map(x => ({ id: x.id, clientId: validId(x.clientId) ? x.clientId : '', name: str(x.name, 120), clientName: str(x.clientName, 120), color: COLORS.includes(x.color) ? x.color : COLORS[0] })), log: normalizeLog(d.log), stops: Object.fromEntries(Object.entries(d.stops && typeof d.stops === 'object' ? d.stops : {}).filter(([k, v]) => validId(k) && v && +v.s > 0 && +v.at > 0).map(([k, v]) => [k, { s: +v.s, at: +v.at }])) };
   }
   return out;
 }
@@ -390,7 +390,7 @@ function view(H) {
     const longMs = (H.longHours ? H.longHours() : 6) * 3600000;
     box.innerHTML = w.map(x => {
       const ms = Date.now() - x.since, long = ms > longMs;
-      return `<span class="wnow${long ? ' wlong' : ''}"><span class="live" aria-hidden="true"></span><b>${esc(x.name)}</b> ${esc(x.project)}${x.note ? ` · ${esc(x.note)}` : ''} <span class="mono muted">${fmtHM(ms / 60000)}</span>${long ? '<span class="warn-text small">Running a long time. Left on?</span>' : ''}</span>`;
+      return `<span class="wnow${long ? ' wlong' : ''}"><span class="live" aria-hidden="true"></span><b>${esc(x.name)}</b> ${esc(x.project)}${x.note ? ` · ${esc(x.note)}` : ''} <span class="mono muted">${fmtHM(ms / 60000)}</span>${long ? '<span class="warn-text small">Running a long time. Left on?</span>' : ''}${long && x.stopId ? ` <button class="link small" type="button" data-stopother="${esc(x.stopId)}">Stop it</button>` : ''}</span>`;
     }).join('');
   }
   function renderAll() { renderTimer(); renderWho(); renderWorking(); renderWeek(); }
@@ -560,6 +560,8 @@ function view(H) {
       openSheet({ id: uid('e'), projectId: $('#tmProject').value, date: iso(d), minutes: 0, start: '', end: '', note: '', source: 'manual', edited: 0, createdAt: 0, updatedAt: 0 }, H.me, true);
       return;
     }
+    const so = t.closest('[data-stopother]');
+    if (so && H.stopOther) { H.stopOther(so.dataset.stopother); return; }
     const wk = t.closest('[data-week]');
     if (wk) { const n = +wk.dataset.week; week = n === 0 ? weekStart(today()) : addDays(week, 7 * n); renderWeek(); return; }
     const w = t.closest('[data-who]');

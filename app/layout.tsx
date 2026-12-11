@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Space_Grotesk, Inter, JetBrains_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import { site, faq, services } from '@/lib/content';
 import CursorGlow from '@/components/ui/CursorGlow';
@@ -9,17 +9,18 @@ import CinematicCursor from '@/components/ui/CinematicCursor';
 import SoundBoot from '@/components/ui/SoundBoot';
 import { HOMEPAGE_VISIBLE } from '@/lib/visibility';
 
-const display = Space_Grotesk({
-  subsets: ['latin'], weight: ['500', '700'],
-  variable: '--font-display', display: 'swap', preload: true,
+// Fonts ship with the site (no download from Google at build time, which kept failing in CI).
+const display = localFont({
+  src: '../node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2',
+  weight: '300 700', variable: '--font-display', display: 'swap', preload: true,
 });
-const body = Inter({
-  subsets: ['latin'], weight: ['400', '500', '600'],
-  variable: '--font-body', display: 'swap',
+const body = localFont({
+  src: '../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
+  weight: '100 900', variable: '--font-body', display: 'swap',
 });
-const mono = JetBrains_Mono({
-  subsets: ['latin'], weight: ['400', '500'],
-  variable: '--font-mono', display: 'swap',
+const mono = localFont({
+  src: '../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
+  weight: '100 800', variable: '--font-mono', display: 'swap',
 });
 
 export const metadata: Metadata = {
