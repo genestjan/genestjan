@@ -102,6 +102,10 @@ function Ts-Status {
     if (-not (Test-Path $TsExe)) { return $null }
     try { return ((& $TsExe status --json 2>$null) | Out-String | ConvertFrom-Json -ErrorAction Stop) } catch { return $null }
 }
+function Job-Text($job) {
+    # Each line as plain text (stderr lines come back as error records, which Out-String would decorate and wrap).
+    return ((Receive-Job $job -Keep 2>$null) | ForEach-Object { "" + $_ }) -join "`n"
+}
 function Wait-Health($seconds) {
     $deadline = (Get-Date).AddSeconds($seconds)
     while ((Get-Date) -lt $deadline) {
@@ -204,7 +208,8 @@ for ($try = 1; $try -le 3; $try++) {
     Warn ("Claude did not answer: " + $check.Trim())
     if ($try -eq 3) { Fail "Claude Code is not signed in. Do START-HERE.txt Part 3, then run the setup again." }
     Say "A new window will open with Claude Code. In that window:"
-    Say "   1. Type  /login  and press Enter. Pick your Claude account (the one with your Pro or Max plan)."
+    Say "   1. If it asks about colours or trusting the folder, press Enter. Then type  /login  and press Enter."
+    Say "      Choose 'Claude account with subscription' (your Pro or Max plan)."
     Say "   2. A browser page opens. Sign in and click Authorize."
     Say "   3. If it shows a code, copy it, go back to that window, right-click to paste, press Enter."
     Say "   4. When it says 'Login successful', type  /exit  and press Enter. That window closes."
@@ -241,7 +246,7 @@ if (AskYes "Set up Tailscale? (recommended)" $true) {
                 $job = Start-Job -ScriptBlock { param($exe) & $exe up 2>&1 } -ArgumentList $TsExe
             }
             if (-not $opened) {
-                $text = (Receive-Job $job -Keep 2>$null | Out-String)
+                $text = Job-Text $job
                 if ($text -match "https://login\.tailscale\.com/\S+") { Start-Process $Matches[0]; $opened = $true }
             }
             Start-Sleep -Seconds 3
@@ -258,12 +263,12 @@ if (AskYes "Set up Tailscale? (recommended)" $true) {
     $deadline = (Get-Date).AddMinutes(5)
     while ((Get-Date) -lt $deadline -and $job.State -eq "Running") {
         if (-not $opened) {
-            $text = (Receive-Job $job -Keep 2>$null | Out-String)
+            $text = Job-Text $job
             if ($text -match "https://login\.tailscale\.com/\S+") { Start-Process $Matches[0]; $opened = $true }
         }
         Start-Sleep -Seconds 2
     }
-    $serveOut = (Receive-Job $job -Keep 2>$null | Out-String)
+    $serveOut = Job-Text $job
     Stop-Job $job -ErrorAction SilentlyContinue
     Remove-Job $job -Force -ErrorAction SilentlyContinue
     $serveStatus = ((& $TsExe serve status --json 2>$null) | Out-String)
@@ -313,9 +318,30 @@ if (AskYes "Keep the laptop awake while it is plugged in, even with the lid clos
 
 # ---------------------------------------------------------------- 6. Start Ultron
 Step 6 "Starting Ultron"
-foreach ($c in @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)) {
+$owners = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique)
+foreach ($procId in $owners) {
+    $proc = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $procId) -ErrorAction SilentlyContinue
+    if (-not $proc) { continue }
+    $isUltron = (("" + $proc.CommandLine) -match "ultron_server") -or ((-not $proc.CommandLine) -and $proc.Name -like "python*")
+    if (-not $isUltron) {
+        Fail ("Another program (" + $proc.Name + ") is using port " + $Port + ", which Ultron needs. Restart the laptop, then run the setup again.")
+    }
     Say "Restarting the Ultron that was already running..."
-    Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue
+    # Also close its old "Ultron server" window (cmd.exe running Start-Ultron.bat, above Python's venv
+    # launcher), which would otherwise stay open saying "Press any key to continue".
+    $chain = @($proc)
+    $p = $proc
+    for ($i = 0; $i -lt 3; $i++) {
+        $p = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $p.ParentProcessId) -ErrorAction SilentlyContinue
+        if (-not $p) { break }
+        if ($p.Name -eq "cmd.exe") {
+            if (("" + $p.CommandLine) -match "Start-Ultron") { $chain += $p }
+            break
+        }
+        if ($p.Name -notlike "python*") { break }
+        $chain += $p
+    }
+    foreach ($q in $chain) { Stop-Process -Id $q.ProcessId -Force -ErrorAction SilentlyContinue }
 }
 Start-Sleep -Seconds 1
 Start-Process -FilePath (Join-Path $Root "Start-Ultron.bat") -WorkingDirectory $Root -WindowStyle Minimized

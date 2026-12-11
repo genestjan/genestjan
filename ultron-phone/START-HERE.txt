@@ -92,7 +92,9 @@ PART 2. PUT ULTRON ON YOUR PHONE (5 minutes)
 PART 3. SIGN CLAUDE IN (only if the setup asks)
   Ultron's brain is Claude Code on the laptop, on your Claude plan.
   In the window that opened (it shows Claude Code):
-  1. Type   /login   and press Enter. Choose "Claude account with
+  1. If it first asks you to pick colours (a text style), or asks "Do you
+     trust the files in this folder?", just press Enter.
+     Then type   /login   and press Enter. Choose "Claude account with
      subscription" (your Pro or Max plan).
   2. A browser page opens. Sign in to Claude. Click "Authorize".
   3. If the page shows a code: copy it, go back to the window, right-click to
@@ -175,8 +177,10 @@ PART 7. MAKE ULTRON'S VOICE A LITTLE HIGHER OR LOWER
 PART 8. IF ULTRON STILL WON'T CONNECT: THE BACKUP PLAN (no setup)
   Claude's own app can talk to Claude Code on your laptop too (no orb, no
   Ultron voice, but it works):
-  1. On the laptop, in PowerShell, type   cd D:\Agency   Enter, then
-     claude remote-control   Enter. Leave it open.
+  1. On the laptop, open Windows PowerShell (Part 1, step 2). Type
+     cd D:\Agency   and press Enter (if it says the folder does not exist,
+     carry on). Then type   claude remote-control   and press Enter.
+     Leave it open.
   2. On the phone, install "Claude" from the Play Store and sign in with the
      same Claude account.
   3. Tap "Code" and pick your laptop session. Tap the keyboard mic to talk.
@@ -251,6 +255,8 @@ WHAT IS IN THIS FOLDER
 
 CREDITS
   Voice engine: Pocket TTS by Kyutai (MIT code, CC-BY-4.0 model).
+  Backup voice: speaker p259 of the VCTK corpus (University of Edinburgh,
+  CC-BY-4.0), cleaned up by Kyutai.
   Ultron's voice was designed from a written description with Qwen3-TTS
   VoiceDesign (Apache-2.0). It is not a copy of any real person's voice.
   Backup voice: Kokoro-82M (Apache-2.0) through kokoro-onnx (MIT).

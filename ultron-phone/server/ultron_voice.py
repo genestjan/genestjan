@@ -53,11 +53,13 @@ DEFAULT_PRESET = "3"
 KOKORO_LABELS = {"1": "Kokoro 1, clearest", "2": "Kokoro 2", "3": "Kokoro 3", "4": "Kokoro 4, deepest"}
 
 # Pocket TTS voices, best first: id -> (label, recording name in the voices folder or None, big effect, depth).
-POCKET_STOCK = "charles"  # Kyutai's catalogue voice from the VCTK corpus, speaker p254 (CC-BY-4.0)
+# The stock voice is Kyutai's catalogue voice "paul": the VCTK corpus, speaker p259 (CC-BY-4.0). It already
+# speaks at about 110 Hz, the pitch Jan chose for Ultron, so it needs no extra depth.
+POCKET_STOCK = "paul"
 POCKET_VOICES = {
     "actor": ("Voice actor", "actor", False, 0.0),
     "designed": ("Ultron", "designed", True, -1.5),
-    "deep": ("Deep stock voice", None, True, -1.5),
+    "stock": ("Backup voice", None, True, 0.0),
 }
 NEEDS_SIGN_IN = "Copying this voice needs the free Hugging Face sign-in in START-HERE Part 9"
 

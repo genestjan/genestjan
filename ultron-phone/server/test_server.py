@@ -248,11 +248,11 @@ class ServerTest(unittest.TestCase):
                 return True
 
             def choices(self):
-                return [("designed", "Ultron"), ("deep", "Deep stock voice"), ("3", "Kokoro 3")]
+                return [("designed", "Ultron"), ("stock", "Backup voice"), ("3", "Kokoro 3")]
 
             def speak(self, text, preset, speed, pitch=0.0):
                 calls.append((text, preset, speed))
-                if preset == "deep":
+                if preset == "stock":
                     raise js.ultron_voice.VoiceError("Copying this voice needs the sign-in")
                 return b"RIFFfake"
 
@@ -263,7 +263,7 @@ class ServerTest(unittest.TestCase):
             st, p, h = self.req("POST", "/api/tts", {"text": "Hello Jan.\n\nDetails on screen.", "pin": PIN,
                                                      "engine": "ultron", "preset": "3"})
             st2, p2, _ = self.req("POST", "/api/tts", {"text": "Hi", "pin": PIN, "engine": "ultron", "preset": "9"})
-            st3, p3, _ = self.req("POST", "/api/tts", {"text": "Hi", "pin": PIN, "engine": "ultron", "preset": "deep"})
+            st3, p3, _ = self.req("POST", "/api/tts", {"text": "Hi", "pin": PIN, "engine": "ultron", "preset": "stock"})
             health = json.loads(self.req("GET", "/api/health")[1])
         finally:
             b.voice = old
@@ -310,13 +310,17 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.req("POST", "/api/new", {"pin": PIN}, headers=h)[0], 429)  # that phone is blocked
         h2 = dict(h, **{"X-Forwarded-For": "100.64.0.9"})
         self.assertEqual(self.req("POST", "/api/new", {"pin": PIN}, headers=h2)[0], 200)  # another device is not
+        # A blocked phone cannot dodge the block by sending its own X-Forwarded-For: the proxy's
+        # entry (the last one) is the one that counts.
+        h3 = dict(h, **{"X-Forwarded-For": "1.2.3.4, 100.101.102.103"})
+        self.assertEqual(self.req("POST", "/api/new", {"pin": PIN}, headers=h3)[0], 429)
 
     def test_configure_and_check(self):
         path = Path(self.tmp.name) / "cfg-test.json"
-        cfg = js.configure(["host=127.0.0.1", "public_url=https://laptop.tail1234.ts.net/", "ultron_voice=\"deep\""], path)
+        cfg = js.configure(["host=127.0.0.1", "public_url=https://laptop.tail1234.ts.net/", "ultron_voice=\"stock\""], path)
         saved = json.loads(path.read_text())
         self.assertEqual((saved["host"], saved["public_url"], saved["ultron_voice"]),
-                         ("127.0.0.1", "https://laptop.tail1234.ts.net/", "deep"))
+                         ("127.0.0.1", "https://laptop.tail1234.ts.net/", "stock"))
         self.assertRegex(saved["pin"], r"^\d{6}$")
         with self.assertRaises(SystemExit):
             js.configure(["nonsense=1"], path)
@@ -324,6 +328,37 @@ class ServerTest(unittest.TestCase):
         self.assertTrue(ok, msg)
         bad = dict(self.srv.bridge.cfg, claude_command=["/nonexistent/claude"])
         self.assertEqual(js.check_claude(bad), (False, js.MSG_NOT_FOUND))
+
+
+class LanIpsTest(unittest.TestCase):
+    """The address on the phone page must be the home-network one, not WSL's or Tailscale's."""
+
+    def run_with(self, route, host_ips):
+        from unittest import mock
+
+        class FakeSock:
+            def __init__(self, *a): pass
+            def connect(self, addr):
+                if route is None:
+                    raise OSError("no route")
+            def getsockname(self): return (route, 50000)
+            def close(self): pass
+
+        infos = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (ip, 0)) for ip in host_ips]
+        with mock.patch.object(js.socket, "socket", FakeSock), \
+                mock.patch.object(js.socket, "getaddrinfo", return_value=infos):
+            return js.lan_ips()
+
+    def test_route_first_then_home_ranges(self):
+        self.assertEqual(self.run_with("192.168.1.23", ["172.25.48.1", "100.101.102.103", "192.168.1.23", "10.0.0.5"]),
+                         ["192.168.1.23", "10.0.0.5", "172.25.48.1"])
+
+    def test_without_a_route(self):
+        self.assertEqual(self.run_with(None, ["172.25.48.1", "169.254.3.4", "127.0.0.1", "10.0.0.5", "192.168.0.9"]),
+                         ["192.168.0.9", "10.0.0.5", "172.25.48.1"])
+
+    def test_tailscale_route_is_skipped(self):
+        self.assertEqual(self.run_with("100.101.102.103", ["100.101.102.103", "192.168.1.23"]), ["192.168.1.23"])
 
 
 if __name__ == "__main__":

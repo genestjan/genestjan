@@ -544,7 +544,8 @@ def make_handler(bridge, app_dir):
             laptop (127.0.0.1), so use the address Tailscale passes on instead."""
             ip = self.client_address[0]
             if ip in ("127.0.0.1", "::1"):
-                fwd = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+                # The last entry is the one Tailscale adds; earlier ones could come from the phone itself.
+                fwd = (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip()
                 if fwd:
                     return fwd
             return ip
@@ -699,15 +700,37 @@ def make_server(cfg, app_dir=None, host=None, port=None):
 
 
 def lan_ips():
-    ips = []
+    """This laptop's home-network addresses, the likeliest first.
+
+    First the address Windows would use to reach the internet, when it is a home-network one,
+    then any other: 192.168.x.x before 10.x.x.x before the rest. Tailscale (100.64.0.0/10),
+    link-local and loopback addresses are left out. A laptop with WSL, Hyper-V or VirtualBox
+    also has 172.x addresses that a phone cannot reach, which is why the order matters."""
+    route, found = None, []
     try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            ip = info[4][0]
-            if ip not in ips and not ip.startswith("127."):
-                ips.append(ip)
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            s.connect(("192.0.2.1", 9))  # sends nothing: it only picks the interface with the route
+            route = s.getsockname()[0]
+            found.append(route)
+        finally:
+            s.close()
     except OSError:
         pass
-    return ips
+    try:
+        found += [info[4][0] for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+    except OSError:
+        pass
+    ips = []
+    for ip in found:
+        try:
+            a = ipaddress.ip_address(ip)
+        except ValueError:
+            continue
+        if ip not in ips and a.is_private and not (a.is_loopback or a.is_link_local):
+            ips.append(ip)
+    rank = lambda ip: (ip != route, 0 if ip.startswith("192.168.") else 1 if ip.startswith("10.") else 2)
+    return sorted(ips, key=rank)
 
 
 def check_claude(cfg):

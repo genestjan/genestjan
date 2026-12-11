@@ -225,13 +225,13 @@ class VoiceWithFakePocketTest(unittest.TestCase):
         self.cloning = False
         v = self.voice()
         self.assertTrue(v.available())
-        self.assertEqual([vid for vid, _ in v.choices()], ["deep"])
+        self.assertEqual([vid for vid, _ in v.choices()], ["stock"])
         sr, a = read_wav(v.speak("Hello **Jan**"))
         self.assertEqual(sr, SR)
         self.assertEqual(len(a), int(SR * 0.5))
         self.assertAlmostEqual(np.max(np.abs(a)), 10 ** (-1 / 20), places=3)
-        self.assertIn(("state", "charles"), self.calls)
-        self.assertIn(("speak", "charles", "Hello Jan"), self.calls)
+        self.assertIn(("state", "paul"), self.calls)
+        self.assertIn(("speak", "paul", "Hello Jan"), self.calls)
 
     def test_copying_needs_sign_in_but_a_saved_copy_does_not(self):
         self.cloning = False
@@ -241,7 +241,7 @@ class VoiceWithFakePocketTest(unittest.TestCase):
         with self.assertRaises(uv.VoiceError) as cm:
             v.speak("Hello", "designed")
         self.assertIn("Hugging Face", str(cm.exception))
-        self.assertEqual([vid for vid, _ in v.choices()], ["deep"])   # now known: not offered
+        self.assertEqual([vid for vid, _ in v.choices()], ["stock"])   # now known: not offered
         saved = self.voices / "designed.safetensors"
         saved.write_bytes(b"state")
         os.utime(saved, (os.path.getmtime(self.voices / "designed.wav") + 1,) * 2)
@@ -284,7 +284,7 @@ class RealVoiceTest(unittest.TestCase):
         if not uv._installed("pocket_tts"):
             self.skipTest("Pocket TTS is not installed")
         v = uv.Voice(HERE / "models", HERE / "voices")
-        sr, a = read_wav(v.speak("Good evening. Ultron is online.", "deep"))
+        sr, a = read_wav(v.speak("Good evening. Ultron is online.", "stock"))
         self.assertEqual(sr, 24000)
         self.assertGreater(len(a) / sr, 1.0)
         self.assertAlmostEqual(np.max(np.abs(a)), 10 ** (-1 / 20), places=2)
