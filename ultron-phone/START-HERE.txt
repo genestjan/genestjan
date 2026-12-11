@@ -47,8 +47,25 @@ PART 3. Check Claude Code is signed in (5 minutes)  <-- the most important part
           press Enter. When it says "Login successful", type  /exit  and Enter.
        e. Do step 2 again.
   NOTE: Claude Code needs a paid Claude plan (Pro or Max) OR an Openference key
-  with credits. If you want to use Openference instead, tell Claude in chat
-  "set Ultron to Openference" and I will give you the exact lines.
+  with credits. If you have no Claude plan, do PART 3b.
+
+
+PART 3b. Use Openference instead of a Claude plan (only if you need it)
+  Do this AFTER Part 5 step 2 (that is when the file server\config.json appears).
+  1. Close the black Ultron window.
+  2. Open D:\ultron-phone\server. Right-click "config.json", "Open with", "Notepad".
+  3. Find the line   "env": {}   (near the bottom).
+  4. Select exactly   {}   on that line and replace it with this (copy it):
+       {"ANTHROPIC_BASE_URL": "https://api.openference.com",
+        "ANTHROPIC_AUTH_TOKEN": "PASTE_YOUR_OPENFERENCE_KEY_HERE",
+        "ANTHROPIC_DEFAULT_HAIKU_MODEL": "DeepSeek-V4.1-Flash",
+        "ANTHROPIC_DEFAULT_SONNET_MODEL": "DeepSeek-V4.1-Flash",
+        "ANTHROPIC_DEFAULT_OPUS_MODEL": "DeepSeek-V4.1-Flash"}
+  5. Replace PASTE_YOUR_OPENFERENCE_KEY_HERE with your key from
+     openference.com/user/tokens. Keep the quote marks.
+     NEVER paste your key into a chat with anyone, including Claude.
+  6. Press Ctrl + S. Close Notepad. Double-click Start-Ultron.bat again.
+  Your Openference account needs credits (openference.com/user/billing/credits).
 
 
 PART 4. Let your phone reach the laptop (1 minute, only once)
@@ -64,11 +81,18 @@ PART 5. Start Ultron on the laptop (1 minute)
   1. Open D:\ultron-phone and double-click "Start-Ultron.bat".
      (If a blue box says "Windows protected your PC": click "More info",
       then "Run anyway".)
-  2. A black window opens. Read it. It shows:
+  2. The first time, Windows Defender may ask "Allow access?". Tick
+     "Private networks" and click "Allow".
+  3. A black window opens. Read it. It shows:
        - your PIN (6 numbers). Write it down.
-       - one or more addresses like   http://192.168.1.23:8765
-       - "Claude Code found: yes"
-  3. Leave this window open. Minimise it with the  -  button.
+       - one or more addresses. Use the one that starts with  http://192.168.
+         (ignore ones starting 172. or 10.)
+         If you see "<your-laptop-ip>" or no 192.168 address: press the Windows
+         key, type  cmd , Enter, type  ipconfig , Enter, and look for
+         "IPv4 Address" under "Wireless LAN adapter Wi-Fi", for example
+         192.168.1.23. Your address is then  http://192.168.1.23:8765
+       - "Claude Code: found"
+  4. Leave this window open. Minimise it with the  -  button.
 
 
 PART 6. Open Ultron on your Samsung phone (3 minutes)
@@ -127,7 +151,9 @@ SAFETY (already built in)
 
 IF SOMETHING GOES WRONG
   Phone says "Can't reach the laptop"   -> Is the black window open? Same Wi-Fi?
-                                           Did you do Part 4?
+                                           Did you do Part 4? Is Monggols VPN
+                                           switched on on the laptop? Switch it
+                                           off and try again.
   Ultron says "My brain isn't signed in" -> Do Part 3 again.
   Ultron says "run out of credits"       -> Your Claude plan limit or Openference
                                            credits are used up.
@@ -135,3 +161,14 @@ IF SOMETHING GOES WRONG
                                            Start-Ultron.bat.
   The mic button does nothing            -> Do Part 7, or use the keyboard mic.
   Anything else: take a screenshot of the black window and send it to Claude.
+
+
+IF ULTRON STILL WON'T CONNECT: THE BACKUP PLAN (no setup)
+  Claude's own app can talk to Claude Code on your laptop too (no orb, no
+  Ultron voice, but it works):
+  1. On the laptop, in PowerShell, type   cd D:\Agency   Enter, then
+     claude remote-control   Enter. Leave it open.
+  2. On the phone, install "Claude" from the Play Store and sign in with the
+     same Claude account.
+  3. Tap "Code" and pick your laptop session. Tap the keyboard mic to talk.
+  (Another free option I compared: the "Happy" app, github.com/slopus/happy.)
