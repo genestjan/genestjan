@@ -240,38 +240,90 @@ class ServerTest(unittest.TestCase):
         self.assertLess(__import__("time").time() - t0, old + 9)
 
 
-    def test_kokoro_voice(self):
-        from http.server import BaseHTTPRequestHandler, HTTPServer
-        got = {}
+    def test_ultron_voice(self):
+        calls = []
 
-        class Kokoro(BaseHTTPRequestHandler):
-            def log_message(self, *a):
-                pass
+        class FakeVoice:
+            def available(self):
+                return True
 
-            def do_POST(self):
-                got["path"] = self.path
-                got["body"] = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                self.send_response(200)
-                self.send_header("Content-Type", "audio/wav")
-                self.send_header("Content-Length", "8")
-                self.end_headers()
-                self.wfile.write(b"RIFFfake")
+            def choices(self):
+                return [("designed", "Ultron"), ("deep", "Deep stock voice"), ("3", "Kokoro 3")]
 
-        k = HTTPServer(("127.0.0.1", 0), Kokoro)
-        threading.Thread(target=k.serve_forever, daemon=True).start()
-        old = self.srv.bridge.cfg["kokoro_url"]
-        self.srv.bridge.cfg["kokoro_url"] = "http://127.0.0.1:%d/v1/audio/speech" % k.server_address[1]
+            def speak(self, text, preset, speed, pitch=0.0):
+                calls.append((text, preset, speed))
+                if preset == "deep":
+                    raise js.ultron_voice.VoiceError("Copying this voice needs the sign-in")
+                return b"RIFFfake"
+
+        b = self.srv.bridge
+        old = b.voice
+        b.voice = FakeVoice()
         try:
-            st, p, h = self.req("POST", "/api/tts", {"text": "Hello Jan", "pin": PIN, "engine": "kokoro"})
+            st, p, h = self.req("POST", "/api/tts", {"text": "Hello Jan.\n\nDetails on screen.", "pin": PIN,
+                                                     "engine": "ultron", "preset": "3"})
+            st2, p2, _ = self.req("POST", "/api/tts", {"text": "Hi", "pin": PIN, "engine": "ultron", "preset": "9"})
+            st3, p3, _ = self.req("POST", "/api/tts", {"text": "Hi", "pin": PIN, "engine": "ultron", "preset": "deep"})
+            health = json.loads(self.req("GET", "/api/health")[1])
         finally:
-            self.srv.bridge.cfg["kokoro_url"] = old
-            k.shutdown()
-            k.server_close()
-        self.assertEqual(st, 200)
-        self.assertEqual(p, b"RIFFfake")
-        self.assertEqual(got["path"], "/v1/audio/speech")
-        self.assertEqual(got["body"], {"model": "kokoro", "input": "Hello Jan", "voice": "am_michael",
-                                       "response_format": "wav", "speed": 0.95})
+            b.voice = old
+        self.assertEqual((st, p, h["Content-Type"]), (200, b"RIFFfake", "audio/wav"))
+        self.assertEqual(calls[0], ("Hello Jan.", "3", 0.9))     # only the first paragraph is spoken
+        self.assertEqual(calls[1][1], "designed")                # unknown voice -> the best one available
+        self.assertEqual((st3, json.loads(p3)["error"]), (503, "Copying this voice needs the sign-in"))
+        self.assertTrue(health["voice"])
+        self.assertEqual(health["voices"][0], {"id": "designed", "label": "Ultron"})
+        self.assertEqual(health["voice_default"], "designed")
+
+    def test_ultron_voice_missing(self):
+        b = self.srv.bridge
+        old = b.voice
+        b.voice = None
+        try:
+            st, p, _ = self.req("POST", "/api/tts", {"text": "Hello", "pin": PIN, "engine": "ultron"})
+            health = json.loads(self.req("GET", "/api/health")[1])
+        finally:
+            b.voice = old
+        self.assertEqual(st, 503)
+        self.assertEqual(json.loads(p)["error"], "Ultron voice is not installed")
+        self.assertFalse(health["voice"])
+
+    def test_spoken_part(self):
+        self.assertEqual(js.spoken_part("One. Two.\n\nThree."), "One. Two.")
+        long = "This is a sentence. " * 100
+        s = js.spoken_part(long)
+        self.assertLessEqual(len(s), js.MAX_SPOKEN + 40)
+        self.assertTrue(s.endswith("The rest is on your screen."))
+
+    def test_funnel_traffic_refused(self):
+        h = {"Tailscale-Funnel-Request": "?1"}
+        self.assertEqual(self.req("GET", "/", headers=h)[0], 403)
+        self.assertEqual(self.req("POST", "/api/new", {"pin": PIN}, headers=h)[0], 403)
+
+    def test_tailscale_serve_request(self):
+        # What Tailscale Serve sends: Host kept, the phone's address in X-Forwarded-For.
+        h = {"Host": "laptop.tail1234.ts.net", "Origin": "https://laptop.tail1234.ts.net",
+             "X-Forwarded-For": "100.101.102.103", "X-Forwarded-Proto": "https"}
+        self.assertEqual(self.req("POST", "/api/new", {"pin": PIN}, headers=h)[0], 200)
+        for _ in range(js.MAX_BAD_PINS):
+            self.req("POST", "/api/new", {"pin": "bad"}, headers=h)
+        self.assertEqual(self.req("POST", "/api/new", {"pin": PIN}, headers=h)[0], 429)  # that phone is blocked
+        h2 = dict(h, **{"X-Forwarded-For": "100.64.0.9"})
+        self.assertEqual(self.req("POST", "/api/new", {"pin": PIN}, headers=h2)[0], 200)  # another device is not
+
+    def test_configure_and_check(self):
+        path = Path(self.tmp.name) / "cfg-test.json"
+        cfg = js.configure(["host=127.0.0.1", "public_url=https://laptop.tail1234.ts.net/", "ultron_voice=\"deep\""], path)
+        saved = json.loads(path.read_text())
+        self.assertEqual((saved["host"], saved["public_url"], saved["ultron_voice"]),
+                         ("127.0.0.1", "https://laptop.tail1234.ts.net/", "deep"))
+        self.assertRegex(saved["pin"], r"^\d{6}$")
+        with self.assertRaises(SystemExit):
+            js.configure(["nonsense=1"], path)
+        ok, msg = js.check_claude(dict(self.srv.bridge.cfg))
+        self.assertTrue(ok, msg)
+        bad = dict(self.srv.bridge.cfg, claude_command=["/nonexistent/claude"])
+        self.assertEqual(js.check_claude(bad), (False, js.MSG_NOT_FOUND))
 
 
 if __name__ == "__main__":

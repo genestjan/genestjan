@@ -33,6 +33,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .card label{color:#d9b8bd}
 .card input[type=text],#pin,select{background:#07050a;color:#fff0ee;border:1px solid #4a1a24;border-radius:12px;padding:12px;font:inherit;width:100%}
 #pin{text-align:center;font-size:24px;letter-spacing:.3em}
+.stack{display:flex;flex-direction:column;gap:10px}
+.stack[hidden],.row[hidden]{display:none}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .row input{width:26px;height:26px;accent-color:#ff2a3d;flex:none}
 input[type=range]{width:100%;accent-color:#ff2a3d}

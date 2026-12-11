@@ -3,3 +3,8 @@ jarvis.log
 __pycache__/
 workspace/
 .pytest_cache/
+models/
+.venv/
+# a voice actor's recording and its copy are private: never commit them
+voices/actor.*
+voices/*.wav.tmp

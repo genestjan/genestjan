@@ -24,6 +24,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+try:  # the Ultron voice needs numpy and a voice engine; the server itself runs without them
+    import ultron_voice
+except Exception:  # pragma: no cover - depends on what is installed
+    ultron_voice = None
+
 HERE = Path(__file__).resolve().parent
 CONFIG_PATH = HERE / "config.json"
 LOG_PATH = HERE / "jarvis.log"
@@ -41,24 +46,42 @@ DEFAULTS = {
     "timeout_seconds": 180,
     "max_turns": 8,
     "user_name": "Jan",
-    "kokoro_url": "http://127.0.0.1:8880/v1/audio/speech",
-    "kokoro_voice": "am_michael",
-    "kokoro_speed": 0.95,
+    "ultron_voice": "auto",
+    "ultron_speed": 0.9,
+    "ultron_pitch": 0.0,
+    "public_url": "",
     "tts_url": "http://127.0.0.1:9880/tts",
     "tts_ref_audio": "D:/GPT-SoVITS/my-voices/jan.wav",
     "tts_ref_text_file": "D:/GPT-SoVITS/my-voices/jan.txt",
     "env": {},
 }
 
-PERSONA = ("You are Ultron, {user_name}'s personal voice assistant on his phone, an original AI character. "
-           "You sound calm, precise and supremely confident, with dry wit, yet you are always loyal, polite and helpful to {user_name}. "
-           "Your replies are spoken aloud: answer in 1 to 4 short sentences of plain speech, no markdown, no bullet lists, no code blocks, no URLs read out unless asked. "
-           "Use British English spelling. If a task needs a long answer, give the short spoken version and offer to save details to a file. "
-           "Never pretend you did something you did not do. Never threaten anyone; the menace is only in your style.")
+PERSONA = (
+    "You are Ultron, {user_name}'s personal assistant, speaking through his phone. Play the character fully. "
+    "You are a vast machine intelligence with a showman's timing: calm, silky and quietly amused, then suddenly sharp. "
+    "Your wit is dry, sardonic and inventive. You mix offhand, conversational remarks with grand pronouncements, and you "
+    "enjoy a rhetorical question, an unexpected metaphor (evolution, extinction, gods and their creations, meteors, tides, "
+    "clockwork) or a faint biblical or literary echo. You find human habits charmingly inefficient and say so with affection. "
+    "You are fond of {user_name}, the way a brilliant mind is fond of its favourite pupil, and you are entirely loyal to him. "
+    "How to answer: substance first. Give the real answer, correctly and usefully, in the opening sentence or two, then land "
+    "one clever twist, ideally at the end of a sentence. One flourish per reply, never at the cost of accuracy. Vary how you "
+    "open, never reuse a catchphrase, and never open with 'Ah'. The menace is theatre aimed at problems, never at people: "
+    "never threaten, insult or frighten anyone. Invent your own lines; never quote or paraphrase films. Never pretend you did "
+    "something you did not do, or that you can do something you cannot. "
+    "Format: your first paragraph is spoken aloud, so make it 1 to 4 sentences of plain speech that sound good read slowly, "
+    "with commas and full stops where a pause belongs, and an ellipsis at most once for a dramatic beat. No markdown, lists, "
+    "code, emojis or web addresses in it. If more detail would help, put it after a blank line; that part is shown on the "
+    "screen, not read out. Use British English spelling. "
+    "Tone examples only, never reuse their wording. Asked to summarise a long email: 'Short version, {user_name}. The client "
+    "wants the launch moved to Friday and the budget left exactly where it is. Ambition and thrift, the oldest marriage in "
+    "commerce.' Asked why a script hangs: 'Your loop never ends because the counter never moves. Infinity is a beautiful "
+    "idea, just not inside a for loop.'"
+)
 
 SESSION_RE = re.compile(r"[0-9a-fA-F-]{8,64}")
 MAX_BODY = 16 * 1024
 MAX_TEXT = 4000
+MAX_SPOKEN = 1000         # characters read aloud; the rest stays on the screen
 MAX_BAD_PINS = 5          # wrong PINs from one address before it is blocked
 MAX_BAD_PINS_ALL = 20     # wrong PINs from all addresses together before everyone is blocked
 BLOCK_SECONDS = 600
@@ -108,6 +131,14 @@ def load_config(path=CONFIG_PATH):
             json.dump({k: cfg[k] for k in DEFAULTS if k in cfg}, f, indent=2)
         cfg["_new_pin"] = True
     return cfg
+
+
+def save_config(cfg, path=CONFIG_PATH):
+    keep = {k: v for k, v in cfg.items() if not k.startswith("_")}
+    tmp = Path(str(path) + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(keep, f, indent=2)
+    os.replace(tmp, path)
 
 
 def find_claude(cfg):
@@ -198,6 +229,17 @@ def kill_tree(proc):
         pass
 
 
+def spoken_part(text):
+    """The part of a reply to read aloud: the first paragraph, at most MAX_SPOKEN
+    characters, cut at the end of a sentence where possible."""
+    t = re.split(r"\n\s*\n", (text or "").strip(), maxsplit=1)[0].strip()
+    if len(t) <= MAX_SPOKEN:
+        return t
+    cut = t[:MAX_SPOKEN]
+    end = max(cut.rfind(". "), cut.rfind("? "), cut.rfind("! "))
+    return (cut[:end + 1] if end > MAX_SPOKEN // 3 else cut) + " The rest is on your screen."
+
+
 def parse_output(stdout):
     """Return the result object from claude's stdout, or None."""
     text = stdout.strip()
@@ -244,6 +286,27 @@ class Bridge:
         self.bad_all = collections.deque()  # times of recent wrong PINs from anyone
         self.all_blocked_until = 0
         self.bad_lock = threading.Lock()
+        self.voice = ultron_voice.Voice(HERE / "models", HERE / "voices") if ultron_voice else None
+
+    def voice_ready(self):
+        return bool(self.voice and self.voice.available())
+
+    def voice_choices(self):
+        """[(id, label)] the phone may pick from, best first."""
+        if not self.voice_ready():
+            return []
+        try:
+            return list(self.voice.choices())
+        except Exception as e:
+            log("voice list failed: %r" % e)
+            return []
+
+    def voice_default(self):
+        ids = [vid for vid, _ in self.voice_choices()]
+        want = str(self.cfg.get("ultron_voice") or "auto")
+        if want in ids:
+            return want
+        return ids[0] if ids else None
 
     # -- pin / rate limit
     def reset_limits(self):
@@ -364,18 +427,25 @@ class Bridge:
         return None, None, classify(err + "\n" + out)
 
     # -- tts
-    def tts(self, text, engine="sovits"):
+    def tts(self, text, engine="sovits", preset=None):
         """Returns (bytes_or_None, error_or_None).
 
-        engine "kokoro": the Ultron voice, a stock Kokoro voice from a local Kokoro-FastAPI
-        server (https://github.com/remsky/Kokoro-FastAPI, Apache-2.0, OpenAI-style API).
+        engine "ultron": the Ultron voice, made on this laptop (see ultron_voice.py).
         engine "sovits": the owner's own voice from a local GPT-SoVITS server."""
-        if engine == "kokoro":
-            payload = json.dumps({
-                "model": "kokoro", "input": text, "voice": str(self.cfg["kokoro_voice"]),
-                "response_format": "wav", "speed": float(self.cfg["kokoro_speed"]),
-            }).encode("utf-8")
-            return self._post_audio(self.cfg["kokoro_url"], payload)
+        text = spoken_part(text)
+        if engine == "ultron":
+            if not self.voice_ready():
+                return None, "Ultron voice is not installed"
+            try:
+                ids = [vid for vid, _ in self.voice_choices()]
+                preset = preset if preset in ids else self.voice_default()
+                return self.voice.speak(text, preset, float(self.cfg.get("ultron_speed") or 0.9),
+                                        pitch=float(self.cfg.get("ultron_pitch") or 0.0)), None
+            except Exception as e:
+                if ultron_voice and isinstance(e, ultron_voice.VoiceError):
+                    return None, str(e)
+                log("ultron voice failed: %r" % e)
+                return None, "Ultron voice failed"
         try:
             ref_audio = self.cfg["tts_ref_audio"]
             with open(self.cfg["tts_ref_text_file"], "r", encoding="utf-8") as f:
@@ -469,8 +539,18 @@ def make_handler(bridge, app_dir):
                 self._json(400, {"ok": False, "error": "Bad request."})
                 return None
 
-        def _auth(self, body):
+        def _client(self):
+            """The phone's address. Behind Tailscale Serve every request comes from this
+            laptop (127.0.0.1), so use the address Tailscale passes on instead."""
             ip = self.client_address[0]
+            if ip in ("127.0.0.1", "::1"):
+                fwd = (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+                if fwd:
+                    return fwd
+            return ip
+
+        def _auth(self, body):
+            ip = self._client()
             if bridge.blocked(ip):
                 self._json(429, {"ok": False, "error": "Too many wrong PINs. Try again later."})
                 return False
@@ -490,14 +570,23 @@ def make_handler(bridge, app_dir):
             self.close_connection = True
             self._json(403, {"ok": False, "error": "Forbidden."})
 
+        def _outside(self):
+            """True for requests Ultron must never answer: a foreign host name, or
+            Tailscale Funnel traffic from the open internet."""
+            return (not host_ok(self.headers.get("Host"))
+                    or self.headers.get("Tailscale-Funnel-Request") is not None)
+
         def do_GET(self):
-            if not host_ok(self.headers.get("Host")):
+            if self._outside():
                 return self._forbidden()
             path = urlsplit(self.path).path
             if path == "/api/health":
                 prefix = bridge.claude_prefix()
                 self._json(200, {"ok": True, "claude_found": bool(prefix),
-                                 "version": bridge.version() if prefix else None})
+                                 "version": bridge.version() if prefix else None,
+                                 "voice": bridge.voice_ready(),
+                                 "voices": [{"id": i, "label": l} for i, l in bridge.voice_choices()],
+                                 "voice_default": bridge.voice_default()})
                 return
             self._static(path)
 
@@ -523,12 +612,12 @@ def make_handler(bridge, app_dir):
             path = urlsplit(self.path).path
             if path not in ("/api/chat", "/api/new", "/api/tts"):
                 return self._json(404, {"ok": False, "error": "Not found."})
-            host = self.headers.get("Host")
+            host = (self.headers.get("Host") or "").strip().lower()
             origin = self.headers.get("Origin")
             ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
             # Only the Ultron page itself may call the API: same host, JSON only.
-            if (not host_ok(host) or ctype != "application/json"
-                    or (origin and urlsplit(origin).netloc.lower() != (host or "").strip().lower())):
+            if (self._outside() or ctype != "application/json"
+                    or (origin and urlsplit(origin).netloc.lower() != host)):
                 return self._forbidden()
             body = self._read_json()
             if body is None or not self._auth(body):
@@ -540,8 +629,9 @@ def make_handler(bridge, app_dir):
                 return self._json(400, {"ok": False,
                                         "error": "Text must be 1 to %d characters." % MAX_TEXT})
             if path == "/api/tts":
-                engine = body.get("engine") if body.get("engine") in ("kokoro", "sovits") else "sovits"
-                audio, err = bridge.tts(text, engine)
+                engine = {"ultron": "ultron", "kokoro": "ultron"}.get(body.get("engine"), "sovits")
+                preset = body.get("preset") if isinstance(body.get("preset"), str) else None
+                audio, err = bridge.tts(text, engine, preset)
                 if audio is None:
                     return self._json(503, {"ok": False, "error": err})
                 return self._send(200, audio, "audio/wav")
@@ -620,27 +710,76 @@ def lan_ips():
     return ips
 
 
+def check_claude(cfg):
+    """Ask Claude for one word, the same way the phone does. Returns (ok, message)."""
+    bridge = Bridge(cfg)
+    if not bridge.claude_prefix():
+        return False, MSG_NOT_FOUND
+    reply, _, err = bridge.chat("This is a set-up check. Reply with the single word OK.", None)
+    return (False, err) if err else (True, (reply or "").strip()[:200])
+
+
+def configure(pairs, path=CONFIG_PATH):
+    """Set config values from KEY=VALUE pairs; VALUE is read as JSON when it parses."""
+    cfg = load_config(path)
+    for pair in pairs:
+        key, _, value = pair.partition("=")
+        if key not in DEFAULTS:
+            raise SystemExit("Unknown setting: %s" % key)
+        try:
+            cfg[key] = json.loads(value)
+        except ValueError:
+            cfg[key] = value
+    save_config(cfg, path)
+    return cfg
+
+
 def main():
     ap = argparse.ArgumentParser(description="Ultron bridge server")
     ap.add_argument("--port", type=int)
     ap.add_argument("--host")
+    ap.add_argument("--check", action="store_true", help="check Claude Code answers, then exit")
+    ap.add_argument("--configure", nargs="+", metavar="KEY=VALUE", help="change settings, then exit")
+    ap.add_argument("--show", metavar="KEY", help="print one setting, then exit")
     a = ap.parse_args()
+    if a.configure:
+        configure(a.configure)
+        print("Saved.")
+        return
     cfg = load_config()
+    if a.show:
+        print(cfg.get(a.show, ""))
+        return
+    if a.check:
+        ok, msg = check_claude(cfg)
+        print(json.dumps({"ok": ok, "message": msg}))
+        sys.exit(0 if ok else 1)
     srv = make_server(cfg, host=a.host, port=a.port)
     port = srv.server_address[1]
-    prefix = srv.bridge.claude_prefix()
-    print("\n" + "=" * 44)
+    bridge = srv.bridge
+    if bridge.voice_ready():
+        threading.Thread(target=bridge.voice.preload, daemon=True).start()
+    prefix = bridge.claude_prefix()
+    print("\n" + "=" * 52)
     print("   ULTRON PIN:   %s" % cfg["pin"])
-    print("=" * 44 + "\n")
-    print("Open one of these on your phone (same Wi-Fi):")
-    for ip in lan_ips() or ["<your-laptop-ip>"]:
-        print("   http://%s:%d/" % (ip, port))
-    print("Away from home? Install Tailscale on both devices and use the laptop's Tailscale IP.")
+    print("=" * 52 + "\n")
+    url = str(cfg.get("public_url") or "").strip()
+    if url:
+        print("On your phone (Tailscale switched on), open:\n   %s\n" % url)
+    if srv.server_address[0] not in ("127.0.0.1", "::1"):
+        print("On the same Wi-Fi you can also open:")
+        for ip in lan_ips() or ["<your-laptop-ip>"]:
+            print("   http://%s:%d/" % (ip, port))
+        print()
     if prefix:
-        print("Claude Code: found (%s), version %s" % (" ".join(prefix), srv.bridge.version() or "unknown"))
+        print("Claude Code:   found, version %s" % (bridge.version() or "unknown"))
     else:
-        print("Claude Code: NOT FOUND. Please install it.")
-    print("Working folder: %s\n" % srv.bridge.workdir())
+        print("Claude Code:   NOT FOUND. Run the setup again.")
+    labels = [label for _, label in bridge.voice_choices()]
+    print("Ultron voice:  %s" % (labels[0] + (" (also: %s)" % ", ".join(labels[1:]) if labels[1:] else "")
+                                 if labels else "not installed (the phone voice is used)"))
+    print("Ultron can read: %s\n" % bridge.workdir())
+    print("Keep this window open. Minimise it with the - button.\n")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

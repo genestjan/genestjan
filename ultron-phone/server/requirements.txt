@@ -1,0 +1,7 @@
+# Installed by setup.ps1 into server\.venv (Python 3.12). Everything runs on the laptop's processor.
+# Ultron's main voice engine: Pocket TTS by Kyutai (MIT code, CC-BY-4.0 weights). Pulls in PyTorch (CPU build on Windows).
+pocket-tts==4.0.1
+# Backup voice engine: Kokoro-82M (Apache-2.0) through kokoro-onnx (MIT). Model files are downloaded separately and checked by SHA-256.
+kokoro-onnx==0.6.1
+# QR code on the "open on your phone" page (BSD).
+qrcode==8.2

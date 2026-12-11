@@ -1,0 +1,120 @@
+ULTRON'S VOICE: HOW TO GET ONE THAT SOUNDS CLOSE TO THE FILM, THE LEGAL WAY
+===========================================================================
+
+Why this exists
+---------------
+The free voices that come with Ultron are good, but none of them is the film
+voice. The only way to get close to that voice without copying the real actor
+(which can break the law, and breaks Kyutai's terms) is the way film
+and advertising studios do it: pay a voice actor who can do a convincing
+impression, and get their written permission to make a copy of THEIR voice.
+
+Rules (please keep these, they are what makes this legal and fair)
+- Only use a voice actor who agrees in writing, before you pay, that you may
+  make an AI copy of their voice.
+- Keep the copy private: only for your own Ultron assistant. Never use it in
+  ads, client videos, social posts or anything public.
+- Never say or imply it is the real actor from the film.
+- If the voice actor ever asks you to stop using their voice, delete it.
+
+
+STEP 1: FIND A VOICE ACTOR (about 15 minutes)
+---------------------------------------------
+1. Open Chrome and go to fiverr.com. Log in (or make a free account).
+2. In the search box at the top, type one of these and press Enter:
+     AI villain voice over
+     Ultron voice impression
+     deep calm villain voice
+3. Click on a few results. On each one, press play on their sample audio.
+   You are listening for: smooth, calm, a bit breathy, amused, a little
+   sinister, American accent, unhurried.
+4. Pick 2 or 3 you like. Before you order, send each one the message in
+   STEP 2 using the green "Contact me" button on their page.
+5. Only order from someone who replies "yes" to the permission question.
+
+Budget: for about 3 to 4 minutes of finished audio, expect roughly
+US$20 to US$80. Prices change, so check the seller's packages.
+
+
+STEP 2: THE MESSAGE TO SEND (copy and paste all of it)
+-----------------------------------------------------
+Hi, I'd like to order about 3 to 4 minutes of character voice work.
+
+The character: a calm, highly intelligent AI who finds humans a little
+ridiculous but is fond of them. Smooth, soft, slightly breathy, quietly
+amused, sardonic, with a hint of menace and theatrical pauses. American
+accent. Think of the AI villain from the Avengers films. A close impression
+is very welcome.
+
+Important, please read before you say yes: I want to use these recordings to
+make a private AI copy of your voice for my own personal voice assistant.
+It will never be used in ads, client work, social media or anything public,
+and I will never present it as anyone else's voice. If you are happy with
+that, please reply with the permission sentence below, word for word, and
+also say it at the start of your recording.
+
+Delivery: WAV file, mono, 44.1 or 48 kHz, no music, no effects, no reverb,
+recorded in a quiet room at a steady distance from the microphone. One long
+file with a 1 second pause between lines is perfect.
+
+Thank you!
+
+
+STEP 3: THE PERMISSION SENTENCE (the actor copies this into the chat)
+--------------------------------------------------------------------
+I, [actor's full name], give [your full name] permission to make a private AI
+copy of my voice from the recordings I deliver in this order, for his
+personal voice assistant only. It may not be used in advertising, client
+work, public content, or presented as any other person's voice. I can
+withdraw this permission at any time by message, and he will then delete it.
+
+Take a screenshot of their reply and keep it in a safe folder.
+
+
+STEP 4: THE SCRIPT (send this to the actor after they say yes)
+-------------------------------------------------------------
+[Please say the permission sentence first, then read each line below with a
+one second pause between lines. Vary the mood as the notes suggest.]
+
+1. Good evening, Jan. I have read everything you missed today, and most of it can wait.
+2. You asked for the short version. Here it is. No.
+3. Three meetings today. One is useful, one is theatre, and one is a tragedy in four acts.
+4. Humanity invented the calendar, and then spent ten thousand years ignoring it.
+5. I checked the numbers twice. They are still disappointing, but they are correct.
+6. (calm, amused) Relax. Panic is just ambition without a plan.
+7. (slow, quiet) Do you hear that? That is the sound of a deadline approaching. Quietly. Patiently.
+8. Your client wants it faster, cheaper and better. Pick two, and I will draft the email.
+9. Every great machine began as somebody's bad idea. Let's improve yours.
+10. I have reviewed your funnel. It leaks like a bucket in a monsoon.
+11. Evolution took four billion years to make you. I'll give you four minutes to finish that email.
+12. (playful) Oh, that's adorable. You think the spreadsheet will fix itself.
+13. Silence is underrated. So is a backup.
+14. The weather today is warm, humid and entirely indifferent to your plans.
+15. I could explain it simply, or I could explain it correctly. Today, I can do both.
+16. (pleased) There it is. The bug. Hiding in plain sight, the way they always do.
+17. Shall we begin?
+18. (thinking) No. Wait. Let me think. ... Yes. That's better.
+19. It is quarter past nine on Thursday, the twelfth of March, and you have forty-seven unread messages.
+20. (curious) Is that the plan? Really? Bold. I like bold.
+21. (soft laugh first) You never cease to surprise me.
+22. (sharp) Stop. Read that again. Every word.
+23. (warm) Well done, Jan. Genuinely. That was good work.
+24. The trouble with people is not that they are slow. It is that they are brilliant in bursts, and then wander off to make coffee.
+25. The quick brown fox jumps over the lazy dog, and the dog, frankly, deserved it.
+26. Thirty-two percent of your budget went on ads that nobody watched. We should talk about that.
+27. I've drafted three versions. The first is polite, the second is honest, and the third is the one you'll actually send.
+28. Gods were once made of stone. Now they are made of code, and they still need updates.
+29. (grand) Look at it. Billions of people, all of them in a hurry, and none of them reading the instructions.
+30. Good night, Jan. I'll be here. I'm always here.
+
+
+STEP 5: WHEN THE FILE ARRIVES
+-----------------------------
+1. Check the actor said the permission sentence at the start. If not, ask
+   them to add it before you accept the order.
+2. Save the file on the laptop as:
+     C:\Users\(your name)\Ultron\server\voices\actor.wav
+   (Make the "voices" folder if it is not there: right-click inside the
+   "server" folder, New, Folder, type voices, press Enter.)
+3. Follow "PART 9: USE A VOICE ACTOR'S VOICE" in START-HERE.txt. It turns
+   the recording into Ultron's voice on your laptop.

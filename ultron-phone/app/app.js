@@ -4,12 +4,12 @@
   const store = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
   const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const VOICE_NOTE = "Voice input needs a secure address. Do START-HERE Part 7, or use the mic on your keyboard.";
+  const VOICE_NOTE = "Voice input needs Ultron's https address (see START-HERE), or use the mic on your keyboard.";
 
   let pin = read("ultron-pin") || "", session = read("ultron-session") || "";
   let mode = "idle", busy = false, rec = null, audio = null, ttsWarned = false, energy = 0, wake = null, voiceBlocked = false;
   const cfg = {
-    speak: read("ultron-speak") !== "off", hands: read("ultron-hands") === "on", src: read("ultron-src") || "phone",
+    speak: read("ultron-speak") !== "off", hands: read("ultron-hands") === "on", src: read("ultron-src") || "ultron", preset: read("ultron-preset") || "",
     voice: read("ultron-voice") || "", rate: parseFloat(read("ultron-rate")) || 0.92, pitch: parseFloat(read("ultron-pitch")) || 0.7, fx: read("ultron-fx") !== "off"
   };
 
@@ -92,6 +92,8 @@
       const j = await (await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined })).json();
       if (j && j.claude_found === false) status("Laptop is on, but Claude Code is not found.");
       else idleStatus();
+      if (j) fillVoices(j.voices, j.voice_default);
+      if (j && j.voice === false && cfg.src === "ultron" && !ttsWarned) { ttsWarned = true; note("Ultron's voice is not installed on the laptop yet, so I will use the phone voice."); }
     } catch (e) { status("Can't reach the laptop. Is the Ultron server running?"); }
   }
 
@@ -123,7 +125,7 @@
     if (!v) {
       const gb = en.filter(x => /en[-_]GB/i.test(x.lang) || /(GB|United Kingdom|British|UK)/i.test(x.name));
       const us = en.filter(x => /en[-_]US/i.test(x.lang));
-      v = gb.find(x => MALE.test(x.name)) || gb[0] || us.find(x => MALE.test(x.name)) || us[0] || en[0];
+      v = us.find(x => MALE.test(x.name)) || gb.find(x => MALE.test(x.name)) || us[0] || gb[0] || en[0];
     }
     return v || null;
   }
@@ -187,20 +189,36 @@
     src.onended = end;
     src.start();
   }
+  // The laptop says which Ultron voices it can speak with right now; the list shows only those.
+  // Until Jan picks one, the laptop's best voice is used (for example a voice actor once one is added).
+  function fillVoices(list, def) {
+    if (!Array.isArray(list) || !list.length) return;
+    const sel = $("preset"), ids = list.map(v => String(v.id));
+    sel.textContent = "";
+    for (const v of list) { const o = document.createElement("option"); o.value = String(v.id); o.textContent = String(v.label); sel.appendChild(o); }
+    const want = ids.includes(cfg.preset) ? cfg.preset : (ids.includes(String(def)) ? String(def) : ids[0]);
+    sel.value = want;
+  }
+  // Only the first paragraph is read aloud; anything after a blank line stays on the screen.
+  const spokenPart = t => (t || "").trim().split(/\n\s*\n/)[0].trim();
   async function speak(text, done) {
+    text = spokenPart(text);
     if (!cfg.speak || !text) return done();
     keepAwake(true);
     if (cfg.src === "ultron" || cfg.src === "mine") {
+      let why = "";
       try {
-        const r = await api("/api/tts", { text, engine: cfg.src === "ultron" ? "kokoro" : "sovits" });
+        const r = await api("/api/tts", cfg.src === "ultron" ? { text, engine: "ultron", preset: cfg.preset || undefined } : { text, engine: "sovits" }, 120000);
         if (r.status === 401) { needPin("That PIN was not accepted. Try again."); return done(); }
         if (r.ok) {
           const blob = await r.blob();
-          if (cfg.fx) { try { return await playFx(blob, done); } catch (e) { stopAll(); } }
+          // The Ultron voice comes ready-made from the laptop; the metallic effect is only for my own voice.
+          if (cfg.src === "mine" && cfg.fx) { try { return await playFx(blob, done); } catch (e) { stopAll(); } }
           return playPlain(blob, done);
         }
-      } catch (e) {}
-      if (!ttsWarned) { ttsWarned = true; note("My laptop voice is off, so I am using the phone voice."); setTimeout(() => { if ($("note").textContent.startsWith("My laptop")) note(""); }, 8000); }
+        try { why = (await r.json()).error || ""; } catch (e) {}
+      } catch (e) { why = "I can't reach the laptop"; }
+      if (!ttsWarned) { ttsWarned = true; note((why ? why + ", so " : "The laptop voice is off, so ") + "I am using the phone voice."); setTimeout(() => { if (/phone voice\.$/.test($("note").textContent)) note(""); }, 8000); }
     }
     speakPhone(text, done);
   }
@@ -253,12 +271,15 @@
   const openSheet = o => { $("sheet").hidden = !o; if (o) { $("close").focus(); loadVoices(); } };
   $("gear").onclick = () => openSheet(true); $("close").onclick = () => openSheet(false);
   $("speak").checked = cfg.speak; $("hands").checked = cfg.hands; $("src").value = cfg.src;
+  const showRows = () => { $("presetrow").hidden = cfg.src !== "ultron"; $("fxrow").hidden = cfg.src !== "mine"; $("phonerows").hidden = cfg.src !== "phone"; };
+  showRows();
   $("rate").value = cfg.rate; $("pitch").value = cfg.pitch; $("rateo").textContent = cfg.rate; $("pitcho").textContent = cfg.pitch;
   $("speak").onchange = e => { cfg.speak = e.target.checked; store("ultron-speak", cfg.speak ? "on" : "off"); if (!cfg.speak) stopAll(); };
   $("fx").checked = cfg.fx;
   $("fx").onchange = e => { cfg.fx = e.target.checked; store("ultron-fx", cfg.fx ? "on" : "off"); };
   $("hands").onchange = e => { cfg.hands = e.target.checked; store("ultron-hands", cfg.hands ? "on" : "off"); };
-  $("src").onchange = e => { cfg.src = e.target.value; store("ultron-src", cfg.src); ttsWarned = false; };
+  $("src").onchange = e => { cfg.src = e.target.value; store("ultron-src", cfg.src); ttsWarned = false; showRows(); };
+  $("preset").onchange = e => { cfg.preset = e.target.value; store("ultron-preset", cfg.preset); };
   $("voice").onchange = e => { cfg.voice = e.target.value; store("ultron-voice", cfg.voice); };
   $("rate").oninput = e => { cfg.rate = parseFloat(e.target.value); $("rateo").textContent = cfg.rate; store("ultron-rate", cfg.rate); };
   $("pitch").oninput = e => { cfg.pitch = parseFloat(e.target.value); $("pitcho").textContent = cfg.pitch; store("ultron-pitch", cfg.pitch); };
