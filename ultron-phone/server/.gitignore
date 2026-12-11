@@ -1,3 +1,5 @@
 config.json
 jarvis.log
 __pycache__/
+workspace/
+.pytest_cache/

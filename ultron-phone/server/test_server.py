@@ -26,6 +26,8 @@ class ServerTest(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
         tmp = Path(cls.tmp.name)
+        js.LOG_PATH = tmp / "test.log"        # keep test logs out of the source folder
+        js.WORKSPACE = tmp / "workspace"
         (tmp / "index.html").write_text("<h1>hi</h1>", encoding="utf-8")
         (tmp / "manifest.webmanifest").write_text("{}", encoding="utf-8")
         (tmp / "ref.txt").write_text("hello", encoding="utf-8")
@@ -47,12 +49,14 @@ class ServerTest(unittest.TestCase):
         cls.tmp.cleanup()
 
     def setUp(self):
-        self.srv.bridge.bad.clear()
+        self.srv.bridge.reset_limits()
 
-    def req(self, method, path, body=None, raw=None):
+    def req(self, method, path, body=None, raw=None, headers=None):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
         data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
-        c.request(method, path, body=data, headers={"Content-Type": "application/json"})
+        h = {"Content-Type": "application/json"}
+        h.update(headers or {})
+        c.request(method, path, body=data, headers=h)
         r = c.getresponse()
         payload = r.read()
         hdrs = dict(r.getheaders())
@@ -156,6 +160,84 @@ class ServerTest(unittest.TestCase):
         st, d = self.chat("hello")
         t.join()
         self.assertEqual(d["error"], js.MSG_BUSY)
+
+
+    # ---- lock-down checks added after the security review
+
+    def test_claude_is_locked_down(self):
+        args = js.build_args(dict(js.DEFAULTS, allowed_tools="WebSearch,WebFetch,Read,Glob,Grep,Bash"), None)
+        tools = args[args.index("--tools") + 1].split(",")
+        self.assertEqual(tools, ["Read", "Glob", "Grep", "WebSearch"])  # no Bash, no WebFetch
+        self.assertEqual(args[args.index("--permission-mode") + 1], "dontAsk")
+        self.assertIn("--strict-mcp-config", args)
+        self.assertEqual(args[args.index("--setting-sources") + 1], "")
+        self.assertEqual(args[args.index("--allowedTools") + 1], "WebSearch")
+        self.assertNotIn("Read", args[args.index("--allowedTools") + 1])  # no bare Read rule
+
+    def test_edits_stay_in_folder_and_never_bash(self):
+        args = js.build_args(dict(js.DEFAULTS, allow_edits=True, allow_web_fetch=True,
+                                  allowed_tools="WebSearch,WebFetch,Read"), None)
+        tools = args[args.index("--tools") + 1].split(",")
+        self.assertEqual(tools, ["Read", "WebSearch", "WebFetch", "Edit", "Write"])
+        self.assertEqual(args[args.index("--allowedTools") + 1], "WebSearch,WebFetch,Edit(./**)")
+        self.assertNotIn("Bash", " ".join(args))
+
+    def test_workdir_never_home(self):
+        b = js.Bridge(dict(js.DEFAULTS, workdir="Z:/does/not/exist"))
+        self.assertNotEqual(b.workdir(), str(Path.home()))
+        self.assertEqual(Path(b.workdir()), js.WORKSPACE)
+
+    def test_foreign_host_refused(self):
+        for host in ("evil.example", "evil.example:8765", "192.168.1.5.nip.io"):
+            self.assertEqual(self.req("GET", "/", headers={"Host": host})[0], 403, host)
+            self.assertEqual(self.req("POST", "/api/new", {"pin": PIN}, headers={"Host": host})[0], 403, host)
+        for host in ("192.168.1.5:8765", "laptop:8765", "laptop.tail1234.ts.net", "[::1]:8765", "localhost"):
+            self.assertEqual(self.req("GET", "/", headers={"Host": host})[0], 200, host)
+
+    def test_other_web_pages_refused(self):
+        st, _, _ = self.req("POST", "/api/new", {"pin": PIN}, headers={"Content-Type": "text/plain"})
+        self.assertEqual(st, 403)
+        st, _, _ = self.req("POST", "/api/new", {"pin": PIN}, headers={"Origin": "https://evil.example"})
+        self.assertEqual(st, 403)
+        st, _, _ = self.req("POST", "/api/new", {"pin": PIN},
+                            headers={"Origin": "http://127.0.0.1:%d" % self.port})
+        self.assertEqual(st, 200)
+        # wrong PINs sent from another site must not lock the owner out
+        for _ in range(6):
+            self.req("POST", "/api/new", {"pin": "bad"}, headers={"Content-Type": "text/plain"})
+        self.assertEqual(self.chat("hi")[0], 200)
+
+    def test_lockout_across_addresses(self):
+        b = self.srv.bridge
+        for i in range(js.MAX_BAD_PINS_ALL):
+            b.check_pin("10.0.0.%d" % i, "nope")
+        self.assertTrue(b.blocked("10.0.0.250"))  # a fresh address is blocked too
+        self.assertEqual(self.chat("hi")[0], 429)
+
+    def test_old_mistakes_are_forgotten(self):
+        b = self.srv.bridge
+        for _ in range(js.MAX_BAD_PINS - 1):
+            b.check_pin("10.1.1.1", "nope")
+        b.bad["10.1.1.1"][2] -= js.BLOCK_SECONDS + 1  # pretend they were long ago
+        b.check_pin("10.1.1.1", "nope")
+        self.assertFalse(b.blocked("10.1.1.1"))
+
+    def test_session_must_match_exactly(self):
+        st, d = self.chat("hello", session="abcdef12\n--tools")
+        self.assertTrue(d["ok"])
+        self.assertNotEqual(d["session"], "abcdef12\n--tools")
+
+    def test_stalled_connection_is_dropped(self):
+        old = js.SOCKET_TIMEOUT
+        s = socket.create_connection(("127.0.0.1", self.port))
+        s.sendall(b"POST /api/new HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
+                  b"Content-Length: 500\r\n\r\n")
+        s.settimeout(old + 10)
+        t0 = __import__("time").time()
+        data = s.recv(100)  # the server should hang up on its own
+        s.close()
+        self.assertEqual(data, b"")
+        self.assertLess(__import__("time").time() - t0, old + 9)
 
 
 if __name__ == "__main__":

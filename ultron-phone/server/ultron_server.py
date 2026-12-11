@@ -4,6 +4,8 @@
 Python 3.11+, standard library only.
 """
 import argparse
+import collections
+import ipaddress
 import json
 import mimetypes
 import os
@@ -32,8 +34,10 @@ DEFAULTS = {
     "port": 8765,
     "workdir": "D:\\Agency",
     "claude_command": "",
-    "allowed_tools": "WebSearch,WebFetch,Read,Glob,Grep",
+    "allowed_tools": "WebSearch,Read,Glob,Grep",
     "allow_edits": False,
+    "allow_web_fetch": False,
+    "allowed_hostnames": [],
     "timeout_seconds": 180,
     "max_turns": 8,
     "user_name": "Jan",
@@ -49,11 +53,17 @@ PERSONA = ("You are Ultron, {user_name}'s personal voice assistant on his phone,
            "Use British English spelling. If a task needs a long answer, give the short spoken version and offer to save details to a file. "
            "Never pretend you did something you did not do. Never threaten anyone; the menace is only in your style.")
 
-SESSION_RE = re.compile(r"^[0-9a-fA-F-]{8,64}$")
+SESSION_RE = re.compile(r"[0-9a-fA-F-]{8,64}")
 MAX_BODY = 16 * 1024
 MAX_TEXT = 4000
-MAX_BAD_PINS = 5
+MAX_BAD_PINS = 5          # wrong PINs from one address before it is blocked
+MAX_BAD_PINS_ALL = 20     # wrong PINs from all addresses together before everyone is blocked
 BLOCK_SECONDS = 600
+SOCKET_TIMEOUT = 20       # seconds a connection may sit idle or half-sent
+MAX_CONNECTIONS = 32
+# Tools Claude may ever be given from the phone. Nothing that runs commands.
+SAFE_TOOLS = ("Read", "Glob", "Grep", "WebSearch", "WebFetch")
+WORKSPACE = HERE / "workspace"
 
 MSG_NOT_FOUND = "I can't find Claude Code on the laptop. Please install it."
 MSG_AUTH = "My brain isn't signed in. On the laptop, run claude and log in."
@@ -128,17 +138,36 @@ def wrap_command(prefix):
     return list(prefix)
 
 
-def build_args(cfg, session):
-    tools = str(cfg["allowed_tools"])
+def tool_lists(cfg):
+    """Return (tools Claude can see, tools that need an allow rule).
+
+    Read, Glob and Grep need no rule: Claude Code lets them read inside the working
+    folder and, in dontAsk mode, refuses anything outside it. Bash is never offered."""
+    wanted = [t.strip() for t in str(cfg.get("allowed_tools") or "").split(",") if t.strip()]
+    tools = [t for t in SAFE_TOOLS if t in wanted]
+    if "WebFetch" in tools and not cfg.get("allow_web_fetch"):
+        tools.remove("WebFetch")
+    allow = [t for t in tools if t in ("WebSearch", "WebFetch")]
     if cfg.get("allow_edits"):
-        tools += ",Edit,Write,Bash"
+        tools += ["Edit", "Write"]
+        allow += ["Edit(./**)"]  # edits only inside the working folder
+    return tools, allow
+
+
+def build_args(cfg, session):
+    tools, allow = tool_lists(cfg)
     name = re.sub(r"[^\w .-]", "", str(cfg.get("user_name", "Jan"))) or "Jan"
     args = [
         "-p", "--output-format", "json",
         "--max-turns", str(int(cfg["max_turns"])),
-        "--allowedTools", tools,
+        "--tools", ",".join(tools),
+        "--permission-mode", "dontAsk",   # anything not allowed is refused, never asked
+        "--strict-mcp-config",            # no MCP servers from the laptop's settings
+        "--setting-sources", "",          # ignore the laptop's own allow rules and hooks
         "--append-system-prompt", PERSONA.format(user_name=name),
     ]
+    if allow:
+        args += ["--allowedTools", ",".join(allow)]
     if session:
         args += ["--resume", session]
     return args
@@ -208,36 +237,62 @@ class Bridge:
         self._version = None
         self._version_done = False
         self._ver_lock = threading.Lock()
-        self.bad = {}          # ip -> [count, blocked_until]
+        self.bad = {}          # ip -> [count, blocked_until, first_failure]
+        self.bad_all = collections.deque()  # times of recent wrong PINs from anyone
+        self.all_blocked_until = 0
         self.bad_lock = threading.Lock()
 
     # -- pin / rate limit
-    def blocked(self, ip):
+    def reset_limits(self):
         with self.bad_lock:
-            rec = self.bad.get(ip)
-            if rec and rec[1] > time.time():
+            self.bad.clear()
+            self.bad_all.clear()
+            self.all_blocked_until = 0
+
+    def blocked(self, ip):
+        now = time.time()
+        with self.bad_lock:
+            if self.all_blocked_until > now:
                 return True
-            if rec and rec[1] and rec[1] <= time.time():
-                del self.bad[ip]
+            rec = self.bad.get(ip)
+            if rec and rec[1] > now:
+                return True
+            if rec and (rec[1] or now - rec[2] > BLOCK_SECONDS):
+                del self.bad[ip]  # block over, or old mistakes forgotten
         return False
 
     def check_pin(self, ip, pin):
         ok = isinstance(pin, str) and secrets.compare_digest(
             pin.encode("utf-8"), str(self.cfg["pin"]).encode("utf-8"))
+        now = time.time()
         with self.bad_lock:
             if ok:
                 self.bad.pop(ip, None)
-            else:
-                rec = self.bad.setdefault(ip, [0, 0])
-                rec[0] += 1
-                if rec[0] >= MAX_BAD_PINS:
-                    rec[1] = time.time() + BLOCK_SECONDS
-        return ok
+                return True
+            rec = self.bad.get(ip)
+            if not rec or now - rec[2] > BLOCK_SECONDS:
+                rec = self.bad[ip] = [0, 0, now]
+            rec[0] += 1
+            if rec[0] >= MAX_BAD_PINS:
+                rec[1] = now + BLOCK_SECONDS
+            self.bad_all.append(now)
+            while self.bad_all and self.bad_all[0] < now - BLOCK_SECONDS:
+                self.bad_all.popleft()
+            if len(self.bad_all) >= MAX_BAD_PINS_ALL:
+                self.all_blocked_until = now + BLOCK_SECONDS
+                self.bad_all.clear()
+                log("Too many wrong PINs from different devices: Ultron refuses every PIN for 10 minutes.")
+        log("Wrong PIN from %s (%d in a row)" % (ip, rec[0]))
+        return False
 
     # -- claude
     def workdir(self):
+        """Claude can only read inside this folder, so never fall back to the home folder."""
         wd = str(self.cfg.get("workdir") or "")
-        return wd if wd and os.path.isdir(wd) else str(Path.home())
+        if wd and os.path.isdir(wd):
+            return wd
+        WORKSPACE.mkdir(exist_ok=True)
+        return str(WORKSPACE)
 
     def claude_prefix(self):
         return find_claude(self.cfg)
@@ -263,7 +318,7 @@ class Bridge:
         prefix = self.claude_prefix()
         if not prefix:
             return None, None, MSG_NOT_FOUND
-        if session is not None and not SESSION_RE.match(session):
+        if session is not None and not SESSION_RE.fullmatch(session):
             session = None
         cmd = wrap_command(prefix) + build_args(self.cfg, session)
         kwargs = {}
@@ -338,8 +393,30 @@ class Bridge:
 def make_handler(bridge, app_dir):
     app_root = Path(app_dir).resolve()
 
+    allowed_names = {str(h).lower() for h in (bridge.cfg.get("allowed_hostnames") or [])}
+
+    def host_ok(value):
+        """Accept IP addresses, plain computer names and Tailscale or .local names.
+
+        Refusing other names stops a web page on the phone from reaching Ultron
+        through DNS rebinding."""
+        h = (value or "").strip().lower()
+        if h.startswith("["):
+            h = h[1:h.find("]")] if "]" in h else ""
+        elif h.count(":") == 1:
+            h = h.rsplit(":", 1)[0]
+        if not h:
+            return False
+        try:
+            ipaddress.ip_address(h)
+            return True
+        except ValueError:
+            pass
+        return ("." not in h or h.endswith((".ts.net", ".local")) or h in allowed_names)
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "Ultron/1"
+        timeout = SOCKET_TIMEOUT  # drop connections that stall instead of holding a thread
 
         def log_message(self, fmt, *args):
             pass
@@ -394,7 +471,13 @@ def make_handler(bridge, app_dir):
                 return t
             return None
 
+        def _forbidden(self):
+            self.close_connection = True
+            self._json(403, {"ok": False, "error": "Forbidden."})
+
         def do_GET(self):
+            if not host_ok(self.headers.get("Host")):
+                return self._forbidden()
             path = urlsplit(self.path).path
             if path == "/api/health":
                 prefix = bridge.claude_prefix()
@@ -425,6 +508,13 @@ def make_handler(bridge, app_dir):
             path = urlsplit(self.path).path
             if path not in ("/api/chat", "/api/new", "/api/tts"):
                 return self._json(404, {"ok": False, "error": "Not found."})
+            host = self.headers.get("Host")
+            origin = self.headers.get("Origin")
+            ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+            # Only the Ultron page itself may call the API: same host, JSON only.
+            if (not host_ok(host) or ctype != "application/json"
+                    or (origin and urlsplit(origin).netloc.lower() != (host or "").strip().lower())):
+                return self._forbidden()
             body = self._read_json()
             if body is None or not self._auth(body):
                 return
@@ -467,13 +557,37 @@ def content_type(p):
     return types.get(ext) or mimetypes.guess_type(str(p))[0] or "application/octet-stream"
 
 
+class CappedServer(ThreadingHTTPServer):
+    """A threaded server that refuses new connections once MAX_CONNECTIONS are open."""
+    daemon_threads = True
+
+    def __init__(self, *a, **kw):
+        self._slots = threading.BoundedSemaphore(MAX_CONNECTIONS)
+        super().__init__(*a, **kw)
+
+    def process_request(self, request, client_address):
+        if not self._slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
+
+
 def make_server(cfg, app_dir=None, host=None, port=None):
     app_dir = app_dir or os.environ.get("JARVIS_APP_DIR") or (HERE.parent / "app")
     bridge = Bridge(cfg)
-    srv = ThreadingHTTPServer((host if host is not None else cfg["host"],
-                               int(port if port is not None else cfg["port"])),
-                              make_handler(bridge, app_dir))
-    srv.daemon_threads = True
+    srv = CappedServer((host if host is not None else cfg["host"],
+                        int(port if port is not None else cfg["port"])),
+                       make_handler(bridge, app_dir))
     srv.bridge = bridge
     return srv
 
