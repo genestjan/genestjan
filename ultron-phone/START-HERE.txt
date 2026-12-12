@@ -260,6 +260,6 @@ CREDITS
   Ultron's voice was designed from a written description with Qwen3-TTS
   VoiceDesign (Apache-2.0), then copied into Pocket TTS. It is not a copy of
   any real person's voice (see server\voices\README.txt).
-  Backup voice: Kokoro-82M (Apache-2.0) through kokoro-onnx (MIT).
+  Second backup voice: Kokoro-82M (Apache-2.0) through kokoro-onnx (MIT).
   Ultron effect: the Film Learnin' Ultron voice tutorial, with FFmpeg's
   robot echo and the Pizzicato ring modulator (MIT) for your own voice.

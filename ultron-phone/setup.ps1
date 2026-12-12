@@ -338,7 +338,7 @@ foreach ($procId in $owners) {
             if (("" + $p.CommandLine) -match "Start-Ultron") { $chain += $p }
             break
         }
-        if ($p.Name -notlike "python*") { break }
+        if ($p.Name -notlike "python*" -and $p.Name -ne "py.exe") { break }
         $chain += $p
     }
     foreach ($q in $chain) { Stop-Process -Id $q.ProcessId -Force -ErrorAction SilentlyContinue }
