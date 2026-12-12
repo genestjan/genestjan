@@ -28,6 +28,8 @@
         "server/ultron_voice.py"
         "server/requirements.txt"
         "server/config.example.json"
+        "server/voices/designed.safetensors"
+        "server/voices/README.txt"
     )
     Write-Host ""
     Write-Host ("Downloading Ultron into " + $Dest + " ...") -ForegroundColor Cyan

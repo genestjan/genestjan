@@ -289,6 +289,18 @@ class RealVoiceTest(unittest.TestCase):
         self.assertGreater(len(a) / sr, 1.0)
         self.assertAlmostEqual(np.max(np.abs(a)), 10 ** (-1 / 20), places=2)
 
+    def test_shipped_ultron_voice(self):
+        # voices/designed.safetensors ships with Ultron and is the voice every laptop starts with.
+        self.assertTrue((HERE / "voices" / "designed.safetensors").is_file())
+        if not uv._installed("pocket_tts"):
+            self.skipTest("Pocket TTS is not installed")
+        v = uv.Voice(HERE / "models", HERE / "voices")
+        self.assertEqual(v.best(), "designed")
+        sr, a = read_wav(v.speak("Good evening. Ultron is online."))
+        self.assertEqual(sr, 24000)
+        self.assertGreater(len(a) / sr, 1.0)
+        self.assertAlmostEqual(np.max(np.abs(a)), 10 ** (-1 / 20), places=2)
+
 
 if __name__ == "__main__":
     unittest.main()

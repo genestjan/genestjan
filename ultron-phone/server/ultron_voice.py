@@ -58,7 +58,7 @@ KOKORO_LABELS = {"1": "Kokoro 1, clearest", "2": "Kokoro 2", "3": "Kokoro 3", "4
 POCKET_STOCK = "paul"
 POCKET_VOICES = {
     "actor": ("Voice actor", "actor", False, 0.0),
-    "designed": ("Ultron", "designed", True, -1.5),
+    "designed": ("Ultron", "designed", True, -1.0),   # lands on the 112 Hz Jan chose for voice G
     "stock": ("Backup voice", None, True, 0.0),
 }
 NEEDS_SIGN_IN = "Copying this voice needs the free Hugging Face sign-in in START-HERE Part 9"
