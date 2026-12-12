@@ -1,12 +1,12 @@
 # Ultron one-line installer for Windows. Open PowerShell, paste this line and press Enter:
-#   irm https://raw.githubusercontent.com/genestjan/genestjan/claude/sleepy-planck-6lxen6/ultron-phone/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/genestjan/genestjan/claude/plugin-installation-5r36f2/ultron-phone/install.ps1 | iex
 # It downloads Ultron into C:\Users\<you>\Ultron, keeping your own settings and voices, then runs setup.ps1.
 # Plain ASCII and Windows PowerShell 5.1 syntax only.
 & {
     $ErrorActionPreference = "Continue"
     $ProgressPreference = "SilentlyContinue"
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $Branch = "claude/sleepy-planck-6lxen6"
+    $Branch = "claude/plugin-installation-5r36f2"
     $Base = "https://raw.githubusercontent.com/genestjan/genestjan/" + $Branch + "/ultron-phone/"
     $Dest = Join-Path $env:USERPROFILE "Ultron"
     $Files = @(

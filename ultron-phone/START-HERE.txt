@@ -26,7 +26,7 @@ PART 1. INSTALL ULTRON ON THE LAPTOP (one paste, 15 to 30 minutes)
      A blue window opens with white writing. This is PowerShell.
   3. Copy this whole line (select it with the mouse, then press Ctrl and C):
 
-     irm https://raw.githubusercontent.com/genestjan/genestjan/claude/sleepy-planck-6lxen6/ultron-phone/install.ps1 | iex
+     irm https://raw.githubusercontent.com/genestjan/genestjan/claude/plugin-installation-5r36f2/ultron-phone/install.ps1 | iex
 
   4. Click once inside the blue window. Right-click: the line appears.
      Press Enter.
