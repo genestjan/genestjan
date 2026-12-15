@@ -13,6 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly' as const,
       priority: 0.8,
     })),
+    { url: `${site.domain}/gridbot/`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${site.domain}/ridewise/`, changeFrequency: 'monthly', priority: 0.5 },
   ];
 }
