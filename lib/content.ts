@@ -364,3 +364,927 @@ export const nav = [
   { label: 'About', href: '#about' },
   { label: 'FAQ', href: '#faq' },
 ];
+
+/* GRIDBOT SCAM-WATCH PAGE (/gridbot/) */
+export const gridbot = {
+  "meta": {
+    "title": "Gridbot collapse timeline, day by day",
+    "description": "A day-by-day record of the Gridbot earning app from launch on 23 Nov 2026, plus my estimate of when it stops paying, the warning signs to watch and what to do if someone you know is in it.",
+    "path": "/gridbot/",
+    "published": "2026-12-15",
+    "modified": "2026-12-15"
+  },
+  "breadcrumb": {
+    "home": "Home",
+    "here": "Gridbot timeline"
+  },
+  "hero": {
+    "eyebrow": "Scam watch",
+    "h1": "Best guess: Gridbot stops paying around late January 2027",
+    "lede": "I estimated this from Gridbot's own records, its Telegram channel and how long similar Philippine earning apps lasted. The operators choose the real date and it can come any week, so the warning signs matter more than the calendar. Checked 15 December 2026, Philippine time.",
+    "stats": [
+      {
+        "big": "Day {n}",
+        "small": "running since 23 Nov 2026",
+        "dynamic": "day"
+      },
+      {
+        "big": "8",
+        "small": "domains used in 18 days"
+      },
+      {
+        "big": "51%",
+        "small": "my estimated chance it stops paying by 1 Feb"
+      },
+      {
+        "big": "0 to 16 days",
+        "small": "warning similar apps gave between failed withdrawals and the exit"
+      }
+    ],
+    "chartNote": "Bars: my estimated chance that withdrawals stop on that day. Line: the running total. Hatched band: when the three similar apps with known dates collapsed, counted from Gridbot's start. These are my judgements from the evidence on this page, not measurements.",
+    "chartLabel": "Chart of my estimated chance that Gridbot withdrawals stop on each day from 16 December 2026 to 31 March 2027, with a running total reaching 51% by 1 February, 80% by 1 March and 92% by 31 March."
+  },
+  "chart": {
+    "running": "Running",
+    "today": "Today",
+    "stretch": "Most likely stretch: {first} to {last}, about {pct}% in {days} days",
+    "stretchShort": "Most likely: {first} to {last}",
+    "similar": "Similar apps collapsed 86 to 107 days in",
+    "similarShort": [
+      "Similar apps:",
+      "86 to 107 days in"
+    ],
+    "domains": "8 domains, 23 Nov to 11 Dec",
+    "domainsShort": "8 domains",
+    "aprilOrLater": "{n}% April or later",
+    "markers": [
+      {
+        "date": "2026-12-24",
+        "label": "13th-month pay due 24 Dec",
+        "short": "Pay due 24 Dec"
+      },
+      {
+        "date": "2027-01-22",
+        "label": "First 60-day plans end",
+        "short": "60-day plans end"
+      }
+    ],
+    "points": [
+      {
+        "date": "2027-02-01",
+        "label": "51% by 1 Feb"
+      },
+      {
+        "date": "2027-03-01",
+        "label": "80% by 1 Mar"
+      },
+      {
+        "date": "2027-03-31",
+        "label": "92% by 31 Mar"
+      }
+    ],
+    "tip": "{date}: {daily}% that day, {cum}% by then"
+  },
+  "calendar": {
+    "h2": "Every day, from launch to 31 March",
+    "intro": "Tap any day. Dark days have already happened; tinted days are my forecast, darker meaning more likely.",
+    "legend": {
+      "lower": "Lower chance",
+      "higher": "Higher chance",
+      "past": "Day N: already running",
+      "note": "Has a note",
+      "today": "Today",
+      "similar": "When similar apps collapsed",
+      "inside": "Inside the window when similar apps collapsed"
+    },
+    "monthLines": {
+      "past": "Days {a} to {b}",
+      "partial": "Days {a} to {b} so far. By {last}: {pct}%",
+      "future": "By {last}: {pct}%"
+    },
+    "nochannel": "No Telegram channel yet",
+    "telegram": "Telegram: {posts} posts, most viewed post {top} views",
+    "chanceDay": "chance it stops on this day",
+    "chanceBy": "chance it has stopped by the end of this day",
+    "dayLabel": "Day {n}",
+    "calLabel": "Calendar for {month}",
+    "weekdays": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+    ]
+  },
+  "audience": {
+    "h3": "How many people saw the proof posts",
+    "caption": "Views on each day's most-viewed withdrawal-proof post. 15 Dec is partial and newer posts have had less time to collect views.",
+    "label": "Bar chart of views on each day's most viewed withdrawal proof post, rising from about 11,000 on 29 November to about 119,000 on 13 December."
+  },
+  "logSection": {
+    "h2": "What happened each day so far",
+    "intro": "Everything I could date from domain records, website scans, the Telegram channel, Reddit and the news, in Philippine time.",
+    "before": "{n} days before launch",
+    "keyDay": "Key day",
+    "postsLine": "{posts} posts, top {top} views",
+    "noChannel": "No channel yet",
+    "dayLabel": "Day {n}"
+  },
+  "now": {
+    "h2": "Where Gridbot is now: honeymoon, with a first wobble",
+    "nowChip": "Now",
+    "note": "Still strong: 12 to 17 posts a day this week, the most viewed post at 202,000 views on 14 December and 259,773 channel subscribers. Recruiters get 30% of a new member's first purchase and team rewards go up to ₱60,000. The first wobble came on 15 December: a GCash backlog paid in batches.",
+    "signsH": "Warning signs I'm watching",
+    "signsIntro": "In similar apps the exit came 0 to 16 days after withdrawals first failed. When these move to Seen, the end is close.",
+    "routineH": "The daily routine to check",
+    "routineIntro": "The channel runs like clockwork. If any of these stop, something has changed.",
+    "routineCols": [
+      "Time",
+      "What",
+      "Since"
+    ]
+  },
+  "compare": {
+    "h2": "How long similar apps lasted",
+    "intro": "Days from first public sighting to collapse, for the Philippine earning apps with clear dates. Gridbot pays about ten times faster than LS KBS did, which is why my estimate sits earlier than these.",
+    "caption": "{n} days. Withdrawals failed on day {m}",
+    "sameDay": ", moved to a new app the same day",
+    "gridbot": "Gridbot",
+    "gridbotSub": "Started 23 Nov 2026",
+    "gridbotCaption": "{n} days so far. Hatched: where the others ended.",
+    "scale": 125,
+    "note": "Only three similar apps have clear start and end dates, so treat this as a rough guide. Start dates are the first public sighting, so the real runs were probably a little longer. Two more for context: OHO Tasking (about 3.4% a day) ran at least 5 months, and CashBaka (5 to 7% a day) had delayed withdrawals within 24 days."
+  },
+  "method": {
+    "h2": "How I made the estimate",
+    "bullets": [
+      [
+        "The maths.",
+        "Gridbot pays 25 to 40% a day for about 60 days, 15 to 24 times the deposit. To pay everyone, the money coming in would have to double about every 2.6 days. It survives only because most members leave balances in or upgrade instead of withdrawing."
+      ],
+      [
+        "Similar apps.",
+        "The three with clear dates collapsed 86 to 107 days in. Gridbot's payouts are far steeper, so I centred my estimate earlier, around late January, and left 20% for March or later."
+      ],
+      [
+        "Plan cycle.",
+        "The first members' 60-day plans finish around 22 January, when the platform would owe them their full projected payout."
+      ],
+      [
+        "Holiday cash.",
+        "13th-month pay is due by 24 December (DOLE), so new deposits should peak around Christmas. LS KBS collapsed on 18 December 2025. January is usually cash-poor, so new money tends to slow."
+      ],
+      [
+        "Pressure.",
+        "BitPinas called it a Ponzi on 15 December, security tools flag the site, and it has changed domain 8 times. Exposure usually shortens the run."
+      ],
+      [
+        "Per day.",
+        "I spread my weekly estimate smoothly across the days. The daily numbers are no more precise than the weekly ones, and nobody outside the operators can name the day. The running total is the number to use."
+      ],
+      [
+        "What moves it.",
+        "Any warning sign moving to Seen pulls the date earlier. Strong recruitment in January pushes it later."
+      ]
+    ],
+    "helpH": "If someone you know is in it",
+    "help": [
+      "Only money already in GCash or Maya is real. The dashboard balance is just a number.",
+      "Withdraw at least what was put in, now. Don't upgrade with payouts.",
+      "If asked to pay anything to withdraw, it's over. Don't pay.",
+      "Screenshot everything now: dashboard, receipts with reference numbers, recipient names, promoter messages."
+    ],
+    "report": {
+      "before": "Report to the SEC Enforcement and Investor Protection Department (",
+      "email": "epd@sec.gov.ph",
+      "after": ") and the NBI Cybercrime Division."
+    }
+  },
+  "sourcesH": "Sources",
+  "telegramSource": "Gridbot PH Telegram channel, all posts 24 Nov to 15 Dec 2026",
+  "disclaimer": "This is my own reading of public information as of 15 December 2026, not legal or financial advice. Nobody who promotes Gridbot is named here. All times are Philippine time.",
+  "asOf": "2026-12-15",
+  "start": "2026-11-23",
+  "forecastStart": "2026-12-16",
+  "forecastEnd": "2027-03-31",
+  "daily": [
+    0.67,
+    0.67,
+    0.67,
+    0.69,
+    0.73,
+    0.79,
+    0.88,
+    0.94,
+    0.98,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1.01,
+    1.03,
+    1.06,
+    1.09,
+    1.12,
+    1.14,
+    1.14,
+    1.15,
+    1.17,
+    1.2,
+    1.23,
+    1.26,
+    1.28,
+    1.29,
+    1.29,
+    1.29,
+    1.29,
+    1.29,
+    1.29,
+    1.29,
+    1.29,
+    1.28,
+    1.26,
+    1.23,
+    1.2,
+    1.17,
+    1.15,
+    1.14,
+    1.14,
+    1.14,
+    1.14,
+    1.14,
+    1.14,
+    1.14,
+    1.14,
+    1.14,
+    1.12,
+    1.09,
+    1.06,
+    1.03,
+    1.01,
+    1,
+    0.99,
+    0.97,
+    0.95,
+    0.91,
+    0.89,
+    0.87,
+    0.86,
+    0.85,
+    0.82,
+    0.81,
+    0.71,
+    0.66,
+    0.62,
+    0.59,
+    0.57,
+    0.56,
+    0.54,
+    0.52,
+    0.51,
+    0.49,
+    0.47,
+    0.46,
+    0.44,
+    0.42,
+    0.4,
+    0.39,
+    0.37,
+    0.35,
+    0.34,
+    0.32,
+    0.3,
+    0.28,
+    0.27,
+    0.25,
+    0.23,
+    0.22,
+    0.2,
+    0.18,
+    0.17,
+    0.17
+  ],
+  "aprilOrLater": 8,
+  "simWindowDays": [
+    86,
+    107
+  ],
+  "domains": [
+    {
+      "date": "2026-11-23",
+      "time": "13:34",
+      "name": "gridbotph.com"
+    },
+    {
+      "date": "2026-11-24",
+      "time": "17:08",
+      "name": "gridbph.com"
+    },
+    {
+      "date": "2026-12-04",
+      "time": "13:24",
+      "name": "grphbot.com"
+    },
+    {
+      "date": "2026-12-08",
+      "time": "00:22",
+      "name": "grid-earn.com"
+    },
+    {
+      "date": "2026-12-08",
+      "time": "21:32",
+      "name": "gr-ph.com"
+    },
+    {
+      "date": "2026-12-09",
+      "time": "01:44",
+      "name": "phgr-id.com"
+    },
+    {
+      "date": "2026-12-10",
+      "time": "01:14",
+      "name": "ph-gr.com"
+    },
+    {
+      "date": "2026-12-11",
+      "time": "19:34",
+      "name": "griobot.com"
+    }
+  ],
+  "proofViews": [
+    [
+      "2026-11-29",
+      11300
+    ],
+    [
+      "2026-11-30",
+      10800
+    ],
+    [
+      "2026-12-01",
+      11300
+    ],
+    [
+      "2026-12-02",
+      11500
+    ],
+    [
+      "2026-12-03",
+      11600
+    ],
+    [
+      "2026-12-04",
+      12200
+    ],
+    [
+      "2026-12-05",
+      15400
+    ],
+    [
+      "2026-12-06",
+      15500
+    ],
+    [
+      "2026-12-07",
+      18500
+    ],
+    [
+      "2026-12-08",
+      22900
+    ],
+    [
+      "2026-12-09",
+      29900
+    ],
+    [
+      "2026-12-10",
+      51400
+    ],
+    [
+      "2026-12-11",
+      67600
+    ],
+    [
+      "2026-12-12",
+      102000
+    ],
+    [
+      "2026-12-13",
+      119000
+    ],
+    [
+      "2026-12-14",
+      116000
+    ],
+    [
+      "2026-12-15",
+      64700
+    ]
+  ],
+  "log": [
+    {
+      "date": "2026-11-19",
+      "posts": null,
+      "top": null,
+      "key": false,
+      "events": [
+        "A note in the site's own code carries this date: a code review comment written in Chinese. The platform was being built before its first domain existed."
+      ]
+    },
+    {
+      "date": "2026-11-23",
+      "posts": null,
+      "top": null,
+      "key": true,
+      "events": [
+        "13:34: gridbotph.com registered through Dominet (HK), Alibaba Cloud's domain registrar. Day 1."
+      ]
+    },
+    {
+      "date": "2026-11-24",
+      "posts": 2,
+      "top": 8670,
+      "key": true,
+      "events": [
+        "17:08: second domain, gridbph.com, registered.",
+        "17:10: the \"Gridbot PH\" Telegram channel makes its first post.",
+        "20:54: a \"Lucky Draw\" with prizes up to ₱3,000 is announced."
+      ]
+    },
+    {
+      "date": "2026-11-25",
+      "posts": 2,
+      "top": 7680,
+      "key": false,
+      "events": [
+        "10:33: gridbotph.com first scanned by urlscan.io.",
+        "15:14: first daily gift code. 19:32: first \"See you tomorrow\" post. Both have gone out every day since."
+      ]
+    },
+    {
+      "date": "2026-11-26",
+      "posts": 8,
+      "top": 103000,
+      "key": true,
+      "events": [
+        "The whole pitch goes up in one morning: team rewards up to ₱60,000 (08:57), the \"Building Valuable Connections\" referral post (10:26, now 103,000 views), \"8 product levels from ₱300, 60-day product cycle\" (10:27), a scam warning (10:34) and support contacts (10:48)."
+      ]
+    },
+    {
+      "date": "2026-11-27",
+      "posts": 3,
+      "top": 6000,
+      "key": false,
+      "events": [
+        "Welcome post and gift code. Quiet day."
+      ]
+    },
+    {
+      "date": "2026-11-28",
+      "posts": 4,
+      "top": 6460,
+      "key": false,
+      "events": [
+        "Routine posts only."
+      ]
+    },
+    {
+      "date": "2026-11-29",
+      "posts": 4,
+      "top": 11300,
+      "key": true,
+      "events": [
+        "11:20: first \"withdrawal proof\" post (11,300 views). Proof posts have gone up every day since."
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "posts": 4,
+      "top": 10800,
+      "key": false,
+      "events": [
+        "Routine. Withdrawal proof at 10,800 views."
+      ]
+    },
+    {
+      "date": "2026-12-01",
+      "posts": 5,
+      "top": 94500,
+      "key": false,
+      "events": [
+        "The evening \"See you all tomorrow\" post now has 94,500 views, far above the first week's posts."
+      ]
+    },
+    {
+      "date": "2026-12-02",
+      "posts": 4,
+      "top": 11500,
+      "key": false,
+      "events": [
+        "Routine. Withdrawal proof at 11,500 views."
+      ]
+    },
+    {
+      "date": "2026-12-03",
+      "posts": 5,
+      "top": 11600,
+      "key": false,
+      "events": [
+        "GCash outage reports, during scheduled GCash maintenance on 3 and 4 Dec. Gridbot posts as normal, with two withdrawal proofs."
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "posts": 7,
+      "top": 117000,
+      "key": true,
+      "events": [
+        "13:24: third domain, grphbot.com, registered.",
+        "GCash restores its app after a four-hour outage (ANC).",
+        "A scam warning post reaches 117,000 views."
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "posts": 10,
+      "top": 197000,
+      "key": true,
+      "events": [
+        "Biggest recruiting push so far: the \"How to top up\" tutorial (137,000 views) and the \"Team rewards\" post (197,000 views).",
+        "10 posts, the most in a day so far."
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "posts": 9,
+      "top": 19200,
+      "key": false,
+      "events": [
+        "gridbph.com (10:28) and grphbot.com (22:31) first scanned by urlscan.io."
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "posts": 9,
+      "top": 95400,
+      "key": false,
+      "events": [
+        "13:39: \"Official security notice: beware of impersonation\".",
+        "A security post reaches 95,400 views."
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "posts": 12,
+      "top": 26400,
+      "key": true,
+      "events": [
+        "00:22: fourth domain, grid-earn.com, registered. First scanned at 05:18.",
+        "00:29: the channel warns members about a copycat platform.",
+        "15:03: first Reddit question, \"is grid-earn.com legit or scam?\" (r/ScamChecker).",
+        "21:32: fifth domain, gr-ph.com, registered."
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "posts": 12,
+      "top": 32600,
+      "key": false,
+      "events": [
+        "01:44: phgr-id.com registered. It sits on Cloudflare, not Alibaba Cloud, and is missing from the site's own domain list, so it may be a promoter's or a copycat's.",
+        "GCash outage reports."
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "posts": 14,
+      "top": 51400,
+      "key": true,
+      "events": [
+        "01:14: ph-gr.com registered.",
+        "01:20: \"Is GridBot another Scam?\" on r/ScamChecker, now 189 comments.",
+        "Tutorials on \"daily earnings\" and the \"earnings countdown\".",
+        "20:25: the channel switches its link from gridbotph.com to ph-gr.com."
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "posts": 13,
+      "top": 190000,
+      "key": true,
+      "events": [
+        "06:19: a security post reaches 190,000 views.",
+        "19:34: eighth domain, griobot.com, registered. It is now the main site.",
+        "23:14: a Reddit post shows Gridbot earnings being spent on Pinduoduo."
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "posts": 17,
+      "top": 102000,
+      "key": true,
+      "events": [
+        "From 01:14: referral-code posts spread on Reddit.",
+        "13:11: \"Here we go again\" on r/inthephilippines.",
+        "15:24: griobot.com first scanned (45 scans since).",
+        "16:28: \"Can't log in? Here's what to do\", with support hours of 9 AM to 9 PM.",
+        "17 posts, the busiest day. A withdrawal proof passes 100,000 views for the first time."
+      ]
+    },
+    {
+      "date": "2026-12-13",
+      "posts": 14,
+      "top": 130000,
+      "key": false,
+      "events": [
+        "01:58: \"Gridbot: Do not invest blindly\" on r/cagayandeoro.",
+        "A security reminder reaches 130,000 views. Withdrawal proofs at 105,000 and 119,000."
+      ]
+    },
+    {
+      "date": "2026-12-14",
+      "posts": 15,
+      "top": 202000,
+      "key": true,
+      "events": [
+        "04:48: recruiting post on r/CryptoTradingBot.",
+        "10:00: a security reminder reaches 202,000 views, the channel's most viewed post.",
+        "Withdrawal proofs at 106,000 and 116,000."
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "posts": 12,
+      "top": 73500,
+      "key": true,
+      "events": [
+        "02:43: a separate sign-up page, likely a promoter's, offering \"Invite code + ₱50 bonus\" is first scanned.",
+        "04:36: \"BellRoy PH\", a newer app with the same model, is asked about on r/ScamChecker.",
+        "10:00: BitPinas publishes \"No Pretense, Pure Ponzi\".",
+        "10:27: \"GCash intermittent issues, use PayMaya\". GCash really was down that morning.",
+        "12:27: \"GCash withdrawals restored\". A \"large backlog\" will be paid \"in batches\", and the group chat is closed until 2 to 3 PM.",
+        "12:37: the channel's link switches to grid-earn.com.",
+        "14:21: \"Gridbot/Griobot\" on r/negosyo.",
+        "15:18: a promo on r/dailyChismisPh pushes Gridbot (₱300 for ₱75 a day, ₱90 per recruit) next to Bellroy PH (₱114 a day)."
+      ]
+    }
+  ],
+  "postsNote": "Telegram counts are posts with text, in Philippine time, counted up to 3 PM on 15 Dec. Views are as of 15 Dec, so older posts have had longer to collect them.",
+  "notes": {
+    "2026-12-16": "First day of the forecast.",
+    "2026-12-17": "Checkpoint: if withdrawals are still paid \"in batches\" today while GCash works normally, payment trouble moves to Seen.",
+    "2026-12-18": "One year since LS KBS moved its members to AUX (18 Dec 2025).",
+    "2026-12-24": "Deadline for 13th-month pay (DOLE). New deposits are likely near their peak around now.",
+    "2027-01-22": "The first members' 60-day plans finish: the platform owes them their full projected payout. Highest daily estimate.",
+    "2027-02-01": "About 51% by the end of this day.",
+    "2027-02-17": "Start of the window when similar apps collapsed: ACDD Advertising lasted 86 days, and today is 86 days after Gridbot's launch.",
+    "2027-03-01": "About 80% by the end of this day.",
+    "2027-03-10": "End of that window: LS KBS lasted 107 days, and today is 107 days after Gridbot's launch.",
+    "2027-03-31": "About 92% by the end of this day. The other 8% is April or later."
+  },
+  "holidays": {
+    "2026-12-24": "Christmas Eve",
+    "2026-12-25": "Christmas Day",
+    "2026-12-30": "Rizal Day",
+    "2026-12-31": "New Year's Eve",
+    "2027-01-01": "New Year's Day"
+  },
+  "holidayNote": "Holidays are a common excuse for \"delayed\" withdrawals. Wisdom / Opensto AI blamed a bank holiday just before it collapsed.",
+  "routine": [
+    [
+      "About 10 AM",
+      "\"Building Valuable Connections\" referral post",
+      "most days since 26 Nov"
+    ],
+    [
+      "Through the day",
+      "Withdrawal proof posts, 3 or 4 a day lately",
+      "every day since 29 Nov"
+    ],
+    [
+      "About 3 PM",
+      "Daily gift code",
+      "every day since 25 Nov"
+    ],
+    [
+      "About 5 PM",
+      "\"See you tomorrow\" sign-off",
+      "every day since 25 Nov"
+    ],
+    [
+      "9 AM to 9 PM",
+      "Support hours",
+      "since 12 Dec"
+    ]
+  ],
+  "signs": [
+    {
+      "name": "Payment channel trouble",
+      "status": "watch",
+      "label": "Watch",
+      "text": "15 Dec, 10:27: \"GCash intermittent issues, use PayMaya\". GCash really was down that morning, so the notice looks genuine. 12:27: withdrawals \"restored\", a \"large backlog\" paid \"in batches\", group chat closed for a few hours. LS KBS also paid in batches before it froze. If batches or delays continue after 17 Dec while GCash works normally, this becomes Seen."
+    },
+    {
+      "name": "Promoters push a newer app",
+      "status": "watch",
+      "label": "Watch",
+      "text": "15 Dec: Gridbot promoters started posting Bellroy PH, a newer app with the same model, next to Gridbot. When recruiters move to the next app, new money into the old one usually slows."
+    },
+    {
+      "name": "Withdrawals \"pending\"",
+      "status": "unc",
+      "label": "Unconfirmed",
+      "text": "Undated posts say \"withdrawal pending\" and \"mag close na ang Gridbot\". Others still post successful withdrawals every day, including 15 Dec."
+    },
+    {
+      "name": "Leaders tell their teams to cash out",
+      "status": "unc",
+      "label": "Unconfirmed",
+      "text": "Undated Instagram captions tell downlines to withdraw and empty linked e-wallets."
+    },
+    {
+      "name": "The daily routine breaks",
+      "status": "",
+      "label": "Not seen",
+      "text": "Gift code at about 3 PM and \"See you tomorrow\" at about 5 PM every day since 25 Nov. A missed day, comments switched off or a renamed channel matters."
+    },
+    {
+      "name": "New withdrawal rules",
+      "status": "",
+      "label": "Not seen",
+      "text": "Higher minimum, set withdrawal days, or \"invite people to withdraw\". LS KBS added this in its final weeks."
+    },
+    {
+      "name": "Pay to withdraw",
+      "status": "",
+      "label": "Not seen",
+      "text": "A \"tax\", \"verification fee\" or \"unlock fee\". Similar schemes charged 12 to 25%. Never pay it."
+    },
+    {
+      "name": "\"Upgrade\" or move to a new app, token or platform",
+      "status": "",
+      "label": "Not seen",
+      "text": "Balances moved somewhere new with an activation fee. LS KBS and ACDD Advertising both did this."
+    },
+    {
+      "name": "Site, app and Telegram go dark",
+      "status": "",
+      "label": "Not seen",
+      "text": "The end. Usually without warning."
+    }
+  ],
+  "stages": [
+    [
+      "Honeymoon",
+      "Fast payouts, screenshots everywhere, 8 tiers, daily gift codes",
+      true
+    ],
+    [
+      "Push for bigger money",
+      "Holiday promos, \"2x\" offers, last-chance upgrades",
+      false
+    ],
+    [
+      "Friction",
+      "Pending withdrawals, new limits, invite to withdraw",
+      false
+    ],
+    [
+      "Squeeze",
+      "Pay a fee, tax or \"upgrade\" to unlock your money",
+      false
+    ],
+    [
+      "Exit",
+      "Site, app and Telegram go dark",
+      false
+    ]
+  ],
+  "comparison": [
+    {
+      "name": "Wisdom / Opensto AI",
+      "sub": "Jun to Sep 2025, \"2x in 24 hours\" promos near the end",
+      "failedDay": 93,
+      "endDay": 94
+    },
+    {
+      "name": "LS KBS",
+      "sub": "Sep to Dec 2025, about 2.2% a day",
+      "failedDay": 91,
+      "endDay": 107
+    },
+    {
+      "name": "ACDD Advertising",
+      "sub": "May to Aug 2026, task app",
+      "failedDay": 86,
+      "endDay": 86
+    }
+  ],
+  "sources": [
+    {
+      "title": "BitPinas: No Pretense, Pure Ponzi (15 Dec 2026)",
+      "href": "https://bitpinas.com/feature/gridbot-scam/"
+    },
+    {
+      "title": "Gridbot PH Telegram channel, all posts 24 Nov to 15 Dec 2026",
+      "href": null
+    },
+    {
+      "title": "Domain registration records, .com registry",
+      "href": "https://rdap.verisign.com/com/v1/domain/griobot.com"
+    },
+    {
+      "title": "urlscan.io scans of pages titled Gridbot",
+      "href": "https://urlscan.io/search/#page.title%3A%22Gridbot%22"
+    },
+    {
+      "title": "DesignTaxi: Is GCash down? 3 Dec 2026",
+      "href": "https://community.designtaxi.com/topic/50683-is-gcash-down-december-3-2026/"
+    },
+    {
+      "title": "ANC: GCash restores app after 4-hour outage (4 Dec 2026)",
+      "href": "https://www.youtube.com/watch?v=RhsFMuHad68"
+    },
+    {
+      "title": "DesignTaxi: Is GCash down? 9 Dec 2026",
+      "href": "https://community.designtaxi.com/topic/52003-is-gcash-down-december-9-2026/"
+    },
+    {
+      "title": "DesignTaxi: Is GCash down? 15 Dec 2026",
+      "href": "https://community.designtaxi.com/topic/53045-is-gcash-down-december-15-2026/"
+    },
+    {
+      "title": "Reddit r/ScamChecker: is grid-earn.com legit or scam? (8 Dec)",
+      "href": "https://www.reddit.com/r/ScamChecker/comments/1yfqxdw/"
+    },
+    {
+      "title": "Reddit r/ScamChecker: Is GridBot another Scam? (10 Dec)",
+      "href": "https://www.reddit.com/r/ScamChecker/comments/1ygvg5w/"
+    },
+    {
+      "title": "Reddit r/inthephilippines: Here we go again (12 Dec)",
+      "href": "https://www.reddit.com/r/inthephilippines/comments/1yivzfp/"
+    },
+    {
+      "title": "Reddit r/cagayandeoro: Gridbot: Do not invest blindly (13 Dec)",
+      "href": "https://www.reddit.com/r/cagayandeoro/comments/1yj9nuc/"
+    },
+    {
+      "title": "Reddit r/ScamChecker: BellRoy PH (15 Dec)",
+      "href": "https://www.reddit.com/r/ScamChecker/comments/1ykxgwb/"
+    },
+    {
+      "title": "Reddit r/negosyo: Gridbot/Griobot (15 Dec)",
+      "href": "https://www.reddit.com/r/negosyo/comments/1yl9gvb/"
+    },
+    {
+      "title": "BitPinas: LS KBS withdrawals frozen",
+      "href": "https://bitpinas.com/feature/ls-kbs-scam-ph/"
+    },
+    {
+      "title": "BitPinas: LS KBS exit to AUX (18 Dec 2025)",
+      "href": "https://bitpinas.com/feature/ls-kbs-collapse-exit-aux/"
+    },
+    {
+      "title": "Reddit r/Bacolod: early LS KBS sighting (Sep 2025)",
+      "href": "https://www.reddit.com/r/Bacolod/comments/1n6zpci/"
+    },
+    {
+      "title": "Reddit r/beermoneyph: early Wisdom / Opensto AI sighting (Jun 2025)",
+      "href": "https://www.reddit.com/r/beermoneyph/comments/1l0fvcy/"
+    },
+    {
+      "title": "Reddit r/ScammersPH: Wisdom / Opensto AI collapse (Sep 2025)",
+      "href": "https://www.reddit.com/r/ScammersPH/comments/1mlz3ek/"
+    },
+    {
+      "title": "Reddit r/ScammersPH: ACDD Advertising (May 2026)",
+      "href": "https://www.reddit.com/r/ScammersPH/comments/1tcsy2q/"
+    },
+    {
+      "title": "Reddit r/Antiscamph: ACDD Advertising withdrawal tax and new app (Aug 2026)",
+      "href": "https://www.reddit.com/r/Antiscamph/comments/1vizjr7/"
+    },
+    {
+      "title": "BitPinas: BG Wealth collapse and 12% withdrawal tax (May 2026)",
+      "href": "https://bitpinas.com/regulation/bg-wealth-collapses/"
+    },
+    {
+      "title": "DOLE: 13th-month pay FAQ",
+      "href": "https://bwc.dole.gov.ph/wp-content/uploads/2024/06/FAQS-ON-13TH-MONTH-PAY.pdf"
+    }
+  ]
+} as const;
