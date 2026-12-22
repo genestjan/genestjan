@@ -30,6 +30,9 @@ main {
   margin: 0 auto;
   padding: 2rem max(1rem, env(safe-area-inset-left)) 3rem;
   display: grid;
+  /* Never wider than the phone, also with one long word in large text. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 1.5rem;
 }
 header {
@@ -57,7 +60,8 @@ p {
   color: var(--lime);
   font-weight: 700;
 }
-button {
+button,
+.get {
   min-height: 3.5rem;
   padding: 0.75rem 1.5rem;
   border: 0;
@@ -72,6 +76,30 @@ button {
 :focus-visible {
   outline: 3px solid var(--text);
   outline-offset: 3px;
+}
+.get {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}
+.small {
+  margin: 0.5rem 0 1rem;
+  color: var(--muted);
+}
+details {
+  margin-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+details > :not(summary) {
+  margin-bottom: 0.75rem;
+}
+details button {
+  width: 100%;
+}
+summary {
+  padding: 0.65rem 0;
+  color: var(--lime);
+  cursor: pointer;
 }
 .phones {
   display: grid;
@@ -102,7 +130,7 @@ ol {
   color: var(--muted);
   text-align: center;
 }
-a {
+a:not(.get) {
   display: inline-block;
   padding: 0.65rem 0.25rem;
   color: var(--lime);
