@@ -9,7 +9,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // Only its own old copies: every app on this website shares the same storage.
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('gph-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
