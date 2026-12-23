@@ -1,8 +1,8 @@
 # Stage 8: Launch
 
-Goal: people hear about it, understand it and can use it without asking. It starts when the checks on real
-phones have passed and the owner has said go for sharing (`release.md`). Make this material **last**, when the look and
-the logo are final. Videos and screenshots made too early are made twice.
+Goal: people hear about it, understand it and can use it without asking. Make this material **last**, when the look and
+the logo are final: videos and screenshots made too early are made twice. Sending it out needs the go for sharing
+(`release.md`, "Before sharing widely").
 
 ## Pick what fits
 
@@ -36,7 +36,7 @@ privacy text must name what is counted. Test the counting with real visits befor
 
 ## Before posting widely
 
-- [ ] The checks on a real phone passed
+- [ ] The checks on a real phone passed, and the owner said go for sharing
 - [ ] The name check is done
 - [ ] Everything shown matches the live version
 - [ ] Somebody who has never seen it did the main action without help

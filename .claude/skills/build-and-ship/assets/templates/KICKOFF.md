@@ -16,8 +16,8 @@ A new session for each stage. Paste the line. Stage 1 is done when this file exi
 
 **Stage 6, verify:** `Use the build-and-ship skill. Read docs/BUILD_PLAN.md, docs/DECISIONS.md and docs/STATUS.md. Run stage 6 and Gate C. Report and stop.`
 
-**Stage 7, release:** `Use the build-and-ship skill. Read docs/BUILD_PLAN.md, docs/DECISIONS.md and docs/STATUS.md. Read docs/RELEASE.md too. Prepare the release and ask me before publishing. Ask me again before sharing.`
+**Stage 7, release:** `Use the build-and-ship skill. Read docs/BUILD_PLAN.md, docs/DECISIONS.md and docs/STATUS.md. Read docs/RELEASE.md too. Prepare the release and ask me before publishing.`
 
-**Stage 8, launch:** `Use the build-and-ship skill. Read docs/BUILD_PLAN.md, docs/DECISIONS.md and docs/STATUS.md. Make the launch material from the live version.`
+**Stage 8, launch:** `Use the build-and-ship skill. Read docs/BUILD_PLAN.md, docs/DECISIONS.md and docs/STATUS.md. Make the launch material from the live version. Ask me before anything is shared.`
 
 **A change later:** `Use the build-and-ship skill, change loop. Read docs/DECISIONS.md and docs/STATUS.md. I want: ...`

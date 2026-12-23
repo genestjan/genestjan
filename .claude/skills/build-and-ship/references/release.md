@@ -4,7 +4,8 @@ Goal: the right version is live, it was checked there, and there is a way back o
 On a page builder or platform, read `no-code.md` for how to publish and go back.
 
 **Live and shared are two different steps.** First publish quietly, check on the real address and on real phones, then tell
-people. Each step has its own go.
+people. L: each step has its own go. S and M: one go can cover both, when
+the question names both.
 
 ## Before asking for the go
 

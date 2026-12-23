@@ -18,7 +18,7 @@ from pathlib import Path
 
 AGENT = {"User-Agent": "Mozilla/5.0 (compatible; page-check)"}
 LEFT_OVER = re.compile(
-    r"(?i:lorem ipsum|\{\{.*?\}\}|\[(?:your|insert|add|name|company|date|time|link)\b[^\]]*\]"
+    r"(?i:lorem ipsum|\{\{.*?\}\}|\[(?:your|insert|add|name|company|date|time|link|phone|price|first name|full name)\b[^\]]*\]"
     r"|your (?:text|headline|title|name) here|\b(?:www\.)?example\.com\b)"
     r"|\b(?:TODO|FIXME|TBD|XXX)\b"  # in capitals only: "todo" is a normal word in Spanish
 )

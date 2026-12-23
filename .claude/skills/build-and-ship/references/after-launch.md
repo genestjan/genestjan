@@ -11,7 +11,8 @@ depends on the change:
 | **Normal:** new section, page or feature that saves nothing new | Steps 1 to 9 with a short plan | One, before publishing |
 | **Deep:** touches saved data, money, logins, permissions, or many pages | Steps 1 to 9 with a written plan and a review before the first line of code, however small it looks | Two: after the promise and plan, and before publishing |
 
-"Prepare everything" is a go for work on a separate branch or copy, not for publishing.
+"Prepare everything" is a go for work on a separate branch or copy, not for publishing. For a client's product, a change
+the client asked for in writing has their yes. For small corrections, agree once that you may do them without asking.
 
 **Was it not built with this process?** Then first write one page (`BRIEF.md`): what it is, who uses it and how many, where
 it lives and how it goes live, which data it holds, who has access, how to go back. Look at the live version, not only at

@@ -50,10 +50,10 @@ Done when:
 **Gate C**
 
 ## Stage 7: Release
-Publish quietly, check live and on real phones, then share. Two goes.
+Publish quietly with the owner's go, check live and on real phones.
 
 ## Stage 8: Launch
-Material:
+Material, then the owner's go for sharing:
 
 ## Accepted when
 - [ ] 

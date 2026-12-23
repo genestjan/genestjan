@@ -28,8 +28,8 @@ each only when the one before is used. Check what a web app cannot do on an iPho
 | 5b Look and brand | Colours, type, building blocks, logo, icons, contrast check | The plan, then the result |
 | 5c Data and screens | Saving first, then the screens side by side | The plan, then the result |
 | 6 Verify | Devices, offline, speed, upgrade, release guide | **Gate C** |
-| 7 Release | Published quietly, checked on real phones, then shared | - |
-| 8 Launch | Install page, QR code, teaser, tutorial | The videos, before sending |
+| 7 Release | Published quietly, checked at the real address and on real phones | - |
+| 8 Launch | Install page, QR code, teaser, tutorial, then shared with the owner's go | The videos, before sending |
 
 ## Things to decide in the specification
 

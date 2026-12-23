@@ -50,7 +50,7 @@ Sort findings:
 | **Minor** | Small or rare | Fix, or write down on purpose with the reason |
 
 Fixes get tested, and fixes of blockers get reviewed again: a hurried fix is where the next bug comes from. Save the
-findings and answers in `docs/reviews/`.
+findings and answers in `docs/reviews/` (S: in the log of the brief).
 
 ## 4. When a check fails
 

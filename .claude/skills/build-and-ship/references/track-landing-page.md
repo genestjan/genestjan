@@ -1,6 +1,7 @@
 # Track: landing page, sales page, opt-in page, funnel
 
-Usually size S. A funnel with several pages, email follow-up or the platform's own checkout is M. Your own checkout code is
+Usually size S: one page with its thank-you page and the confirmation and reminder emails. A funnel with several sales
+pages or the platform's own checkout is M. Your own checkout code is
 L. On GoHighLevel, Kajabi, WordPress and the like, also read `no-code.md`.
 
 ## Ask in stage 1

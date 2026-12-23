@@ -28,7 +28,7 @@ this skill. So do the project's `CLAUDE.md` and `docs/DECISIONS.md`.
 
 | | **S** | **M** | **L** |
 |---|---|---|---|
-| For example | Landing page, one-page site, one simple automation | Website with several pages, funnel with email follow-up or a platform's own checkout, tool for a team | App, own shop or software, anything where you look after data, logins or payments yourself |
+| For example | One landing page with its thank-you page and the confirmation and reminder emails, one-page site, one simple automation | Website with several pages, funnel with several sales pages or a platform's own checkout, tool for a team | App, own shop or software, anything where you look after data, logins or payments yourself |
 | Documents | `BRIEF.md` with a log | plus `DECISIONS.md`, `STATUS.md`, `RELEASE.md`, `OWNER_CHECKS.md`, project rules (`CLAUDE.md`) | plus build plan, requirements, architecture, test plan, start lines, agents |
 | Research | One pass, 3 to 5 good examples | 2 or 3 questions side by side | 5 to 7 or more researchers side by side |
 | Independent reviews | 1: the result, before publishing | 2: the plan, the result | Research facts, plan (Gate A), core (Gate B), screens, everything (Gate C). Every plan of a large stage as well |
@@ -39,6 +39,8 @@ this skill. So do the project's `CLAUDE.md` and `docs/DECISIONS.md`.
 people would miss if it were gone, payments, logins, health or children's data, working offline, or an app installed on
 phones. These cannot be repaired with a quick edit later. When a platform looks after it (checkout in Kajabi, contacts in
 GoHighLevel), the platform carries that risk: size M is enough, but test exactly those points.
+
+**Between two sizes, take the smaller one** and grow when something real asks for it, except for the list above.
 
 Tell the owner the size and why in one line. **Changing something that is already live?** Go to
 `references/after-launch.md`, "The change loop".
@@ -83,12 +85,12 @@ Read the reference file of a stage when you get there, and the track for the typ
 | 4 | **Foundation** | Can we build, test and put it online at all? | An almost empty version passes all checks and opens at a test address | `references/build.md` |
 | 5 | **Build** | Core first, then the look, then the screens or pages | Everything in the plan works with real content | `references/build.md` |
 | 6 | **Verify** | Does it hold up for real people on real devices? | All checks pass and the review finds no blocker | `references/verify.md` |
-| 7 | **Release** | Is it live, is it the right version, may it be shared? | The live version was checked, not just uploaded | `references/release.md` |
-| 8 | **Launch** | How do people hear about it and learn it? | Material matches the live version | `references/launch.md` |
+| 7 | **Release** | Is it live, and is it the right version? | The live version was checked, not just uploaded | `references/release.md` |
+| 8 | **Launch** | How do people hear about it and learn it? | Material matches the live version, and the owner said go for sharing | `references/launch.md` |
 | 9 | **After launch** | What do people say, what is next? | Never: the change loop | `references/after-launch.md` |
 
-For S, stages 1 to 3 are one document and one go, and stages 4 and 5 flow into each other. None is skipped. The order matters: a decision costs a
-sentence in stage 1, an hour in stage 3 and a rebuild in stage 5.
+For S, stages 1 to 3 are one document and one go, and stages 4 and 5 flow into each other. None is skipped. The order
+matters: a decision costs a sentence in stage 1, an hour in stage 3 and a rebuild in stage 5.
 
 ## Rules that hold in every stage
 
@@ -98,8 +100,8 @@ sentence in stage 1, an hour in stage 3 and a rebuild in stage 5.
 - Say so when an idea is weak or there is a cheaper way, before building it. Then build what they decide.
 - "Can it do X?" is usually a wish, not a trivia question. Answer what it takes and offer to build it. Do not decide for
   them that it stays out.
-- Every decision goes into `DECISIONS.md` (S: the table in the brief) with the date and their own words. A new decision marks the old one as
-  replaced and does not erase it.
+- Every decision goes into `DECISIONS.md` (S: the table in the brief) with the date and their own words. A new decision
+  marks the old one as replaced and does not erase it.
 - When they must do something by hand, write steps for somebody who has never done it: where to start, one action per
   step, what the button says and where it is, what they should see then, and what to do if it looks different.
 
