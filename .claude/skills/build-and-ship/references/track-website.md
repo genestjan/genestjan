@@ -1,6 +1,7 @@
 # Track: website
 
-Usually size M. One page: `track-landing-page.md`. With logins, a shop or bookings: that part is L.
+Usually size M. One page: `track-landing-page.md`. With logins, a shop or bookings: use a platform that
+looks after them (M). Own code for that part is L. On a page builder, also read `no-code.md`.
 
 ## Ask in stage 1
 

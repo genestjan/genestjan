@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: client-course-automation
+expected_outcome: |
+  Looks for the cheapest way first (what both platforms already offer), checks it in current help pages, handles running twice, failures and refunds, tests with a test buyer, and asks for the client's yes before switching on.

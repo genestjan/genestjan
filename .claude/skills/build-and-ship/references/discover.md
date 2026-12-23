@@ -1,7 +1,7 @@
 # Stage 1: Discover
 
 Goal: know what is being made, for whom, why, and where it will live, before anything is designed. Output: a filled
-`BRIEF.md` (M and L also `DECISIONS.md`).
+`BRIEF.md`. M and L also `DECISIONS.md`. L also the first version of `BUILD_PLAN.md` and `KICKOFF.md`.
 
 ## 1. Take in what is already there
 
@@ -43,7 +43,8 @@ Example:
 Add the questions of the track (landing page, website, app, software).
 
 **For a client, also:** who approves (one person), in what form (written), how many rounds of changes are included, who
-owns the accounts and the code at the end, who maintains it. Keep one client's names, numbers and material out of
+owns the accounts and the code at the end, who maintains it. It goes into the client part of the brief. The person you
+work for can say go for your work, but only the client can say go for publishing. Keep one client's names, numbers and material out of
 another client's project and out of public repositories.
 
 ## 3. Challenge it
@@ -53,7 +54,12 @@ Before writing the brief, say honestly:
 - What is the smallest version that proves people want it?
 - What is the biggest risk, and what would show it early?
 
-Recommend, with benefits, drawbacks, cost and the alternative. Then follow the owner's decision.
+Look for real, before you answer: five minutes of searching often finds a product that does exactly this. Recommend, with
+benefits, drawbacks, cost and the alternative. Then follow the owner's decision.
+
+When the owner can judge it better by seeing it, make a **throwaway demo**: one file to click through, with nothing saved
+for real, clearly called a demo. It answers questions that a text cannot. It is never the start of the product: throw it
+away.
 
 ## 4. Deal with the gaps
 
@@ -63,8 +69,13 @@ moment, not in every message.
 
 ## 5. Write the brief and get the go
 
-Fill in the template. The "Not in this version" list is as important as the feature list: it is what keeps the project
+Fill in the template. For a landing page or another S project, the complete text belongs to it, so the owner approves both
+at once. The "Not in this version" list is as important as the feature list: it is what keeps the project
 finishable. Show the owner a short version and ask for a go.
+
+**L:** then fill in `BUILD_PLAN.md`: the stages, what each one has to deliver, the questions for the research, and the
+gates. It is a first version: stage 3 makes it exact. Adjust `KICKOFF.md` to it, so that the owner can start every stage
+in a new session by pasting one line.
 
 **Done when:** goal with a number, people and device, one main action, scope and non-scope, address and platform, money,
 rights, data, open points with defaults, owner's go with date.

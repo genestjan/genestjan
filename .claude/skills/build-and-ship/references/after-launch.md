@@ -2,20 +2,34 @@
 
 ## The change loop
 
-For every change to something that is live: feedback, new feature, new logo, bug. It is the whole process again, small.
+For every change to something that is live: feedback, new feature, new logo, bug. It is the whole process again, small. How small
+depends on the change:
+
+| Change | Do | Go |
+|---|---|---|
+| **Tiny:** typo, text, colour, picture | Change it, look at it on phone and computer, publish, look at it live. A line in the log | One: "shall I publish this?" If the owner asked for exactly this change to go live, that was the go |
+| **Normal:** new section, page or feature that saves nothing new | Steps 1 to 9 with a short plan | One, before publishing |
+| **Deep:** touches saved data, money, logins, permissions, or many pages | Steps 1 to 9 with a written plan and a review before the first line of code, however small it looks | Two: after the promise and plan, and before publishing |
+
+"Prepare everything" is a go for work on a separate branch or copy, not for publishing.
+
+**Was it not built with this process?** Then first write one page (`BRIEF.md`): what it is, who uses it and how many, where
+it lives and how it goes live, which data it holds, who has access, how to go back. Look at the live version, not only at
+the files: they are often not the same. If the source of what is live is missing, say so before changing anything.
 
 1. **Understand.** Read the feedback in the original words, with the picture that came with it. Which moment, which
    screen, what did the person expect? Ask when something cannot be read. Do not guess.
 2. **Promise.** Tell the owner in plain words what they will get, what it will not do, and what it costs (size, speed, a
    new permission, no way back). This becomes the acceptance list.
-3. **Size it.** Text or colour: just do it, check it. New feature: short plan. **Touches saved data, money, logins or
-   permissions: written plan with an independent review before the first line of code**, however small it looks.
+3. **Plan** as the table says. For saved data always answer: what happens on saving, on restoring an old backup, on updating
+   in the middle of use, on going back, when storage is full?
 4. **Build on its own branch,** with tests. Several changes at once: one branch each, joined at the end.
 5. **Review** of the finished change by somebody who has not seen it.
 6. **Documents:** decision, status, everything that says "it cannot do this".
 7. **All checks again** on the joined version. Not only the new part: old parts break too.
 8. **Upgrade test** from the version that people have now, in the middle of using it.
-9. **Release** as in `release.md`, with the owner's go. Then tell the person who gave the feedback.
+9. **Release** as in `release.md`, with the owner's go. Then offer the owner a short message for the
+   person who gave the feedback.
 
 Bugs: first make it happen again, then a test that fails, then the fix. Bugs that lose data or money go before
 everything else.

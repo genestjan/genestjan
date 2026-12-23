@@ -6,10 +6,11 @@ miss: automatic tests, using it like a person, and an independent review.
 ## 1. Automatic checks
 
 Run them all on **the exact version that will be released**, not on yesterday's. Write the numbers down.
+For an automation or integration, the checks in `track-software.md` take the place of the rows about screens.
 
 | Check | S | M | L |
 |---|---|---|---|
-| Links, title, description, placeholder text, picture texts | `scripts/page_check.py <address>` | for every page | for the website and install page |
+| Links, title, description, placeholder text, picture texts | `<this skill>/scripts/page_check.py <address>` | for every page | for the website and install page |
 | Main path from start to finish in a real browser | by hand or Playwright | Playwright | Playwright, every main path |
 | Small phone (360 px), large phone, tablet, computer | screenshots | screenshots | automatic, with 100% and 200% text and every colour theme |
 | Speed | PageSpeed or Lighthouse on the live address | the same | measured by a script, compared with last time |
@@ -27,8 +28,12 @@ name. Look at every screenshot yourself.
 
 **The real device matters.** A browser on a computer does not behave like a phone: taps, keyboard, camera, installed
 apps, Safari. For an app, run an emulator, and then a real phone. What only the owner can check goes into
-`docs/OWNER_CHECKS.md`: a table with "do this" and "it should", numbered, so they can answer "4 failed". Mark which ones
-block the release.
+`docs/OWNER_CHECKS.md` (S: the table in the brief): "do this" and "it should", numbered, so they can answer "4 failed".
+Mark what each one blocks:
+
+- **Publishing**, when people already use the live version and a fault would hit them at once.
+- **Sharing widely** (ads, posts, QR code), when nobody uses it yet. It may be online quietly, because some checks only
+  work on the real address.
 
 ## 3. Independent review
 
@@ -51,8 +56,10 @@ findings and answers in `docs/reviews/`.
 
 1. Read the real error. Is the product wrong, or the test? The plan decides.
 2. Something that fails only sometimes is a bug until proven otherwise. Do not just run it again until it is green.
+   L: run the unit tests three times and the browser tests five times before a release, to find these.
 3. After a fix, run everything again, not only what failed.
 4. Never switch a test off or raise a limit to pass. If a limit is wrong, change it openly with the reason.
 
 **Done when:** everything passes on the release version, no blocker or major is open, and the list "not checked" is
-honest and short. **Gate C for L.** Then ask the owner for the go to publish.
+honest and short. **Gate C for L.** An open check that blocks only sharing does not stop
+publishing, but name it when you ask for the go.

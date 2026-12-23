@@ -13,12 +13,14 @@ enough. More agents cost more and do not make a small job better.
 
 Ready-made definitions: `assets/templates/agents/`. `start_project.py` puts them into `.claude/agents/` for L. The owner's
 own model rules come first.
+If those rules name an adviser tool that is not available, the reviewer does that job.
 
 - **Reading and researching:** 5 to 7 or more at once, as long as the questions do not overlap.
 - **Writing:** at most 4 at once, each with their own working copy (git worktree) and their own files. Two workers never
   touch the same file.
-- **The reviewer is asked** before a large plan is started, when the same error comes a second time, at the gates, and
-  before a long piece of work is called done.
+- **The reviewer is asked** before a large plan is started, when the same error comes a second time, at the gates, before a
+  change to saved data, and before a long piece of work is called done. For L that is more than three times: facts, plan,
+  the plan and result of every large stage, and the end.
 
 ## Brief for a worker
 

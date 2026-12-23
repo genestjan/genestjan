@@ -1,12 +1,13 @@
 # {{NAME}}: build plan
 
-{{DATE}}. Where this and `DECISIONS.md` disagree, `DECISIONS.md` wins.
+{{DATE}}. First version at the end of stage 1, made exact in stage 3. Where this and `DECISIONS.md` disagree,
+`DECISIONS.md` wins. The stages are those of the `build-and-ship` skill.
 
 ## Mission
 What we build, for whom, and what "right the first time" means here.
 
 ## Rules
-- One phase per session. At the end: save, update `STATUS.md`, report, stop for the owner's go.
+- One stage per session. At the end: save, update `STATUS.md`, report, stop for the owner's go.
 - Every outside fact has a source, or is marked UNVERIFIED.
 - Stop and ask before: money, accounts, cloud projects, tools with a login or own commands, publishing, deleting.
 - Finished means: works as specified, tested, looked at, documented, no placeholder.
@@ -17,34 +18,42 @@ What we build, for whom, and what "right the first time" means here.
 | 1.0 | | |
 | 1.1 | | |
 
-## Phases
-### Phase 1: Research
+## Stage 2: Research
 Questions, one file each in `docs/research/`:
+1. 
+
+Done when: every fact has a source. **Review of the facts.**
+
+## Stage 3: Plan (no product code)
+Documents: `PRD.md`, `ARCHITECTURE.md`, one spec per hard part, `TEST_PLAN.md`, this plan made exact
+**Gate A**
+
+## Stage 4: Foundation
+Done when: an almost empty version passes all checks and opens at the test address. **Review.**
+
+## Stage 5a: Core
+Parts, owned folders, tests:
 Done when:
+**Gate B**
 
-### Phase 2: Specification (no product code)
-Documents: `PRD.md`, `ARCHITECTURE.md`, one spec per hard part, `TEST_PLAN.md`
-**Gate A**: independent review
-
-### Phase 3: Foundation
-Done when: an almost empty version passes all checks and opens at the test address
-
-### Phase 4: Core
+## Stage 5b: Look and brand
 Done when:
-**Gate B**: independent review
+**Review.**
 
-### Phase 5: Look and brand
+## Stage 5c: Data and screens
+Parts, owned folders, tests:
 Done when:
+**Review of the plan before, of the result after.**
 
-### Phase 6: Data and screens
+## Stage 6: Verify
 Done when:
+**Gate C**
 
-### Phase 7: Verify and release
-Done when:
-**Gate C**: independent review, then the owner's go
+## Stage 7: Release
+Publish quietly, check live and on real phones, then share. Two goes.
 
-### Phase 8: Launch
-Done when:
+## Stage 8: Launch
+Material:
 
 ## Accepted when
 - [ ] 

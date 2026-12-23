@@ -1,6 +1,7 @@
 # Stage 8: Launch
 
-Goal: people hear about it, understand it and can use it without asking. Make this material **last**, when the look and
+Goal: people hear about it, understand it and can use it without asking. It starts when the checks on real
+phones have passed and the owner has said go for sharing (`release.md`). Make this material **last**, when the look and
 the logo are final. Videos and screenshots made too early are made twice.
 
 ## Pick what fits

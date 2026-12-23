@@ -4,34 +4,38 @@
 
 Goal: prove that building, testing and going online work, while there is almost nothing that can break.
 
+On a page builder or platform, `no-code.md` takes the place of the list below. For an automation, "online" means: the
+trigger fires in a test account and writes a line into the log.
+
 1. **Repository.** Private unless the owner wants it public. A short `CLAUDE.md` with the rules, commands and folder
    structure. `.gitignore` before the first commit, so no key ever gets in.
 2. **Skeleton** with the current stable version of the chosen tools. Look the version up. Write exact versions down.
-3. **Checks that run by themselves** on every push: types, style, tests, build. S on a page builder: the checklist of
-   the track instead.
+3. **Checks that run by themselves** on every push: types, style, tests, build.
 4. **Online at a test address** that search engines do not list. Do this now: hosting is where surprises live (security
    rules, folders, caches, file types).
 5. **Permission check.** List what every library or plugin does: licence, whether it calls home, which permissions it
    wants.
 
-**Done when:** a fresh copy of the project builds and passes, and the almost empty version opens on a phone.
+**Done when:** a fresh copy of the project builds and passes, and the almost empty version opens on a phone (automation:
+the first test run is in the log).
 
 ## Stage 5: Build
 
 ### Order
 
-**1. Core.** The part that would sink the project if it were wrong: rules, calculations, saved data, the offer and copy,
+**1. Core (5a).** The part that would sink the project if it were wrong: rules, calculations, saved data, the offer and copy,
 the connection to another system. Keep it apart from the look, so it can be tested without clicking. L: test it with
 many random cases, not only with nice ones, then **Gate B**: an independent review of the core before anything is built
 on top.
 
-**2. Look.** Decide colours, type sizes, spacing and the building blocks (button, card, input, message) once, in one
+**2. Look (5b).** Decide colours, type sizes, spacing and the building blocks (button, card, input, message) once, in one
 place. Check the contrast of every text and background pair with a script: at least 4.5 to 1 for normal text. Tap
 targets at least 44 to 48 px. Light and dark if both exist. When mockups contain mistakes (impossible numbers, two
 names for one thing), list the corrections instead of copying the mistakes.
 
-**3. Screens or pages.** Made from those blocks, with real content and the real core. No sample data in what ships. Every
-screen has its empty, loading, error and "too much" state.
+**3. Screens or pages (5c).** Made from those blocks, with real content and the real core. No sample data in what ships. Every
+screen has its empty, loading, error and "too much" state. L: an independent review of the finished screens before
+stage 6, because fixing is cheaper before the long checks.
 
 ### How
 
@@ -54,7 +58,7 @@ screen has its empty, loading, error and "too much" state.
 - [ ] Looked at on phone width and large, with 200% text
 - [ ] No placeholder, no "TODO", no invented number or quote
 - [ ] Documents changed where behaviour changed
-- [ ] New decisions are in `DECISIONS.md`
+- [ ] New decisions are written down (`DECISIONS.md`, S: in the brief)
 
 ### When the owner changes their mind in the middle
 

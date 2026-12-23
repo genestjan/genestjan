@@ -30,8 +30,9 @@ Put first what is uncertain or what everything else stands on:
 5. Checks on real devices.
 6. Release, then launch material.
 
-Cut L into phases, each with: goal, inputs to read, output files, tests, gate, "done when". One phase per session, so
-each starts with a fresh head. `KICKOFF.md` has a line per phase that the owner can paste to start it.
+For L, write it into `BUILD_PLAN.md`: for every stage the goal, inputs to read, output files, tests, gate and "done when".
+Stage 5 is cut into 5a core, 5b look and 5c screens. One of them per session, so each starts with a fresh head.
+`KICKOFF.md` has a line for each that the owner can paste to start it.
 
 ## Think it through before it is built
 
@@ -55,5 +56,10 @@ summary. Ask for: facts without a source, contradictions between documents, miss
 complexity for the goal, and what cannot be tested. Fix every blocker and major point, then let the changed parts be
 checked again. Save the findings and what was done in `docs/reviews/`.
 
-**Done when:** no open blocker, every requirement can be tested, the "not in this version" list exists, and the owner
-has said go to: what they get, what they do not get, cost, and what they must provide by when.
+L: the plans for the large stages (4, 5a, 5b, 5c, 6) get the same check before their work starts, because each of them
+decides more than fits into the first plan.
+
+S has no gate here. The owner reads the brief with the text, and the review comes before publishing.
+
+**Done when:** no open blocker, every requirement can be tested, the "not in this version" list exists, and (M, L) the owner has said
+go to: what they get, what they do not get, cost, and what they must provide by when.

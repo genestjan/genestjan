@@ -1,6 +1,7 @@
 # Track: landing page, sales page, opt-in page, funnel
 
-Usually size S. A funnel with several pages, email follow-up and payment is M. Selling with your own checkout code is L.
+Usually size S. A funnel with several pages, email follow-up or the platform's own checkout is M. Your own checkout code is
+L. On GoHighLevel, Kajabi, WordPress and the like, also read `no-code.md`.
 
 ## Ask in stage 1
 
@@ -18,10 +19,16 @@ break.
 
 ## Plan: copy before design
 
-Write the complete text first and let the owner approve it. Design follows the text. Normal order:
+Write the complete text first. It is part of the brief, and the owner approves both together. Design follows the text.
+
+**Put the first line of the ad, email or post next to the headline of the page.** They must make the same promise in the
+same words, or people leave. Write both at once if you write the ad too, and tell the owner that they belong together. If
+you have not seen the ad, ask for it.
+
+Normal order:
 
 1. **First screen:** what it is, for whom, what changes for them, button. Understood in five seconds, on a phone, without
-   scrolling. Same promise and same words as the ad or email that led here.
+   scrolling.
 2. **The problem** in the visitor's words.
 3. **The offer:** what they get, step by step.
 4. **Proof,** next to the claim it supports.
@@ -53,6 +60,7 @@ policy of the platform before writing claims about health, money or the reader's
 ## Checks before going live
 
 - [ ] `page_check.py <address>`: links, title, description, share picture, placeholder text
+- [ ] Ad and headline make the same promise
 - [ ] Sent the form with a real email address **on a phone**: thank-you page, email arrives (not in spam), entry is in the
       right list with the right tag, the responsible person is told
 - [ ] Wrong email, empty field, double tap: clear message, no double entry

@@ -1,6 +1,8 @@
 # Track: software, internal tool, automation, integration
 
-One simple automation: S. Tool for a team: M. Several users with rights, money or customer data: L.
+One simple automation between tools that look after the data themselves: S. Tool for a team, or several automations that
+build on each other: M. Own software that stores customer data, handles money or has its own logins: L. Inside a platform,
+also read `no-code.md`.
 
 ## Ask in stage 1
 

@@ -44,13 +44,13 @@ def main():
     if not args.address.startswith("https://") and "//127.0.0.1" not in args.address and "//localhost" not in args.address:
         sys.exit("check-live: use the https:// address")
     base = args.address.rstrip("/") + "/"
-    # Hidden files (.git, .DS_Store) are not served by most hosts.
+    # Hidden files (.git, .DS_Store) are not served by most hosts. .well-known is: apps and certificates need it.
     files = [
         path
         for path in sorted(args.folder.rglob("*"))
         if path.is_file()
         and path.name not in args.skip
-        and not any(part.startswith(".") for part in path.relative_to(args.folder).parts)
+        and not any(part.startswith(".") and part != ".well-known" for part in path.relative_to(args.folder).parts)
     ]
     if not files:
         sys.exit(f"check-live: no files in {args.folder}")

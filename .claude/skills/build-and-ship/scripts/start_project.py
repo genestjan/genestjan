@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Copy the project documents for a size into a folder. Existing files are never changed.
+The folder must be private: the brief holds money, rights and names.
 
 start_project.py --name "My shop" --size S|M|L --type landing-page|website|app|software --dir <folder>
 """
@@ -8,19 +9,15 @@ import datetime
 from pathlib import Path
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "assets" / "templates"
-FILES = {
-    "S": {"BRIEF.md": "BRIEF.md"},
-    "M": {
-        "BRIEF.md": "docs/BRIEF.md",
-        "DECISIONS.md": "docs/DECISIONS.md",
-        "STATUS.md": "docs/STATUS.md",
-        "RELEASE.md": "docs/RELEASE.md",
-        "CLAUDE.template.md": "CLAUDE.md",
-    },
+FILES = {"S": {"BRIEF.md": "docs/BRIEF.md"}}
+FILES["M"] = {
+    **FILES["S"],
+    **{f: f"docs/{f}" for f in ("DECISIONS.md", "STATUS.md", "RELEASE.md", "OWNER_CHECKS.md")},
+    "CLAUDE.template.md": "CLAUDE.md",
 }
 FILES["L"] = {
     **FILES["M"],
-    **{f: f"docs/{f}" for f in ("BUILD_PLAN.md", "PRD.md", "ARCHITECTURE.md", "TEST_PLAN.md", "OWNER_CHECKS.md", "KICKOFF.md")},
+    **{f: f"docs/{f}" for f in ("BUILD_PLAN.md", "PRD.md", "ARCHITECTURE.md", "TEST_PLAN.md", "KICKOFF.md")},
     **{f"agents/{a}.md": f".claude/agents/{a}.md" for a in ("explorer", "researcher", "worker", "reviewer")},
 }
 

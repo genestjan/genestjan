@@ -23,6 +23,10 @@ The most important thing somebody does here:
 ## Where it lives
 Address, platform, what else runs there:
 
+On a platform, who does the clicking:
+
+Where this project is saved, and that this place is private:
+
 ## Material
 | What | Have it? | Who delivers, by when |
 |---|---|---|
@@ -35,6 +39,9 @@ Address, platform, what else runs there:
 ## Money
 Cost once, per month, how it earns:
 
+## Client (delete this part for an own project)
+Client, person who approves and how (in writing), rounds of changes included, who owns accounts and code, who maintains it:
+
 ## Rights and data
 Who owns what. Which personal data, where it goes, how long:
 
@@ -44,13 +51,19 @@ Who owns what. Which personal data, where it goes, how long:
 | | |
 
 ## Plan
-Structure (sections, pages or steps) and order of work:
+Structure (sections, pages or steps) and order of work. Size S: the complete text goes here, or into a file next to this.
 
 1. 
 
 ## It is right when
 Each line can be answered with yes or no.
 - [ ] 
+
+## Checks for the owner
+Only what needs a real person, phone or account. Size M and L: `OWNER_CHECKS.md`.
+| # | Do this | It should | Blocks publishing or sharing? |
+|---|---|---|---|
+| 1 | | | |
 
 ## Risks
 | Risk | How we notice early | What we do |

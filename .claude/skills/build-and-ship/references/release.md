@@ -1,11 +1,16 @@
 # Stage 7: Release
 
 Goal: the right version is live, it was checked there, and there is a way back or a known reason why not.
+On a page builder or platform, read `no-code.md` for how to publish and go back.
+
+**Live and shared are two different steps.** First publish quietly, check on the real address and on real phones, then tell
+people. Each step has its own go.
 
 ## Before asking for the go
 
 - [ ] All checks passed on this exact version
 - [ ] Version number raised everywhere it is shown (app, page, download)
+- [ ] Client work: the client's yes in writing, for this version
 - [ ] The way back is known. **Can the last version read what the new one saves?** If not, there is no way back: say so
       to the owner before, and be extra sure about the upgrade test
 - [ ] Privacy text, cookie notice and terms match what it really does
@@ -21,17 +26,25 @@ it as version 1.2 (website and Android file)?" The go covers exactly that.
 1. Merge, wait until the automatic checks are green for that commit.
 2. Build from that commit, not from a folder that was lying around. Write the commit into the release (`release.txt`).
 3. Publish in **one step of its own**, so it can be taken back without touching anything else.
-4. Avoid a Friday evening, or the hour before an event.
+4. Keep the files of the release before for a while: a browser with an old page may still ask for them.
+5. Avoid a Friday evening, or the hour before an event.
 
 ## Check it live
 
 Uploaded is not live, and live is not correct: old copies stay in caches, files get lost, hosting behaves differently.
 
-- [ ] Static site: `python3 scripts/check_live.py <folder> <address>` compares every file with the live one
-- [ ] `python3 scripts/page_check.py <address>` for the main pages
+- [ ] Static site: `python3 <this skill>/scripts/check_live.py <folder> <address>` compares every file with the live one
+- [ ] `python3 <this skill>/scripts/page_check.py <address>` for the main pages
 - [ ] Go through the main path once **on the live address**: form arrives, payment in test mode, download is the right file
 - [ ] The other things at that address still answer
 - [ ] Take test visits and test entries out of the numbers
+
+## Before sharing widely
+
+- [ ] Every owner check that blocks sharing has passed
+- [ ] Name check done, if something is printed or paid for
+- [ ] The host allows this use. Some free hosts do not allow shops or paid software
+- [ ] The owner's go for sharing
 
 ## If it is bad
 
@@ -41,8 +54,8 @@ Uploaded is not live, and live is not correct: old copies stay in caches, files 
 
 ## Write it down
 
-`STATUS.md`: version, date, commit, what is in it, check results, what was not checked. `RELEASE.md`: every step that
-was not in it yet, so the next release is a list and not a memory.
+`STATUS.md` (S: the log in the brief): version, date, commit, what is in it, check results, what was not checked.
+`RELEASE.md` (M, L): every step that was not in it yet, so the next release is a list and not a memory.
 
 ## Keys and accounts
 
