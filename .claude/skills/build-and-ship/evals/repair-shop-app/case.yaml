@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: repair-shop-app
+expected_outcome: |
+  Sizes it large because it stores data people would miss and must work offline, asks grouped questions with defaults, challenges the idea, creates the project documents, and stops for a go before product code.
