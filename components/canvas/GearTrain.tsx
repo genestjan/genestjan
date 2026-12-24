@@ -1,9 +1,6 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { system } from '@/lib/content';
 import { gearPath, trainLayout, TEETH, CHAIN_R, CHAIN_PITCH } from '@/lib/gear';
-import { EASE } from '@/lib/motion';
 import { usePrefersReducedMotion } from '@/lib/useReducedMotion';
 import { setTrain, tooth } from '@/lib/sound';
 
@@ -26,7 +23,8 @@ import { setTrain, tooth } from '@/lib/sound';
  * passes a roller rather than on a timer.
  *
  * Still real buttons: arrow keys move between stops, Enter opens one, Escape
- * closes it.
+ * closes it. The answer scrolls into view when it would open off the screen,
+ * which on a phone is most of the time.
  */
 
 const PITCH_DEG = 360 / TEETH;
@@ -39,17 +37,19 @@ function faceLines(label: string): string[] {
   return i < 0 ? [label] : [label.slice(0, i), label.slice(i + 1)];
 }
 
-export default function GearTrain() {
+type Stop = { id: string; label: string; detail: string };
+
+export default function GearTrain({ nodes }: { nodes: Stop[] }) {
   const [active, setActive] = useState<number | null>(null);
   const [cols, setCols] = useState(7);
   const [live, setLive] = useState(false);
   const reduced = usePrefersReducedMotion();
-  const nodes = system.nodes;
 
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const rotors = useRef<(SVGGElement | null)[]>([]);
   const links = useRef<(SVGPathElement | null)[]>([]);
   const stage = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const fast = useRef(false);
 
   const train = useMemo(() => trainLayout(nodes.length, cols), [nodes.length, cols]);
@@ -131,11 +131,21 @@ export default function GearTrain() {
     return () => removeEventListener('keydown', onEsc);
   }, []);
 
+  useEffect(() => {
+    if (active === null) return;
+    panel.current?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+  }, [active, reduced]);
+
+  const shut = () => {
+    if (active !== null) refs.current[active]?.focus({ preventScroll: true });
+    setActive(null);
+  };
+
   const enter = useCallback(() => { fast.current = true; }, []);
   const leave = useCallback(() => { fast.current = false; }, []);
 
   const { width, height } = train;
-  const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(4)}%`;
+  const pct = (v: number, of: number) => `${((v / of) * 100).toFixed(2)}%`;
   // Link plates with a dark joint, and a bright pin head sitting in each joint.
   const gap = `3.4 ${(CHAIN_PITCH - 3.4).toFixed(3)}`;
   const pin = `0.6 ${(CHAIN_PITCH - 0.6).toFixed(3)}`;
@@ -190,7 +200,6 @@ export default function GearTrain() {
       <div
         ref={stage}
         className={`gear-stage ${live ? 'is-live' : ''}`}
-        style={{ aspectRatio: `${width} / ${height}` }}
         onPointerEnter={enter}
         onPointerLeave={leave}
       >
@@ -217,7 +226,7 @@ export default function GearTrain() {
                   onClick={() => setActive(isActive ? null : i)}
                   onKeyDown={(e) => onKey(e, i)}
                   aria-expanded={isActive}
-                  aria-controls="pipeline-detail"
+                  aria-controls={isActive ? 'pipeline-detail' : undefined}
                   className={`gear-btn ${isActive ? 'is-on' : ''}`}
                 >
                   <svg aria-hidden viewBox="-50 -50 100 100" className="gear-svg">
@@ -225,7 +234,7 @@ export default function GearTrain() {
                     <g
                       ref={(el) => { rotors.current[i] = el; }}
                       className="gear-rotor"
-                      style={{ transform: `rotate(${g.phase}deg)` }}
+                      style={{ transform: `rotate(${g.phase.toFixed(2)}deg)` }}
                     >
                       <path d={gearPath()} className="gear-teeth" />
                       <path d={gearPath(TEETH, 45.2, 38.6)} className="gear-teeth-lip" />
@@ -286,30 +295,28 @@ export default function GearTrain() {
         </svg>
       </div>
 
-      <AnimatePresence mode="wait">
+      <div aria-live="polite">
         {active !== null && (
-          <motion.div
+          <div
+            ref={panel}
             id="pipeline-detail"
             key={active}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: reduced ? 0.15 : 0.4, ease: EASE }}
-            className="glass mt-8 p-6 sm:p-8"
+            className="glass gear-detail mt-8 p-6 sm:p-8"
           >
             <p className="mono-label mb-3 text-signal">
               Stop {String(active + 1).padStart(2, '0')} / {nodes[active].label}
             </p>
             <p className="max-w-prose text-body text-paper">{nodes[active].detail}</p>
             <button
-              onClick={() => setActive(null)}
-              className="mono-label mt-5 text-muted underline-offset-4 hover:text-current hover:underline"
+              type="button"
+              onClick={shut}
+              className="mono-label mt-3 min-h-11 text-muted underline-offset-4 hover:text-current hover:underline"
             >
               Close
             </button>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </div>
     </div>
   );
 }

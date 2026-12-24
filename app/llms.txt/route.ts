@@ -1,4 +1,4 @@
-import { site, hero, services, industries, faq } from '@/lib/content';
+import { site, hero, services, process, industries, faq } from '@/lib/content';
 
 // llms.txt: a plain summary for AI assistants and answer engines.
 export const dynamic = 'force-static';
@@ -11,14 +11,19 @@ export function GET() {
     '',
     hero.sub,
     '',
-    `- Location: ${site.location} (remote; works UK, AU and US hours)`,
-    `- Book a free 15 minute call: ${site.booking}`,
+    `- What I do: ${site.jobTitle}`,
+    `- Based in: ${site.location} (works online with clients in the UK, Australia and the US)`,
+    `- Book a free 15-minute call: ${site.booking}`,
     `- Email: ${site.email}`,
     `- LinkedIn: ${site.linkedin}`,
     '',
     '## Services',
     '',
     ...services.items.map((s) => `- [${s.seoTitle}](${site.domain}/services/${s.slug}/): ${s.seoDescription}`),
+    '',
+    '## How it works',
+    '',
+    ...process.steps.map((p) => `${Number(p.n)}. ${p.title}: ${p.body}`),
     '',
     '## Industries',
     '',

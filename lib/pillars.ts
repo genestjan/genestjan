@@ -13,8 +13,8 @@ export type Pillar = {
 };
 
 export const pillars: Pillar[] = [
-  { id: 'ads', label: 'Meta Ads', hud: 'PAID ACQUISITION', href: '#services' },
-  { id: 'funnels', label: 'Funnels', hud: 'CONVERSION PATH', href: '#system' },
-  { id: 'automation', label: 'Automation', hud: 'CRM + WORKFLOW', href: '#services' },
-  { id: 'media', label: 'Video & Podcast', hud: 'MEDIA PRODUCTION', href: '#work' },
+  { id: 'ads', label: 'Meta Ads', hud: 'FACEBOOK + IG', href: '/services/meta-ads/' },
+  { id: 'funnels', label: 'Funnels', hud: 'CLICK TO BOOKING', href: '/services/landing-pages-and-funnels/' },
+  { id: 'automation', label: 'Automation', hud: 'CRM + FOLLOW-UP', href: '/services/marketing-automation/' },
+  { id: 'media', label: 'Video & Podcast', hud: 'EDITED FOR YOU', href: '/services/podcast-production/' },
 ];

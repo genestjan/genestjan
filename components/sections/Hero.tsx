@@ -1,4 +1,3 @@
-'use client';
 import { hero, site } from '@/lib/content';
 import { pillars } from '@/lib/pillars';
 import StaggerText from '@/components/ui/StaggerText';

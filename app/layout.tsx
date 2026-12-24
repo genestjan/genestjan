@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
-import { site, faq, services } from '@/lib/content';
+import { site, services } from '@/lib/content';
 import CursorGlow from '@/components/ui/CursorGlow';
 import ScrollProgress from '@/components/layout/ScrollProgress';
 import SmoothScroll from '@/components/layout/SmoothScroll';
 import CinematicCursor from '@/components/ui/CinematicCursor';
-import SoundBoot from '@/components/ui/SoundBoot';
+import Effects from '@/components/ui/Effects';
 import { HOMEPAGE_VISIBLE } from '@/lib/visibility';
 
 // Fonts ship with the site (no download from Google at build time, which kept failing in CI).
@@ -27,8 +27,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(site.domain),
   title: site.title,
   description: site.description,
-  keywords: site.keywords,
-  authors: [{ name: site.name }],
+  authors: [{ name: site.name, url: site.domain }],
   alternates: { canonical: site.domain },
   robots: HOMEPAGE_VISIBLE ? { index: true, follow: true } : { index: false, follow: false, nocache: true },
   openGraph: {
@@ -46,11 +45,16 @@ export const metadata: Metadata = {
     description: site.description,
     images: ['/og.png'],
   },
-  icons: { icon: '/logo-512.png', apple: '/logo-512.png' },
+  icons: {
+    icon: { url: '/icon-48.png', type: 'image/png', sizes: '48x48' },
+    apple: '/apple-touch-icon.png',
+  },
 };
 
 export const viewport = { themeColor: '#06080D' };
 
+// Who and what, on every page. What I sell is described on the home page and
+// the service pages, which point back at the person here.
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -59,10 +63,10 @@ const jsonLd = {
       '@id': `${site.domain}/#person`,
       name: site.name,
       alternateName: 'Jan Ramirez',
-      url: site.domain,
+      url: `${site.domain}/`,
       image: `${site.domain}/jan.webp`,
       email: site.email,
-      jobTitle: 'Digital Marketing Operator',
+      jobTitle: site.jobTitle,
       description: site.description,
       knowsLanguage: ['English', 'Filipino', 'Cebuano'],
       address: {
@@ -71,49 +75,12 @@ const jsonLd = {
         addressCountry: 'PH',
       },
       sameAs: [site.linkedin],
-      knowsAbout: site.keywords,
-    },
-    {
-      '@type': 'ProfessionalService',
-      '@id': `${site.domain}/#service`,
-      name: `${site.name}, Digital Marketing`,
-      url: site.domain,
-      image: `${site.domain}/logo-512.png`,
-      email: site.email,
-      founder: { '@id': `${site.domain}/#person` },
-      priceRange: '$$',
-      areaServed: 'Worldwide',
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: 'General Santos City',
-        addressCountry: 'PH',
-      },
-      description: site.description,
-      knowsLanguage: ['English', 'Filipino', 'Cebuano'],
-      hasOfferCatalog: {
-        '@type': 'OfferCatalog',
-        name: 'Services',
-        itemListElement: services.items.map((s) => ({
-          '@type': 'Offer',
-          itemOffered: { '@id': `${site.domain}/services/${s.slug}/#service` },
-        })),
-      },
-    },
-    {
-      // The page renders these questions visibly; the schema mirrors them so
-      // they are eligible for FAQ rich results.
-      '@type': 'FAQPage',
-      '@id': `${site.domain}/#faq`,
-      mainEntity: faq.items.map((f) => ({
-        '@type': 'Question',
-        name: f.q,
-        acceptedAnswer: { '@type': 'Answer', text: f.a },
-      })),
+      knowsAbout: services.items.map((s) => s.title),
     },
     {
       '@type': 'WebSite',
       '@id': `${site.domain}/#website`,
-      url: site.domain,
+      url: `${site.domain}/`,
       name: site.name,
       publisher: { '@id': `${site.domain}/#person` },
       inLanguage: 'en-GB',
@@ -123,15 +90,11 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    // The small script on the home page marks <html> before React starts.
+    <html lang="en-GB" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <head>
-        {/* Scroll reveals are JS-driven per BRIEF 6.6, which serialises to
-            inline opacity:0. Without this the page below the hero is blank
-            when scripts fail or are blocked. The intro is server-rendered
-            opaque so it paints before the site does, so it has to come out
-            the same way. */}
         <noscript>
-          <style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}.intro{display:none!important}`}</style>
+          <style>{`.intro,.needs-scripts{display:none!important}`}</style>
         </noscript>
       </head>
       <body className="grain vignette">
@@ -142,7 +105,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
             />
             <a href="#main" className="skip-link">Skip to content</a>
-            <SoundBoot />
+            <Effects />
             <SmoothScroll />
             <ScrollProgress />
             <CursorGlow />

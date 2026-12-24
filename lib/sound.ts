@@ -6,10 +6,12 @@
  * a fixed music file long enough not to feel repetitive would be megabytes,
  * and a short one becomes maddening within a minute.
  *
- * Nothing can start before a user gesture. Browsers block audio outright
- * until then, so the engine is built on first interaction and the stored
- * preference decides whether it comes up sounding or silent.
+ * Off until the visitor switches it on in the menu. The choice is remembered
+ * in their browser. On a later visit it starts with their first tap or key,
+ * because browsers block audio before that. It pauses while the tab is hidden.
  */
+
+const KEY = 'gj-sound';
 
 type Cue = 'hover' | 'click' | 'open' | 'close';
 
@@ -65,7 +67,9 @@ function build() {
   master.connect(ctx.destination);
 
   verb = ctx.createConvolver();
-  verb.buffer = impulse(ctx);
+  // The room is half a million random numbers. Working them out during the tap
+  // held up the switch on slow phones, so it joins a moment later.
+  setTimeout(() => { if (verb && ctx) verb.buffer = impulse(ctx); }, 120);
   const verbGain = ctx.createGain();
   verbGain.gain.value = 0.5;
   verb.connect(verbGain).connect(master);
@@ -288,36 +292,27 @@ export function setTrain(running: boolean) {
 
 /* ------------------------------------------------------- global bindings */
 
-let bound = false;
-
 /** The events browsers accept as user activation. Wheel and scroll are not
- *  among them, however much one would like them to be. */
-const WAKE = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const;
+ *  among them. */
+const WAKE = ['pointerup', 'touchend', 'keydown'] as const;
 
-/**
- * Wake-on-first-gesture, plus hover and click cues by delegation.
- *
- * Idempotent on purpose: the toggle renders twice for the responsive nav, and
- * binding per instance fired every click cue twice.
- */
-export function bindGlobal() {
-  if (bound || typeof window === 'undefined') return () => {};
-  bound = true;
+function remembered() {
+  try { return localStorage.getItem(KEY) === 'on'; } catch { return false; }
+}
 
+/** Hover and click cues, waking up on a return visit, and pausing in a hidden tab. */
+export function bindSound() {
   const interactive = (t: EventTarget | null) =>
     t instanceof Element ? t.closest('a, button, [role="button"], summary') : null;
 
-  // Kept armed until the context is actually running rather than dropped
-  // after one attempt: not every event a browser delivers counts as user
-  // activation, and a single failed try used to leave the site silent for the
-  // whole visit.
-  const wake = () => {
-    if (isRunning()) {
-      for (const ev of WAKE) window.removeEventListener(ev, wake);
-      document.removeEventListener('visibilitychange', wake);
-      return;
-    }
-    setSound(true);
+  const disarm = () => { for (const ev of WAKE) removeEventListener(ev, wake); };
+  // Kept armed until the context is really running: not every event a browser
+  // delivers counts as user activation.
+  const wake = (e: Event) => {
+    if (!on || isRunning()) { disarm(); return; }
+    // The switch itself decides; do not start what is about to be turned off.
+    if (e.target instanceof Element && e.target.closest('[data-sound-switch]')) return;
+    start();
   };
 
   let last: Element | null = null;
@@ -327,44 +322,51 @@ export function bindGlobal() {
     if (!el) last = null;
   };
   const down = (e: Event) => { if (interactive(e.target)) cue('click'); };
+  const visibility = () => {
+    if (!ctx || !on) return;
+    void (document.hidden ? ctx.suspend() : ctx.resume());
+  };
 
-  for (const ev of WAKE) window.addEventListener(ev, wake);
-  // Some browsers suspend the context when the tab goes away and will not
-  // resume it on their own.
-  document.addEventListener('visibilitychange', wake);
-  window.addEventListener('pointerover', over);
-  window.addEventListener('click', down);
+  if (remembered()) {
+    on = true;
+    announce();
+    for (const ev of WAKE) addEventListener(ev, wake);
+  }
+  document.addEventListener('visibilitychange', visibility);
+  addEventListener('pointerover', over);
+  addEventListener('click', down);
 
   return () => {
-    bound = false;
-    for (const ev of WAKE) window.removeEventListener(ev, wake);
-    document.removeEventListener('visibilitychange', wake);
-    window.removeEventListener('pointerover', over);
-    window.removeEventListener('click', down);
+    disarm();
+    document.removeEventListener('visibilitychange', visibility);
+    removeEventListener('pointerover', over);
+    removeEventListener('click', down);
   };
 }
 
 /* ---------------------------------------------------------------- control */
 
-/**
- * Turns the sound on. There is no path that turns it back off: by request the
- * bed is part of the site, not an option. The only reason this takes an
- * argument at all is the wake handler, which passes true.
- */
+function start() {
+  build();
+  // Tell the film once sound is really running, not just asked for.
+  void ctx!.resume().then(announce, () => {});
+  master!.gain.cancelScheduledValues(ctx!.currentTime);
+  master!.gain.setTargetAtTime(0.9, ctx!.currentTime, 0.4);
+  scheduleBells();
+  if (trainOn) setTrain(true);
+}
+
+/** Called by the sound switch. */
 export function setSound(next: boolean) {
   on = next;
-
+  try { localStorage.setItem(KEY, next ? 'on' : 'off'); } catch { /* private mode */ }
   if (next) {
-    build();
-    void ctx!.resume();
-    master!.gain.cancelScheduledValues(ctx!.currentTime);
-    master!.gain.setTargetAtTime(0.9, ctx!.currentTime, 1.2);
-    scheduleBells();
-    if (trainOn) setTrain(true);
+    start();
   } else if (ctx && master) {
     master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+    master.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
     if (bellTimer) { clearTimeout(bellTimer); bellTimer = null; }
+    setTimeout(() => { if (!on) void ctx?.suspend(); }, 400);
   }
   announce();
 }

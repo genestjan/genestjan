@@ -46,7 +46,7 @@ export default function CtaBand() {
                   </MagneticButton>
                   <a
                     href="#contact"
-                    className="mono-label text-muted underline-offset-4 transition-colors hover:text-current hover:underline"
+                    className="mono-label inline-flex min-h-11 items-center text-muted underline-offset-4 transition-colors hover:text-current hover:underline"
                   >
                     {cta.note}
                   </a>

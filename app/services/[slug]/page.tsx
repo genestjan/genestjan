@@ -1,12 +1,16 @@
 import type { Metadata } from 'next';
+import { Check } from 'lucide-react';
 import { notFound } from 'next/navigation';
-import { site, services, process, faq, cta } from '@/lib/content';
+import { site, services, cta } from '@/lib/content';
 import Section from '@/components/sections/Section';
 import Eyebrow from '@/components/ui/Eyebrow';
 import GlassCard from '@/components/ui/GlassCard';
 import ToolChip from '@/components/ui/ToolChip';
 import MagneticButton from '@/components/ui/MagneticButton';
-import SubHeader from '@/components/layout/SubHeader';
+import SiteNav from '@/components/layout/SiteNav';
+import Footer from '@/components/layout/Footer';
+
+const h2 = 'mt-20 font-display text-h3 font-bold text-paper';
 
 export const dynamicParams = false;
 
@@ -36,7 +40,8 @@ export default function ServicePage({ params }: { params: { slug: string } }) {
   const s = find(params.slug);
   if (!s) notFound();
   const url = `${site.domain}/services/${s.slug}/`;
-  const others = services.items.filter((o) => o.slug !== s.slug);
+  const related = s.related.map((slug) => find(slug)!);
+  const t = services.page;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -49,17 +54,17 @@ export default function ServicePage({ params }: { params: { slug: string } }) {
         description: s.seoDescription,
         url,
         provider: { '@id': `${site.domain}/#person` },
-        areaServed: ['GB', 'AU', 'US', 'PH'],
+        areaServed: ['GB', 'AU', 'US'],
         hasOfferCatalog: {
           '@type': 'OfferCatalog',
           name: `${s.title}: what is included`,
-          itemListElement: s.tags.map((t) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: t } })),
+          itemListElement: s.tags.map((tag) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: tag } })),
         },
       },
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: site.domain },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.domain}/` },
           { '@type': 'ListItem', position: 2, name: 'Services', item: `${site.domain}/#services` },
           { '@type': 'ListItem', position: 3, name: s.title, item: url },
         ],
@@ -70,29 +75,37 @@ export default function ServicePage({ params }: { params: { slug: string } }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <SubHeader />
+      <SiteNav />
       <main id="main">
-        <Section id="service" className="!pt-10">
+        <Section id="service" className="!pt-28 sm:!pt-32">
           <nav aria-label="Breadcrumb" className="mono-label mb-10 text-muted">
-            <a href="/" className="hover:text-paper">Home</a> / <a href="/#services" className="hover:text-paper">Services</a> / <span className="text-paper">{s.title}</span>
+            <a href="/" className="inline-block py-2 hover:text-paper">Home</a> / <a href="/#services" className="inline-block py-2 hover:text-paper">Services</a> / <span aria-current="page" className="text-paper">{s.title}</span>
           </nav>
           <Eyebrow>{`SERVICE ${s.n} / ${site.location.toUpperCase()}`}</Eyebrow>
           <h1 className="font-display text-h2 font-bold text-paper">{s.seoTitle}</h1>
           <p className="mt-6 max-w-prose text-body text-muted">{s.body}</p>
-          <p className="mt-4 max-w-prose text-body text-muted">{s.seoDescription}</p>
           <div className="mt-8"><MagneticButton href={site.booking} external>{cta.button}</MagneticButton></div>
 
-          <h2 className="mt-20 font-display text-h3 font-bold text-paper">What is included</h2>
-          <ul className="mt-6 flex flex-wrap gap-2">
-            {s.tags.map((t) => <li key={t}><ToolChip>{t}</ToolChip></li>)}
+          <h2 className={h2}>{t.signs}</h2>
+          <ul className="mt-6 max-w-prose space-y-3">
+            {s.signs.map((x) => (
+              <li key={x} className="flex items-start gap-3 text-body text-muted">
+                <Check size={17} className="mt-1.5 shrink-0 text-signal" aria-hidden />{x}
+              </li>
+            ))}
           </ul>
 
-          <h2 className="mt-20 font-display text-h3 font-bold text-paper">How we work together</h2>
+          <h2 className={h2}>{t.included}</h2>
+          <ul className="mt-6 flex flex-wrap gap-2">
+            {s.tags.map((x) => <li key={x}><ToolChip>{x}</ToolChip></li>)}
+          </ul>
+
+          <h2 className={h2}>{t.steps}</h2>
           <ol className="mt-6 grid gap-5 md:grid-cols-2">
-            {process.steps.map((p) => (
-              <li key={p.n}>
+            {s.steps.map((p, i) => (
+              <li key={p.title}>
                 <GlassCard className="h-full">
-                  <p className="mono-label text-signal">{p.n}</p>
+                  <p className="mono-label text-signal">{String(i + 1).padStart(2, '0')}</p>
                   <h3 className="mt-3 font-display text-h3 font-medium text-paper">{p.title}</h3>
                   <p className="mt-3 text-sm leading-relaxed text-muted">{p.body}</p>
                 </GlassCard>
@@ -100,9 +113,15 @@ export default function ServicePage({ params }: { params: { slug: string } }) {
             ))}
           </ol>
 
-          <h2 className="mt-20 font-display text-h3 font-bold text-paper">Questions</h2>
+          <h2 className={h2}>{t.proof}</h2>
+          <p className="mt-6 max-w-prose text-body text-muted">{s.proof}</p>
+          <p className="mt-2">
+            <a href="/#work" className="mono-label inline-flex min-h-11 items-center text-current underline-offset-4 hover:underline">{t.proofLink}</a>
+          </p>
+
+          <h2 className={h2}>{t.questions}</h2>
           <dl className="mt-6 max-w-prose space-y-6">
-            {faq.items.map((f) => (
+            {s.questions.map((f) => (
               <div key={f.q}>
                 <dt className="font-display font-medium text-paper">{f.q}</dt>
                 <dd className="mt-2 text-sm leading-relaxed text-muted">{f.a}</dd>
@@ -110,9 +129,9 @@ export default function ServicePage({ params }: { params: { slug: string } }) {
             ))}
           </dl>
 
-          <h2 className="mt-20 font-display text-h3 font-bold text-paper">It plugs into</h2>
+          <h2 className={h2}>{t.related}</h2>
           <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {others.map((o) => (
+            {related.map((o) => (
               <li key={o.slug}>
                 <a href={`/services/${o.slug}/`} className="block rounded-xl border border-white/10 px-4 py-3 text-sm text-muted hover:text-paper">{o.title}</a>
               </li>
@@ -126,6 +145,7 @@ export default function ServicePage({ params }: { params: { slug: string } }) {
           </div>
         </Section>
       </main>
+      <Footer />
     </>
   );
 }
