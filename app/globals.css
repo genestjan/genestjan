@@ -21,6 +21,11 @@
 }
 
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+/* On desktop Lenis does the gliding (SmoothScroll.tsx). */
+html.lenis:not(.lenis-stopped) { scroll-behavior: auto; }
+/* Links to a section stop below the fixed header, and moving backwards with the
+   keyboard never leaves you on something hidden behind it. */
+html { scroll-padding-top: 76px; }
 
 /* The film no longer runs behind the body, so the page needs a ground of its
    own. Fixed attachment keeps it from sliding under the content. */
@@ -102,11 +107,55 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
 }
 
+/* Behind the content, never over it: laid on top it took grey text down to
+   3.4:1 near the bottom of the screen. */
 .vignette::before {
   content: '';
-  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(3, 4, 7, 0.75) 100%);
 }
+
+/* For people who browse with very large text. `em` here follows their own text
+   setting, so none of this applies at normal size: long words may break, and
+   the menu button keeps its place because Book a call moves into the menu. */
+h1, h2, h3, dt, dd, main p, main li { overflow-wrap: anywhere; }
+.rise-in { max-width: 100%; }
+/* Narrow phones: tighten the gaps so the name stays on one line. */
+@media (max-width: 24em) {
+  .header-bar { gap: 6px; }
+  .header-logo { gap: 8px; }
+  .header-tools { gap: 2px; margin-right: -8px; }
+  .header-book { padding-inline: 12px !important; }
+}
+@media (max-width: 22.4em) { .header-book { display: none; } }
+
+/* No single word left alone on the last line of a heading. */
+h2, h3, summary { text-wrap: pretty; }
+
+/* Full work history: slides open and shut where the browser can do it. */
+@supports (interpolate-size: allow-keywords) {
+  .slide-open { interpolate-size: allow-keywords; }
+  .slide-open::details-content {
+    height: 0; opacity: 0; overflow: clip;
+    transition: height 500ms var(--ease), opacity 500ms var(--ease), content-visibility 500ms allow-discrete;
+  }
+  .slide-open[open]::details-content { height: auto; opacity: 1; }
+}
+
+/* Every press shows at once. `scale` is its own property, so it adds to the
+   pull and tilt transforms instead of fighting them. */
+:where(a, button, summary, label) { touch-action: manipulation; }
+:where(a, button, summary):active { opacity: 0.72; }
+:where(button, summary, [data-magnetic], .pillar-cell):active { scale: 0.97; }
+:where(button):disabled { opacity: 0.6; }
+
+/* Scroll reveals. `is-waiting` is only ever added by script (Effects.tsx). */
+.reveal { transition: opacity 600ms var(--ease), transform 600ms var(--ease); }
+.reveal.is-waiting:not(:focus-within) { opacity: 0; transform: translateY(20px); }
+@media print { .reveal { opacity: 1 !important; transform: none !important; transition: none !important; } }
+
+.card-in { animation: fadeUpIn 400ms var(--ease) both; }
+.gear-detail { animation: fadeUpIn 400ms var(--ease) both; scroll-margin: 84px 0 24px; }
 
 /* Entrance animations run in CSS, not JS, so the markup paints immediately.
    A JS-driven opacity:0 would make the H1 (the LCP element) invisible until
@@ -129,44 +178,41 @@ body {
   .rise-in, .fade-up-in { animation: none; opacity: 1; transform: none; }
 }
 
-/* ---------- Three-act cinematic intro ---------- */
+/* ---------- Logo intro: first visit only, about 1.5 seconds ---------- */
+[data-intro='off'] .intro { display: none; }
+
 .intro {
   position: fixed; inset: 0; z-index: 200;
   background: transparent;
   display: grid; place-items: center; overflow: hidden;
-  animation: introLift 0.6s cubic-bezier(0.7, 0, 0.3, 1) 4.2s both;
+  animation: introLift 0.3s cubic-bezier(0.7, 0, 0.3, 1) 1.2s both;
 }
+/* Ends hidden, so it can never swallow a tap once it has faded. */
 @keyframes introLift { to { opacity: 0; visibility: hidden; } }
 
-/* --- ACT 1 holds on black; the site is only revealed once it is over --- */
-
-/* Solid, not translucent: nothing of the hero film may show through while the
-   logo is holding. */
+/* Solid, not translucent: nothing of the hero may show through while the logo
+   is holding. */
 .intro-shade {
   position: absolute; inset: 0; background: #000; z-index: 1;
-  animation: shadeLift 0.9s cubic-bezier(0.4, 0, 0.2, 1) 3.6s both;
+  animation: shadeLift 0.45s cubic-bezier(0.4, 0, 0.2, 1) 0.95s both;
   will-change: opacity;
 }
-@keyframes shadeLift {
-  0%   { opacity: 1; }
-  100% { opacity: 0; }
-}
+@keyframes shadeLift { from { opacity: 1; } to { opacity: 0; } }
 
-/* --- ACT 1: the logo assembling --- */
 .intro-logo {
   position: relative; z-index: 3;
   display: grid; place-items: center;
   width: min(62vw, 420px); aspect-ratio: 1;
-  animation: logoExit 1s cubic-bezier(0.6, 0, 0.35, 1) 3.5s both;
+  animation: logoExit 0.45s cubic-bezier(0.6, 0, 0.35, 1) 0.95s both;
 }
 @keyframes logoExit {
   0%   { opacity: 1; transform: scale(1); filter: blur(0); }
-  100% { opacity: 0; transform: scale(2.6); filter: blur(10px); }
+  100% { opacity: 0; transform: scale(2.2); filter: blur(10px); }
 }
 
 .intro-ring {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
-  animation: ringDraw 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ringDraw 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   filter: drop-shadow(0 0 26px rgba(222,183,101,0.4));
 }
 @keyframes ringDraw {
@@ -178,7 +224,7 @@ body {
 .intro-bubble {
   position: relative; width: 34%; height: auto; object-fit: contain;
   margin-bottom: 16%;
-  animation: bubbleDrop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 0.75s both;
+  animation: bubbleDrop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s both;
   filter: drop-shadow(0 6px 24px rgba(0,0,0,0.6));
 }
 @keyframes bubbleDrop {
@@ -189,7 +235,7 @@ body {
 .intro-words {
   position: absolute; left: 0; right: 0; top: 63%;
   text-align: center;
-  animation: wordsIn 1.1s cubic-bezier(0.22, 1, 0.36, 1) 1.15s both;
+  animation: wordsIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both;
 }
 @keyframes wordsIn {
   0%   { opacity: 0; transform: translateY(10px); letter-spacing: 0.3em; }
@@ -208,33 +254,7 @@ body {
   font-size: clamp(0.62rem, 1.7vw, 0.82rem);
   color: rgba(222,183,101,0.9); letter-spacing: 0.14em;
 }
-
-.intro-skip {
-  position: absolute; right: 20px; bottom: 20px; z-index: 5;
-  font-family: var(--font-mono), monospace; font-size: 0.6rem; letter-spacing: 0.24em;
-  color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
-  padding: 8px 16px; background: rgba(6,8,13,0.55); backdrop-filter: blur(6px);
-  transition: color 0.3s, border-color 0.3s;
-  animation: skipIn 0.5s ease-out 1.2s both;
-}
-@keyframes skipIn { from { opacity: 0; } to { opacity: 1; } }
-.intro-skip:hover { color: var(--signal); border-color: var(--signal); }
-
-/* Reduced motion keeps the brand moment but strips the movement: opacity
-   only, no scale, rotation or blur. A media query rather than a class, so it
-   applies to the server-rendered overlay before any script has run. */
-@media (prefers-reduced-motion: reduce) {
-  .intro-ring,
-  .intro-bubble,
-  .intro-words,
-  .intro-logo {
-    animation: none !important;
-    transform: none !important;
-    filter: none !important;
-    opacity: 1 !important;
-  }
-  .intro { animation: introLift 0.5s ease 3s both; }
-}
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } }
 
 /* ---------- Cinematic cursor ---------- */
 .has-custom-cursor,
@@ -269,29 +289,6 @@ body {
   font-size: 0.52rem; letter-spacing: 0.22em;
   color: var(--signal);
 }
-
-/* ---------- Floating node HUD (rendered inside the canvas via drei Html) ---------- */
-.node-hud {
-  width: 210px; text-align: center; user-select: none;
-  transition: opacity 0.4s var(--ease), transform 0.4s var(--ease);
-}
-.node-hud-kicker {
-  display: block;
-  font-family: var(--font-mono), monospace;
-  font-size: 0.46rem; letter-spacing: 0.26em; text-transform: uppercase;
-  color: var(--current); opacity: 0.85;
-}
-.node-hud-label {
-  display: block; margin-top: 4px;
-  font-family: var(--font-display), sans-serif;
-  font-size: 0.98rem; font-weight: 600; color: var(--paper);
-}
-.node-hud-blurb {
-  display: block; margin-top: 6px;
-  font-family: var(--font-body), sans-serif;
-  font-size: 0.62rem; line-height: 1.5; color: var(--muted);
-}
-.node-hud-on .node-hud-label { color: var(--signal); }
 
 .mono-label {
   font-family: var(--font-mono), ui-monospace, monospace;
@@ -365,6 +362,14 @@ body {
   }
 }
 
+/* The same soft dark edge the rest of the page has, over the film and under
+   the words. */
+.machine-bg::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(3, 4, 7, 0.75) 100%);
+}
+
 .machine-dim {
   position: absolute; inset: 0;
   background: var(--ink);
@@ -388,11 +393,17 @@ body {
 
 /* ---------- Gear box (the fourteen stops) ---------- */
 
+/* The box has its final height before any script runs: two, four or seven
+   gears across, the same widths GearTrain.tsx uses. Without this the page grew
+   by a whole screen on phones and links to later sections landed short. */
 .gear-stage {
   position: relative; width: 100%;
-  transform: perspective(2600px) rotateX(6deg);
+  aspect-ratio: 264 / 716;
 }
-@media (max-width: 639px) { .gear-stage { transform: none; } }
+@media (min-width: 640px) {
+  .gear-stage { aspect-ratio: 464 / 440; transform: perspective(2600px) rotateX(6deg); }
+}
+@media (min-width: 1024px) { .gear-stage { aspect-ratio: 764 / 256; } }
 
 /* The plate the box is bolted to. Near black, so the brass is the only thing
    carrying colour. */
@@ -467,6 +478,8 @@ body {
 /* Focus lands on the ring rather than a box, because the gears sit close
    enough that an outline would cross the neighbour. */
 .gear-btn:focus-visible .gear-face-ring { stroke: var(--current); stroke-width: 2.2; }
+/* A dark edge each side, or cyan on brass is too faint to find. */
+.gear-btn:focus-visible .gear-face { stroke: #06080D; stroke-width: 6; }
 
 /* ---- the chain ---- */
 .gear-chain {
@@ -559,6 +572,11 @@ body {
   100% { transform: scale(1.9); opacity: 0; }
 }
 .br-constraint-ring { transform-box: fill-box; transform-origin: 50% 50%; }
+/* Nothing loops while it is off screen. */
+.is-asleep :is(.br-beacon, .br-traffic, .br-constraint-ring) { animation-play-state: paused; }
+/* Only the stage being shown needs its loop. */
+.bridge:not([data-step='3']) .br-traffic,
+.bridge[data-step='-1'] :is(.br-beacon, .br-constraint-ring) { animation: none; }
 
 /* 03 build */
 .br-crane-mast, .br-crane-jib, .br-crane-rig, .br-crane-line {

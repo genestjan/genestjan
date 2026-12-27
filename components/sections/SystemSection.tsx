@@ -21,7 +21,7 @@ export default function SystemSection() {
       </div>
 
       <div className="mt-14">
-        <GearTrain />
+        <GearTrain nodes={system.nodes} />
       </div>
 
       <Reveal>

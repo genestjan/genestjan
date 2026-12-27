@@ -1,18 +1,12 @@
-'use client';
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { work } from '@/lib/content';
 import Section from './Section';
 import Eyebrow from '@/components/ui/Eyebrow';
 import Reveal from '@/components/ui/Reveal';
 import GlassCard from '@/components/ui/GlassCard';
 import ToolChip from '@/components/ui/ToolChip';
-import { EASE } from '@/lib/motion';
+import WorkFilter from './WorkFilter';
 
 export default function Work() {
-  const [filter, setFilter] = useState('All');
-  const shown = filter === 'All' ? work.cases : work.cases.filter((c) => c.cats.includes(filter));
-
   return (
     <Section id="work" alt>
       <Reveal><Eyebrow>{work.eyebrow}</Eyebrow></Reveal>
@@ -24,37 +18,12 @@ export default function Work() {
       </Reveal>
 
       <Reveal delay={0.15}>
-        <div role="tablist" aria-label="Filter work by type" className="mt-10 flex flex-wrap gap-2">
-          {work.filters.map((f) => {
-            const on = filter === f;
-            return (
-              <button
-                key={f}
-                role="tab"
-                aria-selected={on}
-                onClick={() => setFilter(f)}
-                className={`mono-label rounded-full border px-4 py-2 transition-colors duration-300 ${
-                  on ? 'border-current text-current' : 'border-line text-muted hover:text-paper'
-                }`}
-              >
-                {f}
-              </button>
-            );
-          })}
-        </div>
+        <WorkFilter filters={work.filters} listId="work-cards" />
       </Reveal>
 
-      <motion.ul layout className="mt-12 grid gap-5 lg:grid-cols-2">
-        <AnimatePresence mode="popLayout">
-          {shown.map((c) => (
-            <motion.li
-              key={c.id}
-              layout
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.4, ease: EASE }}
-            >
+      <ul id="work-cards" className="mt-12 grid gap-5 lg:grid-cols-2">
+          {work.cases.map((c) => (
+            <li key={c.id} data-cats={c.cats.join('|')}>
               <GlassCard className="h-full">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="mono-label rounded-full border border-line px-3 py-1 text-current">
@@ -81,10 +50,9 @@ export default function Work() {
                   {c.stack.map((s) => <li key={s}><ToolChip>{s}</ToolChip></li>)}
                 </ul>
               </GlassCard>
-            </motion.li>
+            </li>
           ))}
-        </AnimatePresence>
-      </motion.ul>
+      </ul>
     </Section>
   );
 }

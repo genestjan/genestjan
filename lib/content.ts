@@ -8,26 +8,26 @@ export const site = {
   email: 'genestjan@genestjanramirez.com',
   booking: 'https://calendly.com/genestjan/15min',
   whatsapp: '+63 918 990 5915',
+  /** Tap-to-chat address, https://wa.me/ and the number without + or spaces.
+   *  Empty means the number shows as plain text. Fill it in once the number is confirmed. */
+  whatsappLink: '',
   linkedin: 'https://www.linkedin.com/in/genestjan',
   location: 'General Santos City, Philippines',
-  title: 'Genest Jan Ramirez | Meta Ads, Funnels and Marketing Automation Specialist',
+  jobTitle: 'Meta Ads, Funnels and Marketing Automation Specialist',
+  title: 'Genest Jan Ramirez | Ads and Funnels for Coaches and Clinics',
   description:
-    'Digital marketing operator in the Philippines for UK, AU and US businesses. Meta ads, funnels, Kajabi, GoHighLevel and automation, wired into one system that books calls.',
-  keywords: [
-    'digital marketing operator', 'funnel builder', 'Meta ads manager',
-    'Kajabi specialist', 'GoHighLevel specialist', 'marketing automation consultant',
-    'virtual assistant Philippines', 'podcast editor', 'landing page builder',
-    'Facebook ads specialist Philippines', 'Kajabi expert', 'GoHighLevel expert',
-    'sales funnel builder', 'marketing virtual assistant', 'lead generation specialist',
-  ],
+    'I connect your ads, funnels, emails and calendar, so fewer enquiries get lost. For coaches, course creators, clinics and service businesses (UK, AU, US).',
+  /** Web3Forms access key (free, web3forms.com). It is meant to be public.
+   *  Empty means the contact form opens the visitor's own email app instead. */
+  formKey: '',
 };
 
 /* 01 HERO */
 export const hero = {
-  eyebrow: 'GENERAL SANTOS CITY, PHILIPPINES / WORKING UK, AU, US HOURS',
+  eyebrow: 'FOR COACHES, COURSE CREATORS, CLINICS AND SERVICE BUSINESSES / UK, AU, US',
   h1: ['Your marketing', "isn't broken.", 'The wiring between', 'the pieces is.'],
-  sub: "I'm Jan. I build and run the systems that connect your ads, funnels, content and CRM into one machine that actually produces bookings. Industrial Engineer by training. Nine years inside other people's businesses, fixing the parts nobody else wanted to touch.",
-  ctaPrimary: 'Book a call',
+  sub: "I'm Jan. I connect your ads, pages, emails and calendar, so an enquiry has a clear route to a booked call. You work with me directly, not an agency.",
+  ctaPrimary: 'Book a free 15-minute call',
   ctaSecondary: 'See how it works',
   trust: '9+ YEARS · 25+ BUSINESSES · META ADS · KAJABI · GOHIGHLEVEL · FUNNELS · AUTOMATION',
 };
@@ -37,17 +37,17 @@ export const gap = {
   eyebrow: '01 / THE PROBLEM',
   h2: 'Everything works. Nothing connects.',
   body: [
-    'Here is what usually happens.',
-    'You run an ad. It gets clicks, so the ad is fine. The landing page loads, so the page is fine. Someone fills in the form, so the form is fine. And then the lead lands somewhere nobody checks, no tag gets applied, no email goes out, no booking happens, and three weeks later you are looking at your ad spend wondering what you paid for.',
+    'You run an ad. It gets clicks, so the ad is fine. The page loads, so the page is fine. Someone fills in the form, so the form is fine.',
+    'Then the lead lands somewhere nobody checks. No email goes out. Nobody books. Three weeks later you look at your ad spend and wonder what you paid for.',
     'Every individual piece passed its own test. The customer still fell through the floor.',
-    'That gap between the pieces is where almost all of the money goes. It is also the part nobody wants to own, because owning it means understanding ads and pages and email and CRM and tracking at the same time.',
+    'Nobody wants to own that gap. You have to understand the ads, the pages, the emails and the tracking all at once.',
     'That is the part I own.',
   ],
   cards: [
-    { quote: 'I post every day and nothing happens.', diagnosis: 'No path from the post to anywhere. Content without a funnel is a hobby.' },
-    { quote: 'I get leads but nobody books.', diagnosis: 'The problem is almost never the ad. It is the twenty minutes after the click.' },
+    { quote: 'I post every day and nothing happens.', diagnosis: 'The post leads nowhere. Content without a next step is a hobby.' },
+    { quote: 'I get leads but nobody books.', diagnosis: 'It is usually not the ad. It is the twenty minutes after the click.' },
     { quote: 'None of my tools talk to each other.', diagnosis: 'Five subscriptions, zero integrations. You are the integration.' },
-    { quote: "I don't know what actually made money.", diagnosis: 'Attribution was never set up, so every decision is a guess.' },
+    { quote: "I don't know what made money.", diagnosis: 'Nobody set up the tracking, so every decision is a guess.' },
     { quote: "I've run out of hours.", diagnosis: 'You are doing work that a workflow should be doing.' },
     { quote: 'If I stop, the leads stop.', diagnosis: 'You have a job with extra steps. You do not have a system yet.' },
   ],
@@ -58,39 +58,39 @@ export const system = {
   eyebrow: '02 / THE APPROACH',
   h2: 'One route. Fourteen stops. I work all of them.',
   body: [
-    'Industrial engineering has one core habit: before you fix anything, you map the flow and find the constraint. Everything else is guessing with confidence.',
-    'Your customer takes a route through your business. It starts with attention and it ends with money, and there are more steps in between than most people count. Here is the route. Click any stop to see what I do there.',
+    'Industrial engineering has one core habit: before you fix anything, you map the flow and find the step that holds it up. Everything else is guessing with confidence.',
+    'Your customer takes a route from first seeing you to paying you. It has more steps than most people count. Press any gear to see what I do there.',
   ],
   nodes: [
-    { id: 'strategy', label: 'Strategy', detail: 'Work out who you are actually talking to and what the offer needs to be before spending anything' },
-    { id: 'content', label: 'Content', detail: 'Plan and produce the posts, videos, articles and lead magnets that earn the attention' },
-    { id: 'social', label: 'Social', detail: 'Publish, engage, manage community, track what performs and why' },
-    { id: 'meta-ads', label: 'Meta Ads', detail: 'Build, launch and optimise Facebook and Instagram campaigns for leads, sales and DM conversations' },
-    { id: 'landing', label: 'Landing Page', detail: 'Design and build the page the click lands on, written for conversion not decoration' },
-    { id: 'funnel', label: 'Funnel', detail: 'Lead magnet, tripwire, webinar or booking funnel, mapped end to end' },
-    { id: 'form', label: 'Form', detail: 'Capture the lead cleanly, with the fields that qualify and none that scare people off' },
-    { id: 'crm', label: 'CRM', detail: 'Route the contact into the right pipeline stage in GoHighLevel, Kajabi or HubSpot' },
-    { id: 'tag', label: 'Tag', detail: 'Segment on the way in, so the follow-up can be specific instead of generic' },
-    { id: 'workflow', label: 'Workflow', detail: 'Trigger the automation: notifications, sequences, task creation, pipeline moves' },
-    { id: 'email', label: 'Email', detail: 'Write and build the nurture sequences that do the selling while you sleep' },
-    { id: 'booking', label: 'Booking', detail: 'Calendar integration, reminders, no-show follow-up, show-up rate tracking' },
-    { id: 'sale', label: 'Sale', detail: 'Checkout, payment options, offer structure, order bumps, delivery' },
-    { id: 'report', label: 'Report', detail: 'Tell you honestly what worked, what did not, and what I would change next month' },
+    { id: 'strategy', label: 'Strategy', detail: 'I work out who you are talking to and what you are offering them, before you spend anything.' },
+    { id: 'content', label: 'Content', detail: 'I plan and make the posts, videos, articles and free downloads that earn attention.' },
+    { id: 'social', label: 'Social', detail: 'I publish, reply and look after your community, and I track what works and why.' },
+    { id: 'meta-ads', label: 'Meta Ads', detail: 'I build, launch and improve Facebook and Instagram ads for leads, sales and messages.' },
+    { id: 'landing', label: 'Landing Page', detail: 'I design and build the page people reach after the click. It has one job: get them to act.' },
+    { id: 'funnel', label: 'Funnel', detail: 'I join the steps up, from a free download or webinar to a booking or a sale.' },
+    { id: 'form', label: 'Form', detail: 'I ask for what you need to know, and nothing that scares people off.' },
+    { id: 'crm', label: 'CRM', detail: 'This is your contact list. I put every lead in the right place in GoHighLevel, Kajabi or HubSpot, so nobody gets lost.' },
+    { id: 'tag', label: 'Tag', detail: 'I label people by what they asked for, so the follow-up fits them.' },
+    { id: 'workflow', label: 'Workflow', detail: 'I set up the message, task or reminder that goes out by itself when something happens.' },
+    { id: 'email', label: 'Email', detail: 'I write and build the follow-up emails that keep the conversation going while you work.' },
+    { id: 'booking', label: 'Booking', detail: 'I connect your calendar, send reminders and follow up on no-shows.' },
+    { id: 'sale', label: 'Sale', detail: 'I set up the checkout, the ways to pay and what the buyer gets next.' },
+    { id: 'report', label: 'Report', detail: 'I tell you what worked, what did not, and what I would change next month.' },
   ],
-  closing: 'Most people can do three or four of these. The gaps between the ones they cannot do are exactly where your business is leaking.',
+  closing: 'Most people can do a few of these. I look after the gaps in between, which is where enquiries go missing.',
 };
 
 /* 04 ABOUT */
 export const about = {
-  eyebrow: '03 / WHO YOU’D BE WORKING WITH',
+  eyebrow: '06 / WHO YOU’D BE WORKING WITH',
   h2: "I'm Jan. I like finding out why things are broken.",
   body: [
-    "I'm Genest Jan Ramirez, based in General Santos City in the southern Philippines. I've worked remotely for over nine years, and before that I trained and worked as an Industrial Engineer.",
-    'That background is not decoration. Industrial engineering is the study of processes: how work flows, where it jams, what it costs, and how to make it repeatable so it does not depend on one heroic person. Swap "factory floor" for "customer journey" and it is the same discipline.',
-    "It is also why I'm probably not the right person for you if you want someone to just post three times a week and never ask questions. I ask a lot of questions. Where did this lead come from, what happens after they submit, who follows up, what does success look like in numbers. It is annoying at the start and it is the reason things work later.",
-    'I started where most people start: administrative work, then social media, then video, then ads. Over the years the work kept moving upstream, from "do this task" to "design the thing that makes the task unnecessary". Today I run full digital operations rather than doing scattered tasks, and I go deep with a small number of businesses instead of thin across many.',
-    'I keep the roster deliberately small. Around 65 hours a week of capacity, total, across everything. That means I say no more than I say yes, and the businesses I do take on get someone who actually knows their numbers.',
-    "Outside of work I'm a husband and a father of four, I build small side projects for fun (including a mobile football game and a grassroots youth club's entire digital setup), and I have an ongoing obsession with local AI models and EVs that my wife has learned to live with.",
+    "I'm Genest Jan Ramirez. I live in General Santos City in the southern Philippines and work for clients in the UK, Australia and the US. I've worked remotely for over nine years.",
+    'I trained as an Industrial Engineer. That is the study of how work flows, where it jams and what that costs. Swap "factory floor" for "customer journey" and it is the same job.',
+    'So I ask a lot of questions. Where did this lead come from? What happens after they submit? Who follows up? It is annoying at the start, and it is the reason things work later.',
+    'I started with admin work, then social media, then video, then ads. Over the years it moved from "do this task" to "design the thing that makes the task unnecessary".',
+    'I keep my client list small on purpose, so the people I work with get someone who knows their business.',
+    "Outside work I'm a husband and a father of four. I build small side projects for fun, and I have an obsession with local AI models and EVs that my wife has learned to live with.",
   ],
   stats: [
     { value: 9, suffix: '+', label: 'years remote' },
@@ -103,92 +103,357 @@ export const about = {
 
 /* 05 SERVICES */
 export const services = {
-  eyebrow: '04 / SERVICES',
+  eyebrow: '03 / SERVICES',
   h2: 'Ten things. All of them connected.',
-  intro: 'You do not have to take all of it. Most people start with one broken thing and it grows from there. But it is worth knowing that whichever one you start with, I understand what it plugs into.',
+  intro: 'You do not need all of it. Most people start with one broken thing. Whichever one you pick, I understand what it plugs into.',
+  more: 'See what is included',
+  /** Headings on the ten service pages. */
+  page: {
+    signs: 'You probably need this if',
+    included: 'What is included',
+    steps: 'How I do it',
+    proof: 'Where I have done it',
+    proofLink: 'See more of my work',
+    questions: 'Questions people ask',
+    related: 'It plugs into',
+  },
+  /** Each service has its own page. `body` also shows on the home page.
+   *  Keep the title under 40 characters and the description under 155. */
   items: [
-    { n: '01', slug: 'digital-marketing-strategy', seoTitle: 'Digital Marketing Strategy Consultant', seoDescription: 'A digital marketing strategy built before anything gets built or boosted: audience, offer, customer journey, measurement and channel plan. Remote, for UK, AU and US businesses.', title: 'Digital Marketing Strategy', body: 'The part everyone skips. Who we’re targeting, what the offer is, what the customer journey looks like, what we measure, and what we do first. Before anything gets built or boosted.', tags: ['Audience research', 'Offer positioning', 'Customer journey mapping', 'Campaign planning', 'Channel strategy', 'Budget allocation'] },
-    { n: '02', slug: 'meta-ads', seoTitle: 'Meta Ads and Facebook Ads Specialist', seoDescription: 'Facebook and Instagram ads managed for cost per booked call, not vanity metrics. Campaign build, audience testing, creative direction, Pixel and CAPI setup, honest reporting.', title: 'Meta Ads and Media Buying', body: "Facebook and Instagram campaigns built for a business outcome, not a vanity metric. I will show you CTR and CPC because you'll ask, but the conversation I want to have is about cost per booked call, lead quality, and where the funnel is losing people after the click.", tags: ['Campaign strategy and build', 'Audience segmentation and testing', 'Creative direction', 'Lead gen, conversion, DM and tripwire campaigns', 'Pixel and CAPI setup', 'Budget management', 'Honest monthly reporting'] },
-    { n: '03', slug: 'website-design', seoTitle: 'Website Design and Development', seoDescription: 'Fast, modern websites built to convert. Custom builds plus Squarespace, Wix, Kajabi and GoHighLevel, with domain, DNS, tracking and mobile speed handled.', title: 'Website Design and Development', body: 'Dynamic, fast, modern websites that are built to convert rather than just to look nice. Including the technical end most people would rather not touch.', tags: ['Custom site builds', 'Squarespace, Wix, Kajabi, GoHighLevel', 'Conversion-focused structure', 'Copywriting', 'Domain, DNS and CNAME setup', 'Speed and mobile optimisation', 'Analytics and tracking'] },
-    { n: '04', slug: 'landing-pages-and-funnels', seoTitle: 'Landing Pages and Sales Funnel Builder', seoDescription: 'Lead magnet, tripwire, webinar, sales and booking funnels built as one journey, from the page to the follow-up sequence, with conversion tracking and A/B testing.', title: 'Landing Pages and Funnels', body: 'Lead magnets, tripwires, webinar funnels, mini courses, sales funnels, booking funnels. Built as a full journey, because a great page attached to a broken follow-up sequence is still a broken funnel.', tags: ['Lead magnet funnels', 'Tripwire offers', 'Evergreen and live webinar funnels', 'Sales pages', 'Booking funnels', 'Checkout and payment structuring', 'Conversion tracking', 'A/B testing'] },
-    { n: '05', slug: 'app-development', seoTitle: 'Basic App Development', seoDescription: 'Simple web apps, calculators, quizzes and lead capture tools for the jobs a website is the wrong shape for. Mobile-friendly and built to be used.', title: 'Basic App Development', body: 'Simple, useful applications for the times a website is not the right shape for the job. Web apps, mobile-friendly tools, HTML5 builds, interactive calculators and quizzes.', tags: ['Web app builds', 'HTML5 games and interactive tools', 'Mobile-responsive apps', 'Lead capture apps', 'Calculators and quizzes'] },
-    { n: '06', slug: 'lead-generation', seoTitle: 'Lead Generation and Appointment Setting', seoDescription: 'Prospect research, personalised cold email, LinkedIn and DM outreach, qualification and appointment setting, in your voice. Tracked to replies, bookings and show-ups.', title: 'Lead Generation', body: 'Filling the top of the funnel deliberately instead of hoping. Prospecting, outreach, qualification and appointment setting, in your voice and inside your boundaries.', tags: ['Prospect research and list building', 'Apollo and LinkedIn Sales Navigator', 'Personalised cold email', 'Instagram and Facebook DM outreach', 'LinkedIn outreach', 'Lead qualification', 'Appointment setting', 'Reply, booking and show-up rate tracking'] },
-    { n: '07', slug: 'social-media-marketing', seoTitle: 'Social Media Marketing', seoDescription: 'Strategy, content, publishing, community management and reporting on Facebook, Instagram, LinkedIn, YouTube and TikTok, on the platforms that matter for you.', title: 'Social Media Marketing', body: 'Strategy, content, publishing, community and reporting across the platforms that actually matter for your business rather than all of them at once.', tags: ['Facebook', 'Instagram', 'LinkedIn', 'YouTube', 'TikTok', 'X', 'Medium', 'Content strategy and calendars', 'Copywriting', 'Graphic design', 'Community management', 'Audience growth', 'Analytics and reporting'] },
-    { n: '08', slug: 'video-and-photo-editing', seoTitle: 'Video and Photo Editing', seoDescription: 'Reels, Shorts, TikToks and YouTube long form, captions, motion graphics, thumbnails and photo retouching, plus a repurposing workflow that turns one recording into a month of content.', title: 'Video and Photo Editing', body: 'Short form and long form, cut for the platform it is going on. Plus the repurposing pipeline that turns one recording into a month of content.', tags: ['Reels, Shorts and TikToks', 'YouTube long form', 'Talking head and promotional video', 'Captions and subtitles', 'Motion graphics', 'Photo retouching and product imagery', 'Thumbnails', 'Repurposing workflows'] },
-    { n: '09', slug: 'podcast-production', seoTitle: 'Podcast Editing and Production', seoDescription: 'End to end podcast production: audio and video editing, show notes, publishing, guest coordination, clips and distribution. I currently run a weekly show end to end.', title: 'Podcast Production', body: 'Full pipeline, from raw recording to published episode to the clips that promote it. I currently manage a weekly podcast end to end.', tags: ['Audio and video editing', 'Show notes and descriptions', 'Episode scheduling and publishing', 'Guest coordination', 'Clip and Reel extraction', 'Podcast SEO', 'Distribution'] },
-    { n: '10', slug: 'marketing-automation', seoTitle: 'Marketing Automation and Virtual Assistant', seoDescription: 'GoHighLevel, Kajabi and Zapier automation, CRM pipelines, email sequences and webhooks, plus the day to day operations support that keeps everything running.', title: 'Marketing Automation and Virtual Assistance', body: 'The connective tissue, plus the day to day operations work that keeps everything moving. This is where the leverage lives.', tags: ['GoHighLevel and Genie AI', 'Kajabi', 'Zapier and native integrations', 'CRM pipeline builds', 'Email automation', 'Webhooks', 'Commission and affiliate tracking', 'SOP creation', 'Project coordination', 'Inbox and calendar management', 'Reporting infrastructure'] },
+    {
+      n: '01', slug: 'digital-marketing-strategy',
+      title: 'Digital Marketing Strategy',
+      seoTitle: 'Digital Marketing Strategy for Coaches',
+      seoDescription: 'Know what to fix first. I map how people find you, enquire and pay, then give you a plan in order. For coaches, clinics and service businesses.',
+      body: 'The part most people skip. Who you are talking to, what you are offering, and what to do first. Before anything gets built or boosted.',
+      tags: ['Audience research', 'Offer positioning', 'Customer journey mapping', 'Campaign planning', 'Channel strategy', 'Budget allocation'],
+      signs: [
+        'You are busy on every channel and cannot say which one brings clients.',
+        'People keep asking you what it is you offer.',
+        'You are about to pay for ads or a website, and nobody has checked the order.',
+      ],
+      steps: [
+        { title: 'Map', body: 'I map the route from first contact to payment, the way it works today.' },
+        { title: 'Find', body: 'I look for the step where people stop.' },
+        { title: 'Decide', body: 'We agree who you are talking to, what you offer them and which channel comes first.' },
+        { title: 'Plan', body: 'You get the order of work: what to do first, what to leave, and what to measure.' },
+      ],
+      proof: 'For an Australian allied health practice, I worked on the launch of two group programmes and wrote a playbook of the whole customer journey, so it survives staff changes.',
+      questions: [
+        { q: 'Can I take the plan and do it myself?', a: 'Yes. Once it is done, the plan is yours. If part of it is something you can do this week, I will say so.' },
+        { q: 'Do I need a strategy if I only want one thing fixed?', a: 'Not always. I check what that one thing connects to, so the fix does not move the problem somewhere else.' },
+        { q: 'How do you choose which channel comes first?', a: 'I start with where your clients already find you, then look at what you have the time and budget to keep up. One channel done properly beats five done now and then.' },
+      ],
+      related: ['landing-pages-and-funnels', 'meta-ads', 'marketing-automation'],
+    },
+    {
+      n: '02', slug: 'meta-ads',
+      title: 'Meta Ads and Media Buying',
+      seoTitle: 'Facebook and Instagram Ads for Coaches',
+      seoDescription: 'Facebook and Instagram ads for coaches, course creators and clinics, judged on cost per booked call. Campaigns, tracking and a plain monthly report.',
+      body: 'Facebook and Instagram ads built around booked calls, not likes. I look at what each booked call costs, how good the leads are, and where people drop out after the click.',
+      tags: ['Campaign strategy and build', 'Audience testing', 'Creative direction', 'Lead, sales and message campaigns', 'Tracking setup (Meta Pixel and Conversions API)', 'Budget management', 'Plain monthly report'],
+      signs: [
+        'You get clicks but few enquiries.',
+        'You get leads, but nobody books.',
+        'You boost posts and hope.',
+        'You cannot tell which ad brought the client.',
+      ],
+      steps: [
+        { title: 'Check what happens after the click', body: 'I look at the page, the form and the follow-up first. If they leak, more ads only make the leak bigger.' },
+        { title: 'Build', body: 'I set up the campaign, the audiences and the tracking, so we can see which ads lead to bookings. For health businesses, we agree first what may be shared with Meta.' },
+        { title: 'Test', body: 'I test audiences and ads. I keep what brings booked calls and stop what does not.' },
+        { title: 'Report', body: 'Once a month you see what it cost, what came in and what I would change.' },
+      ],
+      proof: 'For a UK occupational therapy coaching brand, I plan and manage the Meta ads, and I report ad results separately from funnel results. That way the right thing gets fixed.',
+      questions: [
+        { q: 'How much should I spend on ads?', a: 'It depends on your price and how many calls you can take. We work that out before you spend anything.' },
+        { q: 'I have tried ads and they did not work. What would be different?', a: 'I look past the ad. Often the ad is fine and the trouble starts after the click. I tell you what I find before we spend more.' },
+        { q: 'Do you work with health businesses?', a: 'Yes. I have worked with occupational therapy, allied health and sensory health clients. Health advertising has extra rules, so I keep the claims plain and ask you to check the wording before it runs.' },
+      ],
+      related: ['landing-pages-and-funnels', 'marketing-automation', 'digital-marketing-strategy'],
+    },
+    {
+      n: '03', slug: 'website-design',
+      title: 'Website Design and Development',
+      seoTitle: 'Website Design for Coaches and Clinics',
+      seoDescription: 'Fast websites built to bring enquiries. Custom, Squarespace, Wix, Kajabi or GoHighLevel, with the words, domain, tracking and phone speed handled.',
+      body: 'Fast websites built to bring enquiries, not only to look nice. I also handle the technical end most people would rather not touch.',
+      tags: ['Custom site builds', 'Squarespace, Wix, Kajabi, GoHighLevel', 'Page structure', 'Copywriting', 'Domain and DNS setup', 'Speed on phones', 'Analytics and tracking'],
+      signs: [
+        'People visit but nobody gets in touch.',
+        'Your site is slow on a phone.',
+        'You do not know what DNS is and would like to keep it that way.',
+      ],
+      steps: [
+        { title: 'Structure', body: 'We decide the one thing each page should get people to do.' },
+        { title: 'Words', body: 'I write the copy, starting from the problem your visitor has.' },
+        { title: 'Build', body: 'I build it on the platform that suits you, not the one that suits me.' },
+        { title: 'Launch', body: 'I connect the domain, set up the tracking, and check it on phones before it goes live.' },
+      ],
+      proof: 'I built the full website for a grassroots youth football club, along with its certificates and governance documents. It was unpaid community work. I also built the site you are reading now.',
+      questions: [
+        { q: 'Which platform should I use?', a: 'The one you will keep using. If you already sell courses in Kajabi, a second platform may only add work. If you need something unusual, a custom build gives more freedom.' },
+        { q: 'Will I be able to edit it myself?', a: 'On Squarespace, Wix, Kajabi and GoHighLevel, yes. A custom build is different, so we agree who looks after it before I start.' },
+        { q: 'Can you fix the site I already have?', a: 'Usually, yes. I look at it first, then tell you whether it is worth keeping.' },
+      ],
+      related: ['landing-pages-and-funnels', 'app-development', 'digital-marketing-strategy'],
+    },
+    {
+      n: '04', slug: 'landing-pages-and-funnels',
+      title: 'Landing Pages and Funnels',
+      seoTitle: 'Kajabi and GoHighLevel Funnel Builder',
+      seoDescription: 'Landing pages, webinar funnels and booking funnels in Kajabi or GoHighLevel, built as one journey from the first click to the follow-up emails.',
+      body: 'Free downloads, webinars, sales pages and booking pages, built as one journey. A great page with a broken follow-up is still a broken funnel.',
+      tags: ['Free download funnels', 'Low-priced first offers', 'Live and recorded webinar funnels', 'Sales pages', 'Booking funnels', 'Checkout and payment options', 'Conversion tracking', 'Testing one version against another'],
+      signs: [
+        'People take your free download and you never hear from them again.',
+        'Your webinar gets sign-ups but few bookings or sales.',
+        'You have half a funnel in Kajabi or GoHighLevel and no time to finish it.',
+      ],
+      steps: [
+        { title: 'Map', body: 'I draw the whole path, from the first click to the booking or the sale.' },
+        { title: 'Build', body: 'I build the pages, forms, checkout and emails.' },
+        { title: 'Test it like a stranger', body: 'I fill in the form, open the emails and book the call, to see where it breaks.' },
+        { title: 'Improve', body: 'Once people come through, I track where they stop and test a change.' },
+      ],
+      proof: 'For a paediatric sensory health practice in Melbourne, I built a Kajabi course and an evergreen webinar funnel around it: sign-up page, watch page, replay emails and a checkout with three ways to pay.',
+      questions: [
+        { q: 'Kajabi or GoHighLevel?', a: 'If you sell courses or memberships, Kajabi usually fits. If you live on enquiries and appointments, GoHighLevel usually does. I have built in both, and I would rather use what you already pay for.' },
+        { q: 'What is an evergreen webinar?', a: 'A recorded class that people can sign up for and watch on any day, with the emails sent for you. You teach it once.' },
+        { q: 'Can you finish a funnel someone else started?', a: 'Usually, yes. I check it first, then tell you whether to repair it or rebuild it.' },
+      ],
+      related: ['meta-ads', 'marketing-automation', 'website-design'],
+    },
+    {
+      n: '05', slug: 'app-development',
+      title: 'Basic App Development',
+      seoTitle: 'Quizzes, Calculators and Small Web Apps',
+      seoDescription: 'Quizzes, calculators, lead capture tools and simple web apps for coaches and service businesses, for the jobs a normal web page cannot do.',
+      body: 'Small, useful tools for the jobs a web page cannot do. Calculators, quizzes, lead capture apps and simple web apps.',
+      tags: ['Web app builds', 'Games and interactive tools', 'Apps that work on phones', 'Lead capture apps', 'Calculators and quizzes'],
+      signs: [
+        'You do the same sum for every client.',
+        'You want a quiz or a calculator, not another PDF.',
+        'You have pushed a web page to do a job it was not built for.',
+      ],
+      steps: [
+        { title: 'One job', body: 'We agree the one job the tool does, and what it leaves out.' },
+        { title: 'Show early', body: 'You see a simple version first, so we find out early if we understood it differently.' },
+        { title: 'Build', body: 'I build it for phones first and keep it light.' },
+        { title: 'Connect', body: 'If it collects leads, I connect it to your contact list and follow-up.' },
+      ],
+      proof: 'I built a small football game that runs on a phone for a youth club, as something fun for its community.',
+      questions: [
+        { q: 'What will you not build?', a: 'Complex custom software. If you need a large system with a support team behind it, you need a software company, and I will say so.' },
+        { q: 'Will it be in the app store?', a: 'Most of these run in the browser. People open a link and there is nothing to install.' },
+        { q: 'Can a quiz bring me leads?', a: 'It can, if the result is useful and something happens afterwards. I build both halves.' },
+      ],
+      related: ['website-design', 'landing-pages-and-funnels', 'lead-generation'],
+    },
+    {
+      n: '06', slug: 'lead-generation',
+      title: 'Lead Generation',
+      seoTitle: 'Lead Generation and Appointment Setting',
+      seoDescription: 'Research, cold email, LinkedIn and direct messages in your voice, then qualifying and booking. Tracked by replies, bookings and people who show up.',
+      body: 'Finding the right people and starting the conversation. Research, outreach, qualifying and booking, in your voice and only as far as you are happy with.',
+      tags: ['Prospect research and list building', 'Apollo and LinkedIn Sales Navigator', 'Personalised cold email', 'Instagram and Facebook messages', 'LinkedIn outreach', 'Lead qualification', 'Appointment setting', 'Reply, booking and show-up tracking'],
+      signs: [
+        'You only get clients by referral and want a second source.',
+        'You know who you want to reach and have no time to reach them.',
+        'You send messages in bursts, then stop when work gets busy.',
+      ],
+      steps: [
+        { title: 'List', body: 'I research the people who fit, using Apollo and LinkedIn Sales Navigator.' },
+        { title: 'Write', body: 'I write messages that sound like you. You see the wording before it goes out.' },
+        { title: 'Reach', body: 'I send, reply and follow up by email, LinkedIn or direct message.' },
+        { title: 'Book', body: 'I check that people fit, book them in, and count replies, bookings and show-ups.' },
+      ],
+      proof: 'For a healthcare cybersecurity brand, I ran lead generation aimed at dental practices in several states: research, list building, outreach and appointment setting.',
+      questions: [
+        { q: 'Is this spam?', a: 'It should not be. I contact people who fit, for a reason I can explain, and I stop when they ask. Rules for cold email differ between countries, so we check the ones that apply to you first.' },
+        { q: 'Do the messages come from me?', a: 'They go out in your voice, and you decide how far they go.' },
+        { q: 'Can you promise a number of calls?', a: 'No. Anyone who promises that is guessing. I show you replies, bookings and show-ups, so you can judge it on numbers.' },
+      ],
+      related: ['marketing-automation', 'meta-ads', 'digital-marketing-strategy'],
+    },
+    {
+      n: '07', slug: 'social-media-marketing',
+      title: 'Social Media Marketing',
+      seoTitle: 'Social Media Marketing for Coaches',
+      seoDescription: 'A plan, posts, publishing and replies on the platforms your clients use, and a next step for the people who like what they see. For coaches and clinics.',
+      body: 'Strategy, content, publishing and replies, on the platforms that matter for your business rather than all of them at once.',
+      tags: ['Facebook', 'Instagram', 'LinkedIn', 'YouTube', 'TikTok', 'X', 'Medium', 'Content strategy and calendars', 'Copywriting', 'Graphic design', 'Community management', 'Reporting'],
+      signs: [
+        'You post every day and nothing happens.',
+        'You post when you remember.',
+        'You are on five platforms and none of them feels alive.',
+      ],
+      steps: [
+        { title: 'Choose', body: 'We pick the platforms your clients really use.' },
+        { title: 'Plan', body: 'I build a content calendar you can keep up with.' },
+        { title: 'Make', body: 'I write, design and publish.' },
+        { title: 'Reply and report', body: 'I look after comments and messages, and show you what worked.' },
+      ],
+      proof: 'For a cooking club, I rebuilt the social media across YouTube and other channels, planned the calendar, and made the videos and pictures. The client’s own words are on the home page.',
+      questions: [
+        { q: 'Do I have to be on camera?', a: 'No, but people buy from people, so a little of you helps. I can work from recordings, photos and your own words.' },
+        { q: 'Do I need to be on every platform?', a: 'No. Two you keep up beat five you abandon.' },
+        { q: 'Will posting bring me clients on its own?', a: 'Rarely. A post needs somewhere to send people. That is why I look at the page and the follow-up as well.' },
+      ],
+      related: ['video-and-photo-editing', 'podcast-production', 'landing-pages-and-funnels'],
+    },
+    {
+      n: '08', slug: 'video-and-photo-editing',
+      title: 'Video and Photo Editing',
+      seoTitle: 'Video and Photo Editing for Coaches',
+      seoDescription: 'Reels, Shorts and YouTube videos with captions, thumbnails and motion graphics, plus photo retouching. One recording turned into many posts.',
+      body: 'Short and long videos, cut for the platform they are going on. One recording can become many posts.',
+      tags: ['Reels, Shorts and TikToks', 'Long-form YouTube', 'Talking head and promotional video', 'Captions and subtitles', 'Motion graphics', 'Photo retouching and product pictures', 'Thumbnails', 'Turning one recording into many posts'],
+      signs: [
+        'You have hours of recordings nobody has seen.',
+        'You record, and then it waits weeks for an edit.',
+        'You post the same clip everywhere and it does well nowhere.',
+      ],
+      steps: [
+        { title: 'Send', body: 'You send the raw recording. It does not have to be tidy.' },
+        { title: 'Cut', body: 'I cut it for the platform it is going on, with captions.' },
+        { title: 'Finish', body: 'I add motion graphics, thumbnails and clean pictures where they help.' },
+        { title: 'Reuse', body: 'I pull shorter clips out of the long one, so one recording does more work.' },
+      ],
+      proof: 'I edited a steady run of property walkthrough videos for agents in the north and west of Melbourne, cut for social media and listing sites.',
+      questions: [
+        { q: 'What do you edit with?', a: 'Mostly Descript, Adobe and Canva.' },
+        { q: 'Can you work with phone footage?', a: 'Yes. Clear sound matters more than an expensive camera.' },
+        { q: 'Do you edit photos too?', a: 'Yes. Retouching, product pictures and thumbnails.' },
+      ],
+      related: ['podcast-production', 'social-media-marketing', 'website-design'],
+    },
+    {
+      n: '09', slug: 'podcast-production',
+      title: 'Podcast Production',
+      seoTitle: 'Podcast Editing for Coaches',
+      seoDescription: 'You record, I do the rest: audio and video editing, show notes, publishing, guests and clips. I currently run a weekly show from start to finish.',
+      body: 'From raw recording to published episode to the clips that promote it. I currently run a weekly podcast from start to finish.',
+      tags: ['Audio and video editing', 'Show notes and descriptions', 'Scheduling and publishing', 'Guest coordination', 'Clips and Reels', 'Titles and descriptions for search', 'Distribution'],
+      signs: [
+        'You like recording and dread everything after it.',
+        'Episodes go out late, or not at all.',
+        'Good episodes go out and nobody hears about them.',
+      ],
+      steps: [
+        { title: 'Edit', body: 'I edit the audio and the video.' },
+        { title: 'Publish', body: 'I write the show notes, schedule the episode and publish it.' },
+        { title: 'Guests', body: 'I help coordinate your guests, so you can turn up and talk.' },
+        { title: 'Promote', body: 'I cut clips and Reels from each episode.' },
+      ],
+      proof: 'I spent four years producing a long-form interview podcast and a separate interview show: audio, video, show notes, publishing and clips.',
+      questions: [
+        { q: 'Do I need video as well as audio?', a: 'No, but video gives you clips, and clips give new people a way to find the show.' },
+        { q: 'Can you take over a show that is already running?', a: 'Yes. Send me the last few episodes and tell me what annoys you about making them.' },
+        { q: 'Do you help people find the show?', a: 'Yes. Titles, descriptions and show notes are part of the job.' },
+      ],
+      related: ['video-and-photo-editing', 'social-media-marketing', 'marketing-automation'],
+    },
+    {
+      n: '10', slug: 'marketing-automation',
+      title: 'Marketing Automation and Virtual Assistance',
+      seoTitle: 'GoHighLevel and Kajabi Automation',
+      seoDescription: 'GoHighLevel, Kajabi and Zapier set up so new enquiries get a reply and a reminder. Repairs to automations that stopped, plus virtual assistant help.',
+      body: 'The part that joins everything up, plus the daily work that keeps it moving. When someone enquires, the next step happens without you having to remember it.',
+      tags: ['GoHighLevel and Genie AI', 'Kajabi', 'Zapier and built-in connections', 'Contact list and sales stages', 'Email automation', 'Passing data between tools (webhooks)','Commission and affiliate tracking', 'Written procedures', 'Project coordination', 'Inbox and calendar management', 'Reporting setup'],
+      signs: [
+        'Leads sit in an inbox until you have time.',
+        'Your tools do not talk to each other, so you copy and paste.',
+        'Something used to send emails, and you are not sure it still does.',
+        'If you take a week off, everything stops.',
+      ],
+      steps: [
+        { title: 'Trace', body: 'I follow one enquiry through your tools and write down every step.' },
+        { title: 'Build', body: 'I build the emails, reminders and stages in GoHighLevel, Kajabi or Zapier.' },
+        { title: 'Test', body: 'I send test leads through it until it does what it should.' },
+        { title: 'Look after', body: 'I write down how it works and keep an eye on it, so it does not fail quietly.' },
+      ],
+      proof: 'For a health practice that sells a course, I found an email automation that had been sending nothing for a long time without telling anyone, and fixed it. For a UK occupational therapy coaching brand, I look after commission tracking and monthly reporting.',
+      questions: [
+        { q: 'Which tools do you work with?', a: 'GoHighLevel and Genie AI, Kajabi, Zapier, HubSpot, Klaviyo and MailerLite.' },
+        { q: 'Can you fix an automation that stopped working?', a: 'Usually, yes. I find out what it was meant to do, then where it stops.' },
+        { q: 'Do you also do day-to-day admin?', a: 'Yes. Inbox, calendar, project coordination and written procedures, as part of keeping the system running.' },
+      ],
+      related: ['landing-pages-and-funnels', 'meta-ads', 'podcast-production'],
+    },
   ],
 };
 
 /* 06 WORK */
 export const work = {
-  eyebrow: '05 / PROOF',
+  eyebrow: '04 / PROOF',
   h2: "Things I've built.",
-  intro: "A working sample of the last few years. Where a client's numbers are commercially sensitive I've described what was built rather than what it earned, because publishing someone else's revenue without asking is a fast way to lose them.",
+  intro: 'A sample of the last few years. I describe what I built, not what it earned, because those numbers belong to my clients.',
   filters: ['All', 'Websites', 'Funnels', 'Meta Ads', 'Automation', 'Content', 'Video', 'Podcast', 'Apps'],
   cases: [
     {
       id: 'a', cats: ['Websites', 'Funnels', 'Meta Ads', 'Automation', 'Podcast'],
-      sector: 'UK occupational therapy coaching brand', period: 'Ongoing since 2024',
+      sector: 'UK occupational therapy coaching brand', period: 'Since 2024',
       title: 'Full digital operations for a UK occupational therapy coaching brand',
-      problem: 'Ads were performing but the post-click experience was not converting, and revenue reporting across a membership, a course library and an affiliate programme was not trustworthy.',
-      built: 'End to end digital operations. Meta ads strategy and management, a tripwire funnel live in Kajabi for the US market and rebuilt in GoHighLevel for the UK, a rewritten email nurture funnel repositioned to a wider audience, weekly podcast production, YouTube and blog pipelines, commission tracking, and monthly reporting that separates ad performance from funnel performance so the right thing gets fixed.',
+      problem: 'The ads, the funnel and the reporting had to work as one system.',
+      built: 'I plan and manage the Meta ads. I built a low-priced first offer in Kajabi for the US and rebuilt it in GoHighLevel for the UK. I also run the weekly podcast, the YouTube and blog publishing, the follow-up emails, the commission tracking and a monthly report that shows the ads and the funnel separately.',
       stack: ['Meta Ads', 'Kajabi', 'GoHighLevel', 'Genie AI', 'Descript', 'Google Workspace'],
     },
     {
       id: 'b', cats: ['Funnels', 'Websites', 'Automation'],
       sector: 'Paediatric sensory health practice, Melbourne', period: '',
-      title: 'Evergreen webinar funnel and course build',
-      problem: 'A practitioner with strong clinical expertise and no scalable way to sell it.',
-      built: 'A complete Kajabi coaching course, including drip scheduling, custom subdomain, and a checkout with three payment options. Then an evergreen webinar funnel around it: registration page, watch page, replay sequence, and full funnel QA. Also diagnosed and resolved a long-running email automation fault that was silently sending nothing.',
+      title: 'Evergreen webinar funnel and course',
+      problem: 'Strong clinical knowledge, and no way to share it with many people at once.',
+      built: 'A full Kajabi course with timed lessons and a checkout with three ways to pay. Then a webinar people can watch on any day, with a sign-up page, a watch page and replay emails, all tested. I also found and fixed an email automation that had been sending nothing.',
       stack: ['Kajabi', 'Meta Ads', 'Google Workspace'],
     },
     {
       id: 'c', cats: ['Funnels', 'Content', 'Automation', 'Websites'],
       sector: 'Australian allied health practice', period: '',
-      title: 'Group programme launch system',
-      problem: 'A practice moving from one-to-one delivery to group and membership models, needing the marketing infrastructure to support the shift.',
-      built: 'Launch campaigns for two group programmes across in-person and online intakes, a B2B sales approach for a proprietary programme aimed at rehabilitation consultants and insurers, exhibition collateral for two national conferences, and a branded operational playbook documenting the full customer journey so the process survives staff turnover.',
+      title: 'Group programme launch',
+      problem: 'Moving from one-to-one work to groups and memberships, and needing the marketing to support it.',
+      built: 'Launch campaigns for two group programmes, in person and online. A sales approach for a programme aimed at rehabilitation consultants and insurers. Materials for two national conferences, and a playbook of the whole customer journey, so it survives staff changes.',
       stack: ['Kajabi', 'Squarespace', 'MailerLite', 'Meta Business Suite', 'LinkedIn', 'Stripe'],
     },
     {
       id: 'd', cats: ['Content', 'Meta Ads'],
       sector: 'Healthcare cybersecurity brand', period: '',
-      title: 'Authority marketing and lead generation',
-      problem: 'A compliance and cybersecurity offer aimed at healthcare practice owners, a market that buys on trust rather than on discounts.',
-      built: 'Educational and thought leadership content positioning the founder as the authority in the space, plus a multi-state dental practice lead generation programme covering prospect research, list building, compliant outreach and appointment setting.',
+      title: 'Trust-building content and lead generation',
+      problem: 'Selling compliance and security to practice owners, who buy on trust and not on discounts.',
+      built: 'Educational content that puts the founder forward as the person to ask. Then lead generation for dental practices in several states: research, list building, outreach and appointment setting.',
       stack: ['Apollo', 'LinkedIn Sales Navigator', 'Meta Ads', 'Email automation'],
     },
     {
       id: 'e', cats: ['Websites', 'Apps', 'Content'],
       sector: 'Grassroots youth football club', period: '',
       title: 'Complete digital setup for a community club',
-      problem: 'A community club with no digital presence, no governance documentation and no way to reach parents.',
-      built: 'A full club website, certificate and governance documentation, and a mobile HTML5 football game built as an engagement piece. Unpaid community work, included here because it shows the full range in one project.',
+      problem: 'No website, no governance documents and no way to reach parents.',
+      built: 'A full club website, certificates and governance documents, and a small football game that runs on a phone. Unpaid community work, included because it shows the full range in one project.',
       stack: ['HTML5', 'JavaScript', 'Canva'],
     },
     {
       id: 'f', cats: ['Video'],
       sector: 'Melbourne real estate', period: '',
-      title: 'Property video editing programme',
+      title: 'Property video editing',
       problem: '',
-      built: "A recurring pipeline of listing walkthrough videos for agents across Melbourne's north and west, cut for social and portal distribution. Featured pieces: 23 Bellfield Dr Craigieburn, 30 Skyline Drive South Morang, 8 Sugarloaf Grove Werribee, 4 Worrowing Court Kurunjang.",
+      built: 'A steady run of property walkthrough videos for agents across the north and west of Melbourne, cut for social media and listing sites.',
       stack: ['Descript', 'Adobe', 'Canva'],
     },
     {
       id: 'g', cats: ['Podcast', 'Video'],
       sector: 'Two independent shows', period: 'Four years',
-      title: 'Multi-year podcast and video editing',
+      title: 'Podcast and video editing',
       problem: '',
-      built: 'Four years of ongoing production for a long-form interview podcast and a separate interview show, covering audio and video editing, show notes, publishing and clip extraction for social.',
+      built: 'Production for a long-form interview podcast and a separate interview show: audio and video editing, show notes, publishing, and clips for social media.',
       stack: ['Descript', 'Canva'],
     },
     {
       id: 'h', cats: ['Content'],
       sector: 'Cooking club and food brand', period: '',
-      title: 'Social media growth',
+      title: 'Social media rebuild',
       problem: '',
-      built: "A rebuilt social presence across YouTube and other channels, a full content calendar, and original video and still content, alongside email campaign support. Documented in the client's own testimonial below.",
+      built: 'A rebuilt presence on YouTube and other channels, a full content calendar, and original videos and pictures, plus help with email campaigns. The client’s own words are below.',
       stack: ['Canva', 'YouTube', 'Email platform'],
     },
   ],
@@ -196,43 +461,42 @@ export const work = {
 
 /* 07 INDUSTRIES */
 export const industries = {
-  eyebrow: '06 / WHERE I’VE WORKED',
+  eyebrow: '08 / WHERE I’VE WORKED',
   h2: 'Sectors I already understand.',
-  body: 'Industry knowledge saves you weeks. These are the ones where I already know the vocabulary, the regulations, the buying cycle and the objections.',
+  body: 'I have worked in all of these, so we are not starting from zero.',
   items: [
-    { name: 'Occupational therapy and allied health', note: 'Full digital operations for OT-led coaching, membership and clinical brands across the UK and Australia' },
-    { name: 'Paediatric and sensory health', note: 'Course builds, webinar funnels and parent-facing marketing' },
-    { name: 'Healthcare compliance and cybersecurity', note: 'Authority and educational marketing to practice owners and decision makers' },
-    { name: 'Coaching and consulting', note: 'Funnels, memberships, launches and evergreen offers' },
-    { name: 'Course creators and educators', note: 'Kajabi course architecture, drip delivery, checkout and community' },
-    { name: 'Real estate', note: 'Listing video, agent branding and social content across Australian agencies' },
-    { name: 'Property investment and finance', note: 'Social media and content for investment-focused brands' },
-    { name: 'Podcasting and media', note: 'End to end production for independent shows' },
+    { name: 'Occupational therapy and allied health', note: 'Ads, funnels and operations for coaching and clinical brands in the UK and Australia' },
+    { name: 'Paediatric and sensory health', note: 'Courses, webinar funnels and marketing for parents' },
+    { name: 'Healthcare compliance and cybersecurity', note: 'Educational marketing for practice owners' },
+    { name: 'Coaching and consulting', note: 'Funnels, memberships and launches' },
+    { name: 'Course creators and educators', note: 'Kajabi courses, timed lessons, checkout and community' },
+    { name: 'Real estate', note: 'Listing videos, agent branding and social content in Australia' },
+    { name: 'Property investment and finance', note: 'Social media and content' },
+    { name: 'Podcasting and media', note: 'Full production for independent shows' },
     { name: 'Food, hospitality and lifestyle', note: 'Content, video and channel growth' },
-    { name: 'Ecommerce and dropshipping', note: 'Store operations, product content and paid social' },
-    { name: 'Logistics and industrial', note: 'B2B content and social for supply chain businesses' },
-    { name: 'Community and grassroots sport', note: 'Websites, governance documentation and engagement tools' },
+    { name: 'Ecommerce and dropshipping', note: 'Store operations, product content and social media ads' },
+    { name: 'Logistics and industrial', note: 'Content and social for supply chain businesses' },
+    { name: 'Community and grassroots sport', note: 'Websites, documents and small tools' },
   ],
 };
 
 /* 08 STACK */
 export const stack = {
-  eyebrow: '07 / TOOLS',
-  h2: "Platforms I actually use, not ones I've read about.",
-  body: 'I split these honestly. "Daily" means I am in it most weeks and can build in it without a tutorial open. "Working knowledge" means I have built real things in it and would need a short ramp for anything unusual.',
+  eyebrow: '09 / TOOLS',
+  h2: "Platforms I use, not ones I've read about.",
+  body: 'If you use something that is not on this list, ask. I will tell you straight whether I can pick it up.',
   groups: [
     { name: 'Advertising and social', tools: ['Meta Ads Manager', 'Meta Business Suite', 'Facebook', 'Instagram', 'LinkedIn', 'YouTube', 'TikTok', 'X'] },
     { name: 'CRM and automation', tools: ['GoHighLevel', 'Genie AI', 'Kajabi', 'HubSpot', 'Zapier', 'Klaviyo', 'MailerLite', 'Webhooks'] },
-    { name: 'Sites and funnels', tools: ['Kajabi', 'Squarespace', 'Wix', 'GoDaddy', 'DNS and CNAME configuration', 'HTML', 'CSS', 'JavaScript'] },
+    { name: 'Sites and funnels', tools: ['Kajabi', 'Squarespace', 'Wix', 'GoDaddy', 'Domain settings (DNS)', 'HTML', 'CSS', 'JavaScript'] },
     { name: 'Content and video', tools: ['Descript', 'Canva', 'Adobe', 'CapCut'] },
     { name: 'Lead generation', tools: ['Apollo', 'LinkedIn Sales Navigator', 'Instagram DM', 'Facebook', 'Cold email platforms'] },
-    { name: 'Project and comms', tools: ['Monday.com', 'ClickUp', 'Notion', 'Slack', 'Zoom', 'Google Workspace'] },
+    { name: 'Projects and messages', tools: ['Monday.com', 'ClickUp', 'Notion', 'Slack', 'Zoom', 'Google Workspace'] },
     { name: 'Commerce and scheduling', tools: ['Stripe', 'Calendly', 'Zanda'] },
-    { name: 'AI and emerging', tools: ['Claude', 'ChatGPT', 'Ollama', 'Llama', 'Qwen', 'Docker', 'WSL', 'AI content and lead workflows'] },
+    { name: 'AI and emerging', tools: ['Claude', 'ChatGPT', 'Local AI models', 'AI content and lead workflows'] },
   ],
 };
 
-/* 09 PROCESS */
 /* MID-PAGE CALL TO ACTION
    Sits between the proof and the rest of the page. Same offer as the contact
    section, said to someone who has just finished reading the case studies. */
@@ -240,26 +504,27 @@ export const cta = {
   eyebrow: 'THE NEXT FIFTEEN MINUTES',
   h2: 'Want me to look at yours?',
   body: 'Tell me where your leads come from and what happens to them after they land. I will tell you where I think the money is leaking. If the fix is something you can do yourself this week, I will say that instead of selling you anything.',
-  button: 'Book a 15 minute call',
+  button: 'Book a free 15-minute call',
   points: ['Free, and there is no pitch at the end', 'You keep the diagnosis either way', 'I will say no if I am not the right fit'],
   note: 'Rather write first?',
 };
 
+/* PROCESS */
 export const process = {
-  eyebrow: '08 / PROCESS',
+  eyebrow: '07 / PROCESS',
   h2: 'Four steps. No mystery.',
   steps: [
-    { n: '01', title: 'Map', body: 'We get on a call and I ask a lot of questions about how your business actually works right now. Where leads come from, what happens to them, what you’re paying for, what you’re guessing about. Free, no pitch deck, usually 45 minutes.' },
-    { n: '02', title: 'Find the constraint', body: 'I go away and map your current customer journey properly, then come back with where I think the money is leaking and what I would fix first. You get this whether or not you hire me. If the fix is something you can do yourself in an afternoon, I will tell you that.' },
-    { n: '03', title: 'Build', body: 'We agree a scope and I build it. You get visibility as it happens rather than a big reveal at the end, because the worst version of this work is finding out at handover that we understood the brief differently.' },
-    { n: '04', title: 'Run and report', body: 'Most of this work does not finish. It runs. I manage it ongoing, and once a month you get a report that tells you what happened in plain language, including the parts that did not work.' },
+    { n: '01', title: 'Map', body: 'We get on a call and I ask how your business works right now. Where leads come from, what happens to them, what you are paying for and what you are guessing about. It is free and takes 15 minutes.' },
+    { n: '02', title: 'Find the jam', body: 'I look at the route your customers take today. Then I tell you where people drop out and what I would fix first, whether or not you hire me. If you can fix it yourself in an afternoon, I will tell you that.' },
+    { n: '03', title: 'Build', body: 'We agree what I will build, then I build it. You see it as it grows, not in one big reveal. The worst time to find out we understood the brief differently is the day I hand it over.' },
+    { n: '04', title: 'Run and report', body: 'Most of this work does not finish. It runs. I look after it, and once a month you get a plain report, including the parts that did not work.' },
   ],
 };
 
 /* 10 EXPERIENCE */
 export const experience = {
-  eyebrow: '09 / TRACK RECORD',
-  h2: 'Nine years, twenty-five plus businesses.',
+  eyebrow: '10 / TRACK RECORD',
+  h2: "Nine years inside other people's businesses.",
   current: [
     { period: '2024 – present', client: 'OT Freedom Collective (UK)', role: 'Digital Marketing Operator, full digital operations', url: '' },
   ],
@@ -300,7 +565,7 @@ export const experience = {
 
 /* 11 TESTIMONIALS */
 export const testimonials = {
-  eyebrow: '10 / IN THEIR WORDS',
+  eyebrow: '05 / IN THEIR WORDS',
   h2: "What it's like to work with me.",
   items: [
     {
@@ -319,16 +584,16 @@ export const faq = {
   eyebrow: '11 / STRAIGHT ANSWERS',
   h2: 'The questions people actually ask.',
   items: [
-    { q: 'What is a digital marketing operator?', a: 'Someone who builds and runs the whole marketing system rather than one piece of it. I set up the ads, the landing pages and funnels, the CRM and the automations, then make sure a lead travels from the first click to a booked call without falling through a gap between tools.' },
-    { q: 'Who do you work with?', a: 'Coaches, course creators, allied health and clinical brands, real estate, ecommerce and service businesses, mostly in the UK, Australia and the US. I work remotely from General Santos City in the Philippines and cover UK, AU and US hours.' },
-    { q: 'What does it cost?', a: 'It depends entirely on scope, so anyone giving you a number before understanding your business is guessing. What I can tell you is that I work on retainers for ongoing operations work and fixed scope for one-off builds, and I will always tell you which one I think is right for your situation, even when it is the cheaper one.' },
-    { q: 'Are you a full agency?', a: 'No, and that is deliberate. You work with me directly. There is no account manager between you and the person doing the work, which is why I keep the client roster small.' },
-    { q: 'What are your hours?', a: "I'm in the Philippines and I regularly work with UK, Australian and US clients. Overlap is normally not a problem. I'll tell you honestly at the start what hours I can commit to, rather than promising 24/7 and then disappointing you." },
-    { q: 'Do you work with startups?', a: "Yes, and it is some of my favourite work. If you're at the stage of having an idea and no system, that is exactly the point where the right structure saves you two years." },
-    { q: 'How quickly can you start?', a: 'Depends on current capacity. I run at around 65 hours a week total, so sometimes there is room immediately and sometimes there is a wait. I would rather tell you there is a two-week wait than take you on and do it badly.' },
-    { q: 'Can you take over something someone else built?', a: 'Usually yes. Inherited funnels, half-finished Kajabi sites and abandoned automations are a large part of what I get asked to fix. I will audit it first and tell you honestly whether repairing it or rebuilding it is cheaper.' },
-    { q: 'What if I only need one thing?', a: 'That is fine. Most engagements start with one broken thing. You do not have to buy a whole system to get a landing page fixed.' },
-    { q: "What don't you do?", a: 'I do not do SEO at a specialist level, I do not do complex custom software engineering, and I do not do print and brand identity design from scratch. I will tell you when something is outside my range rather than learning on your budget.' },
+    { q: 'What do you do, in one sentence?', a: 'I connect your ads, landing pages, emails, contact list and calendar, so a person who clicks can become a booked call without getting lost on the way.' },
+    { q: 'Who do you work with?', a: 'Coaches, course creators, allied health practices and service businesses, mostly in the UK, Australia and the US. I also work with real estate and ecommerce. I am based in the Philippines and work online.' },
+    { q: 'What does it cost?', a: 'It depends on the job, so I will not give you a number before I understand it. Ongoing work is a monthly fee. A one-off build is a fixed price. I will tell you which one suits you, even when it is the cheaper one.' },
+    { q: 'Are you an agency?', a: 'No, and that is on purpose. You work with me directly. There is no account manager between you and the person doing the work.' },
+    { q: 'What are your hours?', a: 'I am in the Philippines and I work UK, Australian and US hours. I will tell you at the start which ones I can commit to, rather than promise 24/7 and let you down.' },
+    { q: 'Do you work with startups?', a: 'Yes, and it is some of my favourite work. If you have an idea and no system yet, that is a good time to get the structure right.' },
+    { q: 'How quickly can you start?', a: 'It depends on what I already have on. Sometimes there is room straight away and sometimes there is a wait. I would rather tell you that than take you on and do it badly.' },
+    { q: 'Can you take over something someone else built?', a: 'Usually, yes. Half-finished Kajabi sites and abandoned automations are a large part of what I get asked to fix. I check it first and tell you whether repairing it or rebuilding it is cheaper.' },
+    { q: 'What if I only need one thing?', a: 'That is fine. You do not have to buy a whole system to get a landing page fixed.' },
+    { q: "What don't you do?", a: 'Specialist SEO, complex custom software, and print or brand identity from scratch. I will tell you when something is outside my range rather than learning on your budget.' },
   ],
 };
 
@@ -336,34 +601,108 @@ export const faq = {
 export const contact = {
   eyebrow: '12 / LET’S TALK',
   h2: "Tell me what's broken.",
-  body: 'The first call is free and there is no pitch at the end of it. Bring the messy version. I would rather hear "I don’t really know what’s wrong, it just isn’t working" than a tidy brief that skips the actual problem.',
+  body: 'The first call is free and there is no pitch at the end of it. Bring the messy version. I would rather hear "I don’t really know what’s wrong, it just isn’t working" than a tidy brief that skips the real problem.',
+  bookingNote: 'Or use the form if you would rather write.',
+  /** Shown under the form only when a visitor's browser blocks scripts. */
+  noScript: 'This form needs scripts, and your browser has them switched off. You can reach me here instead:',
   fields: [
-    { name: 'name', label: 'Your name', type: 'text', required: true },
-    { name: 'email', label: 'Email', type: 'email', required: true },
-    { name: 'business', label: 'Business or website (optional)', type: 'text', required: false },
+    { name: 'name', label: 'Your name', type: 'text', required: true, autoComplete: 'name' },
+    { name: 'email', label: 'Email', type: 'email', required: true, autoComplete: 'email' },
+    { name: 'business', label: 'Business or website (optional)', type: 'text', required: false, autoComplete: 'organization' },
     { name: 'problem', label: "What's the main thing you want fixed?", type: 'textarea', required: true },
     { name: 'tried', label: 'What have you already tried? (optional)', type: 'textarea', required: false },
-    { name: 'based', label: 'Where are you based? (for timezone)', type: 'text', required: false },
+    { name: 'based', label: 'Where are you based? (optional, for the time zone)', type: 'text', required: false },
   ],
   button: 'Send it',
-  success: "Got it. I'll come back to you within one business day.",
+  messages: {
+    success: "Got it. I'll come back to you within one business day.",
+    sending: 'Sending',
+    failed: 'That did not send. Your message is still here. Try again, or reach me directly:',
+    handedOver: 'Your email app should be open with your message in it. Press send there to finish. If nothing opened, reach me directly:',
+    whatsapp: 'WhatsApp',
+  },
 };
 
 /* 14 FOOTER */
 export const footer = {
-  nav: ['Home', 'About', 'Services', 'Work', 'Experience', 'Contact'],
+  nav: [
+    { label: 'Home', href: '/#top' },
+    { label: 'About', href: '/#about' },
+    { label: 'Services', href: '/#services' },
+    { label: 'Work', href: '/#work' },
+    { label: 'Experience', href: '/#experience' },
+    { label: 'Contact', href: '/#contact' },
+    { label: 'Privacy', href: '/privacy/' },
+  ],
   tagline: 'Digital Marketing · Websites · Funnels · Meta Ads · Automation · Content',
-  copyright: '© 2016 – 2026 Genest Jan Ramirez. Built and maintained by me, which is rather the point.',
+  copyright: `© 2016 – ${new Date().getFullYear()} Genest Jan Ramirez. Built and maintained by me, which is rather the point.`,
 };
 
 export const nav = [
-  { label: 'The Gap', href: '#gap' },
-  { label: 'The System', href: '#system' },
+  { label: 'The problem', href: '#gap' },
+  { label: 'How it works', href: '#system' },
   { label: 'Services', href: '#services' },
   { label: 'Work', href: '#work' },
   { label: 'About', href: '#about' },
   { label: 'FAQ', href: '#faq' },
+  { label: 'Contact', href: '#contact' },
 ];
+
+/* PAGE NOT FOUND */
+export const missing = {
+  title: 'Page not found',
+  body: 'This address does not lead anywhere. These do:',
+  links: [
+    { label: 'Home page', href: '/' },
+    { label: 'Services', href: '/#services' },
+    { label: 'Contact', href: '/#contact' },
+  ],
+};
+
+/* PRIVACY (/privacy/). Keep this true: change it in the same edit as anything
+   that collects, stores or sends something about a visitor. */
+export const privacy = {
+  title: 'Privacy',
+  description: 'What this website keeps about you, what it does not, and how to ask me to delete it.',
+  eyebrow: 'LAST CHANGED 23 DECEMBER 2026',
+  intro: 'Short version: this website does not follow you around. I only learn who you are if you contact me.',
+  sections: [
+    {
+      h2: 'What this website collects',
+      body: ['It sets no cookies, shows no adverts and has no visitor tracking. The fonts, pictures and film all come from this website.'],
+    },
+    {
+      h2: 'What it saves in your browser',
+      body: ['Two small notes: that you have seen the logo intro, and whether you turned the sound on. They stay on your device. Clear your browser data to remove them.'],
+    },
+    {
+      h2: 'When you contact me',
+      body: [
+        '{form}',
+        'If you use the form, email me or message me on WhatsApp, I use what you send to answer you and, if we work together, to do the work. I do not sell it or add you to a mailing list.',
+        'I keep it for as long as I need it for that. Ask me to delete it and I will.',
+      ],
+    },
+    {
+      h2: 'Other companies involved',
+      body: [
+        'GitHub hosts this website and may record technical details, such as your IP address, to run it safely.',
+        'Bookings happen on Calendly. WhatsApp and LinkedIn are separate websites too. When you use them, their own privacy rules apply.',
+      ],
+    },
+    {
+      h2: 'Your rights',
+      body: ['You can ask what I hold about you, and ask me to correct it or delete it. Email me at the address below. If you are not happy with my answer, you can complain to the data protection office in your country.'],
+    },
+    {
+      h2: 'My other projects',
+      body: ['Some of my apps share this web address and keep their own data in your browser. This page is about the business website only.'],
+    },
+  ],
+  /** Shown in place of {form}: the first until site.formKey is set, then the second. */
+  formByEmailApp: 'The contact form writes an email in your own email app. Nothing reaches me until you press send there.',
+  formByWeb3Forms: 'The contact form is delivered to my email by a service called Web3Forms. It passes on everything you type into the form.',
+};
 
 /* GRIDBOT SCAM-WATCH PAGE (/gridbot/) */
 export const gridbot = {

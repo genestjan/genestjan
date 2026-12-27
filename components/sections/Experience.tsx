@@ -1,12 +1,8 @@
-'use client';
-import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { experience, site } from '@/lib/content';
 import Section from './Section';
 import Eyebrow from '@/components/ui/Eyebrow';
 import Reveal from '@/components/ui/Reveal';
 import MagneticButton from '@/components/ui/MagneticButton';
-import { EASE } from '@/lib/motion';
 
 type Row = { period: string; client: string; role: string; url: string };
 
@@ -23,7 +19,7 @@ function Rows({ rows, live = false }: { rows: Row[]; live?: boolean }) {
               )}
               {r.url ? (
                 <a href={r.url} target="_blank" rel="noopener noreferrer" className="hover:text-current">
-                  {r.client}
+                  {r.client}<span className="sr-only"> (opens in a new tab)</span>
                 </a>
               ) : r.client}
             </p>
@@ -36,8 +32,6 @@ function Rows({ rows, live = false }: { rows: Row[]; live?: boolean }) {
 }
 
 export default function Experience() {
-  const [open, setOpen] = useState(false);
-
   return (
     <Section id="experience" alt>
       <Reveal><Eyebrow>{experience.eyebrow}</Eyebrow></Reveal>
@@ -57,31 +51,20 @@ export default function Experience() {
         </div>
       </Reveal>
 
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            key="full"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.5, ease: EASE }}
-            className="overflow-hidden"
-          >
-            <Rows rows={experience.full} />
-            <p className="mono-label mt-10 text-current">Before freelancing</p>
-            <Rows rows={experience.before} />
-            <p className="mt-8 max-w-prose text-body text-muted">{experience.note}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <button
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="mono-label mt-8 rounded-full border border-line px-5 py-2.5 text-muted transition-colors duration-300 hover:border-current hover:text-current"
-      >
-        {open ? 'Hide full history' : 'Show full history'}
-      </button>
+      {/* Browser-native, so the full history is in the page for search engines
+          and for anyone without scripts. */}
+      <details className="slide-open group mt-8">
+        <summary className="mono-label inline-flex min-h-11 cursor-pointer list-none items-center rounded-full border border-line px-5 py-2.5 text-muted transition-colors duration-300 hover:border-current hover:text-current">
+          <span className="group-open:hidden">Show full history</span>
+          <span className="hidden group-open:inline">Hide full history</span>
+        </summary>
+        <div className="mt-6">
+          <Rows rows={experience.full} />
+          <p className="mono-label mt-10 text-current">Before freelancing</p>
+          <Rows rows={experience.before} />
+          <p className="mt-8 max-w-prose text-body text-muted">{experience.note}</p>
+        </div>
+      </details>
 
       <div className="mt-12">
         <MagneticButton href={site.booking} external>Book a call</MagneticButton>

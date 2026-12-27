@@ -45,7 +45,8 @@ export function gearPath(teeth = TEETH, outer = OUTER, root = ROOT): string {
   const step = 360 / teeth;
   const at = (r: number, deg: number) => {
     const a = (deg * Math.PI) / 180;
-    return `${(Math.cos(a) * r).toFixed(2)},${(Math.sin(a) * r).toFixed(2)}`;
+    // One decimal is a tenth of a pixel on screen, and keeps the page file small.
+    return `${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`;
   };
   let d = '';
   for (let i = 0; i < teeth; i++) {

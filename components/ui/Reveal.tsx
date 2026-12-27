@@ -1,21 +1,18 @@
-'use client';
-import { motion } from 'framer-motion';
-import { fadeUp, viewportOnce } from '@/lib/motion';
 import type { ReactNode } from 'react';
 
+/**
+ * Fade and rise as a block scrolls into view.
+ *
+ * Plain markup: components/ui/Effects.tsx hides only the blocks that are still
+ * below the screen once scripts are running. If scripts are slow, blocked or
+ * the page is printed, every word is simply there.
+ */
 export default function Reveal({
   children, delay = 0, className = '',
 }: { children: ReactNode; delay?: number; className?: string }) {
   return (
-    <motion.div
-      className={className}
-      initial="hidden"
-      whileInView="show"
-      viewport={viewportOnce}
-      variants={fadeUp}
-      transition={{ delay }}
-    >
+    <div className={`reveal ${className}`} style={delay ? { transitionDelay: `${delay}s` } : undefined}>
       {children}
-    </motion.div>
+    </div>
   );
 }

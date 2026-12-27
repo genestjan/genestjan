@@ -27,8 +27,14 @@ export default function Services() {
                 </h3>
                 <p className="mt-3 text-sm leading-relaxed text-muted">{s.body}</p>
                 <ul className="mt-5 flex flex-wrap gap-2">
-                  {s.tags.map((t) => <li key={t}><ToolChip>{t}</ToolChip></li>)}
+                  {s.tags.slice(0, 4).map((t) => <li key={t}><ToolChip>{t}</ToolChip></li>)}
                 </ul>
+                <a
+                  href={`/services/${s.slug}/`}
+                  className="mono-label mt-4 inline-flex min-h-11 items-center text-current underline-offset-4 hover:underline"
+                >
+                  {services.more}<span className="sr-only"> in {s.title}</span>
+                </a>
               </GlassCard>
             </Reveal>
           </li>
