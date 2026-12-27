@@ -11,10 +11,10 @@ No product code in this stage.
 | Structure | order of the sections | page map and what each page is for | `docs/ARCHITECTURE.md`: parts, data, states, what happens without internet, what happens in a crash |
 | Text | complete copy, before design | complete copy of the main pages | all texts in one file |
 | Rules and maths | - | if there are any | one spec per hard part, with examples and edge cases |
-| Data | what the form collects and where it goes | the same | `docs/SCHEMA.md`, with how it will change in later versions |
+| Data | what the form collects and where it goes | the same | in `docs/ARCHITECTURE.md`, with how it will change in later versions |
 | Checks | the list in the track | the list in the track | `docs/TEST_PLAN.md` |
 | Way live and way back | one line | `docs/RELEASE.md` | `docs/RELEASE.md` |
-| Decisions with their reason | in the brief | `docs/DECISIONS.md` | the same, plus one record per technical decision: options, choice, price of changing it later |
+| Decisions with their reason | in the brief | `docs/DECISIONS.md` | the same. Technical ones with options, choice and the price of changing it later: `docs/ARCHITECTURE.md` |
 
 **An acceptance criterion can be checked with yes or no.** "The form is easy" is a wish. "A visitor on a phone 360 px
 wide sends the form with three fields, sees the thank-you page, and the owner gets the email" can be tested.
@@ -30,7 +30,7 @@ Put first what is uncertain or what everything else stands on:
 5. Checks on real devices.
 6. Release, then launch material.
 
-For L, write it into `BUILD_PLAN.md`: for every stage the goal, inputs to read, output files, tests, gate and "done when".
+For L, write it into `BUILD_PLAN.md`: for every stage what it delivers, tests, review and "done when".
 Stage 5 is cut into 5a core, 5b look and 5c screens. One of them per session, so each starts with a fresh head.
 `KICKOFF.md` has a line for each that the owner can paste to start it.
 
@@ -56,8 +56,8 @@ summary. Ask for: facts without a source, contradictions between documents, miss
 complexity for the goal, and what cannot be tested. Fix every blocker and major point, then let the changed parts be
 checked again. Save the findings and what was done in `docs/reviews/`.
 
-L: the plans for the large stages (4, 5a, 5b, 5c, 6) get the same check before their work starts, because each of them
-decides more than fits into the first plan.
+L: the plans of stages 4, 5a, 5b and 5c get the same check before their work starts, because each of them decides more than
+fits into the first plan. Stage 6 works from the test plan that Gate A has checked.
 
 S has no gate here. The owner reads the brief with the text, and the review comes before publishing.
 

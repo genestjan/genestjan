@@ -36,7 +36,7 @@ privacy text must name what is counted. Test the counting with real visits befor
 
 ## Before posting widely
 
-- [ ] The checks on a real phone passed, and the owner said go for sharing
+- [ ] The checks on a real phone passed, and the owner said go for sharing (client work: also the client)
 - [ ] The name check is done
 - [ ] Everything shown matches the live version
 - [ ] Somebody who has never seen it did the main action without help

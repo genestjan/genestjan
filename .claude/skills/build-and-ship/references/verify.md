@@ -13,7 +13,7 @@ For an automation or integration, the checks in `track-software.md` take the pla
 | Links, title, description, placeholder text, picture texts | `<this skill>/scripts/page_check.py <address>` | for every page | for the website and install page |
 | Main path from start to finish in a real browser | by hand or Playwright | Playwright | Playwright, every main path |
 | Small phone (360 px), large phone, tablet, computer | screenshots | screenshots | automatic, with 100% and 200% text and every colour theme |
-| Speed | PageSpeed or Lighthouse on the live address | the same | measured by a script, compared with last time |
+| Speed | PageSpeed or Lighthouse on the test address, again when live | the same | measured by a script, compared with last time |
 | Accessibility | keyboard, contrast, labels | the same | the same, plus screen reader |
 | Logic | - | tests of every rule | also random cases and long simulations |
 | Without internet, crash in the middle, full storage | - | if it applies | yes |

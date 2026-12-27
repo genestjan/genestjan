@@ -3,6 +3,8 @@
 
 check_live.py <local folder> <https address> [--wait minutes] [--skip name ...]
 
+It also fails when project documents lie in the folder: they hold money, rights and names, and would be public.
+
 Old copies live in caches for some minutes after publishing, so files that differ are tried again until --wait is over.
 """
 import argparse
@@ -14,6 +16,8 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+PRIVATE = {"BRIEF.md", "DECISIONS.md", "OWNER_CHECKS.md", "BUILD_PLAN.md", "KICKOFF.md"}
 
 
 def differs(path, root, base):
@@ -64,10 +68,13 @@ def main():
         if not left or time.time() >= until:
             break
         time.sleep(15)
+    leaks = [path.relative_to(args.folder).as_posix() for path in files if path.name in PRIVATE]
+    for name in leaks:
+        print(f"FAIL {name}: a project document in the published folder. Take it offline now")
     for text in problems:
         print("FAIL", text)
     print(f"check-live: {len(files) - len(left)} of {len(files)} files are the published ones")
-    sys.exit(1 if left else 0)
+    sys.exit(1 if left or leaks else 0)
 
 
 if __name__ == "__main__":

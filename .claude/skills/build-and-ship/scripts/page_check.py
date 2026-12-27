@@ -17,11 +17,14 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 AGENT = {"User-Agent": "Mozilla/5.0 (compatible; page-check)"}
+# [GAP: ...] is the mark of this skill.
 LEFT_OVER = re.compile(
-    r"(?i:lorem ipsum|\{\{.*?\}\}|\[(?:your|insert|add|name|company|date|time|link|phone|price|first name|full name)\b[^\]]*\]"
+    r"(?i:lorem ipsum|\{\{.*?\}\}|\[(?:gap|missing|testimonial|quote|e-?mail(?!.protected)|address|your|insert|add|name|company|date|time|link|phone|price|first name|full name)\b[^\]]*\]"
     r"|your (?:text|headline|title|name) here|\b(?:www\.)?example\.com\b)"
-    r"|\b(?:TODO|FIXME|TBD|XXX)\b"  # in capitals only: "todo" is a normal word in Spanish
+    r"|\b(?:TODO|FIXME|TBD|XXX|UNVERIFIED)\b"  # in capitals only: "todo" is a normal word in Spanish
 )
+# Often a gap ([LENGTH]), sometimes a normal button ([BOOK NOW]).
+CAPITALS = re.compile(r"\[(?:[A-Z]{4,}|[A-Z]{2,},? [A-Z]{2,})[^\]]*\]")
 # Opening these would count a visit that never happened.
 COUNTERS = re.compile(r"facebook\.com/tr|google-analytics\.com|googletagmanager\.com|doubleclick\.net|goatcounter\.com/count|/collect\?")
 VOID = {"img", "input", "meta", "link", "source", "br", "hr"}
@@ -48,7 +51,9 @@ class Page(HTMLParser):
         a = {key: value or "" for key, value in attributes}
         if a.get("id"):
             self.ids.add(a["id"])
-        self.notes += [a[key] for key in ("alt", "placeholder", "aria-label", "title") if a.get(key)]
+        self.notes += [a[key] for key in ("alt", "aria-label", "title") if a.get(key)]
+        # "you@example.com" inside an empty field is a normal hint
+        self.notes.append(re.sub(r"\S+@(?:www\.)?example\.com\b", "", a.get("placeholder", "")))
         if tag not in VOID:
             self.inside.append(tag)
         if "noscript" in self.inside:
@@ -98,12 +103,17 @@ class Page(HTMLParser):
             self.links[-1][1] += data
 
 
+def quoted(url):
+    """Spaces and letters such as ü, the way a browser sends them. What is quoted already stays."""
+    return urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]")
+
+
 def answer(url):
     """None when the address answers, otherwise the reason."""
     problem = None
     for method in ("HEAD", "GET"):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=AGENT, method=method), timeout=15):
+            with urllib.request.urlopen(urllib.request.Request(quoted(url), headers=AGENT, method=method), timeout=15):
                 return None
         except urllib.error.HTTPError as error:
             problem = error.code
@@ -128,7 +138,7 @@ def main():
     fails, warns = [], []
     if re.match(r"https?://", args.page):
         try:
-            with urllib.request.urlopen(urllib.request.Request(args.page, headers=AGENT), timeout=30) as reply:
+            with urllib.request.urlopen(urllib.request.Request(quoted(args.page), headers=AGENT), timeout=30) as reply:
                 raw, base = reply.read(), reply.geturl()
         except Exception as error:
             sys.exit(f"FAIL the page does not open: {error}")
@@ -170,7 +180,7 @@ def main():
         warns.append("og:image needs the full address with https://, or chats show no picture")
     if not page.icon:
         warns.append("no icon for the browser tab")
-    if "noindex" in page.meta.get("robots", "").lower():
+    if re.search(r"noindex|(?<!:)\bnone\b", page.meta.get("robots", ""), re.I):
         warns.append("search engines are told not to list this page. Is that right?")
     for source in page.no_alt:
         fails.append(f"picture without a description (alt): {source}")
@@ -182,7 +192,11 @@ def main():
     shown = " | ".join([title, description, page.meta.get("og:title", ""), page.meta.get("og:description", ""), *page.notes, text])
     links = [address.strip() for address, _ in page.links]
     for found in sorted({hit.group(0) for hit in LEFT_OVER.finditer(shown)}):
+        if found == "TODO" and (page.lang or "")[:2].lower() in ("es", "pt"):
+            continue  # "TODO INCLUIDO": everything included
         fails.append(f"left over: {found}")
+    for found in sorted({hit.group(0) for hit in CAPITALS.finditer(shown) if not LEFT_OVER.match(hit.group(0))}):
+        warns.append(f"a gap that was not filled in? {found}")
     for word in args.forbid:
         if word.lower() in shown.lower():
             fails.append(f"must not appear: {word}")

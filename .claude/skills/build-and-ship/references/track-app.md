@@ -24,7 +24,7 @@ each only when the one before is used. Check what a web app cannot do on an iPho
 | 2 Research | Similar apps, open source, rules of the field, tools, store rules, each with sources | The facts |
 | 3 Plan | Requirements, architecture, data, hard rules, test plan | **Gate A** |
 | 4 Foundation | Empty app with all checks, online at a test address | The plan, then the set-up |
-| 5a Core | All rules without a screen, tested with random cases and simulations | **Gate B** |
+| 5a Core | All rules without a screen, tested with random cases and simulations | The plan, then **Gate B** |
 | 5b Look and brand | Colours, type, building blocks, logo, icons, contrast check | The plan, then the result |
 | 5c Data and screens | Saving first, then the screens side by side | The plan, then the result |
 | 6 Verify | Devices, offline, speed, upgrade, release guide | **Gate C** |
@@ -63,10 +63,11 @@ each only when the one before is used. Check what a web app cannot do on an iPho
 - Web: people with the app open are told about the update at a quiet moment.
 - Android file from a website: sign it always with the same key, or nobody can update. Explain the warnings the phone will
   show. Android only goes forward: a bad version is replaced by a higher one.
-- Android developer verification: Google started it on 30 September 2026 in Brazil, Indonesia, Singapore and Thailand and
-  says "2027 and beyond" for the rest of the world. It is meant for apps from outside the Play Store too. A full account
-  costs 25 dollars, a limited one for up to 50 devices is free. Read on 23 December 2026. Look up what applies in your
-  users' countries: https://developer.android.com/developer-verification
+- Android developer verification: started on 30 September 2026 for participating stores in Brazil, Indonesia, Singapore and
+  Thailand. From January 2027 it goes worldwide, first with seven big stores, then "over several months" for all sources,
+  so also for files from a website. A full account costs 25 dollars. The free one is for hobby and learning, "no commercial
+  intent", up to 50 devices. Read on 27 December 2026. Look up the current state before every release:
+  https://developer.android.com/developer-verification
 - Stores: look up fees, test periods, forms and picture sizes on the day you need them, they change. Start early with what
   has waiting times.
 - Never offer a test version signed with a test key.

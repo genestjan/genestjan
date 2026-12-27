@@ -16,6 +16,7 @@ the question names both.
       to the owner before, and be extra sure about the upgrade test
 - [ ] Privacy text, cookie notice and terms match what it really does
 - [ ] Nothing secret in the files, no test data, no test keys, no "do not index" left on a page that should be found
+- [ ] The published folder holds no project documents (`SKILL.md`, step 2)
 - [ ] What else runs at the same address? Make sure it keeps working
 - [ ] Backup of what is live now, or the commit number to return to
 
@@ -37,6 +38,7 @@ Uploaded is not live, and live is not correct: old copies stay in caches, files 
 - [ ] Static site: `python3 <this skill>/scripts/check_live.py <folder> <address>` compares every file with the live one
 - [ ] `python3 <this skill>/scripts/page_check.py <address>` for the main pages
 - [ ] Go through the main path once **on the live address**: form arrives, payment in test mode, download is the right file
+- [ ] Project documents are not public: `<address>/docs/BRIEF.md`, `/BRIEF.md` and `/CLAUDE.md` answer 404
 - [ ] The other things at that address still answer
 - [ ] Take test visits and test entries out of the numbers
 
@@ -45,7 +47,7 @@ Uploaded is not live, and live is not correct: old copies stay in caches, files 
 - [ ] Every owner check that blocks sharing has passed
 - [ ] Name check done, if something is printed or paid for
 - [ ] The host allows this use. Some free hosts do not allow shops or paid software
-- [ ] The owner's go for sharing
+- [ ] The owner's go for sharing. Client work: also the client's, in writing, for everything in their name or on their budget
 
 ## If it is bad
 

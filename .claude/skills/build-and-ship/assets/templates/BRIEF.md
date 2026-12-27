@@ -42,6 +42,8 @@ Cost once, per month, how it earns:
 ## Client (delete this part for an own project)
 Client, person who approves and how (in writing), rounds of changes included, who owns accounts and code, who maintains it:
 
+Their yes to publish (version, date, where it is written):
+
 ## Rights and data
 Who owns what. Which personal data, where it goes, how long:
 
@@ -71,14 +73,17 @@ Only what needs a real person, phone or account. Size M and L: `OWNER_CHECKS.md`
 | | | |
 
 ## Open points
+Size M and L: `DECISIONS.md`.
 | # | Question | Default if no answer | Blocks from |
 |---|---|---|---|
 | 1 | | | |
 
 ## Decisions
+Size M and L: `DECISIONS.md`.
 | Date | Decision | In the owner's words |
 |---|---|---|
 | | | |
 
 ## Log
+Size M and L: `STATUS.md`.
 - {{DATE}}: brief started.

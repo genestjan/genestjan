@@ -9,7 +9,7 @@ enough. More agents cost more and do not make a small job better.
 | **Explorer** | mid-size, medium | Reads code, finds where things are | Change anything |
 | **Researcher** | mid-size, medium | One question, official sources, licences | Install, decide |
 | **Worker** | mid-size, medium | One clearly cut part with its tests | Touch other people's files or the contracts |
-| **Reviewer** | strongest, high | Checks plans and results with fresh eyes | Fix, or see the work being made |
+| **Reviewer** | strongest, extra high | Checks plans and results with fresh eyes | Fix, or see the work being made |
 
 Ready-made definitions: `assets/templates/agents/`. `start_project.py` puts them into `.claude/agents/` for L. The owner's
 own model rules come first.

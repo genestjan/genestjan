@@ -4,6 +4,7 @@
 
 Goal: prove that building, testing and going online work, while there is almost nothing that can break.
 
+**S, a page in code:** skip points 1 and 3 of the list. A saved copy of every version and `page_check.py` are enough.
 On a page builder or platform, `no-code.md` takes the place of the list below. For an automation, "online" means: the
 trigger fires in a test account and writes a line into the log.
 
@@ -20,6 +21,8 @@ trigger fires in a test account and writes a line into the log.
 the first test run is in the log).
 
 ## Stage 5: Build
+
+L: each part (4, 5a, 5b, 5c) starts with its own short plan, and a reviewer checks it before the work starts (`plan.md`).
 
 ### Order
 

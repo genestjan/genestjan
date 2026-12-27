@@ -14,8 +14,9 @@ Misunderstandings show here, where they are free.
 ## 2. Ask once, with defaults
 
 One numbered list, everything at once, so the owner answers in one go. For each question: the options, your
-recommendation, and what you will do if it stays empty. Leave out what you can find out yourself. S: at most 7
-questions. L: at most 15.
+recommendation, and what you will do if it stays empty. Leave out what you can find out yourself. S: at most 7 questions, and
+the ones that change the result most come first: goal, where people come from, what is offered, the one action, where it
+lives, real proof, the date (client work: who approves, instead of the least important one). The rest gets a default in the brief. L: at most 15.
 
 Example:
 
@@ -63,7 +64,8 @@ away.
 
 ## 4. Deal with the gaps
 
-An unanswered question must not stop the work and must not disappear. Write it into the brief as an assumption with:
+An unanswered question must not stop the work and must not disappear. Write it into the open points (S: in
+the brief, M and L: `DECISIONS.md`) as an assumption with:
 the default you take, and **the moment it starts to block** ("needed before the design starts"). Ask again at that
 moment, not in every message.
 

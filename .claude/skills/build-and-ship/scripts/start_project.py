@@ -6,6 +6,7 @@ start_project.py --name "My shop" --size S|M|L --type landing-page|website|app|s
 """
 import argparse
 import datetime
+import re
 from pathlib import Path
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "assets" / "templates"
@@ -35,10 +36,15 @@ def main():
         "{{TYPE}}": args.type,
         "{{DATE}}": datetime.date.today().isoformat(),
     }
+    old = []
     for source, target in FILES[args.size].items():
         path = args.dir / target
         if path.exists():
             print(f"kept    {target} (was already there)")
+            text = path.read_text(encoding="utf-8", errors="replace")
+            sizes = re.findall(r"· Size: ([SML]) ·|build-and-ship.*, size ([SML])\.|Type and size \| .*, size ([SML]) \|", text)
+            if sizes and all("SML".index("".join(size)) < "SML".index(args.size) for size in sizes):
+                old.append(target)
             continue
         text = (TEMPLATES / source).read_text(encoding="utf-8")
         for mark, value in words.items():
@@ -46,6 +52,12 @@ def main():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         print(f"created {target}")
+    if old:
+        print(f"NOTE    another size stands in {', '.join(old)}. Correct it to {args.size} (decisions: a new line that replaces the")
+        print("        old one), and move decisions, open points, owner checks and log out of the brief into their own files.")
+    if any(args.dir.glob("*.html")) or any(args.dir.glob("docs/*.html")):
+        print("WARNING there is a web page in this folder. If the whole folder or docs/ is published, everybody can read the")
+        print("        brief. Publish only a folder of its own (site/), or keep the documents somewhere else.")
 
 
 if __name__ == "__main__":

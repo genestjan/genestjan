@@ -29,16 +29,18 @@ Documents: `PRD.md`, `ARCHITECTURE.md`, one spec per hard part, `TEST_PLAN.md`, 
 **Gate A**
 
 ## Stage 4: Foundation
-Done when: an almost empty version passes all checks and opens at the test address. **Review.**
+Delivers:
+Done when: an almost empty version passes all checks and opens at the test address. **Review of the plan before, of the result after.**
 
 ## Stage 5a: Core
 Parts, owned folders, tests:
 Done when:
-**Gate B**
+**Review of the plan before. Gate B after.**
 
 ## Stage 5b: Look and brand
+Delivers:
 Done when:
-**Review.**
+**Review of the plan before, of the result after.**
 
 ## Stage 5c: Data and screens
 Parts, owned folders, tests:
@@ -46,6 +48,7 @@ Done when:
 **Review of the plan before, of the result after.**
 
 ## Stage 6: Verify
+Everything in `TEST_PLAN.md`.
 Done when:
 **Gate C**
 

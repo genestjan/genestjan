@@ -1,6 +1,6 @@
 ---
 name: build-and-ship
-description: The full process for making something and putting it live, from first idea to after launch - questions, research, plan, build, tests, independent review, release, launch material and updates. Use it whenever the user wants to create, rebuild or launch an app, software, tool, automation, integration, website, landing page, sales page, funnel or online shop, for themselves or for a client, on a page builder (GoHighLevel, Kajabi, WordPress, Shopify) or in code. Also when they say "I have an idea for an app", "start a new project" or "plan this properly", and when they want a new feature, a redesign or a new version of a site, page or app that is already live. Use it even if they do not mention a process. Not for content on its own (captions, carousels, reel scripts, videos, slides, emails, spreadsheets) and not for a quick question about code.
+description: Full process to build something and put it live, or to change something that is already live - questions, research, plan, build, tests, review, release, launch. Use it for any app, software, tool, automation, website, landing page, sales page, funnel or online shop, in code or on GoHighLevel, Kajabi, WordPress or Shopify, own or client work. Not for content alone (captions, reels, videos, slides, emails, spreadsheets) or a quick code question. Use it too when the user says "I have an idea for an app", "start a new project" or "plan this properly", or wants a new feature, a redesign or a new version of a live site, page or app, even if they do not mention a process.
 ---
 
 # Build and ship
@@ -31,22 +31,24 @@ this skill. So do the project's `CLAUDE.md` and `docs/DECISIONS.md`.
 | For example | One landing page with its thank-you page and the confirmation and reminder emails, one-page site, one simple automation | Website with several pages, funnel with several sales pages or a platform's own checkout, tool for a team | App, own shop or software, anything where you look after data, logins or payments yourself |
 | Documents | `BRIEF.md` with a log | plus `DECISIONS.md`, `STATUS.md`, `RELEASE.md`, `OWNER_CHECKS.md`, project rules (`CLAUDE.md`) | plus build plan, requirements, architecture, test plan, start lines, agents |
 | Research | One pass, 3 to 5 good examples | 2 or 3 questions side by side | 5 to 7 or more researchers side by side |
-| Independent reviews | 1: the result, before publishing | 2: the plan, the result | Research facts, plan (Gate A), core (Gate B), screens, everything (Gate C). Every plan of a large stage as well |
+| Independent reviews | 1: the result, before publishing | 2: the plan, the result | Research facts, plan (Gate A), core (Gate B), screens, everything (Gate C). The plans of stages 4, 5a, 5b and 5c before they start |
 | Owner's go | Brief together with the text, publish | Brief, plan, publish | Brief, plan, end of every stage, publish, share widely |
 | Sessions | One | A few | One stage per session, stage 5 in three |
 
 **L, at least for that part, when you yourself would be responsible for one of these**, however small it looks: data
 people would miss if it were gone, payments, logins, health or children's data, working offline, or an app installed on
 phones. These cannot be repaired with a quick edit later. When a platform looks after it (checkout in Kajabi, contacts in
-GoHighLevel), the platform carries that risk: size M is enough, but test exactly those points.
+GoHighLevel), the platform carries that risk: it is not L, and the table decides between S and M. Test exactly
+those points.
 
 **Between two sizes, take the smaller one** and grow when something real asks for it, except for the list above.
 
 Tell the owner the size and why in one line. **Changing something that is already live?** Go to
 `references/after-launch.md`, "The change loop".
 
-**"I need it today":** for S, do not wait for answers to start. Make the draft with the defaults, mark every gap so that
-nobody can miss it, and ask at the same time. A draft that only you and the owner can see needs no go. Publishing does.
+**"I need it today":** for S, do not wait for answers to start. Make the draft with the defaults, mark every gap as
+`[GAP: what is missing]` (`page_check.py` finds these), and ask at the same time. A draft that only you and the
+owner can see needs no go. Publishing does.
 
 ## Step 2: decide where it is saved, then set it up
 
@@ -54,15 +56,21 @@ Everything that matters is saved in files, because a session ends and forgets.
 
 **First look at where you are.** The brief holds money, rights and names. If the current repository is public, or belongs
 to another project or client, do not write it there. Use a private repository of its own (ask the owner before creating
-one), or a folder that is not published, and say which.
+one), or a folder that is not published, and say which. In a cloud session a folder is gone when the session ends: there, only a
+pushed private repository or the owner's own storage counts as saved.
+
+**The documents never lie in the folder that gets published.** A private repository can have a public website: GitHub Pages,
+for example, can publish the whole repository or its `docs/` folder, and then everybody can read the brief. Keep the pages in a
+folder of their own (`site/`) and publish only that. If the host cannot do that, keep the documents somewhere else.
 
 ```bash
 python3 <this skill>/scripts/start_project.py --name "Project name" --size S --type landing-page --dir <project folder>
 ```
 
 It puts the templates for that size into `docs/`, fills in the name and date, and never changes a file that exists. If
-the project grows, run it again with the larger size. Types: `landing-page`, `website`, `app`, `software`. Templates that
-belong to a later stage stay empty until then. Without a shell, take the templates from `assets/templates/` by hand or keep
+the project grows, run it again with the larger size. Then correct the size in the brief and `CLAUDE.md`, add it as a new
+decision, and move decisions, open points, owner checks and log out of the brief into their own files. Types: `landing-page`,
+`website`, `app`, `software`. Templates that belong to a later stage stay empty until then. Without a shell, take the templates from `assets/templates/` by hand or keep
 the brief in the chat.
 
 ## Step 3: go through the stages

@@ -1,7 +1,8 @@
 # {{NAME}}: working rules
 
 Process: the `build-and-ship` skill, type {{TYPE}}, size {{SIZE}}.
-Decisions: `docs/DECISIONS.md` (wins over everything). Progress: `docs/STATUS.md`.
+What and for whom: `docs/BRIEF.md`. Decisions and open points: `docs/DECISIONS.md` (wins over everything). Progress:
+`docs/STATUS.md`. None of these may ever be published.
 
 ## Ask the owner before
 Money, accounts, cloud projects, tools with a login or own commands, publishing, merging into the live branch, messages to
