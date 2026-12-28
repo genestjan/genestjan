@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2000" viewBox="0 0 1600 2000">
+  <defs>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f6fd6"/><stop offset="1" stop-color="#1fb8b0"/>
+    </linearGradient>
+    <linearGradient id="bar" gradientUnits="userSpaceOnUse" x1="240" y1="1100" x2="390" y2="950">
+      <stop offset="0" stop-color="#2a6fd3"/><stop offset="1" stop-color="#18e0c8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="2000" fill="#ffffff"/>
+  <!-- ring: open between the arrow tip and the right side -->
+  <path d="M378 940 A112 112 0 1 0 425 1022" fill="none" stroke="url(#ring)" stroke-width="7" stroke-linecap="round"/>
+  <!-- bars -->
+  <rect x="243" y="1052" width="22" height="50" fill="url(#bar)"/>
+  <rect x="290" y="1020" width="30" height="82" fill="url(#bar)"/>
+  <rect x="335" y="990"  width="30" height="112" fill="url(#bar)"/>
+  <!-- rising trend line + arrow head -->
+  <path d="M236 1052 L300 1015 L338 992 L386 958" fill="none" stroke="url(#bar)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M398 945 L364 948 L384 976 Z" fill="#1fc3b6"/>
+  <!-- wordmark (very pale in original, kept as is) -->
+  <text x="533" y="1030" font-family="'Playfair Display','Didot','Bodoni MT',serif" font-size="128" letter-spacing="2" fill="#f3ecef" textLength="548">ORASHI</text>
+  <!-- tagline -->
+  <text x="535" y="1132" font-family="'Montserrat','Helvetica Neue',Arial,sans-serif" font-weight="700" font-size="50" fill="#1ba8a9" textLength="876" lengthAdjust="spacing">REVENUE INTELLIGENCE</text>
+</svg>
