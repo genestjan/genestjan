@@ -22,10 +22,7 @@
 .routine{display:grid;gap:8px}
 .nokit{color:var(--gold);font-weight:700}
 .actions{display:grid;gap:8px}
-@media(max-width:767px){.actions{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));z-index:4;padding-block:8px;background:var(--bg)}}
-/* Room for the "Return to your workout" button, which floats above the tabs. */
-.exercise.live{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
-@media(max-width:767px){.exercise.live .actions{bottom:calc(134px + env(safe-area-inset-bottom))}}
+@media(max-width:767px){.actions{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));z-index:4;padding-block:8px;background:var(--bg);box-shadow:0 8px var(--bg)}}
 .missing{text-align:center;padding-top:64px}
 @media(min-width:768px){
   .body{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr}.body>.media{grid-area:1/1}.rest{display:contents}.rest>*+*{margin-top:0}

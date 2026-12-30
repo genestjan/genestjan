@@ -45,6 +45,7 @@ export const toggleFavourite = (id: string) => state.favourites.some(f => f.id =
   ? save(db.remove('favourites', id), () => { state.favourites = state.favourites.filter(f => f.id !== id) })
   : (row => save(db.put('favourites', row), () => { state.favourites = [...state.favourites, row] }))({ id, atMs: Date.now() })
 export const setOverrides = (rows: Override[]) => save(db.put('overrides', ...rows), () => { for (const r of rows) state.overrides = upsert(state.overrides, r, 'exerciseId') })
+export const removeOverride = (id: string) => save(db.remove('overrides', id), () => { state.overrides = state.overrides.filter(o => o.exerciseId !== id) })
 export const saveCheckIn = (row: CheckIn) => save(db.put('checkins', row), () => { state.checkins = upsert(state.checkins, row, 'day') })
 export const saveRoutine = (row: Program) => save(db.put('routines', row), () => { state.routines = upsert(state.routines, row, 'id') })
 export const deleteRoutine = (id: string) => save(db.remove('routines', id), () => { state.routines = state.routines.filter(r => r.id !== id) })
@@ -54,7 +55,9 @@ export const eraseAll = () => save(db.wipe(), () => { Object.assign(state, { set
 export const treeStates = (): Map<string, NodeState> => cached('tree', () => new Map(ask('tree.states', { nodes: NODES, logs: state.sets, overrides: state.overrides, equipment: state.settings.equipment }).states.map(s => [s.id, s])))
 
 // ---------- live session ----------
+/** A workout already running is ended first, so what was logged in it stays in the history. Screens ask before they do this. */
 export async function startSession(day: Day, programId = '', dayIndex = 0): Promise<boolean> {
+  if (state.live && !await endSession('Stopped')) return false
   const planned = ask('session.plan', { day }).session
   const { session } = ask('session.step', { session: planned, event: 'Start', nowMs: Date.now() })
   const live: db.Live = { id: 'main', sessionId: crypto.randomUUID(), programId, dayIndex, title: day.name, session }

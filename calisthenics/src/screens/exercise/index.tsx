@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks'
 import type { Exercise, Item, Suggestion, Tempo } from '../../contract.ts'
 import { NODES, exercise, nameOf, node } from '../../content.ts'
 import { unlockSound } from '../../device/index.ts'
-import { href } from '../../router.ts'
+import { go, href } from '../../router.ts'
 import { ask, cached, dayOf, saveRoutine, startSession, state, toggleFavourite, treeStates, useApp } from '../../state.ts'
 import { CATEGORIES, StateTag, equipmentName } from '../../ui/Exercise.tsx'
 import { Icon, Sheet, amount } from '../../ui/kit.tsx'
@@ -31,9 +31,9 @@ function slowed(e: Exercise, s: Suggestion, use: boolean): Tempo | null {
   return use && s.tempo ? { ...s.tempo, upFirst: !!e.tempo?.upFirst } : e.tempo
 }
 
-/** Today's sets, target and tempo: the engine's suggestion once there is history (or it says to ease off), else the full standard. */
-function planFor(e: Exercise, s: Suggestion, history: boolean): { sets: number; item: Item } {
-  const use = s.exerciseId === e.id && s.action !== 'NextExercise' && (history || s.action === 'EaseOff')
+/** Today's sets, target and tempo: the engine's suggestion. When it points to another exercise, this one stays at its full standard. */
+function planFor(e: Exercise, s: Suggestion): { sets: number; item: Item } {
+  const use = s.exerciseId === e.id && s.action !== 'NextExercise'
   return { sets: use ? s.sets : e.mastery.sets, item: { exerciseId: e.id, measure: e.measure, target: use ? s.target : e.mastery.target, perSide: e.perSide, tempo: slowed(e, s, use), restSec: state.settings.restSec } }
 }
 const block = (p: { sets: number; item: Item }) => ({ kind: 'Straight' as const, rounds: p.sets, durationSec: 0, workSec: 0, restSec: 0, items: [p.item] })
@@ -91,10 +91,10 @@ export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
     <a class="btn main big" href={href('library')}>Open the library</a>
   </main>
   const states = treeStates(), s = states.get(e.id)!, fav = app.favourites.some(f => f.id === id), kit = lacking(e)
-  const past = sessionsOf(app.sets, e.id), next = suggestion(e.id), plan = planFor(e, next, past.length > 0)
+  const past = sessionsOf(app.sets, e.id), next = suggestion(e.id), plan = planFor(e, next)
   const start = () => { unlockSound(); void startSession({ name: e.name, blocks: [block(plan)] }) }
   const chips = (ids: string[], label: string) => ids.map(i => <a class="step" href={href('exercise', i)}><small class="soft">{label}</small><b>{nameOf(i)}</b><StateTag id={i} /></a>)
-  return <main class={app.live ? 'page wide exercise live' : 'page wide exercise'}>
+  return <main class={'page wide exercise'}>
     <header>
       <a class="btn plain back" href={href('library')}><Icon name="back" />Library</a>
       <div class="top"><h1>{e.name}</h1><button class="btn plain fav" aria-label="Favourite" aria-pressed={fav} onClick={() => toggleFavourite(id)}><Icon name="star" fill={fav} /></button></div>
@@ -146,7 +146,9 @@ export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
         {!app.routines.length && <p class="soft small">To add this to a workout of your own, first <a href={href('builder')}>make one in the builder</a>.</p>}
       </div>
       <div class="actions">
-        <button class="btn main big" onClick={start}>Start {plan.sets} x {amount(plan.item.target, plan.item.measure)}</button>
+        {app.live ? <button class="btn main big" onClick={() => go('session')}>Return to your workout</button>
+          : s.state === 'Locked' ? <a class="btn main big" href={href('exercise', s.missing[0])}>First: {nameOf(s.missing[0]!)}</a>
+          : <button class="btn main big" onClick={start}>Start {plan.sets} x {amount(plan.item.target, plan.item.measure)}</button>}
         {app.routines.length > 0 && <button class="btn big" onClick={() => setAdding(true)}>Add to a workout</button>}
       </div>
       </div>

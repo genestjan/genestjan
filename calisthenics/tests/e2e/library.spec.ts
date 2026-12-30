@@ -114,7 +114,7 @@ for (const category of ['push', 'pull', 'core', 'legs', 'skill', 'mobility']) te
     await expect(page.getByRole('heading', { level: 1, name: e.name, exact: true })).toBeVisible()
     await expect(page.getByText(e.safety[0]!, { exact: true })).toBeVisible()
     await expect(page.locator('.media')).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Start \d+ x \d+/ })).toBeVisible()
+    await expect(page.locator('.actions').getByText(e.requires.length ? /^(Start \d+ x \d+|First: )/ : /^Start \d+ x \d+/)).toBeVisible()
     const text = await page.locator('main').textContent() ?? ''
     for (const part of [...e.setup, ...e.steps, e.breathing, ...e.readyCheck, ...e.mistakes.map(m => m.fix)]) expect(text, `${e.id}: ${part}`).toContain(part)
     expect(text, e.id).not.toMatch(/undefined|NaN|\[object|null/)
@@ -147,6 +147,43 @@ test('a locked exercise says what is missing, can be trained anyway, and that ca
   expect(await saved(page, 'overrides')).toHaveLength(0)
 })
 
+test('a locked exercise cannot be started until you choose to train it anyway', async ({ page }) => {
+  await openApp(page, 'exercise/wall-handstand-push-up')
+  await expect(page.locator('.actions')).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Start/ })).toHaveCount(0)
+  const first = page.locator('.actions').getByRole('link', { name: /^First: / })
+  const name = (await first.textContent())!.replace('First: ', '')
+  await page.getByRole('button', { name: 'Train anyway' }).click()
+  await page.getByRole('button', { name: 'Yes, train it' }).click()
+  await expect(page.getByRole('button', { name: /^Start \d+ x \d+/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Undo train anyway' }).click()
+  await first.click()
+  await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible()
+})
+
+test('with nothing logged, Start uses the starting target and not the full standard', async ({ page }) => {
+  await openApp(page, 'exercise/wall-push-up')
+  const words = await page.getByRole('region', { name: 'Next step' }).textContent()
+  const target = /stop at (\d+) reps/.exec(words!)![1]
+  expect(Number(target)).toBeLessThan(ALL.find(e => e.id === 'wall-push-up')!.mastery.target)
+  await expect(page.getByRole('button', { name: `Start 3 x ${target} reps` })).toBeVisible()
+})
+
+test('a running workout is never replaced from an exercise page', async ({ page }) => {
+  await openApp(page, 'exercise/wall-push-up')
+  await page.getByRole('button', { name: /^Start/ }).click()
+  await page.getByRole('button', { name: 'Complete set' }).click()
+  const [before] = await saved<{ sessionId: string }>(page, 'live')
+  await page.goto('#/exercise/squat')
+  await expect(page.getByRole('heading', { level: 1, name: 'Bodyweight squat' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Start/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Return to your workout' })).toHaveCount(1)
+  await expect(page.locator('.resume')).toHaveCount(0) // nothing floats over the player
+  await page.getByRole('button', { name: 'Return to your workout' }).click()
+  await expect(page.getByRole('heading', { name: 'Rest' })).toBeVisible()
+  expect((await saved<{ sessionId: string }>(page, 'live'))[0]!.sessionId).toBe(before!.sessionId)
+})
+
 test('three good sets master it and point to the next step', async ({ page }) => {
   await openApp(page, 'exercise/push-up', { sets: [1, 2, 3].map(n => aSet('push-up', 12, '2026-03-04', { atMs: Date.parse('2026-03-04T10:00:00') + n })) })
   await expect(page.locator('header .state-Mastered')).toBeVisible()
@@ -159,9 +196,12 @@ test('three good sets master it and point to the next step', async ({ page }) =>
   await expect(page.getByRole('region', { name: 'Your history' })).toContainText('4 Mar 2026')
 })
 
+/** Opened early, the way "Train anyway" saves it. */
+const opened = (exerciseId: string) => [{ exerciseId, state: 'Training' as const, atMs: 1, reason: 'User' as const }]
+
 test('Start follows the suggestion once there is history, and only three sessions are listed', async ({ page }) => {
   const sets = ['2026-03-02', '2026-03-04', '2026-03-06', '2026-03-09'].flatMap(day => [1, 2, 3].map(n => aSet('push-up', 8, day, { atMs: Date.parse(`${day}T10:00:00`) + n })))
-  await openApp(page, 'exercise/push-up', { sets })
+  await openApp(page, 'exercise/push-up', { sets, overrides: opened('push-up') })
   await expect(page.getByRole('button', { name: 'Start 3 x 9 reps' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Next step' })).toContainText('aim for 9 reps a set')
   await expect(page.locator('.past li')).toHaveCount(3)
@@ -187,7 +227,7 @@ test('slowing down a mastered pull keeps the way up first', async ({ page }) => 
 })
 
 test('on a phone the Start button stays in reach below the video, and never over it', async ({ page }) => {
-  await openApp(page, 'exercise/diamond-push-up')
+  await openApp(page, 'exercise/diamond-push-up', { overrides: opened('diamond-push-up') })
   const start = page.getByRole('button', { name: /^Start/ })
   await expect(page.locator('.actions')).toBeAttached() // drawn, so the page is tall enough to scroll
   for (const to of [500, 900, 1400]) {
