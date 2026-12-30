@@ -74,7 +74,8 @@ pub fn step_session(req: StepReq) -> StepReply fails { Fault } {
             .Back => enter(mut s, before(s.index), now, mut effects)
             .Pause => {
                 s.status = .Paused
-                s.leftMs = if s.endsAtMs > now { s.endsAtMs - now } else { 0 }
+                // never more than the step's own length, or a clock set back would leave hours to wait
+                s.leftMs = if s.endsAtMs > now { std.num.min(s.endsAtMs - now, s.steps[s.index].durationMs) } else { 0 }
                 s.endsAtMs = 0
             }
             .AddRest { sec } => add_rest(mut s, sec, now)
@@ -171,22 +172,38 @@ priv fn add_rest(mut s: Session, sec: i64, now: u64) {
 /// Changes the exercise for this and later steps of the same item. An AMRAP has no single item, so it is left alone.
 /// In a plain block the steps are laid out again: a second side comes or goes, and a hold gets time to get ready.
 priv fn swap(mut s: Session, id: str, measure: Measure, target: u64, per_side: bool, tempo: Option<Tempo>, now: u64) {
-    if s.steps.len() == 0 || target == 0 || target > 3_600 || id.is_empty() || s.steps[s.index].block == .Amrap {
+    if s.steps.len() == 0 || target == 0 || target > 3_600 || id.is_empty() {
+        return
+    }
+    // the set being done or coming up says what kind of block is swapped: a rest belongs to the block before it
+    let at = s.index
+    while at + 1 < s.steps.len() && s.steps[at].kind != .Work {
+        at += 1
+    }
+    let block = s.steps[at].block
+    if block == .Amrap {
         return
     }
     if tempo is .Some(t) && (t.down > 60 || t.pause > 60 || t.up > 60 || t.top > 60) {
         return
     }
     let here = s.steps[s.index].clone()
-    let free = here.block == .Straight || here.block == .Superset || here.block == .Circuit
+    let free = block == .Straight || block == .Superset || block == .Circuit
     let next_uid: u64 = 0
     for i in 0..s.steps.len() {
         next_uid = std.num.max(next_uid, s.steps[i].uid + 1)
     }
     let out: Vec<Step> = []
     let both_done = false
+    let index = s.index
+    // a running hold gets a new time to get ready, so the one just before it goes
+    let redo_ready = free && here.kind == .Work && measure == .Seconds
     for i in 0..s.steps.len() {
         let p = s.steps[i].clone()
+        if redo_ready && i + 1 == s.index && p.kind == .GetReady {
+            index -= 1
+            continue
+        }
         if i < s.index || p.blockIndex != here.blockIndex || p.itemIndex != here.itemIndex {
             out.push(p)
             continue
@@ -243,6 +260,7 @@ priv fn swap(mut s: Session, id: str, measure: Measure, target: u64, per_side: b
         }
     }
     s.steps = out
+    s.index = index
     if here.kind == .Work && free {
         let length = s.steps[s.index].durationMs
         s.stepStartedAtMs = now
