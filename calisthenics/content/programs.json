@@ -269,11 +269,11 @@
             ]
           },
           {
-            "kind": "Straight",
+            "kind": "Superset",
             "rounds": 3,
             "durationSec": 0,
             "workSec": 0,
-            "restSec": 0,
+            "restSec": 90,
             "items": [
               {
                 "exerciseId": "dip",
@@ -281,7 +281,15 @@
                 "target": 5,
                 "perSide": false,
                 "tempo": null,
-                "restSec": 120
+                "restSec": 90
+              },
+              {
+                "exerciseId": "dead-bug",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 0
               }
             ]
           },
@@ -374,11 +382,11 @@
             ]
           },
           {
-            "kind": "Straight",
+            "kind": "Superset",
             "rounds": 2,
             "durationSec": 0,
             "workSec": 0,
-            "restSec": 0,
+            "restSec": 60,
             "items": [
               {
                 "exerciseId": "scapular-pull",
@@ -386,16 +394,24 @@
                 "target": 6,
                 "perSide": false,
                 "tempo": null,
-                "restSec": 60
+                "restSec": 45
+              },
+              {
+                "exerciseId": "dead-bug",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 0
               }
             ]
           },
           {
-            "kind": "Straight",
+            "kind": "Superset",
             "rounds": 3,
             "durationSec": 0,
             "workSec": 0,
-            "restSec": 0,
+            "restSec": 90,
             "items": [
               {
                 "exerciseId": "pull-up",
@@ -403,16 +419,24 @@
                 "target": 5,
                 "perSide": false,
                 "tempo": null,
-                "restSec": 120
+                "restSec": 90
+              },
+              {
+                "exerciseId": "hollow-hold",
+                "measure": "Seconds",
+                "target": 20,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
               }
             ]
           },
           {
-            "kind": "Straight",
+            "kind": "Superset",
             "rounds": 3,
             "durationSec": 0,
             "workSec": 0,
-            "restSec": 0,
+            "restSec": 90,
             "items": [
               {
                 "exerciseId": "chin-up",
@@ -420,24 +444,15 @@
                 "target": 4,
                 "perSide": false,
                 "tempo": null,
-                "restSec": 120
-              }
-            ]
-          },
-          {
-            "kind": "Straight",
-            "rounds": 2,
-            "durationSec": 0,
-            "workSec": 0,
-            "restSec": 0,
-            "items": [
+                "restSec": 90
+              },
               {
-                "exerciseId": "negative-pull-up",
-                "measure": "Reps",
-                "target": 3,
-                "perSide": false,
+                "exerciseId": "side-plank",
+                "measure": "Seconds",
+                "target": 20,
+                "perSide": true,
                 "tempo": null,
-                "restSec": 120
+                "restSec": 0
               }
             ]
           },
@@ -497,11 +512,11 @@
             ]
           },
           {
-            "kind": "Straight",
+            "kind": "Superset",
             "rounds": 3,
             "durationSec": 0,
             "workSec": 0,
-            "restSec": 0,
+            "restSec": 90,
             "items": [
               {
                 "exerciseId": "split-squat",
@@ -509,7 +524,15 @@
                 "target": 8,
                 "perSide": true,
                 "tempo": null,
-                "restSec": 90
+                "restSec": 60
+              },
+              {
+                "exerciseId": "calf-raise",
+                "measure": "Reps",
+                "target": 12,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
               }
             ]
           },
@@ -529,10 +552,10 @@
                 "restSec": 60
               },
               {
-                "exerciseId": "calf-raise",
-                "measure": "Reps",
-                "target": 12,
-                "perSide": false,
+                "exerciseId": "side-plank",
+                "measure": "Seconds",
+                "target": 20,
+                "perSide": true,
                 "tempo": null,
                 "restSec": 0
               }
@@ -552,23 +575,6 @@
                 "perSide": true,
                 "tempo": null,
                 "restSec": 90
-              }
-            ]
-          },
-          {
-            "kind": "Straight",
-            "rounds": 3,
-            "durationSec": 0,
-            "workSec": 0,
-            "restSec": 0,
-            "items": [
-              {
-                "exerciseId": "side-plank",
-                "measure": "Seconds",
-                "target": 20,
-                "perSide": true,
-                "tempo": null,
-                "restSec": 60
               }
             ]
           }
@@ -1267,12 +1273,12 @@
             "restSec": 0,
             "items": [
               {
-                "exerciseId": "pike-push-up",
-                "measure": "Reps",
-                "target": 5,
+                "exerciseId": "hollow-hold",
+                "measure": "Seconds",
+                "target": 20,
                 "perSide": false,
                 "tempo": null,
-                "restSec": 120
+                "restSec": 90
               }
             ]
           },
@@ -1284,12 +1290,12 @@
             "restSec": 0,
             "items": [
               {
-                "exerciseId": "hollow-hold",
-                "measure": "Seconds",
-                "target": 20,
+                "exerciseId": "pike-push-up",
+                "measure": "Reps",
+                "target": 5,
                 "perSide": false,
                 "tempo": null,
-                "restSec": 90
+                "restSec": 120
               }
             ]
           }
@@ -1332,11 +1338,11 @@
             ]
           },
           {
-            "kind": "Straight",
+            "kind": "Superset",
             "rounds": 3,
             "durationSec": 0,
             "workSec": 0,
-            "restSec": 0,
+            "restSec": 60,
             "items": [
               {
                 "exerciseId": "scapular-pull",
@@ -1344,7 +1350,15 @@
                 "target": 6,
                 "perSide": false,
                 "tempo": null,
-                "restSec": 90
+                "restSec": 45
+              },
+              {
+                "exerciseId": "dead-bug",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 0
               }
             ]
           },
@@ -1367,23 +1381,6 @@
           },
           {
             "kind": "Straight",
-            "rounds": 3,
-            "durationSec": 0,
-            "workSec": 0,
-            "restSec": 0,
-            "items": [
-              {
-                "exerciseId": "pull-up",
-                "measure": "Reps",
-                "target": 3,
-                "perSide": false,
-                "tempo": null,
-                "restSec": 150
-              }
-            ]
-          },
-          {
-            "kind": "Straight",
             "rounds": 2,
             "durationSec": 0,
             "workSec": 0,
@@ -1396,6 +1393,23 @@
                 "perSide": false,
                 "tempo": null,
                 "restSec": 90
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "pull-up",
+                "measure": "Reps",
+                "target": 3,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 150
               }
             ]
           }
@@ -1456,6 +1470,23 @@
           },
           {
             "kind": "Straight",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "plank",
+                "measure": "Seconds",
+                "target": 30,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 90
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
             "rounds": 3,
             "durationSec": 0,
             "workSec": 0,
@@ -1468,23 +1499,6 @@
                 "perSide": false,
                 "tempo": null,
                 "restSec": 90
-              }
-            ]
-          },
-          {
-            "kind": "Straight",
-            "rounds": 2,
-            "durationSec": 0,
-            "workSec": 0,
-            "restSec": 0,
-            "items": [
-              {
-                "exerciseId": "plank",
-                "measure": "Seconds",
-                "target": 30,
-                "perSide": false,
-                "tempo": null,
-                "restSec": 60
               }
             ]
           }
