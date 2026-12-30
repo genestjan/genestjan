@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Effect, SessionEvent } from '../../contract.ts'
-import { nameOf, offlineClip } from '../../content.ts'
+import { nameOf } from '../../content.ts'
 import { buzz, cue, keepAwake, unlockSound } from '../../device/index.ts'
 import { go } from '../../router.ts'
 import { endSession, logSet, sendEvent, state, useApp } from '../../state.ts'
 import { Icon, Ring, Sheet, Stepper, amount, clock } from '../../ui/kit.tsx'
-import { LoopPlayer } from '../../video/Player.tsx'
+import { ExerciseMedia } from '../../video/ExerciseMedia.tsx'
 
 /** The live workout. The engine decides what comes next; this screen shows it, makes the sounds and saves the sets. */
 export default function SessionScreen() {
@@ -44,7 +44,7 @@ export default function SessionScreen() {
   const leave = async (status: 'Done' | 'Stopped') => { if (await endSession(status)) go('') }
   if (s.status === 'Finished') return <main class="page"><h1>Workout done</h1><p>{app.sets.filter(x => x.sessionId === live.sessionId).length} sets saved.</p><button class="btn main big" onClick={() => leave('Done')}>Finish</button></main>
   const left = s.status === 'Paused' ? s.leftMs : s.endsAtMs ? s.endsAtMs - now : 0, timed = step.durationMs > 0
-  const clip = offlineClip(step.exerciseId), rated = app.sets.find(x => x.id === last)
+  const rated = app.sets.find(x => x.id === last)
   return <main class="page session">
     <div class="top"><div style="flex:1"><h1>{step.kind === 'Rest' ? 'Rest' : step.kind === 'GetReady' ? 'Get ready' : nameOf(step.exerciseId)}</h1><p class="soft">{step.kind === 'Work' ? `Set ${step.round + 1} of ${step.rounds}${step.side === 'Both' ? '' : `, ${step.side.toLowerCase()} side`}` : `Next: ${nameOf(step.exerciseId)}, ${amount(step.target, step.measure)}`}</p></div><button class="btn" onClick={() => setLeaving(true)}>End</button></div>
     <Ring value={timed ? left / step.durationMs : s.index / s.steps.length} tone={step.kind === 'Rest' ? 'var(--gold)' : 'var(--red)'}>
@@ -56,9 +56,9 @@ export default function SessionScreen() {
     <div class="row fill">
       <button class="btn" onClick={() => send('Back')}><Icon name="back" />Back</button>
       {s.status === 'Paused' ? <button class="btn" onClick={() => { unlockSound(); send('Resume') }}><Icon name="play" fill />Resume</button> : <button class="btn" onClick={() => send('Pause')}><Icon name="pause" />Pause</button>}
-      <button class="btn" onClick={() => setVideo(!video)} aria-pressed={video} disabled={!clip}><Icon name="video" />Video</button>
+      <button class="btn" onClick={() => setVideo(!video)} aria-pressed={video}><Icon name="video" />Video</button>
     </div>
-    {video && clip && <LoopPlayer media={clip} />}
+    {video && <ExerciseMedia exerciseId={step.exerciseId} compact />}
     {!awake && <p class="soft small">Your phone will not let us keep the screen on. Turn off screen lock for this workout, or you may miss the beeps.</p>}
     <div class="dock"><button class="btn main big" disabled={s.status === 'Paused'} onClick={() => { unlockSound(); send(step.kind === 'Work' ? 'Done' : 'Skip', timed ? Math.max(1, Math.round((now - s.stepStartedAtMs) / 1000)) : value) }}>{step.kind === 'Work' ? 'Complete set' : 'Skip'}</button></div>
     {leaving && <Sheet title="End this workout?" onClose={() => setLeaving(false)}><p>The sets you finished are already saved.</p><button class="btn main big" onClick={() => leave('Stopped')}>End workout</button></Sheet>}
