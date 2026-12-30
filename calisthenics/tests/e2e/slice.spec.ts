@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { looksRight, openApp, saved } from './helpers.ts'
 
+/** Push-ups are open, as they are after the starting-point check. */
+const open = { overrides: [{ exerciseId: 'push-up', state: 'Training' as const, atMs: 1, reason: 'Baseline' as const }] }
+
 test('the demonstration really plays, slows down, mirrors and loops a section', async ({ page }) => {
   await openApp(page, 'exercise/push-up')
   const v = page.locator('video')
@@ -21,8 +24,8 @@ test('the demonstration really plays, slows down, mirrors and loops a section', 
 
 test('a set is saved, rest counts down, and a reload loses nothing', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-30T10:00:00') })
-  await openApp(page, 'exercise/push-up')
-  await page.getByRole('button', { name: /^Start 3 x 12/ }).click()
+  await openApp(page, 'exercise/push-up', open)
+  await page.getByRole('button', { name: /^Start 3 x 8/ }).click()
   await expect(page.getByText('Set 1 of 3')).toBeVisible()
   await page.getByRole('button', { name: 'Reps done: less' }).click()
   await page.getByRole('button', { name: 'Complete set' }).click()
@@ -34,12 +37,12 @@ test('a set is saved, rest counts down, and a reload loses nothing', async ({ pa
   await page.reload(); await expect(page.getByRole('timer')).toHaveText('1:00')
   await page.clock.fastForward(60_000); await expect(page.getByText('Set 2 of 3')).toBeVisible()
   const sets = await saved(page, 'sets')
-  expect(sets).toHaveLength(1); expect(sets[0]).toMatchObject({ exerciseId: 'push-up', value: 11, rpe: 8, day: '2026-12-30' })
+  expect(sets).toHaveLength(1); expect(sets[0]).toMatchObject({ exerciseId: 'push-up', value: 7, rpe: 8, day: '2026-12-30' })
 })
 
 for (const theme of ['dark', 'light'] as const) test(`exercise and workout screens are readable and reachable, ${theme}`, async ({ page }) => {
-  await openApp(page, 'exercise/push-up', { settings: { theme } })
+  await openApp(page, 'exercise/push-up', { ...open, settings: { theme } })
   await expect(page.getByRole('heading', { name: 'Full push-up' })).toBeVisible(); await looksRight(page)
-  await page.getByRole('button', { name: /^Start 3 x 12/ }).click(); await expect(page.getByText('Set 1 of 3')).toBeVisible(); await looksRight(page)
+  await page.getByRole('button', { name: /^Start 3 x 8/ }).click(); await expect(page.getByText('Set 1 of 3')).toBeVisible(); await looksRight(page)
   await page.getByRole('button', { name: 'Complete set' }).click(); await expect(page.getByRole('heading', { name: 'Rest' })).toBeVisible(); await looksRight(page)
 })

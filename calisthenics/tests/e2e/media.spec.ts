@@ -12,10 +12,10 @@ import { build } from 'vite'
 const app = resolve(import.meta.dirname, '../..')
 
 // ---------- helpers ----------
-/** A running workout on any exercise: start the push-up one, then change the saved session. */
+/** A running workout on any exercise: start the wall push-up one, then change the saved session. */
 async function workoutOn(page: Page, exerciseId: string) {
-  await page.goto('#/exercise/push-up')
-  await page.getByRole('button', { name: /^Start 3 x 12/ }).click()
+  await page.goto('#/exercise/wall-push-up')
+  await page.getByRole('button', { name: /^Start 3 x/ }).click()
   await expect(page.getByText('Set 1 of 3')).toBeVisible()
   const saved = () => page.evaluate(id => new Promise<boolean>(done => {
     const q = indexedDB.open('calisthenics'); q.onsuccess = () => {

@@ -78,7 +78,7 @@ A failed or offline embed shows the drawing if there is one, the steps, a retry 
 
 ## Stack
 Vite, TypeScript, Preact, plain CSS, hand-written service worker. Tests: `blood test`, Node checks of
-the built engine, ajv for content, Playwright 1.63.0 with axe. Preact keeps the shell small and uses
+the built engine, a content check script, Playwright 1.63.0 with axe. Preact keeps the shell small and uses
 the same component style as the React apps in this repository. Exact versions are pinned at scaffold.
 
 ## YouTube terms

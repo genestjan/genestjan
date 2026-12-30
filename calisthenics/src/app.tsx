@@ -33,7 +33,8 @@ export function App() {
     {app.problem && <div class="toast" role="alert">{app.problem}</div>}
     {update && !quiet && !app.live && <div class="update"><button class="btn main" onClick={applyUpdate}>New version ready. Update now</button></div>}
     {Page ? <Page key={`${name}/${id ?? ''}`} id={id} /> : failed ? <main class="page"><h1>This page did not load</h1><button class="btn main" onClick={() => setFailed(false)}>Try again</button></main> : <main class="page" aria-busy="true"><p class="soft">Loading</p></main>}
-    {!quiet && app.live && <button class="btn main big resume" onClick={() => go('session')}>Return to your workout</button>}
+    {/* The exercise page has its own button, because nothing may float over the video there. */}
+    {!quiet && app.live && name !== 'exercise' && <button class="btn main big resume" onClick={() => go('session')}>Return to your workout</button>}
     {!quiet && <nav class="tabs" aria-label="Main">{TABS.filter(t => has(t[0])).map(([n, label, icon]) => <a href={href(n)} aria-current={tab === n ? 'page' : undefined}><Icon name={icon} />{label}</a>)}</nav>}
   </>
 }

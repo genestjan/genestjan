@@ -1,0 +1,5 @@
+.progress{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}
+.progress .bar{height:10px;border-radius:999px;background:var(--panel2);overflow:hidden;border:1px solid var(--line)}
+.progress .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--deep),var(--red))}
+.progress b{font:600 16px Orbitron,sans-serif}
+.anyway{display:grid;gap:10px}.anyway.confirm{border:1px solid var(--red);border-radius:12px;padding:12px}
