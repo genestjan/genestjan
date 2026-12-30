@@ -32,8 +32,7 @@ test('content.check passes the shipped exercises and reports faults', () => {
   const loop = nodes.slice(0, 2).map((n, i) => ({ ...n, requires: [nodes[1 - i].id] }))
   const programs = [{ id: 'p', name: 'P', goal: '', level: 1, daysPerWeek: 3, equipment: [], days: [{ name: 'd', blocks: [{ kind: 'Straight', rounds: 0, durationSec: 0, workSec: 0, restSec: 0, items: [{ exerciseId: 'nope', measure: 'Reps', target: 5, perSide: false, tempo: null, restSec: 0 }] }] }] }]
   const { problems } = engine.call('content.check', { exercises: loop, programs })
-  assert.deepEqual(problems.map(p => p.code), ['level_order', 'cycle', 'unknown_exercise', 'bad_rounds'].filter(c => problems.some(p => p.code === c)))
+  assert.deepEqual(problems.map(p => p.code), ['cycle', 'unknown_exercise', 'bad_rounds'])
   assert.equal(problems.at(-1).path, 'programs[0].days[0].blocks[0].rounds')
-  assert.ok(problems.some(p => p.code === 'cycle'))
   assert.equal(engine.restarts(), 0)
 })
