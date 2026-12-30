@@ -36,9 +36,9 @@ test "row 3: the total fell twice in a row" {
 }
 
 test "a deload is at least 1" {
-    let logs = kit_sets("push-up", "a", "2026-02-23", [3])
-    kit_join(mut logs, kit_sets("push-up", "b", "2026-02-26", [2]))
-    kit_join(mut logs, monday([1]))
+    let logs = kit_sets("push-up", "a", "2026-02-23", [3, 1, 1])
+    kit_join(mut logs, kit_sets("push-up", "b", "2026-02-26", [2, 1, 1]))
+    kit_join(mut logs, monday([1, 1, 1]))
     assert ask("push-up", logs, .None, "2026-03-04")?.target == 1
 }
 
@@ -122,4 +122,22 @@ test "an unknown exercise and a check-in out of range are refused" {
     let a = try ask("nothing", [], .None, "2026-03-04")
     let b = try ask("push-up", [], feel(0, 1, 1), "2026-03-04")
     assert a.is_err() && b.is_err()
+}
+
+test "a deload does not lead to another: the next session goes back to the last full one" {
+    let logs = kit_sets("push-up", "a", "2026-02-20", [12, 11, 11])
+    kit_join(mut logs, kit_sets("push-up", "b", "2026-02-23", [11, 11, 10]))
+    kit_join(mut logs, kit_sets("push-up", "c", "2026-02-26", [10, 10, 10]))
+    let light = ask("push-up", logs, .None, "2026-02-28")?
+    assert light.action == .Deload && light.reason == .Falling && light.sets == 2 && light.target == 7
+    kit_join(mut logs, monday([7, 7]))
+    let back = ask("push-up", logs, .None, "2026-03-04")?
+    assert back.action == .Hold && back.reason == .FewSets && back.sets == 3 && back.target == 10
+}
+
+test "a light week keeps the same weight of work all week" {
+    let logs = six_weeks([10, 10, 10, 10, 10, 7])
+    kit_join(mut logs, kit_sets("push-up", "light", "2026-03-03", [7, 7]))
+    let s = ask("push-up", logs, .None, "2026-03-04")?
+    assert s.reason == .SixWeeks && s.target == 7
 }

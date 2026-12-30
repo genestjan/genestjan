@@ -33,7 +33,13 @@ const upsert = <T>(list: T[], row: T, key: keyof T) => { const i = list.findInde
 /** Local calendar day, never UTC. */
 export const dayOf = (ms = Date.now()) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 export const setSettings = (p: Partial<Settings>) => { const row = { ...state.settings, ...p }; return save(db.put('settings', row), () => { state.settings = row }) }
-export const logSet = (s: Omit<SetLog, 'id' | 'atMs' | 'day'> & Partial<Pick<SetLog, 'id' | 'atMs' | 'day'>>) => { const atMs = s.atMs ?? Date.now(), row: SetLog = { id: crypto.randomUUID(), atMs, day: dayOf(atMs), ...s }; return save(db.put('sets', row), () => { state.sets = upsert(state.sets, row, 'id') }) }
+const within = (n: number, max: number) => Math.min(max, Math.max(0, Number.isFinite(n) ? n : 0))
+/** Values are kept inside the engine's limits, because it refuses a whole history over one impossible row. */
+export const logSet = (s: Omit<SetLog, 'id' | 'atMs' | 'day'> & Partial<Pick<SetLog, 'id' | 'atMs' | 'day'>>) => {
+  const atMs = s.atMs ?? Date.now()
+  const row: SetLog = { id: crypto.randomUUID(), atMs, day: dayOf(atMs), ...s, value: Math.round(within(s.value, s.measure === 'Reps' ? 1000 : 3600)), rpe: within(s.rpe, 10), load: { kind: s.load.kind, amount: within(s.load.amount, 500) }, note: [...s.note].slice(0, 500).join('') }
+  return save(db.put('sets', row), () => { state.sets = upsert(state.sets, row, 'id') })
+}
 export const deleteSet = (id: string) => save(db.remove('sets', id), () => { state.sets = state.sets.filter(s => s.id !== id) })
 export const toggleFavourite = (id: string) => state.favourites.some(f => f.id === id)
   ? save(db.remove('favourites', id), () => { state.favourites = state.favourites.filter(f => f.id !== id) })

@@ -1,4 +1,5 @@
 // Content integrity: ids, links, media files, placeholder text. Exits 1 with a list of problems.
+import { createEngine } from '../../src/engine/client.ts'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 const root = new URL('../../', import.meta.url), read = p => JSON.parse(readFileSync(new URL(p, root), 'utf8'))
 const nodes = read('content/progressions.json').exercises, media = read('content/media.json'), programs = read('content/programs.json')
@@ -21,6 +22,8 @@ for (const m of media) {
 }
 for (const p of programs) for (const d of p.days) for (const b of d.blocks) for (const i of b.items) if (!ids.has(i.exerciseId)) say(p.id, `uses unknown exercise ${i.exerciseId}`)
 for (const m of JSON.stringify([nodes, media, programs, full]).matchAll(/.{0,30}(\bTODO\b|\bFIXME\b|lorem ipsum|placeholder|example\.com|—|–).{0,30}/gi)) say('text', m[0])
+const engine = await createEngine(readFileSync(new URL('public/engine.wasm', root)))
+for (const p of engine.call('content.check', { exercises: nodes, programs }).problems) say(p.path, p.message)
 if (process.argv.includes('--complete')) for (const n of nodes) if (!full.some(e => e.id === n.id)) say(n.id, 'has no coaching page')
 if (process.argv.includes('--complete')) for (const n of nodes) if (!media.some(m => m.exerciseId === n.id && m.type === 'embed-iframe')) say(n.id, 'has no online video')
 if (bad.length) { console.error(bad.join('\n')); process.exit(1) }

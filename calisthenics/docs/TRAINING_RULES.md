@@ -44,7 +44,7 @@ are satisfied. So nobody is stuck behind equipment they do not own. `floor` and 
 | Core, plank seconds | under 20 / 20 to 44 / 45+ | dead bug / plank / hollow hold | none / dead bug / plank |
 | Legs, squats | under 15 / 15 to 29 / 30+ | squat / split squat / Bulgarian split squat | none / squat / split squat |
 
-If the start needs equipment the user lacks, use the hardest exercise in that category which they can do, is
+If the start needs equipment the user lacks, use the hardest exercise in that category which is open to them, is
 not harder than the start and is not mastered (first in content order on a tie). If none, that path is left out.
 
 ## 5. Next step for one exercise
@@ -54,14 +54,17 @@ not harder than the start and is not mastered (first in content order on a tie).
 |---|---|---|---|
 | 1 | Check-in today: soreness 5, or sleep + energy at most 3 | `EaseOff` | 2 sets of `low` |
 | 2 | No sets yet | `Start` | `low` |
-| 3 | Total of the last three sessions fell twice in a row | `Deload` | 2 sets, 70% of last lowest set, rounded down, at least 1 |
+| 3 | The last three sessions were all full, and their total fell twice in a row | `Deload` | 2 sets, 70% of the base, rounded down, at least 1 |
 | 4 | Six training weeks in a row, this one included, none light | `Deload` | same |
 | 5 | Mastered, and an open, available exercise needs it | `NextExercise` | that one's `low` |
 | 6 | Mastered, nothing next | `AddTempo` | `high` at 3-1-1-0 |
 | 7 | Last session had a `BrokeDown` set or average effort of 9 or more | `Hold` | last lowest set |
 | 8 | Soreness 4 today | `Hold` | last lowest set |
-| 9 | Fewer sets than `mastery.sets` last time | `Hold` | last lowest set, full sets |
+| 9 | Last session was not full | `Hold` | the base, full sets |
 | 10 | Otherwise | `AddReps` | lowest set + 1 rep or + 5 seconds, at most `high` |
+
+A full session has at least `mastery.sets` sets (on each side). The base is the lowest set of the last full session, or of
+the last session if none was full. So a planned light session never looks like getting weaker.
 
 Weeks start on Monday. A training week has at least one set. A light week has under 60% of the average number
 of sets in the other five. "Last" means the last session with this exercise. Average effort ignores sets

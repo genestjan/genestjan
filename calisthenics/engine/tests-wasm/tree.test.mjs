@@ -36,3 +36,13 @@ test('content.check passes the shipped exercises and reports faults', () => {
   assert.equal(problems.at(-1).path, 'programs[0].days[0].blocks[0].rounds')
   assert.equal(engine.restarts(), 0)
 })
+
+test('place never starts anyone on a locked exercise or one they cannot do', () => {
+  const gear = [...new Set(nodes.flatMap(n => n.equipment))].filter(e => e !== 'floor' && e !== 'wall')
+  const kits = [[], gear, ...gear.map(g => [g]), ['pull-up-bar', 'dip-bars'], ['low-bar', 'bench']]
+  for (const equipment of kits) for (const pushUps of [0, 1, 5, 12]) for (const [pullUps, hangSec] of [[0, 0], [0, 30], [1, 0], [5, 0], [8, 0]]) for (const [plankSec, squats] of [[0, 0], [20, 15], [45, 30]]) {
+    const r = engine.call('place', { nodes, equipment, pushUps, pullUps, hangSec, plankSec, squats })
+    const { states } = engine.call('tree.states', { nodes, logs: [], equipment, overrides: r.mastered.map(exerciseId => ({ exerciseId, state: 'Mastered', atMs: 1, reason: 'Baseline' })) })
+    for (const s of r.starts) { const n = stateOf(states, s.exerciseId); assert.ok(n.state === 'Training' && n.available, JSON.stringify({ equipment, pushUps, pullUps, hangSec, plankSec, squats, n })) }
+  }
+})

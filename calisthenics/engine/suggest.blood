@@ -70,6 +70,9 @@ priv fn visits(node: Node, logs: Vec<SetLog>, days: Vec<i64>) -> Vec<Visit> {
     out
 }
 
+/// A session with every set the exercise asks for. Planned light sessions are not.
+priv fn is_full(v: Visit, sets: u64) -> bool { v.left >= sets && v.right >= sets }
+
 /// The values of a session in the order they were done.
 priv fn values_of(order: Vec<u64>, logs: Vec<SetLog>) -> Vec<u64> {
     let sorted = order.clone()
@@ -185,11 +188,19 @@ pub fn suggest(req: SuggestReq) -> Suggestion fails { Fault } {
         out.sets = full
         return out
     }
-    let falling = n >= 3 && past[n - 3].total > past[n - 2].total && past[n - 2].total > past[n - 1].total
+    // a light session says nothing about strength, so work goes back to the last full one
+    let base = past[n - 1].lowest
+    for i in 0..n {
+        if is_full(past[i], full) {
+            base = past[i].lowest
+        }
+    }
+    let three = n >= 3 && is_full(past[n - 3], full) && is_full(past[n - 2], full) && is_full(past[n - 1], full)
+    let falling = three && past[n - 3].total > past[n - 2].total && past[n - 2].total > past[n - 1].total
     if falling || six_hard_weeks(days, today) {
         out.action = .Deload
         out.reason = if falling { .Falling } else { .SixWeeks }
-        out.target = std.num.max(past[n - 1].lowest * 7 / 10, 1)
+        out.target = std.num.max(base * 7 / 10, 1)
         return out
     }
     out.sets = full
@@ -217,8 +228,9 @@ pub fn suggest(req: SuggestReq) -> Suggestion fails { Fault } {
         out.reason = .FormOrEffort
     } else if soreness == 4 {
         out.reason = .Sore
-    } else if std.num.min(past[n - 1].left, past[n - 1].right) < full {
+    } else if !is_full(past[n - 1], full) {
         out.reason = .FewSets
+        out.target = std.num.max(base, 1)
     } else {
         out.action = .AddReps
         out.reason = .AllSetsMet

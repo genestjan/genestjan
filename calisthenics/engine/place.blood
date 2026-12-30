@@ -54,11 +54,20 @@ priv fn answers(req: PlaceReq) -> Vec<Answer> {
     [push, pull, core, legs]
 }
 
-/// The hardest exercise of the path that the user can do, no harder than the start and not mastered.
-priv fn fallback(nodes: Vec<Node>, owned: Map<str, bool>, mastered: Vec<bool>, start: u64) -> Option<u64> {
+/// The hardest open exercise of the path that the user can do, no harder than the start and not mastered.
+priv fn fallback(nodes: Vec<Node>, below: Vec<Vec<u64>>, done: Vec<bool>, owned: Map<str, bool>, mastered: Vec<bool>, start: u64) -> Option<u64> {
     let best: Option<u64> = .None
     for i in 0..nodes.len() {
         if nodes[i].category != nodes[start].category || nodes[i].level > nodes[start].level || mastered[i] || !has_all(owned, nodes[i]) {
+            continue
+        }
+        let open = true
+        for k in 0..r#below[i].len() {
+            if !done[below[i][k]] {
+                open = false
+            }
+        }
+        if !open {
             continue
         }
         let better = if best is .Some(b) { nodes[i].level > nodes[b].level } else { true }
@@ -80,12 +89,18 @@ pub fn place(req: PlaceReq) -> PlaceReply fails { Fault } {
             marked[n] = true
         }
     }
-    spread_down(requirements(req.nodes, index), mut marked)
+    let below = requirements(req.nodes, index)
+    spread_down(below, mut marked)
+    let available: Vec<bool> = []
+    for i in 0..req.nodes.len() {
+        available.push(has_all(owned, req.nodes[i]))
+    }
+    let done = satisfied(below, marked, available)
     let starts: Vec<Start> = []
     let mastered: Vec<str> = []
     for k in 0..table.len() {
         let .Some(at) = index.lookup(table[k].start) else { continue }
-        let chosen: Option<u64> = if has_all(owned, req.nodes[at]) { .Some(at) } else { fallback(req.nodes, owned, marked, at) }
+        let chosen: Option<u64> = if has_all(owned, req.nodes[at]) { .Some(at) } else { fallback(req.nodes, below, done, owned, marked, at) }
         let .Some(c) = chosen else { continue }
         starts.push(Start { category: table[k].category, exerciseId: req.nodes[c].id.clone() })
         if index.contains(table[k].done) {
