@@ -11,3 +11,5 @@
 .credits li{overflow-wrap:anywhere}.credits li+li{margin-top:14px}
 .licence{display:grid;gap:4px}.more pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;max-height:320px;overflow:auto;margin:0;color:var(--soft)}
 @media(min-width:768px){.menu{grid-template-columns:1fr 1fr}.more{max-width:820px}}
+/* Room for the floating button back to a running workout. */
+#app:has(>.resume) .more{padding-bottom:calc(170px + env(safe-area-inset-bottom))}

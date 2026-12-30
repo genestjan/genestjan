@@ -98,8 +98,8 @@ for (const [zone, offset] of [['Asia/Manila', '+08:00'], ['America/Los_Angeles',
     await expect(week).toContainText('1training day in your streak')
 
     // A set logged just after midnight belongs to the new day.
-    await page.goto('#/exercise/push-up')
-    await page.getByRole('button', { name: /^Start 3 x 12/ }).click()
+    await page.goto('#/exercise/wall-push-up')
+    await page.getByRole('button', { name: /^Start \d/ }).click()
     await page.getByRole('button', { name: 'Complete set' }).click()
     await expect.poll(async () => (await saved<SetLog>(page, 'sets')).map(s => s.day).sort()).toEqual(['2026-12-30', '2026-12-31'])
     await page.goto('#/progress')

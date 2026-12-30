@@ -178,8 +178,8 @@ test('legal pages are one tap from More, and every picture and video is credited
 })
 
 test('a running workout blocks erase, restore and a new starting point', async ({ page }) => {
-  await openApp(page, 'exercise/push-up')
-  await page.getByRole('button', { name: /^Start 3 x 12/ }).click()
+  await openApp(page, 'exercise/wall-push-up')
+  await page.getByRole('button', { name: /^Start \d/ }).click()
   await expect(page.getByText('Set 1 of 3')).toBeVisible()
   await page.goto('#/more/erase'); await expect(page.getByText('Finish or end your workout first.')).toBeVisible()
   await page.goto('#/more/baseline'); await expect(page.getByText('Finish or end your workout first.')).toBeVisible()
@@ -188,6 +188,15 @@ test('a running workout blocks erase, restore and a new starting point', async (
   await page.getByRole('button', { name: 'Replace with 0 sets from the file' }).click()
   await expect(page.getByRole('alert')).toContainText('Finish or end your workout first')
   expect(await saved(page, 'live')).toHaveLength(1)
+  // The floating way back never covers the last thing on a page.
+  for (const tab of ['#/', '#/progress', '#/more']) {
+    await page.goto(tab)
+    const back = page.getByRole('button', { name: 'Return to your workout' })
+    await expect(back).toBeVisible()
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
+    const lowest = await page.evaluate(() => Math.max(...[...document.querySelectorAll('main *')].map(e => e.getBoundingClientRect().bottom)))
+    expect(lowest).toBeLessThanOrEqual((await back.boundingBox())!.y)
+  }
 })
 
 for (const theme of ['dark', 'light'] as const) test(`every More page is readable and reachable, ${theme}`, async ({ page }) => {

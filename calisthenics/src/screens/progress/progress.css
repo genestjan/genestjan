@@ -18,3 +18,5 @@
 .chart summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-size:15px;font-weight:700;color:var(--soft)}
 .chart table{width:100%;border-collapse:collapse;font-size:15px}.chart th,.chart td{padding:4px;border-bottom:1px solid var(--line);text-align:left}.chart td,.chart thead th+th{text-align:right}
 @media(min-width:768px){.progress .cols{grid-template-columns:1fr 1fr}.progress .cols>.col:only-child{grid-column:1/-1}}
+/* Room for the floating button back to a running workout. */
+#app:has(>.resume) .progress{padding-bottom:calc(170px + env(safe-area-inset-bottom))}

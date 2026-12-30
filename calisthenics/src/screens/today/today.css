@@ -20,3 +20,5 @@
 .cards .warn a{display:block;width:fit-content;padding:12px 0;color:var(--ink)}
 @media(min-width:768px){.today .cols{grid-template-columns:1fr 1fr}.cards{grid-template-columns:1fr 1fr}}
 @media(min-width:768px){.today{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.start-dock{position:static;order:-1;padding:0;background:none}.start-dock .btn{max-width:none}}
+/* Room for the floating button back to a running workout. */
+#app:has(>.resume) .today{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
