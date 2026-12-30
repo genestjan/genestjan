@@ -106,7 +106,7 @@ export function YouTubePlayer({ media, fallback }: { media: Media; fallback?: Co
   </>
 
   if (why) return <>
-    <div class="player"><div class="player-msg" role="alert"><p>{WHY[why] ?? 'This video cannot play.'} {fallback ? 'The picture below still works.' : 'The written steps below still work.'}</p><button class="btn" onClick={retry}>Try again</button></div></div>
+    <div class="player"><div class="player-msg" role="alert"><p>{WHY[why] ?? 'This video cannot play.'} {fallback ? 'Our own version is below.' : 'The written steps below still work.'}</p><button class="btn" onClick={retry}>Try again</button></div></div>
     {fallback}{links}
   </>
   if (!started) return <>
