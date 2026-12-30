@@ -2,7 +2,10 @@
 .exercise .back{justify-self:start;padding-inline:0;margin-bottom:-6px;color:var(--soft)}
 .exercise header .row .tag:not([class*=state-]){background:var(--panel2)}
 .exercise .fav[aria-pressed=true]{background:none;border-color:transparent;color:var(--red-ink)}
-.cols,.col{display:grid;gap:18px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.body,.col{display:grid;gap:18px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.foot:empty{display:none}
+/* A plain block: inside a grid the action bar could only stick within its own row. */
+.rest>*+*{margin-top:18px}
 .locked h2{display:flex;gap:8px;align-items:center}
 .safety{border-left:4px solid var(--gold)}
 .fold{display:block;padding-block:4px}
@@ -19,7 +22,12 @@
 .routine{display:grid;gap:8px}
 .nokit{color:var(--gold);font-weight:700}
 .actions{display:grid;gap:8px}
-/* Room to scroll the actions clear of the "Return to your workout" button. */
+@media(max-width:767px){.actions{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));z-index:4;padding-block:8px;background:var(--bg)}}
+/* Room for the "Return to your workout" button, which floats above the tabs. */
 .exercise.live{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+@media(max-width:767px){.exercise.live .actions{bottom:calc(134px + env(safe-area-inset-bottom))}}
 .missing{text-align:center;padding-top:64px}
-@media(min-width:768px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.actions{grid-auto-flow:column;grid-auto-columns:1fr}}
+@media(min-width:768px){
+  .body{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr}.body>.media{grid-area:1/1}.rest{display:contents}.rest>*+*{margin-top:0}
+  .col.first{grid-area:2/1}.col.second{grid-area:1/2/span 2}.foot,.actions{grid-column:1/-1}.actions{grid-auto-flow:column;grid-auto-columns:1fr}
+}

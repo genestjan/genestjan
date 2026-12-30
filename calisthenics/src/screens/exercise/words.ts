@@ -10,7 +10,7 @@ export function tempoWords(t: Tempo): string {
   return (t.upFirst ? [...up, ...down] : [...down, ...up]).filter(Boolean).join(', then ')
 }
 
-export function reasonSentence(s: Suggestion, goal: number, setsNeeded: number): string {
+export function reasonSentence(s: Suggestion, goal: number, setsNeeded: number, slow: Tempo | null): string {
   const each = amount(s.target, s.measure), plan = `${s.sets} sets of ${each}`
   switch (s.reason) {
     case 'CheckIn': return `Your check-in says you are worn out, so take it easy today with ${plan}.`
@@ -18,7 +18,7 @@ export function reasonSentence(s: Suggestion, goal: number, setsNeeded: number):
     case 'Falling': return `Your total fell twice in a row over your last three full sessions, so go lighter today with ${plan}.`
     case 'SixWeeks': return `You have trained for six weeks without an easy one, so go lighter today with ${plan}.`
     case 'Mastered': return `You have mastered this one, so move on to ${nameOf(s.exerciseId)} with ${plan}.`
-    case 'MasteredTop': return `You have mastered this and nothing harder is open yet, so slow it down: ${plan}.`
+    case 'MasteredTop': return slow ? `You have mastered this and nothing harder is open yet, so slow it down: ${plan}, ${tempoWords(slow)}.` : `You have mastered this and nothing harder is open yet, so keep it at ${plan}.`
     case 'FormOrEffort': return `Stay at ${each} a set, because last time your form broke down or it felt very hard.`
     case 'Sore': return `Stay at ${each} a set today, because you are sore.`
     case 'FewSets': return `Your last session was short of sets, so do all ${setsNeeded} at ${each} before adding more.`

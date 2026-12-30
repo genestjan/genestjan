@@ -168,6 +168,36 @@ test('Start follows the suggestion once there is history, and only three session
   await expect(page.locator('.past li').first()).toContainText('9 Mar 2026')
 })
 
+test('the best session is the one that came closest, not the one with the most reps', async ({ page }) => {
+  const close = [12, 12, 10].map((v, n) => aSet('push-up', v, '2026-03-02', { atMs: Date.parse('2026-03-02T10:00:00') + n }))
+  const many = Array.from({ length: 10 }, (_, n) => aSet('push-up', 5, '2026-03-04', { atMs: Date.parse('2026-03-04T10:00:00') + n }))
+  await openApp(page, 'exercise/push-up', { sets: [...close, ...many] })
+  const ready = page.getByRole('region', { name: 'Ready to progress' })
+  await expect(ready).toContainText('12 reps, 12 reps, 10 reps')
+  await expect(ready.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '94')
+})
+
+test('slowing down a mastered pull keeps the way up first', async ({ page }) => {
+  await openApp(page, 'exercise/muscle-up', { sets: [1, 2, 3].map(n => aSet('muscle-up', 3, '2026-03-04', { atMs: Date.parse('2026-03-04T10:00:00') + n })), settings: { equipment: ['floor', 'wall', 'pull-up-bar'] } })
+  await expect(page.getByRole('region', { name: 'Next step' })).toContainText(/slow it down: 3 sets of 3 reps, 1 s up, then .*3 s down/)
+  await page.getByRole('button', { name: /^Start 3 x 3/ }).click()
+  await expect(page.getByText('Set 1 of 3')).toBeVisible()
+  const [live] = await saved<{ session: { steps: { kind: string; tempo: unknown }[] } }>(page, 'live')
+  expect(live!.session.steps.find(s => s.kind === 'Work')!.tempo).toMatchObject({ down: 3, upFirst: true })
+})
+
+test('on a phone the Start button stays in reach below the video, and never over it', async ({ page }) => {
+  await openApp(page, 'exercise/diamond-push-up')
+  const start = page.getByRole('button', { name: /^Start/ })
+  await expect(page.locator('.actions')).toBeAttached() // drawn, so the page is tall enough to scroll
+  for (const to of [500, 900, 1400]) {
+    await page.evaluate(y => scrollTo(0, y), to)
+    await expect(start).toBeInViewport({ ratio: 1 })
+    expect((await start.boundingBox())!.y).toBeGreaterThan(844 * 2 / 3)
+    expect(await page.evaluate(() => { const bar = document.querySelector('.actions')!.getBoundingClientRect(), media = document.querySelector('.media')!.getBoundingClientRect(); return bar.top >= media.bottom })).toBe(true)
+  }
+})
+
 test('adds a block to one of your own workouts', async ({ page }) => {
   await openApp(page, 'exercise/plank')
   await expect(page.getByRole('button', { name: 'Add to a workout' })).toHaveCount(0)

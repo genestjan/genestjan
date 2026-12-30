@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
-import type { Exercise, Item, Suggestion } from '../../contract.ts'
-import { NODES, exercise, nameOf } from '../../content.ts'
+import type { Exercise, Item, Suggestion, Tempo } from '../../contract.ts'
+import { NODES, exercise, nameOf, node } from '../../content.ts'
 import { unlockSound } from '../../device/index.ts'
 import { href } from '../../router.ts'
 import { ask, cached, dayOf, saveRoutine, startSession, state, toggleFavourite, treeStates, useApp } from '../../state.ts'
@@ -25,10 +25,16 @@ const suggestion = (id: string): Suggestion => cached(`suggest:${id}:${dayOf()}`
 }))
 const bestOf = (id: string) => cached(`summary:${dayOf()}`, () => ask('progress.summary', { nodes: NODES, logs: state.sets, today: dayOf() })).bests.find(b => b.exerciseId === id)
 
+/** The suggested seconds, in the exercise's own order: a pull-up still starts by going up. A hold has no tempo. */
+function slowed(e: Exercise, s: Suggestion, use: boolean): Tempo | null {
+  if (e.measure === 'Seconds') return null
+  return use && s.tempo ? { ...s.tempo, upFirst: !!e.tempo?.upFirst } : e.tempo
+}
+
 /** Today's sets, target and tempo: the engine's suggestion once there is history (or it says to ease off), else the full standard. */
 function planFor(e: Exercise, s: Suggestion, history: boolean): { sets: number; item: Item } {
   const use = s.exerciseId === e.id && s.action !== 'NextExercise' && (history || s.action === 'EaseOff')
-  return { sets: use ? s.sets : e.mastery.sets, item: { exerciseId: e.id, measure: e.measure, target: use ? s.target : e.mastery.target, perSide: e.perSide, tempo: (use && s.tempo) || e.tempo, restSec: state.settings.restSec } }
+  return { sets: use ? s.sets : e.mastery.sets, item: { exerciseId: e.id, measure: e.measure, target: use ? s.target : e.mastery.target, perSide: e.perSide, tempo: slowed(e, s, use), restSec: state.settings.restSec } }
 }
 const block = (p: { sets: number; item: Item }) => ({ kind: 'Straight' as const, rounds: p.sets, durationSec: 0, workSec: 0, restSec: 0, items: [p.item] })
 
@@ -49,8 +55,15 @@ function AddToWorkout({ e, plan, onClose }: { e: Exercise; plan: { sets: number;
   </Sheet>
 }
 
+/** The session that came closest, scored by the engine one session at a time, so it agrees with the percent beside it. */
+const bestSession = (e: Exercise, past: Past[]): Past | undefined => cached(`best:${e.id}`, () => {
+  const alone = { ...node(e.id)!, requires: [] }
+  const scored = past.map(p => ({ p, percent: ask('tree.states', { nodes: [alone], logs: p.sets, overrides: [], equipment: state.settings.equipment }).states[0]!.percent }))
+  return scored.reduce<(typeof scored)[number] | undefined>((a, b) => (!a || b.percent > a.percent ? b : a), undefined)?.p
+})
+
 function History({ e, past, percent }: { e: Exercise; past: Past[]; percent: number }) {
-  const best = bestOf(e.id), top = past.reduce<Past | undefined>((a, b) => (!a || b.total > a.total ? b : a), undefined)
+  const best = bestOf(e.id), top = bestSession(e, past)
   return <>
     <section class="panel ready" aria-label="Ready to progress"><h2>Ready to progress?</h2>
       <div class="versus">
@@ -97,9 +110,11 @@ export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
     </section>}
     {s.state !== 'Locked' && <TrainAnyway id={e.id} s={s} />}
 
-    <div class="cols">
-      <div class="col">
-        <ExerciseMedia exerciseId={id} />
+    <div class="body">
+      <ExerciseMedia exerciseId={id} />
+      {/* The action bar sticks only inside this box, which starts below the player, so it can never cover it. */}
+      <div class="rest">
+      <div class="col first">
         <section class="panel safety"><h2>Stay safe</h2><ul>{e.safety.map(x => <li>{x}</li>)}</ul></section>
         <Fold title="How to do it" open>
           <h3>Set up</h3><ol>{e.setup.map(x => <li>{x}</li>)}</ol>
@@ -109,10 +124,10 @@ export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
         </Fold>
         <Fold title="Common mistakes"><ul>{e.mistakes.map(m => <li><b>{m.fault}.</b> {m.fix}</li>)}</ul></Fold>
       </div>
-      <div class="col">
+      <div class="col second">
         <section class="panel next" aria-label="Next step">
           <h2>Next step</h2>
-          <p>{reasonSentence(next, e.mastery.target, e.mastery.sets)}</p>
+          <p>{reasonSentence(next, e.mastery.target, e.mastery.sets, slowed(e, next, true))}</p>
           {next.action === 'NextExercise' && <a class="btn" href={href('exercise', next.exerciseId)}>{nameOf(next.exerciseId)}<Icon name="next" /></a>}
         </section>
         <History e={e} past={past} percent={s.percent} />
@@ -127,12 +142,14 @@ export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
           {e.warmUp.length > 0 && <><h3>Warm up with</h3><div class="row">{e.warmUp.map(w => <a class="btn" href={href('exercise', w)}>{nameOf(w)}</a>)}</div></>}
         </section>
       </div>
-    </div>
-
-    {!app.routines.length && <p class="soft small">To add this to a workout of your own, first <a href={href('builder')}>make one in the builder</a>.</p>}
-    <div class="actions">
-      <button class="btn main big" onClick={start}>Start {plan.sets} x {amount(plan.item.target, plan.item.measure)}</button>
-      {app.routines.length > 0 && <button class="btn big" onClick={() => setAdding(true)}>Add to a workout</button>}
+      <div class="foot">
+        {!app.routines.length && <p class="soft small">To add this to a workout of your own, first <a href={href('builder')}>make one in the builder</a>.</p>}
+      </div>
+      <div class="actions">
+        <button class="btn main big" onClick={start}>Start {plan.sets} x {amount(plan.item.target, plan.item.measure)}</button>
+        {app.routines.length > 0 && <button class="btn big" onClick={() => setAdding(true)}>Add to a workout</button>}
+      </div>
+      </div>
     </div>
     {adding && <AddToWorkout e={e} plan={plan} onClose={() => setAdding(false)} />}
   </main>
