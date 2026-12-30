@@ -501,6 +501,23 @@ for (const deaf of [false, true]) test(`a tab left behind never writes over the 
   expect(await values(page)).toEqual(['push-up 9'])
 })
 
+test('a stale tab is refused while the workout is still running, whichever tab it is', async ({ page, context }) => {
+  await context.addInitScript(() => Object.defineProperty(window, 'BroadcastChannel', { value: undefined }))
+  await live(page, [block('Straight', [reps('push-up', 8, { restSec: 90 })], { rounds: 3 })])
+  const other = await secondTab(page, 'session')
+  await expect(heading(other, 'Full push-up')).toBeVisible()
+  await button(page, 'Reps done: more').click()
+  await tap(page, 'Complete set'); await expect(heading(page, 'Rest')).toBeVisible()
+  await tap(other, 'Complete set'); await expect(heading(other, 'Rest')).toBeVisible()
+  expect(await values(page)).toEqual(['push-up 9'])
+  await tap(other, 'Skip'); await expect(heading(other, 'Full push-up')).toBeVisible()
+  await expect.poll(async () => (await liveRows(page))[0]!.session.index).toBe(2)
+  // now the first tab is the one behind: it still shows the rest
+  await tap(page, 'Skip'); await expect(heading(page, 'Full push-up')).toBeVisible()
+  expect((await liveRows(page))[0]!.session.index).toBe(2)
+  expect(await values(page)).toEqual(['push-up 9'])
+})
+
 for (const deaf of [false, true]) test(`after erasing in one tab, another cannot write anything back${deaf ? ', even without hearing' : ''}`, async ({ page, context }) => {
   if (deaf) await context.addInitScript(() => Object.defineProperty(window, 'BroadcastChannel', { value: undefined }))
   await openApp(page, 'more/erase', { sets: [aSet('push-up', 8, '2026-12-29')] })

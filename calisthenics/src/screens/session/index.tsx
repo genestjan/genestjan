@@ -86,7 +86,7 @@ export default function SessionScreen() {
     }
     // a hold must not start by itself where the rest was, or it would be logged with nobody doing it
     const hold = passed ? holdAt() : null
-    if (hold?.steps[hold.index]!.kind === 'Work') await apply('Pause', Date.now(), null)
+    if (hold?.steps[hold.index]!.kind === 'Work') await apply('Pause', hold.stepStartedAtMs, null)
   }
   async function act(e: SessionEvent, chosen: number | null) {
     const now = Date.now(), was = state.live?.session; if (!was) return

@@ -33,7 +33,10 @@ const startOver = () => { forgetAll(); location.reload() }
 if (others) others.onmessage = e => { if (e.data === 'replaced') startOver(); else void load() }
 
 async function load(): Promise<void> {
+  const before = version
   const [data, live] = await Promise.all([db.readAll(), db.all('live')])
+  // this tab changed something while reading: what was read may be older than what is on screen
+  if (version !== before) return load()
   const row = live[0] ?? null
   hadSettings = !!data.settings[0]; base = { by: row?.by, rev: row?.rev }
   Object.assign(state, data, { settings: { ...defaults, ...data.settings[0] }, live: row, loads: state.loads + 1 }); changed()
