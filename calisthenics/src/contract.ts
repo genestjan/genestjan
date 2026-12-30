@@ -23,6 +23,7 @@ export interface Media {
   id: string; exerciseId: string; type: 'embed-iframe' | 'local-loop' | 'drawing'
   source: string; poster: string | null; title: string; author: string; authorUrl: string
   licence: string; licenceUrl: string; attribution: string; changes: string | null
+  /** what the picture shows that differs from the written steps */ note?: string
   checkpoints: Checkpoint[]; checkedOn: string; reviewedBy: string | null
 }
 export type BlockKind = 'Straight' | 'Superset' | 'Circuit' | 'Emom' | 'Amrap' | 'Tabata'

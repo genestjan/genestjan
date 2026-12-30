@@ -153,9 +153,7 @@
     "easier": [
       "squat"
     ],
-    "harder": [
-      "bulgarian-split-squat"
-    ]
+    "harder": []
   },
   {
     "id": "split-squat",
@@ -314,9 +312,7 @@
     "easier": [
       "squat"
     ],
-    "harder": [
-      "bulgarian-split-squat"
-    ]
+    "harder": []
   },
   {
     "id": "bulgarian-split-squat",
@@ -751,7 +747,7 @@
     ],
     "steps": [
       "Squeeze your glutes so your hips stay straight.",
-      "Lean forward from the knees as slowly as you can.",
+      "Lean forward from the knees as slowly as you can. At first go only a short way, or use a band to help, and go deeper over weeks.",
       "Catch yourself with your hands when you can no longer hold the descent.",
       "Push off gently and pull with the back of your thighs to return upright."
     ],

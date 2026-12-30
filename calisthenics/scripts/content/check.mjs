@@ -12,12 +12,17 @@ for (const e of full) {
   const n = nodes.find(x => x.id === e.id); if (!n) { say(e.id, 'is not in progressions.json'); continue }
   for (const k of ['name', 'category', 'level', 'equipment', 'measure', 'mastery', 'perSide', 'requires']) if (JSON.stringify(n[k]) !== JSON.stringify(e[k])) say(e.id, `${k} differs from progressions.json`)
   for (const k of ['easier', 'harder', 'warmUp']) for (const i of e[k]) if (!ids.has(i)) say(e.id, `${k} has unknown exercise ${i}`)
+  // The links must agree with the unlock rule: easier is something this one needs, harder is something that needs this one.
+  for (const i of e.easier) if (!e.requires.includes(i)) say(e.id, `easier has ${i}, which it does not require`)
+  for (const i of e.harder) if (!nodes.find(x => x.id === i)?.requires.includes(e.id)) say(e.id, `harder has ${i}, which does not require it`)
+  for (const list of Object.values(e.muscles)) if (list.includes('Core') && list.includes('Abs')) say(e.id, 'a muscle list has both Core and Abs')
 }
 for (const m of media) {
   if (!ids.has(m.exerciseId)) say(m.id, `belongs to unknown exercise ${m.exerciseId}`)
   if (media.some(x => x !== m && x.exerciseId === m.exerciseId && (x.type === 'embed-iframe') === (m.type === 'embed-iframe'))) say(m.id, 'there is already a clip of this kind for the exercise')
   if (m.type === 'embed-iframe' ? !/^[\w-]{11}$/.test(m.source) : !existsSync(new URL(`public/${m.source}`, root))) say(m.id, `source ${m.source} is not valid`)
   if (m.poster && !existsSync(new URL(`public/${m.poster}`, root))) say(m.id, 'poster file is missing')
+  if ('note' in m && !(typeof m.note === 'string' && m.note.trim())) say(m.id, 'note is empty')
   for (const k of ['title', 'author', 'authorUrl', 'licence', 'licenceUrl', 'attribution', 'checkedOn']) if (!m[k]) say(m.id, `${k} is empty`)
 }
 for (const p of programs) for (const d of p.days) for (const b of d.blocks) for (const i of b.items) if (!ids.has(i.exerciseId)) say(p.id, `uses unknown exercise ${i.exerciseId}`)

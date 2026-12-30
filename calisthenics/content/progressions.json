@@ -292,7 +292,8 @@
    "name": "Negative pull-up",
    "category": "pull",
    "equipment": [
-    "pull-up-bar"
+    "pull-up-bar",
+    "bench"
    ],
    "level": 4,
    "measure": "Reps",

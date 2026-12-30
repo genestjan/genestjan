@@ -91,8 +91,7 @@
     ],
     "muscles": {
       "primary": [
-        "Abs",
-        "Core"
+        "Abs"
       ],
       "secondary": [
         "Front shoulders",
@@ -216,7 +215,6 @@
       "plank"
     ],
     "harder": [
-      "hollow-hold",
       "tuck-human-flag"
     ]
   },
@@ -518,7 +516,8 @@
     ],
     "safety": [
       "A tired grip at the top is risky, so finish the set while your hold is still strong.",
-      "Stop for sharp pain in the shoulders, back or backs of the legs."
+      "Stop for sharp pain in the shoulders, back or backs of the legs.",
+      "Use a solid, fixed bar. A door frame bar is not suitable for this."
     ],
     "warmUp": [
       "dead-hang",
@@ -702,8 +701,7 @@
     ],
     "muscles": {
       "primary": [
-        "Abs",
-        "Core"
+        "Abs"
       ],
       "secondary": [
         "Lats",

@@ -25,7 +25,7 @@
       ]
     },
     "setup": [
-      "Choose a fixed bar you can reach from the floor or a box.",
+      "Choose a fixed bar you can reach from the floor, using a box or a small jump if you need it.",
       "Grip it with palms facing away, hands about shoulder width apart, thumbs wrapped round."
     ],
     "steps": [
@@ -126,7 +126,7 @@
       }
     ],
     "safety": [
-      "Use a box so you can step up and down without jumping.",
+      "Use a box or a small jump if you need it to reach the bar, and come down gently.",
       "End the set if your grip is slipping or a shoulder hurts sharply."
     ],
     "warmUp": [
@@ -305,9 +305,7 @@
       "inverted-row",
       "scapular-pull"
     ],
-    "harder": [
-      "negative-pull-up"
-    ]
+    "harder": []
   },
   {
     "id": "negative-pull-up",
@@ -315,7 +313,8 @@
     "category": "pull",
     "level": 4,
     "equipment": [
-      "pull-up-bar"
+      "pull-up-bar",
+      "bench"
     ],
     "measure": "Reps",
     "mastery": {
@@ -339,7 +338,7 @@
       ]
     },
     "setup": [
-      "Put a stable box under the bar, high enough to start with your chin over it.",
+      "Put a stable box or sturdy bench under the bar, high enough to start with your chin over it.",
       "Grip overhand at about shoulder width."
     ],
     "steps": [
@@ -533,7 +532,7 @@
     ],
     "safety": [
       "Give yourself clear space below and behind the bar.",
-      "Come down by lowering, then step onto a box. Do not let go from the top.",
+      "Come down by lowering, then step down, onto a box if you need it. Do not let go from the top.",
       "Stop for sharp pain in a shoulder or elbow."
     ],
     "warmUp": [
@@ -544,7 +543,8 @@
     "readyCheck": [
       "3 sets of 8 clean reps in one session",
       "Chin over the bar and arms straight at the bottom every time",
-      "No swinging or leg drive to finish a rep"
+      "No swinging or leg drive to finish a rep",
+      "Before muscle-ups: you can pull until your chest touches the bar, under control"
     ],
     "easier": [
       "chin-up"
@@ -617,7 +617,7 @@
     "safety": [
       "Check the bar is wide enough for this grip and firmly fixed.",
       "The straight arm's elbow takes a lot of load. Stop if it hurts sharply.",
-      "If you get stuck, use both arms to lower to a straight hang, then step onto a box."
+      "If you get stuck, use both arms to lower to a straight hang, then step down, onto a box if you need it."
     ],
     "warmUp": [
       "dead-hang",
@@ -668,7 +668,7 @@
     "setup": [
       "Use a solid high bar with plenty of room above and in front of it.",
       "Hang with an overhand grip at about shoulder width.",
-      "You should already be strong at pull-ups and dips before trying this."
+      "Before your first try: you can pull until your chest touches the bar, under control, and you are strong at dips."
     ],
     "steps": [
       "Make a small, controlled swing from a slightly arched to a slightly hollow shape.",

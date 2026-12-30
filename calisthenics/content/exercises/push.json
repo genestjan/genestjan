@@ -97,7 +97,6 @@
       ],
       "secondary": [
         "Front shoulders",
-        "Core",
         "Abs"
       ]
     },
@@ -300,7 +299,8 @@
     "readyCheck": [
       "3 sets of 12 clean reps in one session",
       "Your body stays in one line on the last rep",
-      "No set feels harder than 9 out of 10"
+      "No set feels harder than 9 out of 10",
+      "Before dips: on dip bars, you can hold the top support for 20 seconds and lower slowly for 5 seconds"
     ],
     "easier": [
       "knee-push-up"
@@ -413,7 +413,6 @@
       ],
       "secondary": [
         "Triceps",
-        "Core",
         "Abs"
       ]
     },
@@ -582,7 +581,7 @@
     },
     "setup": [
       "Get into a push-up with your hands beside your lower ribs or waist, fingers turned out to the sides.",
-      "Lean forward on your toes until your shoulders are well ahead of your wrists.",
+      "Lean forward on your toes until your shoulders are just ahead of your wrists. Add more lean over weeks.",
       "Round your upper back a little and tuck your hips under."
     ],
     "steps": [
@@ -823,15 +822,16 @@
       ]
     },
     "setup": [
-      "Put a firm folded mat on the floor against a clear, solid wall.",
-      "Place your hands just in front of the mat, fingers towards the wall and slightly wider than your shoulders, leaving room for your head between hands and wall.",
-      "Kick up with your back to the wall until your heels rest on it and your arms are straight."
+      "Lay one firm, flat, non-slip mat along the foot of a clear, solid wall, big enough for your hands, your head and your way in and out.",
+      "Start in a push-up position with the soles of your feet against the bottom of the wall, hands shoulder width apart or slightly wider.",
+      "Walk your feet up the wall while you walk your hands back towards it, into the chest-to-wall handstand from Wall handstand. Leave room for your head."
     ],
     "steps": [
-      "Squeeze your legs together and brace your stomach.",
-      "Bend your elbows and lower slowly, letting your head travel a little towards the wall so hands and head form a triangle.",
+      "Squeeze your legs together, brace your stomach and keep your toes lightly on the wall.",
+      "Bend your elbows and lower slowly, letting your head travel a little away from the wall so hands and head form a triangle.",
       "Touch the mat lightly with the top of your head without putting your weight on it.",
-      "Press up until your arms are straight."
+      "Press up until your arms are straight.",
+      "To finish, walk your hands out while you walk your feet down the wall, back to the push-up position."
     ],
     "breathing": "Breathe in and brace before lowering, then breathe out through the hardest part of the press.",
     "tempo": {
@@ -851,12 +851,13 @@
       },
       {
         "fault": "Crashing onto the head",
-        "fix": "Only go as deep as you can lower slowly, using a taller pile of mats to start."
+        "fix": "Lower only as far as you can control, and add depth over weeks."
       }
     ],
     "safety": [
-      "Practise getting down before you need it, either feet back the way you came or a quarter turn to one side.",
-      "Come down early, while you still have a rep left. Stop at once for neck or sharp shoulder pain.",
+      "To come down, walk your hands out and your feet down. If that is too slow, turn one hand out and step your feet down to the side.",
+      "Practise that exit before you need it. Come down early, while you still have a rep left to walk out.",
+      "Stop at once for neck or sharp shoulder pain, or if you feel dizzy.",
       "Clear the space around you and check that the mat cannot slide."
     ],
     "warmUp": [
@@ -867,7 +868,7 @@
     "readyCheck": [
       "3 sets of 5 clean reps in one session",
       "Your head only brushes the mat on every rep",
-      "You can come down from the wall safely after the last set"
+      "You can walk down from the wall under control after the last set"
     ],
     "easier": [
       "pike-push-up",
@@ -905,6 +906,7 @@
     "setup": [
       "Stand between two solid dip bars and grip them with straight wrists.",
       "Jump or step up until your arms are straight and your shoulders are pushed down.",
+      "Before your first full dip: hold this top support for 20 seconds, and lower slowly for 5 seconds.",
       "Lean your chest slightly forward and keep your legs still."
     ],
     "steps": [

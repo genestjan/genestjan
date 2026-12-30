@@ -5,9 +5,12 @@ export const Out = ({ href, children }: { href: string; children: string }) => <
 
 export const SafetyText = () => <ul>
   <li>This app is not medical advice.</li>
-  <li>Stop at once if you feel sharp pain or chest pain, or if you feel faint or dizzy.</li>
-  <li>Ask a doctor before you start if you have a health condition, are pregnant, or are coming back from an injury.</li>
-  <li>Check that bars, benches and rings can hold you, and give yourself room to step off safely.</li>
+  <li>Stop at once if you feel sharp pain, chest pain, unusual breathlessness, or feel faint or dizzy. If it does not pass quickly, call your local emergency number.</li>
+  <li>Ask a doctor first if you have a health condition, are pregnant or are coming back from an injury.</li>
+  <li>If you are under 18, train only with a parent or guardian's agreement and supervision.</li>
+  <li>Check every bar, bench and ring before each session. Do not swing, do muscle-ups or hang upside down on a door frame bar.</li>
+  <li>Before any handstand, clear the space around you and practise how to come down.</li>
+  <li>Give yourself room to step off safely.</li>
 </ul>
 
 export const PrivacyText = () => <>
