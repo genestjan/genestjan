@@ -1,0 +1,24 @@
+.today header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.today .cols,.today .tcol{display:grid;gap:18px;align-content:start}
+.today{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
+.eyebrow{color:var(--red-ink);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+.upnext{border-color:var(--red);background:linear-gradient(160deg,color-mix(in srgb,var(--red) 12%,var(--panel)),var(--panel) 55%)}
+.block ul{list-style:none;padding:0;margin:4px 0 0}.block li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line)}.block li+li{margin:0}.block li .num{text-align:right;flex:none}
+.adjusted{display:grid;gap:6px;padding:12px;border-radius:10px;background:var(--panel2)}.adjusted .off{color:var(--soft);text-decoration:line-through}
+.warn{color:var(--gold);font-weight:700}.good{color:var(--good);font-weight:700;display:flex;align-items:center;gap:6px}
+.start-dock{position:fixed;inset:auto 0 calc(63px + env(safe-area-inset-bottom));z-index:4;padding:10px 16px;background:linear-gradient(transparent,var(--bg) 35%)}.start-dock .btn{max-width:620px;display:flex;margin:auto}
+.streak{display:flex;gap:14px;align-items:center}.streak>b{font:600 46px/1 Orbitron,sans-serif;color:var(--red-ink)}.streak small{display:block}
+.week{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.week li{display:grid;justify-items:center;padding:6px 0;border-radius:10px;border:1px solid var(--line);font-size:13px;line-height:1.3}.week li+li{margin:0}
+.week b{font-family:Orbitron,sans-serif;font-size:16px}.week small{font-size:11px;font-weight:700;min-height:14px}
+.week .did{background:var(--deep);border-color:var(--red);color:#fff}.week .is{border:2px solid var(--gold)}
+.scale{border:0;margin:0;padding:0}.scale legend{font-weight:700;padding-bottom:4px}.scale>div{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.scale .btn{flex-direction:column;gap:0;padding:6px 2px;min-height:56px}.scale small{font-size:12px;font-weight:500;line-height:1.15}
+.challenges progress{width:100%;height:8px;border:0;border-radius:99px;overflow:hidden;background:var(--panel2);appearance:none}
+.challenges progress::-webkit-progress-bar{background:var(--panel2)}.challenges progress::-webkit-progress-value{background:var(--red)}.challenges progress::-moz-progress-bar{background:var(--red)}
+.mine ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.mine li{display:flex;gap:8px;align-items:center}.mine li+li{margin:0}.mine li>span{flex:1}.mine b,.mine small{display:block}
+.program-list{display:grid;gap:14px}.program-list .panel{align-content:start}.program-list dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font-size:15px}.program-list dt{color:var(--soft)}.program-list dd{margin:0}
+.program-list .warn a{display:block;width:fit-content;padding:12px 0;color:var(--ink)}
+@media(min-width:768px){.today .cols{grid-template-columns:1fr 1fr}.program-list{grid-template-columns:1fr 1fr}}
+@media(min-width:768px){.today{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.start-dock{position:static;order:-1;padding:0;background:none}.start-dock .btn{max-width:none}}
+/* Room for the floating button back to a running workout. */
+#app:has(>.resume) .today{padding-bottom:calc(170px + env(safe-area-inset-bottom))}

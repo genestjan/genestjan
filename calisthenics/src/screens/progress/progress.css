@@ -1,0 +1,22 @@
+.stats-page .cols,.stats-page .pcol{display:grid;gap:18px;align-content:start}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stats p{display:grid;gap:2px}.stats small{color:var(--soft);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em}.stats b{font:600 34px/1.1 Orbitron,sans-serif}.stats p:first-child b{color:var(--red-ink)}
+.xp{height:12px;border-radius:99px;background:var(--panel2);overflow:hidden}.xp i{display:block;height:100%;background:linear-gradient(90deg,var(--deep),var(--red))}
+.lvl{border-color:var(--red)}
+.month{display:flex;align-items:center;justify-content:space-between}
+.grid-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.grid-days>span{font-size:13px;color:var(--soft);font-weight:700}
+.calendar{padding-inline:8px}
+.day{min-height:48px;padding:0;border-radius:10px;border:1px solid transparent;background:none;display:grid;place-content:center;line-height:1.1;font-family:Orbitron,sans-serif;font-size:14px}
+.day small{font:700 11px/1 Barlow,sans-serif}.day.did{background:var(--deep);color:#fff}.day.is{border:2px solid var(--gold)}.day[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
+.sets,.list,.trophies{list-style:none;margin:0;padding:0;display:grid}.sets li+li,.list li+li,.trophies li+li{margin:0}
+.sets li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:6px 0}.sets li>span{flex:1;overflow-wrap:anywhere}.sets b,.sets small,.list b,.list small,.trophies b,.trophies small{display:block}.note{font-style:italic;white-space:pre-wrap}
+.list{gap:6px}.row-btn{width:100%;justify-content:space-between;text-align:left}.row-btn small{font-weight:500}
+.bests a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;text-decoration:none;border-bottom:1px solid var(--line)}.bests strong{font:600 18px/1 Orbitron,sans-serif;color:var(--red-ink);white-space:nowrap}
+.trophies li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.trophies .icon{color:var(--soft);margin-top:2px}.trophies .won .icon,.trophies .won .state{color:var(--gold)}.trophies .state{font-weight:700;color:var(--soft)}
+.chart{margin:0;display:grid;gap:6px}.chart figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.readout{font-size:15px}
+.chart svg{display:block;touch-action:pan-y}.chart text{fill:var(--soft);font-size:12px}.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .mark{fill:var(--red);opacity:.65}.chart .mark.on{opacity:1}.chart .line{fill:none;stroke:var(--red);stroke-width:2;stroke-linejoin:round}.chart .dot{fill:var(--red);stroke:var(--panel);stroke-width:2}.chart .hit{fill:transparent}
+.chart summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-size:15px;font-weight:700;color:var(--soft)}
+.chart table{width:100%;border-collapse:collapse;font-size:15px}.chart th,.chart td{padding:4px;border-bottom:1px solid var(--line);text-align:left}.chart td,.chart thead th+th{text-align:right}
+@media(min-width:768px){.stats-page .cols{grid-template-columns:1fr 1fr}.stats-page .cols>.pcol:only-child{grid-column:1/-1}}
+/* Room for the floating button back to a running workout. */
+#app:has(>.resume) .stats-page{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
