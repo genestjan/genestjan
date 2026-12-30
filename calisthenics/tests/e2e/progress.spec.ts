@@ -44,7 +44,7 @@ test('a day is fitted to the last session, says what changed, and can be put bac
 test('choosing a program shows what it needs and puts it next', async ({ page }) => {
   await openApp(page, '')
   await expect(page.getByRole('heading', { name: 'Minimalist 20 Minutes: Every minute' })).toBeVisible()
-  await page.getByRole('link', { name: 'Choose a program' }).click()
+  await page.getByRole('link', { name: 'Choose a programme' }).click()
   await expect(page.getByRole('button', { name: /^Choose / })).toHaveCount(5)
   const ppl = region(page, 'Push, Pull, Legs')
   await expect(ppl).toContainText('You do not have: dip bars, pull-up bar.')

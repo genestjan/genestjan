@@ -68,7 +68,7 @@ export function Result({ equipment, mastered }: { equipment: string[]; mastered:
   const kept = state.overrides.filter(o => o.reason === 'User')
   const done = new Set(ask('tree.states', { nodes: NODES, logs: state.sets, overrides: [...kept, ...baselineRows(mastered, kept)], equipment }).states.filter(s => s.state === 'Mastered').map(s => s.id))
   const pick = suggestProgram(PROGRAMS, equipment, done)
-  return pick && <section class="panel"><h2>A program for you</h2><h3>{pick.program.name}</h3><p>{pick.reason}</p><p class="soft small">You can change it on the Today screen at any time.</p></section>
+  return pick && <section class="panel"><h2>A programme for you</h2><h3>{pick.program.name}</h3><p>{pick.reason}</p><p class="soft small">You can change it on the Today screen at any time.</p></section>
 }
 export function Starts({ starts, onOpen }: { starts: Ops['place'][1]['starts']; onOpen?: (id: string) => void }) {
   return <section class="panel"><h2>Where you start on each path</h2><div class="starts">{starts.map(s => <a class="btn start" href={href('exercise', s.exerciseId)} onClick={e => { if (onOpen) { e.preventDefault(); onOpen(s.exerciseId) } }}>

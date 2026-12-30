@@ -53,7 +53,7 @@ function NextWorkout({ program, dayIndex, today, reason }: { program: Program; d
       <h2>{program.name}: {name}</h2>
       {reason && <p>{reason}</p>}
       <DayPlan program={program} plan={plan} />
-      <a class="btn" href={href('today', 'programs')}>Choose a program</a>
+      <a class="btn" href={href('today', 'programs')}>Choose a programme</a>
     </section>
     {plan.can && <div class="start-dock"><button class="btn main big" onClick={() => void plan.start()}><Icon name="play" fill />Start {name}</button></div>}
   </>
