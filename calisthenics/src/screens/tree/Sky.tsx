@@ -1,6 +1,6 @@
 import type { Category, Node, NodeState } from '../../contract.ts'
 import { Icon } from '../../ui/kit.tsx'
-import { blocks, lacking } from '../exercise/shared.tsx'
+import { lacking, met } from '../exercise/shared.tsx'
 import { layout } from './layout.ts'
 
 export const CELL_W = 112, CELL_H = 116
@@ -18,7 +18,7 @@ export function Sky({ items, lanes, states, onPick }: { items: Node[]; lanes: [C
   const l = measure(items, lanes), shown = new Set(items.map(n => n.id))
   const ring = (id: string) => { const p = l.at.get(id)!; return { x: p.x, y: p.y - CELL_H / 2 + RING_Y + 4 + l.head } }
   const links = items.flatMap(n => n.requires.filter(r => shown.has(r)).map(r => {
-    const a = ring(r), b = ring(n.id), lit = !blocks(r, states.get(n.id)!.missing), mid = Math.max(a.y + 40, b.y - CELL_H / 2)
+    const a = ring(r), b = ring(n.id), lit = met(r, states.get(n.id)!, states), mid = Math.max(a.y + 40, b.y - CELL_H / 2)
     // Down out of the parent, across just above the child, then into its ring.
     return { key: `${r}>${n.id}`, lit, d: `M${a.x} ${a.y}C${a.x} ${mid} ${b.x} ${a.y + (mid - a.y) * .4} ${b.x} ${b.y - R}` }
   }))

@@ -5,7 +5,7 @@ import { href } from '../../router.ts'
 import { treeStates, useApp } from '../../state.ts'
 import { CATEGORIES, StateTag } from '../../ui/Exercise.tsx'
 import { Sheet } from '../../ui/kit.tsx'
-import { Progress, TrainAnyway, blocks, lacking, standard } from '../exercise/shared.tsx'
+import { Progress, TrainAnyway, lacking, met, standard } from '../exercise/shared.tsx'
 import { PanZoom } from './PanZoom.tsx'
 import { Sky } from './Sky.tsx'
 import './tree.css'
@@ -32,7 +32,7 @@ function Details({ id, s, states, onClose }: { id: string; s: NodeState; states:
     {!s.available && <p class="nokit">You do not have the equipment: {kit.join(', ')}.</p>}
     <div><h3>To unlock</h3>
       {n.requires.length === 0 ? <p class="soft">Nothing. This is a starting point.</p> : <ul>{n.requires.map(r => <li key={r}>
-        <a href={href('exercise', r)}>{nameOf(r)}</a>: {standard(node(r)!)}. <b>{states.get(r)?.state === 'Mastered' ? 'Done.' : blocks(r, s.missing) ? 'Still to do.' : 'Not needed: you do not have its equipment.'}</b>
+        <a href={href('exercise', r)}>{nameOf(r)}</a>: {standard(node(r)!)}. <b>{states.get(r)?.state === 'Mastered' ? 'Done.' : met(r, s, states) ? 'Not needed: you do not have its equipment.' : 'Still to do.'}</b>
       </li>)}</ul>}
     </div>
     <div><h3>To master</h3><p>{standard(n)}, with good form.</p></div>
@@ -86,7 +86,7 @@ export default function Tree() {
         <div class="sky phone"><Sky items={path} lanes={CATEGORIES.filter(x => x[0] === cat)} states={states} onPick={setChosen} /></div>
       </>}
     {view === 'sky' && <ul class="legend small soft" aria-label="Key">
-      <li><i class="key Locked" />Locked</li><li><i class="key Training" />Training</li><li><i class="key Mastered" />Mastered</li><li><i class="key line" />Step complete</li>
+      <li><i class="key Locked" />Locked</li><li><i class="key Training" />Training</li><li><i class="key Mastered" />Mastered</li><li><i class="key line" />Requirement met</li>
       {!wide && <li><b>+1</b> also needs another category</li>}
     </ul>}
     {chosen && s && <Details key={chosen} id={chosen} s={s} states={states} onClose={() => setChosen(null)} />}
