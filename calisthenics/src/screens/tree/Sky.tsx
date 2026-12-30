@@ -1,10 +1,10 @@
 import type { Category, Node, NodeState } from '../../contract.ts'
 import { Icon } from '../../ui/kit.tsx'
 import { lacking, met } from '../exercise/shared.tsx'
-import { layout } from './layout.ts'
+import { layout, route, toPath } from './layout.ts'
 
 export const CELL_W = 112, CELL_H = 116
-const RING_Y = 28, HEAD = 48, R = 26
+const CELL = { w: CELL_W, h: CELL_H, ring: 32, r: 26 }, HEAD = 48
 const ICON = { Locked: 'lock', Training: 'play', Mastered: 'check' } as const
 
 /** Where the graph sits and how big it is, for the pan and zoom around it. */
@@ -16,12 +16,10 @@ export function measure(items: Node[], lanes: [Category, string][]) {
 
 export function Sky({ items, lanes, states, onPick }: { items: Node[]; lanes: [Category, string][]; states: Map<string, NodeState>; onPick(id: string): void }) {
   const l = measure(items, lanes), shown = new Set(items.map(n => n.id))
-  const ring = (id: string) => { const p = l.at.get(id)!; return { x: p.x, y: p.y - CELL_H / 2 + RING_Y + 4 + l.head } }
-  const links = items.flatMap(n => n.requires.filter(r => shown.has(r)).map(r => {
-    const a = ring(r), b = ring(n.id), lit = met(r, states.get(n.id)!, states), mid = Math.max(a.y + 40, b.y - CELL_H / 2)
-    // Down out of the parent, across just above the child, then into its ring.
-    return { key: `${r}>${n.id}`, lit, d: `M${a.x} ${a.y}C${a.x} ${mid} ${b.x} ${a.y + (mid - a.y) * .4} ${b.x} ${b.y - R}` }
-  }))
+  const ring = (id: string) => { const p = l.at.get(id)!; return { x: p.x, y: p.y - CELL_H / 2 + CELL.ring + l.head } }
+  const links = items.flatMap(n => n.requires.filter(r => shown.has(r)).map(r => (
+    { key: `${r}>${n.id}`, lit: met(r, states.get(n.id)!, states), d: toPath(route(ring(r), ring(n.id), CELL, items.findIndex(x => x.id === r))) }
+  ))).sort((a, b) => Number(a.lit) - Number(b.lit)) // lit lines are drawn last, so they stay on top
   return <div class="canvas" style={`width:${l.width}px;height:${l.total}px`}>
     <svg width={l.width} height={l.total} viewBox={`0 0 ${l.width} ${l.total}`} aria-hidden="true">
       {links.map(k => <path key={k.key} class={k.lit ? 'link lit' : 'link'} d={k.d} />)}

@@ -2,7 +2,7 @@
 .page.tree .top h1{font:600 24px Orbitron,sans-serif;text-transform:uppercase;letter-spacing:.06em}
 .switcher{display:flex;gap:6px}
 .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.cats .chip{display:flex;justify-content:space-between;gap:6px;padding:8px 14px;border-radius:12px}.cats .num{font:600 12px/2 Orbitron,sans-serif}
+.cats .chip{display:flex;justify-content:space-between;gap:6px;padding:8px 10px;border-radius:12px}.cats .num{font:600 11px/2.2 Orbitron,sans-serif}
 .tally{font-size:14px;color:var(--soft);font-weight:500}.tally .num{font-family:Orbitron,sans-serif}
 /* The sky stays dark in the light theme too. */
 .sky{--bg:#0b0c10;--panel:#14161d;--panel2:#1c1f28;--line:#2c313c;--ink:#f1f4f9;--soft:#a9b1c0;--red-ink:#ff5a60;--good:#4cd787;color:var(--ink);position:relative;border:1px solid var(--line);border-radius:18px;
@@ -12,7 +12,7 @@
 .sky.wide .port{height:max(480px,calc(100dvh - 140px));overflow:clip;touch-action:none;cursor:grab;user-select:none;border-radius:18px}.sky.wide .port:active{cursor:grabbing}
 .move{transform-origin:0 0;width:max-content}
 .zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}.zoom .btn{min-width:48px;background:#1c1f28;color:#f1f4f9}
-.canvas{position:relative}.canvas>svg{position:absolute;inset:0;pointer-events:none}
+.canvas{position:relative}.canvas>svg{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .link{fill:none;stroke:#3a404d;stroke-width:2;stroke-dasharray:4 5}
 .link.lit{stroke:#d8dee9;stroke-dasharray:none;opacity:.75;filter:drop-shadow(0 0 3px #ff1e27)}
 .lane{position:absolute;top:8px;display:grid;justify-items:center;line-height:1.2}
