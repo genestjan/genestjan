@@ -1,0 +1,26 @@
+// The Android app: a small shell that opens https://genestjanramirez.com/calisthenics/ full screen in the phone's own browser
+// (a Trusted Web Activity). The app itself is the website, so it updates itself. See docs/ANDROID.md.
+plugins { id 'com.android.application' version '8.9.1' }
+
+android {
+    namespace 'com.genestjanramirez.calisthenics'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.genestjanramirez.calisthenics'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    buildTypes {
+        release {
+            // Not signed here: the key is never in this repository or on GitHub.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+    lint { abortOnError true; checkReleaseBuilds true }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

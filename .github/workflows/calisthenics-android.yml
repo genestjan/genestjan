@@ -1,0 +1,39 @@
+name: Build Calisthenics Android app
+
+# Builds the UNSIGNED Android shell and puts it on the "calisthenics-android-build" prerelease.
+# It is signed away from GitHub, then committed as public/calisthenics-app/Calisthenics.apk. See calisthenics/docs/ANDROID.md.
+on:
+  push:
+    branches: [claude/awesome-euler-uqqvs4]
+    paths: ['calisthenics/android/**', '.github/workflows/calisthenics-android.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: calisthenics-android
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.9 }
+      - run: gradle --no-daemon :app:lintRelease :app:assembleRelease
+        working-directory: calisthenics/android
+      - name: Hand over the unsigned file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp calisthenics/android/app/build/outputs/apk/release/app-release-unsigned.apk Calisthenics-unsigned.apk
+          sha256sum Calisthenics-unsigned.apk
+          gh release view calisthenics-android-build >/dev/null 2>&1 || gh release create calisthenics-android-build --prerelease --target "$GITHUB_SHA" \
+            --title "Calisthenics Android build (unsigned, not for installing)" --notes "Build output only. Get the app at https://genestjanramirez.com/calisthenics-app/"
+          gh release upload calisthenics-android-build Calisthenics-unsigned.apk --clobber

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Calisthenics</string>
+    <string name="provider_authority" translatable="false">com.genestjanramirez.calisthenics.files</string>
+    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://genestjanramirez.com\" } }]</string>
+    <color name="ink">#0B0C10</color>
+</resources>
