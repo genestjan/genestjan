@@ -1,0 +1,17 @@
+# DRAFT, not active. Publishing needs Jan's yes.
+# Paste these steps into .github/workflows/pages.yml after the Bikemoko steps, and add
+# calisthenics/package-lock.json to cache-dependency-path.
+# Every step is continue-on-error, so a problem here can never stop the main website.
+      - name: Calisthenics install
+        continue-on-error: true
+        run: npm ci
+        working-directory: calisthenics
+      - name: Calisthenics build
+        id: calisthenics
+        continue-on-error: true
+        run: npm run test:content && npm run test:wasm && npm run test:unit && npm run build
+        working-directory: calisthenics
+      - name: Add Calisthenics to the site
+        if: steps.calisthenics.outcome == 'success'
+        continue-on-error: true
+        run: cp -r calisthenics/dist out/calisthenics

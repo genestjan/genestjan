@@ -1,0 +1,18 @@
+# DRAFT, not active. To use it: copy to .github/workflows/calisthenics-media.yml on the default branch.
+# It only reads. A dead video or missing file makes the run fail, and GitHub emails the owner.
+name: Calisthenics media check
+on:
+  schedule: [{ cron: '23 5 * * 2' }]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/media/check_media_health.mjs
+        working-directory: calisthenics
