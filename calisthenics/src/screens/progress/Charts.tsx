@@ -20,7 +20,7 @@ export function Chart({ title, kind, points, min = 0, max, height = 150, unit }:
   return <figure class="chart">
     <figcaption><h3>{title}</h3><p class="readout" aria-live="polite"><span class="soft">{point.label}</span> <b>{point.text}</b></p></figcaption>
     <div ref={ref}>
-      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={`${title}, chart. Latest ${points.at(-1)!.label}: ${points.at(-1)!.text}. Use the arrow keys to read each value.`} tabIndex={0} onKeyDown={move}>
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label={`${title}, chart. Latest ${points.at(-1)!.label}: ${points.at(-1)!.text}. Use the arrow keys to read each value.`} tabindex={0} onKeyDown={move}>
         {[min, (min + top) / 2, top].map(v => <g aria-hidden="true"><line class="grid" x1={left} x2={width - right} y1={y(v)} y2={y(v)} /><text x={left - 6} y={y(v) + 4} text-anchor="end">{Math.round(v * 10) / 10}</text></g>)}
         {kind === 'bars' ? points.map((p, i) => p.value > 0 && <path class={i === shown ? 'mark on' : 'mark'} d={column(x(i) - bar / 2, y(p.value), bar, y(min) - y(p.value))} />)
           : <><polyline class="line" points={points.map((p, i) => `${x(i)},${y(p.value)}`).join(' ')} />{points.map((p, i) => <circle class={i === shown ? 'dot on' : 'dot'} cx={x(i)} cy={y(p.value)} r={i === shown ? 6 : 4} />)}</>}
