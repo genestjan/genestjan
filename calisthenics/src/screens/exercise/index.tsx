@@ -5,7 +5,7 @@ import { Icon, amount } from '../../ui/kit.tsx'
 import { unlockSound } from '../../device/index.ts'
 import { Credit, LoopPlayer } from '../../video/Player.tsx'
 
-export default function ExerciseScreen({ id }: { id: string }) {
+export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
   const app = useApp(), e = exercise(id)
   if (!e) return <main class="page"><h1>Exercise not found</h1></main>
   const clip = offlineClip(e.id), fav = app.favourites.some(f => f.id === id), t = e.tempo
