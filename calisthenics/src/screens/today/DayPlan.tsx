@@ -1,0 +1,38 @@
+import { useState } from 'preact/hooks'
+import type { Block, Program } from '../../contract.ts'
+import { nameOf } from '../../content.ts'
+import { unlockSound } from '../../device/index.ts'
+import { startSession, state } from '../../state.ts'
+import { gearList } from './words.ts'
+import { fitted, hasItems, minutes } from './data.ts'
+import { missingGear, target } from './plan.ts'
+
+const KIND: Record<Block['kind'], string> = { Straight: 'Sets', Superset: 'Superset', Circuit: 'Circuit', Emom: 'Every minute', Amrap: 'As many rounds as you can', Tabata: 'Short intervals' }
+const heading = (b: Block) => b.kind === 'Amrap' ? `${KIND[b.kind]}, ${Math.round(b.durationSec / 60)} min` : b.kind === 'Emom' ? `${KIND[b.kind]} for ${Math.round(b.durationSec / 60)} min`
+  : b.kind === 'Tabata' ? `${KIND[b.kind]}, ${b.rounds} x ${b.workSec} s` : `${KIND[b.kind]}, ${b.rounds} ${b.rounds === 1 ? 'round' : 'rounds'}`
+
+/** One day: what is in it, what was adjusted and why, and a way back to the original. */
+export function useDayPlan(program: Program, dayIndex: number, today: string) {
+  const [original, setOriginal] = useState(false)
+  const written = program.days[dayIndex]!, fit = fitted(written, today), day = original ? written : fit.day
+  const start = () => { unlockSound(); return startSession(day, program.id, dayIndex) }
+  return { day, fit, original, setOriginal, start, can: !state.live && hasItems(written) }
+}
+
+export function DayPlan({ program, plan }: { program: Program; plan: ReturnType<typeof useDayPlan> }) {
+  const { day, fit, original, setOriginal } = plan, missing = missingGear(program, state.settings.equipment)
+  if (!hasItems(day)) return <p class="soft">This workout has no exercises yet.</p>
+  return <>
+    <p class="soft">About <span class="num">{minutes(day)}</span> min</p>
+    {missing.length > 0 && <p class="warn">You still need: {gearList(missing)}.</p>}
+    {day.blocks.map(b => <div class="block"><h3>{heading(b)}</h3><ul>{b.items.map(i => <li><span>{nameOf(i.exerciseId)}</span><span class="soft num">{b.kind === 'Tabata' ? '' : `${target(i.target, i.measure)}${i.perSide ? ' each side' : ''}`}</span></li>)}</ul></div>)}
+    {(fit.changes.length > 0 || fit.notes.length > 0) && <div class="adjusted">
+      {fit.changes.length > 0 && <>
+        <p><b>{original ? 'Using the original numbers' : 'Adjusted to your last session'}</b></p>
+        <ul class={original ? 'off' : undefined}>{fit.changes.map(c => <li>{c}</li>)}</ul>
+        <label class="tick"><input type="checkbox" checked={original} onChange={e => setOriginal(e.currentTarget.checked)} /><span>Use the original plan</span></label>
+      </>}
+      {fit.notes.map(n => <p>{n}</p>)}
+    </div>}
+  </>
+}
