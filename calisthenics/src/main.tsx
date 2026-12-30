@@ -6,6 +6,7 @@ import './screens/session/session.css'
 import { App } from './app.tsx'
 import { boot } from './state.ts'
 import { readAll } from './storage/db.ts'
+import { registerOffline } from './offline.ts'
 
 const root = document.getElementById('app')!
 
@@ -16,3 +17,4 @@ function broken(err: unknown) {
     <button class="btn" onClick={async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: 'calisthenics', schemaVersion: 1, exportedAt: Date.now(), data: await readAll() })], { type: 'application/json' })); a.download = 'calisthenics-backup.json'; a.click() }}>Save my backup</button></main>, root)
 }
 boot().then(() => { render(<App />, root) }, broken)
+registerOffline()

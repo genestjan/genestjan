@@ -15,7 +15,8 @@
     "engine": "sh scripts/engine/build.sh",
     "test:engine": "sh scripts/engine/test.sh",
     "test:wasm": "node --test engine/tests-wasm/*.test.mjs",
-    "test:content": "node scripts/content/check.mjs",
+    "test:content": "node scripts/content/check.mjs --complete",
+    "test:media": "node scripts/media/check_media_health.mjs",
     "test:unit": "node --test \"src/**/*.test.ts\"",
     "test:e2e": "playwright test --trace off",
     "verify": "node scripts/verify.mjs"
