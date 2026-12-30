@@ -4,7 +4,7 @@ Source: Jan's brand sheet and four-screen design sheet, 2026-12-30. Tagline: Mas
 
 ## Logo
 `src/brand/mark3d.js` draws the emblem live in 3D. No library, no image files. `lockup.js` adds the full name.
-Demo page: `src/brand/index.html`.
+Demo page: `src/brand/demo.html`.
 
 | Seen in the first version | Done about it |
 |---|---|

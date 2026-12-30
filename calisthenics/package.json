@@ -32,5 +32,8 @@
     "ajv-formats": "3.0.1",
     "typescript": "7.1.2",
     "vite": "8.4.6"
+  },
+  "overrides": {
+    "playwright-core": "1.63.0"
   }
 }

@@ -29,3 +29,6 @@ a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}button{c
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:1100px){.tabs{inset:0 auto 0 0;flex-direction:column;justify-content:flex-start;border-top:0;border-right:1px solid var(--line);padding:20px 0;width:104px}.tabs a{flex:none;min-height:76px}body.tabbed{padding-left:104px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+.tag .icon{width:16px;height:16px;vertical-align:-3px;margin-right:4px}.state-Mastered{color:var(--good)}.state-Training{color:var(--red-ink)}.state-Locked{color:var(--soft)}
+.thumb{display:grid;place-items:center;aspect-ratio:1;width:64px;flex:none;border-radius:10px;overflow:hidden;background:#eef0f3}.thumb img{width:100%;height:100%;object-fit:contain}
+.picks{display:grid;gap:8px}.pick{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:8px 12px 8px 8px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.pick b,.pick small{display:block}
