@@ -93,6 +93,7 @@ A rest of 0 makes no step. There is never a rest at the very end. A timed hold t
 
 **Cues.** Timed steps: `Tick` at 3, 2 and 1 seconds before the end (only when longer than 3 s), `Half` half way when
 20 s or longer. Rep steps with a tempo: `repMs` is one rep, with `Down`, `Pause`, `Up`, `Top` at their offsets, parts of 0 left out.
+The order is down, pause, up, top, or up, top, down, pause when the tempo has `upFirst` (a rep that starts by going up).
 
 **Clock.** A running timed step has `endsAtMs`. `Tick` moves past every step that has ended; the next one starts at the
 previous end, not at now, so time never drifts. It stops at the first step without a clock.

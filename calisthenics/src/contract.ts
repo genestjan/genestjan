@@ -5,7 +5,8 @@ export type Measure = 'Reps' | 'Seconds'
 export type Side = 'Both' | 'Left' | 'Right'
 export type Form = 'Clean' | 'Ok' | 'BrokeDown'
 export interface Mastery { sets: number; target: number }
-export interface Tempo { down: number; pause: number; up: number; top: number }
+/** upFirst: the rep starts by going up, as in a pull-up or a bridge. Left out means it starts by going down. */
+export interface Tempo { down: number; pause: number; up: number; top: number; upFirst?: boolean }
 export interface Load { kind: 'None' | 'Weight' | 'Band'; amount: number }
 
 /** The part of an exercise the engine needs. The engine ignores any other field. */
