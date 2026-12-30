@@ -67,3 +67,20 @@ wrist extensor lowering for elbows, skin the cat, tuck back lever, advanced tuck
 
 **Why.** It answers touch, fits any screen, works offline and is about 27 KB before compression.
 **Rejected.** A video or GIF (cannot react), Lottie (flat, needs a player), three.js (large for one logo).
+
+## ADR-007: Videos play inside the app, in a plain iframe (2026-12-30)
+
+**Decision.** The owner's rule: videos never open the browser or the YouTube app. The app has no button or
+link that leads to a video or channel. The player is an iframe from `youtube-nocookie.com`, and our buttons
+talk to it with `postMessage`, using the messages open-source players use (checked against
+[Vidstack](https://github.com/vidstack/player) 1.15.7, MIT; no code copied). No script from YouTube is loaded.
+
+**Why.** The video plays even if no message ever comes back, nothing from another site runs in our page,
+and the content policy gets shorter.
+
+**Limits.** The message format is not documented by YouTube and may change; playback does not depend on it.
+YouTube's own title and logo inside the player can still lead to YouTube. Removing them would mean a
+`sandbox` or something drawn over the player, and YouTube's rules allow neither. The YouTube Terms of
+Service link stays, as those rules ask for it.
+
+**Rejected.** YouTube's IFrame API script (third-party code in the page, and nothing plays if it is blocked).

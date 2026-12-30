@@ -284,8 +284,8 @@ test('a workout left lying about is only as long as it was used', async ({ page 
 })
 
 test('an open YouTube player is taken away when a sheet opens or the drawer closes', async ({ page }) => {
-  // stands in for YouTube's script, which this machine cannot reach
-  await page.route('https://www.youtube.com/iframe_api', r => r.fulfill({ contentType: 'text/javascript', body: `window.YT = { Player: class { constructor(el) { this.f = document.createElement('iframe'); el.replaceWith(this.f) } getIframe() { return this.f } destroy() { this.f.remove() } } }; window.onYouTubeIframeAPIReady()` }))
+  // stands in for YouTube's player page, which this machine cannot reach
+  await page.route('https://www.youtube-nocookie.com/**', r => r.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>stand-in</title>' }))
   await live(page, [block('Straight', [reps('squat', 12)])])
   const player = page.locator('iframe'), start = async () => { const online = button(page, 'Online video'); if (await online.getAttribute('aria-pressed') !== 'true') await online.click(); await page.getByRole('button', { name: /^Play/ }).first().click() }
   await button(page, 'Video').click(); await start(); await expect(player).toHaveCount(1)

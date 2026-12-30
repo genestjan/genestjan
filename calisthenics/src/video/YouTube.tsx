@@ -1,33 +1,15 @@
 import type { ComponentChildren } from 'preact'
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import type { Checkpoint, Media } from '../contract.ts'
 import { Icon } from '../ui/kit.tsx'
-import { Checkpoints, Credit, RATES } from './Player.tsx'
+import { Checkpoints, Credit, RATES, url } from './Player.tsx'
 
 // YouTube's rules, which this file keeps: its own player, at least 200 x 200 px, nothing drawn over it,
 // nothing stored, and our controls sit outside it. Nothing is sent to YouTube before a tap.
-interface YTPlayer {
-  playVideo(): void; destroy(): void; getIframe(): HTMLIFrameElement; getCurrentTime(): number; seekTo(sec: number, allowSeekAhead: boolean): void
-  getAvailablePlaybackRates(): number[]; setPlaybackRate(rate: number): void; isMuted(): boolean; mute(): void; unMute(): void
-}
-interface YTApi { Player?: new (el: HTMLElement, options: object) => YTPlayer }
-type YTWindow = Window & { YT?: YTApi; YTConfig?: unknown; onYouTubeIframeAPIReady?: () => void }
-
-const WAIT_MS = 12_000
-let loading: Promise<YTApi> | null = null
-/** Adds YouTube's script once. A failed try is cleared away, so the next one starts fresh. */
-function loadApi(): Promise<YTApi> {
-  const w = window as YTWindow
-  if (w.YT?.Player) return Promise.resolve(w.YT)
-  return loading ??= new Promise<YTApi>((ok, fail) => {
-    const script = document.createElement('script')
-    const failed = () => { clearTimeout(timer); loading = null; script.remove(); document.getElementById('www-widgetapi-script')?.remove(); delete w.YT; delete w.YTConfig; fail(new Error('YouTube did not load')) }
-    const timer = setTimeout(failed, WAIT_MS)
-    w.onYouTubeIframeAPIReady = () => { clearTimeout(timer); ok(w.YT!) }
-    script.src = 'https://www.youtube.com/iframe_api'; script.onerror = failed
-    document.head.append(script)
-  })
-}
+// We load no script from YouTube. The frame is a plain embed, and our buttons talk to it with postMessage.
+const HOST = 'https://www.youtube-nocookie.com'
+const ORIGINS = [HOST, 'https://www.youtube.com']
+const WAIT_MS = 12_000, ASK_MS = 250
 
 export function useOnline(): boolean {
   const [online, set] = useState(navigator.onLine)
@@ -40,7 +22,6 @@ export function useOnline(): boolean {
 }
 
 const WHY: Record<string, string> = {
-  api: 'YouTube did not load. Something on this network may be blocking it.',
   offline: 'You are offline, so the video cannot play.',
   2: 'The address of this video is wrong.',
   5: 'This video cannot play in this browser.',
@@ -50,83 +31,107 @@ const WHY: Record<string, string> = {
   153: 'YouTube could not tell which app is asking, so it refused to play.',
 }
 
-/** The online video. `fallback` is what to show instead when it cannot play. */
-export function YouTubePlayer({ media, fallback }: { media: Media; fallback?: ComponentChildren }) {
-  const online = useOnline()
-  const [started, setStarted] = useState(false), [error, setError] = useState<string | null>(null), [ready, setReady] = useState(false), [attempt, setAttempt] = useState(0)
-  const [rates, setRates] = useState<number[]>([]), [rate, setRate] = useState(1), [muted, setMuted] = useState(false), [ab, setAb] = useState<[number | null, number | null]>([null, null])
-  const mount = useRef<HTMLDivElement>(null), player = useRef<YTPlayer | null>(null)
+interface Heard { rates: number[]; rate: number; muted: boolean }
+const UNHEARD: Heard = { rates: [], rate: 1, muted: false }
+
+/** The online video. `own` is our picture of the exercise, and `fallback` is what to show when the video cannot play. */
+export function YouTubePlayer({ media, own, fallback }: { media: Media; own?: Media; fallback?: ComponentChildren }) {
+  const online = useOnline(), line = useId()
+  const [started, setStarted] = useState(false), [error, setError] = useState<string | null>(null), [attempt, setAttempt] = useState(0)
+  const [answered, setAnswered] = useState(false), [silent, setSilent] = useState(false), [heard, setHeard] = useState(UNHEARD)
+  const [ab, setAb] = useState<[number | null, number | null]>([null, null]), [noPicture, setNoPicture] = useState(false)
+  const frame = useRef<HTMLIFrameElement>(null), origin = useRef(HOST), asking = useRef(0), time = useRef(0), loop = useRef(ab)
+  loop.current = ab
+
+  const post = (message: object) => frame.current?.contentWindow?.postMessage(JSON.stringify(message), origin.current)
+  const command = (func: string, ...args: unknown[]) => post({ event: 'command', func, args })
+  const seek = (sec: number) => { time.current = sec; command('seekTo', sec, true) }
+  const listen = () => {
+    clearInterval(asking.current)
+    const ask = () => post({ event: 'listening', id: attempt + 1, channel: 'widget' })
+    ask(); asking.current = window.setInterval(ask, ASK_MS)
+  }
 
   useEffect(() => { if (started && !online) setError('offline') }, [started, online])
   const broken = error != null
-  useEffect(() => {
-    if (!started || broken || !navigator.onLine) return
-    let dead = false, made: YTPlayer | undefined
-    // A frame that never answers is a failure too.
-    const timer = setTimeout(() => setError('api'), WAIT_MS)
-    loadApi().then(api => {
-      if (dead || !mount.current) return
-      const target = document.createElement('div') // YouTube swaps this for its frame, so Preact must not own it.
-      mount.current.replaceChildren(target)
-      made = new api.Player!(target, {
-        host: 'https://www.youtube-nocookie.com', videoId: media.source, width: '100%', height: '100%',
-        playerVars: { playsinline: 1, rel: 0, origin: location.origin },
-        events: {
-          onReady: () => {
-            if (dead || !made) return
-            clearTimeout(timer); player.current = made; setReady(true)
-            const offered = made.getAvailablePlaybackRates(); setRates(RATES.filter(r => offered.includes(r))); setMuted(made.isMuted())
-            made.getIframe().title = media.title; made.playVideo()
-          },
-          onError: (e: { data: number }) => { if (!dead) { clearTimeout(timer); setError(String(e.data)) } },
-          onPlaybackRateChange: (e: { data: number }) => { if (!dead) setRate(e.data) },
-        },
-      })
-    }).catch(() => { if (!dead) { clearTimeout(timer); setError('api') } })
-    return () => { dead = true; clearTimeout(timer); player.current = null; made?.destroy(); mount.current?.replaceChildren(); setReady(false); setRate(1) }
-  }, [started, broken, attempt, media.source])
-
-  useEffect(() => {
-    const [a, b] = ab
-    if (!ready || a == null || b == null) return
-    const id = setInterval(() => { const p = player.current; if (!p) return; const t = p.getCurrentTime(); if (t >= b || t < a - 2) p.seekTo(a, true) }, 200)
-    return () => clearInterval(id)
-  }, [ab, ready])
+  // A layout effect, so that we are listening before a new frame can load.
+  useLayoutEffect(() => {
+    if (!started || broken) return
+    let known = false
+    const read = (e: MessageEvent) => {
+      if (!frame.current || e.source !== frame.current.contentWindow || !ORIGINS.includes(e.origin) || typeof e.data !== 'string') return
+      let data: { event?: unknown; info?: unknown }
+      try { data = JSON.parse(e.data) ?? {} } catch { return }
+      if (typeof data.event !== 'string') return
+      origin.current = e.origin
+      if (!known) {
+        known = true; clearInterval(asking.current); setAnswered(true); setSilent(false)
+        command('addEventListener', 'onError') // the player reports errors to those who ask for them
+      }
+      if (data.event === 'onError') return setError(String(data.info))
+      if (typeof data.info !== 'object' || !data.info) return
+      const info = data.info as { currentTime?: unknown; progressState?: { current?: unknown }; playbackRate?: unknown; muted?: unknown; availablePlaybackRates?: unknown }
+      const { playbackRate: rate, muted, availablePlaybackRates: offered } = info
+      // Each message holds only what changed.
+      setHeard(h => ({ rates: Array.isArray(offered) ? RATES.filter(r => offered.includes(r)) : h.rates, rate: typeof rate === 'number' ? rate : h.rate, muted: typeof muted === 'boolean' ? muted : h.muted }))
+      const t = info.currentTime ?? info.progressState?.current
+      if (typeof t !== 'number') return
+      time.current = t
+      const [a, b] = loop.current
+      if (a != null && b != null && (t >= b || t < a - 2)) seek(a)
+    }
+    addEventListener('message', read)
+    // No answer is not an error: the video may well be playing. We only offer another go.
+    const timer = setTimeout(() => { if (!known) setSilent(true) }, WAIT_MS)
+    return () => {
+      removeEventListener('message', read); clearTimeout(timer); clearInterval(asking.current)
+      origin.current = HOST; time.current = 0; setAnswered(false); setSilent(false); setHeard(UNHEARD)
+    }
+  }, [started, broken, attempt])
 
   const retry = () => { if (!navigator.onLine) return; setError(null); setAb([null, null]); setAttempt(attempt + 1) }
-  const mark = () => { const t = player.current?.getCurrentTime() ?? 0; setAb(([a, b]) => (a == null ? [t, null] : b == null ? (t > a + .5 ? [a, t] : [a, null]) : [null, null])) }
-  const jump = (c: Checkpoint) => { setAb([c.startSec, c.endSec]); player.current?.seekTo(c.startSec, true) }
+  const mark = () => { const t = time.current; setAb(([a, b]) => (a == null ? [t, null] : b == null ? (t > a + .5 ? [a, t] : [a, null]) : [null, null])) }
+  const jump = (c: Checkpoint) => { setAb([c.startSec, c.endSec]); seek(c.startSec) }
   const why = error ?? (!online && !started ? 'offline' : null)
-  const links = <>
-    <div class="player-links">
-      <a class="btn" href={media.authorUrl} target="_blank" rel="noopener">Channel: {media.author}</a>
-      <a class="btn" href={`https://www.youtube.com/watch?v=${media.source}`} target="_blank" rel="noopener">Watch on YouTube</a>
-    </div>
-    <Credit media={media} />
-  </>
+  const credit = <p class="soft small">Video by {media.author}, on YouTube</p>
+  const again = <button class="btn" onClick={retry}>Try again</button>
 
   if (why) return <>
-    <div class="player"><div class="player-msg" role="alert"><p>{WHY[why] ?? 'This video cannot play.'} {fallback ? 'Our own version is below.' : 'The written steps below still work.'}</p><button class="btn" onClick={retry}>Try again</button></div></div>
-    {fallback}{links}
+    <div class="player"><div class="player-msg" role="alert"><p>{WHY[why] ?? 'This video cannot play.'} {fallback ? 'Our own version is below.' : 'The written steps below still work.'}</p>{again}</div></div>
+    {fallback}{credit}
   </>
-  if (!started) return <>
-    <div class="player yt"><div class="player-msg yt-tile"><p><b>{media.title}</b></p><p class="soft">{media.author}</p><button class="btn main" onClick={() => setStarted(true)}><Icon name="play" fill />Play video</button><p class="soft small">Tapping play contacts YouTube.</p></div></div>
-    {links}
-  </>
+  if (!started) {
+    const picture = own?.type === 'drawing' ? own.source : own?.poster
+    return <>
+      <div class="player yt">
+        <button class="yt-tile" aria-label={`Play video: ${media.title}`} aria-describedby={line} onClick={() => setStarted(true)}>
+          <span class="yt-pic">{picture && !noPicture && <img src={url(picture)} alt="" onError={() => setNoPicture(true)} />}<span class="yt-play"><Icon name="play" fill /></span></span>
+          <b>{media.title}</b>
+        </button>
+        <p class="soft small yt-note" id={line}>Playing contacts YouTube.</p>
+      </div>
+      {credit}
+      {picture && !noPicture && <Credit media={own!} />}
+    </>
+  }
+  const src = `${HOST}/embed/${media.source}?${new URLSearchParams({ enablejsapi: '1', playsinline: '1', rel: '0', autoplay: '1', origin: location.origin })}`
   return <>
     <div class="player yt">
-      <div class="yt-frame" ref={mount} />
-      {!ready && <p class="soft small yt-wait" role="status">Loading the video...</p>}
-      {ready && <>
+      <div class="yt-frame"><iframe key={attempt} ref={frame} src={src} title={media.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" onLoad={listen} /></div>
+      {answered && <>
         <div class="yt-bar">
-          <button class="btn" onClick={() => { const p = player.current; if (p) p.seekTo(Math.max(0, p.getCurrentTime() - 5), true) }}>Back 5 s</button>
+          <button class="btn" onClick={() => seek(Math.max(0, time.current - 5))}>Back 5 s</button>
           <button class="btn" aria-pressed={ab[1] != null} onClick={mark}><Icon name="loop" />{ab[0] == null ? 'Set A' : ab[1] == null ? 'Set B' : 'Clear'}</button>
-          <button class="btn" onClick={() => { const p = player.current; if (!p) return; muted ? p.unMute() : p.mute(); setMuted(!muted) }}><Icon name={muted ? 'mute' : 'sound'} />{muted ? 'Sound on' : 'Sound off'}</button>
+          <button class="btn" onClick={() => { command(heard.muted ? 'unMute' : 'mute'); setHeard({ ...heard, muted: !heard.muted }) }}><Icon name={heard.muted ? 'mute' : 'sound'} />{heard.muted ? 'Sound on' : 'Sound off'}</button>
         </div>
-        <div class="speeds" role="group" aria-label="Speed">{rates.map(r => <button class="btn" aria-pressed={rate === r} onClick={() => player.current?.setPlaybackRate(r)}>{r}x</button>)}</div>
+        {heard.rates.length > 0 && <div class="speeds" role="group" aria-label="Speed">{heard.rates.map(r => <button class="btn" aria-pressed={heard.rate === r} onClick={() => command('setPlaybackRate', r)}>{r}x</button>)}</div>}
         <Checkpoints list={media.checkpoints} onPick={jump} />
       </>}
     </div>
-    {links}
+    {credit}
+    {silent && <>
+      <div class="yt-silent"><p class="soft" role="status">If the video does not play, try again. {fallback ? 'Our own version is below.' : 'The written steps below still work.'}</p>{again}</div>
+      {fallback}
+    </>}
   </>
 }
