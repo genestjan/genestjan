@@ -1,7 +1,7 @@
-.choices{display:grid;gap:8px}.choice{display:grid;justify-items:start;text-align:left;gap:2px;min-height:64px}.choice small{font-weight:500;font-size:15px;opacity:.9}
+.choices{display:grid;gap:8px}.choice{display:grid;justify-content:start;justify-items:start;text-align:left;gap:2px;min-height:64px}.choice small{font-weight:500;font-size:15px;opacity:.9}
 .ticks,.segments{border:0;margin:0;padding:0;display:grid;gap:4px}.ticks legend,.segments legend{font-weight:700;padding:0 0 6px}
 .tick{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}.tick input{width:24px;height:24px;flex:none;margin:0}
 .segments>div{display:flex;gap:8px}.segments .btn{flex:1;padding-inline:8px}
 .answer{display:grid;gap:2px}
-.starts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.starts .start{display:grid;justify-items:start;gap:0;text-align:left}
+.starts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.starts .start{display:grid;justify-content:start;justify-items:start;gap:0;text-align:left}
 @media(min-width:768px){.ticks{grid-template-columns:1fr 1fr;column-gap:16px}.ticks legend{grid-column:1/-1}}

@@ -105,7 +105,7 @@ const PAGES: Record<string, [title: string, note: string, page: () => preact.JSX
   baseline: ['Check my starting point again', 'A few questions, one minute', Baseline],
   backup: ['Backup and export', 'Save, restore or export your data', Backup],
   storage: ['Storage and offline', 'Save clips and see space used', Storage],
-  privacy: ['Privacy', 'Nothing leaves your phone', () => <section class="panel"><PrivacyText /></section>],
+  privacy: ['Privacy', 'What stays on your phone, and YouTube', () => <section class="panel"><PrivacyText /></section>],
   safety: ['Safety', 'Read before you train', () => <section class="panel"><SafetyText /></section>],
   credits: ['Credits and licences', 'Who made the pictures and software', Credits],
   about: ['About', `Version ${version}`, About],
