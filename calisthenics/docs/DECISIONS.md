@@ -35,9 +35,10 @@ the browser's own storage so a core failure cannot lose it.
 written steps. Clips filmed by the owner replace the drawing one exercise at a time.
 
 **Why.** No openly licensed live-action video was found for any of the exercises in the sources we
-could reach. Open drawings or loops of the right movement exist for about 50. Four are only a near
+could reach. Open drawings or loops of the right movement are in use for 52. Four are only a near
 match (step-up, split squat, pseudo-planche push-up, tuck planche) and two have none (band-assisted
-pull-up, shoulder pass-through); those six show written steps until we have our own.
+pull-up, shoulder pass-through). For two more the drawings show a different position (frog stand with
+straight arms, advanced tuck front lever with open hips). Those eight show written steps until we have our own.
 
 **Rejected.** Downloading YouTube clips (not allowed), and the popular free photo sets (unclear owner).
 

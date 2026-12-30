@@ -17,6 +17,7 @@ Linux x86_64 with Clang 16 or newer and wasm-ld. The first run downloads the pin
 
 ```sh
 npm run verify     # everything
+npm run test:media # check that every video and picture still exists (needs internet)
 npm run engine     # rebuild public/engine.wasm after changing engine/
 npm run build && npm run preview
 ```

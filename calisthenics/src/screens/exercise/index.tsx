@@ -99,7 +99,7 @@ export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
 
     <div class="cols">
       <div class="col">
-        <ExerciseMedia exerciseId={e.id} />
+        <ExerciseMedia exerciseId={id} />
         <section class="panel safety"><h2>Stay safe</h2><ul>{e.safety.map(x => <li>{x}</li>)}</ul></section>
         <Fold title="How to do it" open>
           <h3>Set up</h3><ol>{e.setup.map(x => <li>{x}</li>)}</ol>

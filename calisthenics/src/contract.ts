@@ -69,7 +69,7 @@ export interface DayVolume { day: string; reps: number; seconds: number; sets: n
 export interface Best { exerciseId: string; measure: Measure; value: number; day: string; weight: number }
 export interface Summary {
   days: DayVolume[]; weeks: { monday: string; reps: number; seconds: number; sets: number; days: number }[]; bests: Best[]
-  streak: number; bestStreak: number; streakAlive: boolean; sessions: number; xp: number; level: number; levelXp: number; nextLevelXp: number
+  streak: number; bestStreak: number; streakAlive: boolean; sessions: number; xp: number; level: number; /** total XP at which this level began */ levelXp: number; /** total XP at which the next begins */ nextLevelXp: number
   today: { mobilitySets: number; goal: number }; week: { trainingDays: number; goal: number }; trophies: { id: string; earned: boolean; day: string | null }[]
 }
 export interface BackupData { settings: Settings[]; sets: SetLog[]; sessions: SessionLog[]; routines: Program[]; favourites: Favourite[]; overrides: Override[]; checkins: CheckIn[] }

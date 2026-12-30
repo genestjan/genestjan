@@ -15,13 +15,13 @@ export function reasonSentence(s: Suggestion, goal: number, setsNeeded: number):
   switch (s.reason) {
     case 'CheckIn': return `Your check-in says you are worn out, so take it easy today with ${plan}.`
     case 'NoHistory': return `You have not logged this one yet, so it is fine to stop at ${each} a set and work up to ${amount(goal, s.measure)}.`
-    case 'Falling': return `Your totals fell two sessions in a row, so go lighter today with ${plan}.`
+    case 'Falling': return `Your total fell twice in a row over your last three full sessions, so go lighter today with ${plan}.`
     case 'SixWeeks': return `You have trained for six weeks without an easy one, so go lighter today with ${plan}.`
     case 'Mastered': return `You have mastered this one, so move on to ${nameOf(s.exerciseId)} with ${plan}.`
     case 'MasteredTop': return `You have mastered this and nothing harder is open yet, so slow it down: ${plan}.`
     case 'FormOrEffort': return `Stay at ${each} a set, because last time your form broke down or it felt very hard.`
     case 'Sore': return `Stay at ${each} a set today, because you are sore.`
-    case 'FewSets': return `Stay at ${each} a set and finish all ${setsNeeded} sets before adding more.`
+    case 'FewSets': return `Your last session was short of sets, so do all ${setsNeeded} at ${each} before adding more.`
     case 'AllSetsMet': return `You finished every set last time, so aim for ${each} a set.`
   }
 }

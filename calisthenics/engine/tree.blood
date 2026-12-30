@@ -97,7 +97,7 @@ pub fn spread_down(below: Vec<Vec<u64>>, mut marked: Vec<bool>) {
 }
 
 /// Satisfied: mastered, or not owned and everything below it is satisfied. Grows from the ground up.
-priv fn satisfied(below: Vec<Vec<u64>>, mastered: Vec<bool>, available: Vec<bool>) -> Vec<bool> {
+pub fn satisfied(below: Vec<Vec<u64>>, mastered: Vec<bool>, available: Vec<bool>) -> Vec<bool> {
     let count = below.len()
     let done = Vec.filled(count, false)
     let waiting: Vec<u64> = Vec.filled(count, 0)
