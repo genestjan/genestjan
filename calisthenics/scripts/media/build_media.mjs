@@ -149,7 +149,9 @@ Who made which file is listed in the app and in content/media.json:
 
 The licence text follows.
 
-${readFileSync(join(art, 'Open-Exercise-Art/LICENSE-ARTWORK.md'), 'utf8').replace(/^[\s\S]*?(?=## creative commons|# Attribution-ShareAlike)/i, '')}`)
+${readFileSync(join(art, 'Open-Exercise-Art/LICENSE-ARTWORK.md'), 'utf8').replace(/^[\s\S]*?(?=## creative commons|# Attribution-ShareAlike)/i, '')
+  // Their copy repeats the end of section 7(b) in the middle of a word; the official text does not.
+  .replace(/(this Public License\.)t stated herein[^\n]*/, '$1')}`)
 const cell = t => t.replaceAll('|', '\\|').replaceAll('[', '\\[').replaceAll(']', '\\]')
 const rows = nodes.map(n => {
   const v = media.find(m => m.exerciseId === n.id && m.type === 'embed-iframe'), o = media.find(m => m.exerciseId === n.id && m.type !== 'embed-iframe')
