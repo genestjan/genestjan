@@ -1,7 +1,8 @@
 /** What to show next. The training rules stay in the engine; this only arranges its answers. */
 import type { Day, Exercise, Item, Measure, Program, SessionLog, SetLog, Suggestion } from '../../contract.ts'
+import { gearList } from './words.ts'
 
-export const missingGear = (p: Program, owned: string[]) => p.equipment.filter(e => e !== 'floor' && e !== 'wall' && !owned.includes(e))
+export const missingGear = (p: Pick<Program, 'equipment'>, owned: string[]) => p.equipment.filter(e => e !== 'floor' && e !== 'wall' && !owned.includes(e))
 
 /** A first program to try, from the equipment and what is already mastered, with a plain reason. */
 export function suggestProgram(programs: Program[], owned: string[], mastered: ReadonlySet<string>): { program: Program; reason: string } | null {
@@ -31,17 +32,38 @@ export function nextDay(programs: Program[], sessions: SessionLog[], sets: SetLo
 export const target = (value: number, measure: Measure) => measure === 'Reps' ? `${value} ${value === 1 ? 'rep' : 'reps'}` : `${value} s`
 
 type About = (id: string) => Pick<Exercise, 'perSide' | 'tempo'> | undefined
-/** Swaps an exercise that is still locked for the open step the engine names. The app's own programs only: a routine is the person's choice. */
-export function openSteps(day: Day, suggest: (item: Item) => Suggestion | null, nameOf: (id: string) => string, about: About): { day: Day; changes: string[] } {
-  const changes = new Set<string>()
-  const blocks = day.blocks.map(block => ({ ...block, items: block.items.map(item => {
-    const s = suggest(item), e = s?.action === 'EasierFirst' ? about(s.exerciseId) : undefined
-    if (!s || !e) return item
-    changes.add(`${nameOf(s.exerciseId)} in place of ${nameOf(item.exerciseId)}, which you have not unlocked yet.`)
-    const target = block.kind !== 'Straight' && s.measure === item.measure ? Math.min(item.target, s.target) : s.target
-    return { ...item, exerciseId: s.exerciseId, measure: s.measure, target, perSide: e.perSide, tempo: s.measure === 'Reps' ? e.tempo : null }
+/**
+ * Puts the engine's open step in place of an exercise that is locked or needs missing equipment, and leaves
+ * out what has no step or would repeat a movement. The app's own programs only: a routine is the person's choice.
+ * `lacks` names the equipment an exercise needs and the person does not have. `changes` can be undone by asking
+ * again with `swapLocked` off; `gear` cannot. With fewer than 2 movements left, `blocked` says what is missing.
+ */
+export function openSteps(day: Day, suggest: (item: Item) => Suggestion | null, nameOf: (id: string) => string, about: About, lacks: (id: string) => string[] = () => [], swapLocked = true): { day: Day; changes: string[]; gear: string[]; blocked: string[] | null } {
+  const changes = new Set<string>(), gear = new Set<string>(), missing = new Set<string>()
+  const plans = day.blocks.map(block => ({ block, rows: block.items.map(item => {
+    const without = lacks(item.exerciseId), s = without.length || swapLocked ? suggest(item) : null
+    const e = s?.action === 'EasierFirst' ? about(s.exerciseId) : undefined
+    without.forEach(g => missing.add(g))
+    return { item, without, s: e ? s : null, e }
   }) }))
-  return { day: { ...day, blocks }, changes: [...changes] }
+  const used = new Set(plans.flatMap(p => p.rows.filter(r => !r.s && !r.without.length).map(r => r.item.exerciseId)))
+  const blocks = plans.map(({ block, rows }) => ({ ...block, items: rows.flatMap(({ item, without, s, e }) => {
+    const from = nameOf(item.exerciseId), why = without.length ? `as you do not have: ${gearList(without)}` : '', say = why ? gear : changes
+    if (!s || !e) {
+      if (!why) return [item]
+      gear.add(`${from} is left out, ${why}.`)
+      return []
+    }
+    if (used.has(s.exerciseId)) {
+      say.add(`${from} is left out, as ${nameOf(s.exerciseId)} is already in this workout.`)
+      return []
+    }
+    used.add(s.exerciseId)
+    say.add(`${nameOf(s.exerciseId)} in place of ${from}, ${why || 'which you have not unlocked yet'}.`)
+    const target = block.kind !== 'Straight' && s.measure === item.measure ? Math.min(item.target, s.target) : s.target
+    return [{ ...item, exerciseId: s.exerciseId, measure: s.measure, target, perSide: e.perSide, tempo: s.measure === 'Reps' ? e.tempo : null }]
+  }) })).filter(b => b.items.length)
+  return { day: { ...day, blocks }, changes: [...changes], gear: [...gear], blocked: missing.size && used.size < 2 ? [...missing] : null }
 }
 
 /**
@@ -77,7 +99,7 @@ export function adjustDay(day: Day, suggest: (item: Item) => Suggestion | null, 
 export function advice(s: Suggestion, name: string): string {
   const work = s.measure === 'Reps' ? `${s.sets} sets of ${target(s.target, s.measure)}` : `${s.sets} holds of ${s.target} s`
   const why: Record<Suggestion['reason'], string> = {
-    Locked: `This one is still locked, so start with ${name}, ${work}.`,
+    Locked: `This one is locked or needs equipment you do not have, so start with ${name}, ${work}.`,
     CheckIn: `Your check-in says you are worn out, so take it lighter with ${work}.`,
     NoHistory: `You have no sets yet, so start with ${work}.`,
     Falling: `Your last sessions went down, so ease back to ${work}.`,

@@ -162,3 +162,12 @@ test('a chosen program is still chosen after the app is closed', async ({ page }
   await page.reload()
   await expect(next).toContainText('Core and Mobility')
 })
+
+test('a program leaves out what the person has no equipment for, also in the workout it starts', async ({ page }) => {
+  await openApp(page, '', { settings: { programId: 'beginner-full-body', programAt: 1 } })
+  const next = page.getByRole('region', { name: 'Next workout' })
+  await expect(next).toContainText('Inverted row is left out, as you do not have: low bar (waist height).')
+  await expect(next.locator('.block').getByText('Inverted row')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Start Day A' }).click()
+  await expect.poll(async () => (await saved<{ session: { steps: { exerciseId: string }[] } }>(page, 'live'))[0]?.session.steps.filter(s => s.exerciseId === 'inverted-row').length).toBe(0)
+})
