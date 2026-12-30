@@ -1,0 +1,100 @@
+namespace engine
+
+// Sets grouped by session and exercise, and what "counts". Rules: docs/TRAINING_RULES.md, sections 1 and 2.
+
+/// One exercise in one session. A one-sided exercise keeps each side apart.
+pub struct Group {
+    node: u64
+    /// Day of the last counting set.
+    day: i64
+    left: Vec<u64>
+    right: Vec<u64>
+}
+
+/// Form is Clean or Ok, effort at most 9, and no band help unless the exercise uses a band.
+pub fn counts(log: SetLog, node: Node) -> bool {
+    log.measure == node.measure && log.form != .BrokeDown && log.rpe <= 9.0 && (log.load.kind != .Band || node.equipment.contains("band"))
+}
+
+/// Counting sets only, one group per session and exercise, in the order first seen.
+pub fn group_sets(nodes: Vec<Node>, index: Map<str, u64>, logs: Vec<SetLog>, days: Vec<i64>) -> Vec<Group> {
+    let sessions: Map<str, u64> = []
+    let slots: Map<u64, u64> = []
+    let groups: Vec<Group> = []
+    let width = nodes.len()
+    for i in 0..logs.len() {
+        let .Some(n) = index.lookup(logs[i].exerciseId) else { continue }
+        if !counts(logs[i], nodes[n]) {
+            continue
+        }
+        let fresh = sessions.len()
+        let s = sessions.lookup(logs[i].sessionId) ?? fresh
+        if s == fresh {
+            sessions.insert(logs[i].sessionId.clone(), s)
+        }
+        let key = s * width + n
+        let next = groups.len()
+        let g = slots.lookup(key) ?? next
+        if g == next {
+            slots.insert(key, g)
+            groups.push(Group { node: n, day: days[i], left: [], right: [] })
+        }
+        if days[i] > groups[g].day {
+            groups[g].day = days[i]
+        }
+        let one_sided = nodes[n].perSide
+        if !one_sided || logs[i].side != .Right {
+            groups[g].left.push(logs[i].value)
+        }
+        if one_sided && logs[i].side != .Left {
+            groups[g].right.push(logs[i].value)
+        }
+    }
+    groups
+}
+
+/// Best `sets` values, each capped at the target, over sets x target.
+priv fn side_percent(values: Vec<u64>, m: Mastery) -> u64 {
+    let sorted = values.clone()
+    sorted.sort()
+    let take = std.num.min(sorted.len(), m.sets)
+    let sum: u64 = 0
+    for k in 0..take {
+        sum += std.num.min(sorted[sorted.len() - 1 - k], m.target)
+    }
+    sum * 100 / (m.sets * m.target)
+}
+
+/// 100 means mastered in this session. The weaker side decides for a one-sided exercise.
+pub fn group_percent(g: Group, node: Node) -> u64 {
+    let left = side_percent(g.left, node.mastery)
+    if node.perSide { std.num.min(left, side_percent(g.right, node.mastery)) } else { left }
+}
+
+/// What the logs say about one exercise.
+@derive(Copy)
+pub struct Record {
+    percent: u64
+    mastered: bool
+    /// First day it was mastered.
+    day: i64
+}
+
+pub fn records(nodes: Vec<Node>, groups: Vec<Group>) -> Vec<Record> {
+    let out: Vec<Record> = []
+    for _ in 0..nodes.len() {
+        out.push(Record { percent: 0, mastered: false, day: 0 })
+    }
+    for i in 0..groups.len() {
+        let n = groups[i].node
+        let p = group_percent(groups[i], nodes[n])
+        if p > out[n].percent {
+            out[n].percent = p
+        }
+        if p == 100 && (!out[n].mastered || groups[i].day < out[n].day) {
+            out[n].mastered = true
+            out[n].day = groups[i].day
+        }
+    }
+    out
+}

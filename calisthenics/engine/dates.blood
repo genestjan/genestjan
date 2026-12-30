@@ -1,0 +1,27 @@
+namespace engine
+
+// Days are local "YYYY-MM-DD" strings. Here they become day numbers (0 = 1970-01-01). No clock.
+
+pub fn parse_day(s: str, path: str) -> i64 fails { Fault } {
+    let refused = Fault { code: "bad_day", path: path.clone(), message: "A date is not a real day. Use the form 2026-03-31." }
+    if s.len() != 10 {
+        fail Fault { code: refused.code.clone(), path: refused.path.clone(), message: refused.message.clone() }
+    }
+    let parsed = try std.time.parse_date(s)
+    let .Ok(date) = parsed else { fail Fault { code: refused.code.clone(), path: refused.path.clone(), message: refused.message.clone() } }
+    let day = std.time.days_from_civil(date)
+    if day < 0 || std.time.format_date(date) != s {
+        fail Fault { code: refused.code.clone(), path: refused.path.clone(), message: refused.message.clone() }
+    }
+    day
+}
+
+/// The Monday on or before the day. 1970-01-01 was a Thursday.
+pub fn monday_of(day: i64) -> i64 { day - (day + 3) % 7 }
+
+pub fn day_text(day: i64) -> str {
+    if day < std.time.CIVIL_MIN_DAY || day > std.time.CIVIL_MAX_DAY {
+        return ""
+    }
+    std.time.format_date(std.time.civil_from_days(day))
+}

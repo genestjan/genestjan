@@ -1,0 +1,301 @@
+namespace engine
+
+// Reads a backup file the user picked, moves old versions forward and checks every row.
+// Nothing is accepted unless all of it is. Limits: docs/DATA_SCHEMA.md.
+
+const SCHEMA_VERSION: u64 = 1
+const APP: str = "calisthenics"
+const MAX_NOTE_CHARS: u64 = 500
+const MAX_ROUTINE_BLOCKS: u64 = 200
+
+@derive(Copy, std.Json, Eq)
+@std.Json(rename_all: "lowercase")
+pub enum Theme { Dark, Light, System }
+
+@derive(Copy, std.Json, Eq)
+@std.Json(rename_all: "lowercase")
+pub enum Units { Kg, Lb }
+
+@derive(Copy, std.Json, Eq)
+pub enum SessionStatus { Done, Stopped }
+
+@derive(std.Json)
+pub struct Settings {
+    id: str
+    theme: Theme
+    units: Units
+    sound: bool
+    haptics: bool
+    autoRest: bool
+    restSec: u64
+    equipment: Vec<str>
+    onboardedAt: u64
+    safetyAcceptedAt: u64
+    lastBackupAt: u64 = 0
+}
+
+@derive(std.Json)
+pub struct SessionLog { id: str, programId: str, dayIndex: u64, day: str, startedAtMs: u64, endedAtMs: u64, status: SessionStatus, note: str }
+
+@derive(std.Json)
+pub struct Favourite { id: str, atMs: u64 }
+
+@derive(std.Json)
+pub struct BackupData {
+    settings: Vec<Settings>
+    sets: Vec<SetLog>
+    sessions: Vec<SessionLog>
+    routines: Vec<Program>
+    favourites: Vec<Favourite>
+    overrides: Vec<Override>
+    checkins: Vec<CheckIn>
+}
+
+@derive(std.Json)
+pub struct Backup { app: str, schemaVersion: u64, exportedAt: u64, data: BackupData }
+
+@derive(Copy, std.Json)
+pub struct Counts { settings: u64, sets: u64, sessions: u64, routines: u64, favourites: u64, overrides: u64, checkins: u64 }
+
+@derive(std.Json)
+pub struct BackupReq { text: str }
+
+@derive(std.Json)
+pub struct BackupReply { fromVersion: u64, backup: Backup, counts: Counts }
+
+/// A set as version 0 wrote it. Version 0 only exists to prove that migration works.
+@derive(std.Json)
+pub struct SetV0 { id: str, ex: str, reps: u64, date: str, ts: u64 }
+
+/// One pure step: version 0 to version 1.
+pub fn v0_to_v1(old: Vec<SetV0>) -> BackupData {
+    let sets: Vec<SetLog> = []
+    for i in 0..old.len() {
+        sets.push(SetLog {
+            id: old[i].id.clone(), sessionId: "v0-${old[i].date}", exerciseId: old[i].ex.clone()
+            day: old[i].date.clone(), atMs: old[i].ts, measure: .Reps, value: old[i].reps, side: .Both, tempo: .None
+            load: Load { kind: .Unloaded, amount: 0.0 }, rpe: 0.0, form: .Clean, note: ""
+        })
+    }
+    BackupData { settings: [], sets: sets, sessions: [], routines: [], favourites: [], overrides: [], checkins: [] }
+}
+
+priv fn refused(code: str, path: str, message: str) -> Fault { Fault { code: code.clone(), path: path.clone(), message: message.clone() } }
+
+priv fn not_json() -> Fault { refused("not_json", "", "This file is not a readable backup.") }
+
+priv fn damaged(path: str) -> Fault { refused("bad_backup", path, "Part of this backup is missing or damaged.") }
+
+/// The value of one key, or none when the key is not there.
+priv fn field(at: std.json.Cursor, key: str) -> Option<std.json.Cursor> fails { Fault } {
+    let found = try at.get_field(key)
+    let .Ok(value) = found else { fail not_json() }
+    value
+}
+
+/// Decodes a list one row at a time, so a bad row can be named.
+priv fn rows<T: std.Json>(data: std.json.Cursor, name: str) -> Vec<T> fails { Fault } {
+    let path = "data.$name"
+    let .Some(list) = field(data, name)? else { fail damaged(path) }
+    let out: Vec<T> = []
+    try {
+        while list.next_elem()? is .Some(row) {
+            let i = out.len()
+            let one = try row.decode<T>()
+            match one {
+                .Ok(value) => out.push(value)
+                .Err(bad) => {
+                    let inner = bad.path()
+                    let tail: str = if inner is .Some(p) { ".$p" } else { "" }
+                    fail refused("bad_row", "$path[$i]$tail", "A row in this backup is not filled in correctly.")
+                }
+            }
+        }
+    } catch {
+        std.json.Bad { .. } => fail damaged(path),
+        Fault { code, path, message } => fail Fault { code: code, path: path, message: message },
+    }
+    out
+}
+
+priv fn need_id(id: str, path: str) fails { Fault } {
+    if id.is_empty() {
+        fail refused("empty_id", path, "A row in this backup has no id.")
+    }
+}
+
+priv fn once(mut seen: Map<str, bool>, id: str, path: str) fails { Fault } {
+    need_id(id, path)?
+    if seen.contains(id) {
+        fail refused("duplicate_id", path, "Two rows in this backup have the same id.")
+    }
+    seen.insert(id.clone(), true)
+}
+
+/// Characters, not bytes: an emoji counts once.
+priv fn check_note(note: str, path: str) fails { Fault } {
+    let count: u64 = 0
+    for i in 0..note.len() {
+        if note.byte(i) < 128 || note.byte(i) >= 192 {
+            count += 1
+        }
+    }
+    if count > MAX_NOTE_CHARS {
+        fail refused("note_too_long", path, "A note must be 500 characters or fewer.")
+    }
+}
+
+/// Larger numbers cannot be kept exactly by the app.
+priv fn check_number(n: u64, path: str) fails { Fault } {
+    if n > MAX_SAFE {
+        fail refused("bad_number", path, "A number in this backup is too large.")
+    }
+}
+
+priv fn check_routine(r: Program, path: str) fails { Fault } {
+    check_number(r.level, "$path.level")?
+    check_number(r.daysPerWeek, "$path.daysPerWeek")?
+    let blocks: u64 = 0
+    for d in 0..r.days.len() {
+        blocks += r.days[d].blocks.len()
+    }
+    if blocks > MAX_ROUTINE_BLOCKS {
+        fail refused("too_many_blocks", "$path.days", "A routine can have at most 200 blocks.")
+    }
+    for d in 0..r.days.len() {
+        for b in 0..r.days[d].blocks.len() {
+            let block = r.days[d].blocks[b].clone()
+            let at = "$path.days[$d].blocks[$b]"
+            check_number(block.rounds, "$at.rounds")?
+            check_number(block.durationSec, "$at.durationSec")?
+            check_number(block.workSec, "$at.workSec")?
+            check_number(block.restSec, "$at.restSec")?
+            for i in 0..block.items.len() {
+                need_id(block.items[i].exerciseId, "$at.items[$i].exerciseId")?
+                if block.items[i].target > limit_of(block.items[i].measure) {
+                    fail refused("bad_value", "$at.items[$i].target", "Reps must be 0 to 1000 and holds 0 to 3600 seconds.")
+                }
+                check_number(block.items[i].restSec, "$at.items[$i].restSec")?
+                if block.items[i].tempo is .Some(t) {
+                    if t.down > 60 || t.pause > 60 || t.up > 60 || t.top > 60 {
+                        fail refused("bad_tempo", "$at.items[$i].tempo", "Each tempo part must be 60 seconds or less.")
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn check_data(data: BackupData) fails { Fault } {
+    let seen: Map<str, bool> = []
+    for i in 0..data.settings.len() {
+        let at = "data.settings[$i]"
+        once(mut seen, data.settings[i].id, "$at.id")?
+        if data.settings[i].id != "main" {
+            fail refused("bad_row", "$at.id", "The settings row has the wrong id.")
+        }
+        if data.settings[i].restSec > 3_600 {
+            fail refused("bad_value", "$at.restSec", "Rest must be 60 minutes or less.")
+        }
+        check_number(data.settings[i].onboardedAt, "$at.onboardedAt")?
+        check_number(data.settings[i].safetyAcceptedAt, "$at.safetyAcceptedAt")?
+        check_number(data.settings[i].lastBackupAt, "$at.lastBackupAt")?
+    }
+    seen.clear()
+    for i in 0..data.sets.len() {
+        let at = "data.sets[$i]"
+        once(mut seen, data.sets[i].id, "$at.id")?
+        need_id(data.sets[i].sessionId, "$at.sessionId")?
+        need_id(data.sets[i].exerciseId, "$at.exerciseId")?
+        let _ = check_set(data.sets[i], at)?
+        check_note(data.sets[i].note, "$at.note")?
+    }
+    seen.clear()
+    for i in 0..data.sessions.len() {
+        let at = "data.sessions[$i]"
+        once(mut seen, data.sessions[i].id, "$at.id")?
+        let _ = parse_day(data.sessions[i].day, "$at.day")?
+        check_number(data.sessions[i].dayIndex, "$at.dayIndex")?
+        check_number(data.sessions[i].startedAtMs, "$at.startedAtMs")?
+        check_number(data.sessions[i].endedAtMs, "$at.endedAtMs")?
+        check_note(data.sessions[i].note, "$at.note")?
+    }
+    seen.clear()
+    for i in 0..data.routines.len() {
+        let at = "data.routines[$i]"
+        once(mut seen, data.routines[i].id, "$at.id")?
+        check_routine(data.routines[i], at)?
+    }
+    seen.clear()
+    for i in 0..data.favourites.len() {
+        let at = "data.favourites[$i]"
+        once(mut seen, data.favourites[i].id, "$at.id")?
+        check_number(data.favourites[i].atMs, "$at.atMs")?
+    }
+    seen.clear()
+    for i in 0..data.overrides.len() {
+        let at = "data.overrides[$i]"
+        once(mut seen, data.overrides[i].exerciseId, "$at.exerciseId")?
+        check_number(data.overrides[i].atMs, "$at.atMs")?
+    }
+    seen.clear()
+    for i in 0..data.checkins.len() {
+        let at = "data.checkins[$i]"
+        once(mut seen, data.checkins[i].day, "$at.day")?
+        let _ = parse_day(data.checkins[i].day, "$at.day")?
+        check_in_values(data.checkins[i], at)?
+    }
+}
+
+pub fn backup_check(req: BackupReq) -> BackupReply fails { Fault } {
+    let bytes = std.bytes.of_str(req.text)
+    // the whole file must be one JSON value
+    let whole = std.json.Cursor.new(bytes)
+    let skipped = try whole.skip_value()
+    if skipped.is_err() || !whole.at_end() {
+        fail not_json()
+    }
+    let root = std.json.Cursor.new(bytes)
+    let wrong = refused("wrong_app", "app", "This file is not a backup from this app.")
+    let kind = try root.kind()
+    let .Ok(shape) = kind else { fail not_json() }
+    if shape != .Object {
+        fail Fault { code: wrong.code.clone(), path: wrong.path.clone(), message: wrong.message.clone() }
+    }
+    let .Some(app) = field(root, "app")? else { fail Fault { code: wrong.code.clone(), path: wrong.path.clone(), message: wrong.message.clone() } }
+    if (app.as_str() ?? "") != APP {
+        fail Fault { code: wrong.code.clone(), path: wrong.path.clone(), message: wrong.message.clone() }
+    }
+    // the version comes before the rows: a newer file may look quite different
+    let no_version = refused("no_version", "schemaVersion", "This backup does not say which version it is.")
+    let .Some(v) = field(root, "schemaVersion")? else { fail Fault { code: no_version.code.clone(), path: no_version.path.clone(), message: no_version.message.clone() } }
+    let number = try v.as_u64()
+    let .Ok(version) = number else { fail Fault { code: no_version.code.clone(), path: no_version.path.clone(), message: no_version.message.clone() } }
+    if version > SCHEMA_VERSION {
+        fail refused("newer_version", "schemaVersion", "This backup comes from a newer version of the app. Update the app, then try again.")
+    }
+    let .Some(stamp) = field(root, "exportedAt")? else { fail damaged("exportedAt") }
+    let stamped = try stamp.as_u64()
+    let .Ok(exported) = stamped else { fail damaged("exportedAt") }
+    check_number(exported, "exportedAt")?
+    let .Some(body) = field(root, "data")? else { fail damaged("data") }
+    let data: BackupData = if version == 0 {
+        v0_to_v1(rows<SetV0>(body, "sets")?)
+    } else {
+        BackupData {
+            settings: rows<Settings>(body, "settings")?
+            sets: rows<SetLog>(body, "sets")?
+            sessions: rows<SessionLog>(body, "sessions")?
+            routines: rows<Program>(body, "routines")?
+            favourites: rows<Favourite>(body, "favourites")?
+            overrides: rows<Override>(body, "overrides")?
+            checkins: rows<CheckIn>(body, "checkins")?
+        }
+    }
+    check_data(data)?
+    let counts = Counts {
+        settings: data.settings.len(), sets: data.sets.len(), sessions: data.sessions.len(), routines: data.routines.len()
+        favourites: data.favourites.len(), overrides: data.overrides.len(), checkins: data.checkins.len()
+    }
+    BackupReply { fromVersion: version, backup: Backup { app: APP.clone(), schemaVersion: SCHEMA_VERSION, exportedAt: exported, data: data }, counts: counts }
+}

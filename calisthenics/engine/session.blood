@@ -20,12 +20,18 @@ pub fn step_session(req: StepReq) -> StepReply fails { Fault } {
     if now > 9_007_199_254_740_991 || s.endsAtMs > 9_007_199_254_740_991 || s.leftMs > LONGEST_MS {
         fail Fault { code: "bad_time", path: "nowMs", message: "The time is out of range." }
     }
-    if s.status != .Finished && count > 0 && s.index >= count {
+    // only a session that has not started may have no steps
+    if s.status != .Finished && s.index >= count && (count > 0 || s.status != .Ready) {
         fail Fault { code: "bad_index", path: "session.index", message: "The session points at a step that does not exist." }
     }
     for i in 0..count {
         if s.steps[i].durationMs > LONGEST_MS || s.steps[i].target > 3_600 {
             fail Fault { code: "too_long", path: "session.steps[$i]", message: "A step is longer than allowed." }
+        }
+        if s.steps[i].tempo is .Some(t) {
+            if t.down > 60 || t.pause > 60 || t.up > 60 || t.top > 60 {
+                fail Fault { code: "bad_tempo", path: "session.steps[$i].tempo", message: "Each tempo part must be 60 seconds or less." }
+            }
         }
     }
     match s.status {
@@ -207,14 +213,19 @@ pub fn cues_for(p: Step) -> Vec<Cue> {
     }
     if p.kind == .Work {
         if p.tempo is .Some(t) {
+            // one rep as (length, sound), starting with the way down unless the exercise starts with the way up
+            let down_half: Vec<(u64, Sound)> = [(t.down, .Down), (t.pause, .Pause)]
+            let up_half: Vec<(u64, Sound)> = [(t.up, .Up), (t.top, .Top)]
+            let parts = if t.upFirst { up_half.clone() } else { down_half.clone() }
+            let rest = if t.upFirst { down_half.clone() } else { up_half.clone() }
+            for i in 0..rest.len() {
+                parts.push(rest[i])
+            }
             let at: u64 = 0
-            if t.down > 0 { out.push(Cue { atMs: at, sound: .Down }) }
-            at += t.down * 1_000
-            if t.pause > 0 { out.push(Cue { atMs: at, sound: .Pause }) }
-            at += t.pause * 1_000
-            if t.up > 0 { out.push(Cue { atMs: at, sound: .Up }) }
-            at += t.up * 1_000
-            if t.top > 0 { out.push(Cue { atMs: at, sound: .Top }) }
+            for i in 0..parts.len() {
+                if parts[i].0 > 0 { out.push(Cue { atMs: at, sound: parts[i].1 }) }
+                at += parts[i].0 * 1_000
+            }
         }
     }
     out
