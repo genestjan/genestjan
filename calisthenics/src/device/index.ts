@@ -3,7 +3,7 @@ import type { Cue } from '../contract.ts'
 
 let audio: AudioContext | null = null
 /** Browsers only allow sound after a tap, so call this from one. */
-export function unlockSound() { try { audio ??= new AudioContext(); void audio.resume() } catch { audio = null } }
+export function unlockSound() { try { audio ??= new AudioContext(); audio.resume().catch(() => {}) } catch { audio = null } }
 export function beep(hz = 880, ms = 120, level = .25) {
   if (!audio || audio.state !== 'running') return
   const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime
@@ -14,7 +14,15 @@ export const cue = (s: Cue['sound'] | 'Go') => beep(...TONES[s])
 export const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p) } catch { /* not allowed here */ } }
 
 let lock: WakeLockSentinel | null = null, wanted = false
-const take = async () => { if (!wanted || lock || document.visibilityState !== 'visible') return !!lock; try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null }); return true } catch { return false } }
+const take = async () => {
+  if (!wanted || lock || document.visibilityState !== 'visible') return !!lock
+  try {
+    const got = await navigator.wakeLock.request('screen')
+    // the screen may have been closed, or another request answered, while we waited
+    if (!wanted || lock) { await got.release().catch(() => {}); return !!lock }
+    lock = got; got.addEventListener('release', () => { if (lock === got) lock = null }); return true
+  } catch { return false }
+}
 document.addEventListener('visibilitychange', () => void take())
 /** Resolves to false when the phone will not keep its screen on. */
-export const keepAwake = async (on: boolean): Promise<boolean> => { wanted = on; if (on) return take(); await lock?.release().catch(() => {}); lock = null; return false }
+export const keepAwake = async (on: boolean): Promise<boolean> => { wanted = on; if (on) return take(); const held = lock; lock = null; await held?.release().catch(() => {}); return false }

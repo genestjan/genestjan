@@ -1,3 +1,33 @@
-.big-num{font:600 clamp(72px,22vw,104px)/1 Orbitron,sans-serif}
-.rpe{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.rpe .btn{padding:0;min-height:56px;font-size:19px}
-.session .btn{min-height:56px}.dock{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom))}.dock .btn{min-height:76px;font-size:22px;box-shadow:0 0 0 10px var(--bg)}
+/* The screen is one column: the header, a part that scrolls, then the controls. The buttons never cover anything. */
+.page.session{height:100dvh;max-width:960px;display:flex;flex-direction:column;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.session .btn{min-height:56px}
+.session .chip,.session-done .chip{min-height:56px}
+.session-done .btn{min-height:56px}
+:is(.session,.session-done) .head{align-items:flex-start;min-height:76px}:is(.session,.session-done) .head h1{font-size:26px}
+:is(.session,.session-done) .session-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:14px;align-content:start;grid-template-columns:minmax(0,1fr)}
+:is(.session,.session-done) .stage{position:relative;width:min(100%,260px,34svh);min-width:220px;aspect-ratio:1;margin:0 auto}
+:is(.session,.session-done) .forge{position:absolute;inset:0;display:grid;align-items:center;opacity:.34;pointer-events:none}:is(.session,.session-done) .forge canvas{margin:auto}
+:is(.session,.session-done) .stage.rest .forge,:is(.session,.session-done) .stage.getready .forge{opacity:.2}
+:is(.session,.session-done) .big-num{font:600 clamp(72px,22vw,88px)/1 Orbitron,sans-serif;text-shadow:0 0 12px var(--bg),0 0 4px var(--bg)}
+:is(.session,.session-done) .big-num.long{font-size:72px;letter-spacing:-.04em}
+:is(.session,.session-done) .under{min-height:1.45em;font-weight:700;text-shadow:0 0 8px var(--bg),0 0 3px var(--bg)}
+:is(.session,.session-done) .info{display:grid;gap:12px;align-content:start}:is(.session,.session-done) .center{text-align:center}
+:is(.session,.session-done) .tempo{display:flex;gap:6px}:is(.session,.session-done) .tempo span{flex:1;text-align:center;padding:6px 2px;border-radius:10px;border:1px solid var(--line);color:var(--soft);font-weight:700}:is(.session,.session-done) .tempo span.on{background:var(--deep);border-color:var(--red);color:#fff}
+:is(.session,.session-done) .tempo b{display:block;font:600 22px/1.1 Orbitron,sans-serif}
+:is(.session,.session-done) .rpe{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}:is(.session,.session-done) .rpe.all{grid-template-columns:repeat(5,1fr)}:is(.session,.session-done) .rpe .btn{padding:0;font-size:19px}
+:is(.session,.session-done) .log{gap:8px;padding:12px}:is(.session,.session-done) .log .row .btn,:is(.session,.session-done) .full-log .row .btn{padding-inline:6px}
+:is(.session,.session-done) .full-log{display:grid;gap:12px}
+:is(.session,.session-done) .tempo-fields{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border:0;padding:0;margin:0}:is(.session,.session-done) .tempo-fields legend{font-weight:700;margin-bottom:6px}:is(.session,.session-done) .tempo-fields input{padding-inline:8px}
+:is(.session,.session-done) .rounds{font-size:21px;font-weight:700}:is(.session,.session-done) .rounds b{font:600 34px/1 Orbitron,sans-serif;margin-left:6px}
+:is(.session,.session-done) .round-items{list-style:none;padding:0;display:grid;gap:6px}:is(.session,.session-done) .round-items li{display:flex;justify-content:space-between;gap:12px;margin:0}
+/* a smaller ring makes room for the video above the fold */
+.page.session.watching .stage{width:220px}
+:is(.session,.session-done) .controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}:is(.session,.session-done) .controls .btn{padding:6px;gap:6px;line-height:1.15}
+:is(.session,.session-done) .dock .btn{min-height:76px;font-size:22px}
+:is(.session,.session-done) .totals{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0}:is(.session,.session-done) .totals div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}:is(.session,.session-done) .totals dt{color:var(--soft);font-weight:700}:is(.session,.session-done) .totals dd{margin:0;font:600 30px/1.2 Orbitron,sans-serif}
+:is(.session,.session-done) .per{list-style:none;padding:0}:is(.session,.session-done) .per li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+@media(min-width:768px){
+:is(.session,.session-done) .session-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+:is(.session,.session-done) .stage{width:min(100%,320px,44svh)}
+:is(.session,.session-done) .controls{grid-template-columns:repeat(6,minmax(0,1fr))}
+}

@@ -1,0 +1,18 @@
+.builder .cols{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}.builder .col{display:grid;gap:14px;align-content:start}
+.builder .top h1{font-size:26px}.builder .chips{flex-wrap:wrap;margin:0;padding:0}
+.builder .blocks,.builder .items{list-style:none;padding:0;margin:0;display:grid;gap:14px}.builder .blocks:empty{display:none}.builder .blocks>li+li,.builder .items>li+li{margin:0}
+.builder .items>li{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.builder .block-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.builder .tools{display:flex;gap:6px}.builder .tools .btn{min-width:48px;padding:0 10px}.builder .btn[aria-disabled=true]{opacity:.45;cursor:default}
+.builder .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}.builder .fields:empty{display:none}.builder .fields.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.builder .numf{display:grid;gap:4px;font-weight:700;align-content:end}.builder .numf>div{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:4px}
+.builder .numf .btn{padding:0}.builder .numf input{min-height:48px;width:100%;padding:0;text-align:center;border-radius:10px;border:1px solid var(--soft);background:var(--bg);font-weight:700;appearance:textfield}.builder .numf input::-webkit-inner-spin-button{appearance:none}
+.builder .kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.builder .fault{color:var(--red-ink);font-weight:700}
+.builder .savebar{display:grid;gap:8px}
+/* only the undo offer floats, so it is in reach wherever the delete happened */
+.builder .undo{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:4;border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border-radius:12px;padding:6px 6px 6px 14px}
+/* room for the "Return to your workout" button that floats over every page during a session */
+.page.builder.busy{padding-bottom:calc(164px + env(safe-area-inset-bottom))}.builder.busy .undo{bottom:calc(150px + env(safe-area-inset-bottom))}
+@media(min-width:768px){.builder .cols{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+@media(min-width:1100px){.builder .undo{bottom:12px}}
