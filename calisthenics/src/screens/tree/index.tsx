@@ -5,7 +5,7 @@ import { href } from '../../router.ts'
 import { treeStates, useApp } from '../../state.ts'
 import { CATEGORIES, StateTag } from '../../ui/Exercise.tsx'
 import { Sheet } from '../../ui/kit.tsx'
-import { Progress, TrainAnyway, lacking, met, standard } from '../exercise/shared.tsx'
+import { Progress, TrainAnyway, lacking, met, needsKit, standard } from '../exercise/shared.tsx'
 import { PanZoom } from './PanZoom.tsx'
 import { Sky } from './Sky.tsx'
 import './tree.css'
@@ -22,6 +22,7 @@ function useMedia(query: string): boolean {
   useEffect(() => { const m = matchMedia(query), f = () => set(m.matches); m.addEventListener('change', f); f(); return () => m.removeEventListener('change', f) }, [query])
   return on
 }
+const named = (id: string) => (needsKit(node(id)!) ? `${nameOf(id)} (${needsKit(node(id)!)})` : nameOf(id))
 const inCategory = (c: Category) => NODES.filter(n => n.category === c)
 
 function Details({ id, s, states, onClose }: { id: string; s: NodeState; states: Map<string, NodeState>; onClose(): void }) {
@@ -32,11 +33,11 @@ function Details({ id, s, states, onClose }: { id: string; s: NodeState; states:
     {!s.available && <p class="nokit">You do not have the equipment: {kit.join(', ')}.</p>}
     <div><h3>To unlock</h3>
       {n.requires.length === 0 ? <p class="soft">Nothing. This is a starting point.</p> : <ul>{n.requires.map(r => <li key={r}>
-        <a href={href('exercise', r)}>{nameOf(r)}</a>: {standard(node(r)!)}. <b>{states.get(r)?.state === 'Mastered' ? 'Done.' : met(r, s, states) ? 'Not needed: you do not have its equipment.' : 'Still to do.'}</b>
+        <a href={href('exercise', r)}>{nameOf(r)}</a>: {standard(node(r)!)}. <b>{states.get(r)?.state === 'Mastered' ? 'Done.' : met(r, s, states) ? 'Not needed: you do not have its equipment.' : 'Still to do.'}</b>{states.get(r)?.state !== 'Mastered' && !met(r, s, states) && needsKit(node(r)!) && ` It ${needsKit(node(r)!)}.`}
       </li>)}</ul>}
     </div>
     <div><h3>To master</h3><p>{standard(n)}, with good form.</p></div>
-    {s.state === 'Locked' && s.missing.length > 0 && <p><b>Missing:</b> {s.missing.map(nameOf).join(', ')}.</p>}
+    {s.state === 'Locked' && s.missing.length > 0 && <p><b>Missing:</b> {s.missing.map(named).join(', ')}.</p>}
     <TrainAnyway id={id} s={s} />
     <a class="btn main" href={href('exercise', id)}>Open exercise</a>
   </Sheet>
@@ -52,7 +53,7 @@ function List({ states, open }: { states: Map<string, NodeState>; open(id: strin
         <p class="row"><StateTag id={n.id} /><span class="soft small">Level {n.level} · {s.percent}% of the standard</span></p>
         <p class="small">To master: {standard(n)}.</p>
         {n.requires.length > 0 && <p class="small soft">Needs: {n.requires.map(nameOf).join(', ')}.</p>}
-        {s.state === 'Locked' && s.missing.length > 0 && <p class="small">Missing: {s.missing.map(nameOf).join(', ')}.</p>}
+        {s.state === 'Locked' && s.missing.length > 0 && <p class="small">Missing: {s.missing.map(named).join(', ')}.</p>}
         {!s.available && <p class="small nokit">You do not have the equipment: {kit.join(', ')}.</p>}
         <button class="btn" aria-label={`Details: ${n.name}`} onClick={() => open(n.id)}>Details</button>
       </li>

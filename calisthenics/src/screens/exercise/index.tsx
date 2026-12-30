@@ -8,7 +8,7 @@ import { ask, cached, dayOf, saveRoutine, startSession, state, toggleFavourite, 
 import { CATEGORIES, StateTag, equipmentName } from '../../ui/Exercise.tsx'
 import { Icon, Sheet, amount } from '../../ui/kit.tsx'
 import { ExerciseMedia } from '../../video/ExerciseMedia.tsx'
-import { Progress, TrainAnyway, lacking, standard } from './shared.tsx'
+import { Progress, TrainAnyway, lacking, needsKit, standard } from './shared.tsx'
 import { dayWords, reasonSentence, sessionsOf, setWords, tempoWords, type Past } from './words.ts'
 import './exercise.css'
 
@@ -105,7 +105,7 @@ export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
     {s.state === 'Locked' && <section class="panel locked" aria-label="Locked">
       <h2><Icon name="lock" />Not unlocked yet</h2>
       <p>First master:</p>
-      <ul>{s.missing.map(m => <li key={m}><a href={href('exercise', m)}>{nameOf(m)}</a>: {standard(exercise(m)!)}</li>)}</ul>
+      <ul>{s.missing.map(m => <li key={m}><a href={href('exercise', m)}>{nameOf(m)}</a>: {standard(exercise(m)!)}.{needsKit(exercise(m)!) && ` It ${needsKit(exercise(m)!)}.`}</li>)}</ul>
       <TrainAnyway id={e.id} s={s} />
     </section>}
     {s.state !== 'Locked' && <TrainAnyway id={e.id} s={s} />}
