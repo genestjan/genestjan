@@ -1,0 +1,2273 @@
+{
+ "date": "2026-12-30",
+ "verified_count": 0,
+ "oembed": {
+  "curl": "403 CONNECT tunnel failed (agent proxy, host not allowed)",
+  "WebFetch": "getaddrinfo ENOTFOUND www.youtube.com"
+ },
+ "exercises": [
+  {
+   "group": "push",
+   "exercise": "wall push-up",
+   "query": "Hybrid Calisthenics wall push-ups how to",
+   "note": "",
+   "primary": {
+    "query": "Hybrid Calisthenics wall push-ups how to",
+    "video_id": "dhjjqFfUVlg",
+    "url": "https://www.youtube.com/watch?v=dhjjqFfUVlg",
+    "title_as_seen": "Wall Pushup",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "Hybrid Calisthenics wall push-ups how to",
+     "video_id": "b01muAD0_NI",
+     "url": "https://www.youtube.com/watch?v=b01muAD0_NI",
+     "title_as_seen": "How to Do Wall Push Ups Correctly",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    },
+    {
+     "query": "Hybrid Calisthenics wall push-ups how to",
+     "video_id": "ze4qofHM20k",
+     "url": "https://www.youtube.com/watch?v=ze4qofHM20k",
+     "title_as_seen": "PUSHUPS: Very Easy to Very Hard // Hybrid Calisthenics Fitness Course #4",
+     "channel": "Hybrid Calisthenics",
+     "channel_evidence": "in link title",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "push",
+   "exercise": "incline push-up",
+   "query": "Hybrid Calisthenics incline push-ups how to",
+   "note": "",
+   "primary": {
+    "query": "Hybrid Calisthenics incline push-ups how to",
+    "video_id": "UT03_KPhoR8",
+    "url": "https://www.youtube.com/watch?v=UT03_KPhoR8",
+    "title_as_seen": "How to Do: INCLINE PUSH-UPS",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "Hybrid Calisthenics incline push-ups how to",
+     "video_id": "-9S9gdRwwak",
+     "url": "https://www.youtube.com/watch?v=-9S9gdRwwak",
+     "title_as_seen": "Incline Push ups (Exercise Library)",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    },
+    {
+     "query": "Hybrid Calisthenics incline push-ups how to",
+     "video_id": "ze4qofHM20k",
+     "url": "https://www.youtube.com/watch?v=ze4qofHM20k",
+     "title_as_seen": "PUSHUPS: Very Easy to Very Hard // Hybrid Calisthenics Fitness Course #4",
+     "channel": "Hybrid Calisthenics",
+     "channel_evidence": "in link title",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "push",
+   "exercise": "knee push-up",
+   "query": "Hybrid Calisthenics knee push-ups how to",
+   "note": "",
+   "primary": {
+    "query": "Hybrid Calisthenics knee push-ups how to",
+    "video_id": "gpT42UP9YKU",
+    "url": "https://www.youtube.com/watch?v=gpT42UP9YKU",
+    "title_as_seen": "Knee Push-Ups: Correct Technique for Your Upper Body",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "Hybrid Calisthenics knee push-ups how to",
+     "video_id": "ze4qofHM20k",
+     "url": "https://www.youtube.com/watch?v=ze4qofHM20k",
+     "title_as_seen": "PUSHUPS: Very Easy to Very Hard // Hybrid Calisthenics Fitness Course #4",
+     "channel": "Hybrid Calisthenics",
+     "channel_evidence": "in link title",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "push",
+   "exercise": "full push-up",
+   "query": "Calisthenicmovement perfect push up do it right",
+   "note": "",
+   "primary": {
+    "query": "Calisthenicmovement perfect push up do it right",
+    "video_id": "IODxDxX7oi4",
+    "url": "https://www.youtube.com/watch?v=IODxDxX7oi4",
+    "title_as_seen": "The Perfect Push Up",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "Calisthenicmovement perfect push up do it right",
+     "video_id": "ze4qofHM20k",
+     "url": "https://www.youtube.com/watch?v=ze4qofHM20k",
+     "title_as_seen": "PUSHUPS: Very Easy to Very Hard // Hybrid Calisthenics Fitness Course #4",
+     "channel": "Hybrid Calisthenics",
+     "channel_evidence": "in link title",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "push",
+   "exercise": "diamond push-up",
+   "query": "diamond push up proper form short demo Calisthenicmovement",
+   "note": "",
+   "primary": {
+    "query": "diamond push up proper form short demo Calisthenicmovement",
+    "video_id": "ZR5U3sb-KeE",
+    "url": "https://www.youtube.com/watch?v=ZR5U3sb-KeE",
+    "title_as_seen": "How to Perform Diamond Push Ups",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "diamond push up proper form short demo Calisthenicmovement",
+     "video_id": "8_ILkbB9an8",
+     "url": "https://www.youtube.com/watch?v=8_ILkbB9an8",
+     "title_as_seen": "How to PROPERLY Diamond Push-Up (Close Grip Push-Up) For Muscle Gain",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "push",
+   "exercise": "decline push-up",
+   "query": "decline push up how to proper form",
+   "note": "",
+   "primary": {
+    "query": "decline push up how to proper form",
+    "video_id": "aq2xZxfrQlM",
+    "url": "https://www.youtube.com/watch?v=aq2xZxfrQlM",
+    "title_as_seen": "How to do a Decline Push-Up",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "decline push up how to proper form",
+     "video_id": "SKPab2YC8BE",
+     "url": "https://www.youtube.com/watch?v=SKPab2YC8BE",
+     "title_as_seen": "How To: Decline Push-Up",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "push",
+   "exercise": "archer push-up",
+   "query": "FitnessFAQs archer push up tutorial",
+   "note": "no FitnessFAQs archer video surfaced",
+   "primary": {
+    "query": "FitnessFAQs archer push up tutorial",
+    "video_id": "91e47oNbSdA",
+    "url": "https://www.youtube.com/watch?v=91e47oNbSdA",
+    "title_as_seen": "Archer Push Ups - The CORRECT Way!",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "FitnessFAQs archer push up tutorial",
+     "video_id": "MxVbNel13Ek",
+     "url": "https://www.youtube.com/watch?v=MxVbNel13Ek",
+     "title_as_seen": "Archer Push Ups Tutorial",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "push",
+   "exercise": "pseudo-planche push-up",
+   "query": "pseudo planche push up tutorial FitnessFAQs",
+   "note": "",
+   "primary": {
+    "query": "pseudo planche push up tutorial FitnessFAQs",
+    "video_id": "VJd_q5w-VeY",
+    "url": "https://www.youtube.com/watch?v=VJd_q5w-VeY",
+    "title_as_seen": "Pseudo Planche Push Ups Tutorial",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "pseudo planche push up tutorial FitnessFAQs",
+     "video_id": "fKkCAsBg9Ng",
+     "url": "https://www.youtube.com/watch?v=fKkCAsBg9Ng",
+     "title_as_seen": "The Smarter Way to Push-Up",
+     "channel": "FitnessFAQs (possible)",
+     "channel_evidence": "search summary only",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "push",
+   "exercise": "one-arm push-up",
+   "query": "one arm push up tutorial how to",
+   "note": "",
+   "primary": {
+    "query": "one arm push up tutorial how to",
+    "video_id": "azjQG10quYw",
+    "url": "https://www.youtube.com/watch?v=azjQG10quYw",
+    "title_as_seen": "The One Arm Pushup",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "one arm push up tutorial how to",
+     "video_id": "xp1tgjT_3k0",
+     "url": "https://www.youtube.com/watch?v=xp1tgjT_3k0",
+     "title_as_seen": "How to One Arm Push Up",
+     "channel": "Chris Heria",
+     "channel_evidence": "search summary only",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "push",
+   "exercise": "pike push-up",
+   "query": "pike push up tutorial proper form",
+   "note": "",
+   "primary": {
+    "query": "pike push up tutorial proper form",
+    "video_id": "pHR5yG6xBps",
+    "url": "https://www.youtube.com/watch?v=pHR5yG6xBps",
+    "title_as_seen": "Pike Push Up Tutorial For Beginners (With Progressions)",
+    "channel": "Pat Chadwick",
+    "channel_evidence": "search summary only",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "pike push up tutorial proper form",
+     "video_id": "paCOGgmLCA0",
+     "url": "https://www.youtube.com/watch?v=paCOGgmLCA0",
+     "title_as_seen": "PIKE PUSH UP Tutorial for the Complete Beginner",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "push",
+   "exercise": "wall handstand push-up",
+   "query": "wall handstand push up tutorial FitnessFAQs",
+   "note": "",
+   "primary": {
+    "query": "wall handstand push up tutorial FitnessFAQs",
+    "video_id": "LZlg4RhXNg0",
+    "url": "https://www.youtube.com/watch?v=LZlg4RhXNg0",
+    "title_as_seen": "How To Do The Wall-Facing Handstand Push Up",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "wall handstand push up tutorial FitnessFAQs",
+     "video_id": "_z6JgP219T8",
+     "url": "https://www.youtube.com/watch?v=_z6JgP219T8",
+     "title_as_seen": "Reebok CrossFit ONE Movement Demo \"Handstand Push-Up\"",
+     "channel": "Reebok CrossFit ONE",
+     "channel_evidence": "in link title",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    },
+    {
+     "query": "wall handstand push up tutorial FitnessFAQs",
+     "video_id": "yxxjeyGNPy4",
+     "url": "https://www.youtube.com/watch?v=yxxjeyGNPy4",
+     "title_as_seen": "Master the Handstand Push-up With These Four Exercises",
+     "channel": "FitnessFAQs (possible)",
+     "channel_evidence": "search summary only",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    },
+    {
+     "query": "wall handstand push up tutorial FitnessFAQs",
+     "video_id": "n2LuZBT1vr8",
+     "url": "https://www.youtube.com/watch?v=n2LuZBT1vr8",
+     "title_as_seen": "The Ultimate Handstand Push-Up Tutorial (INCREASE REPS)",
+     "channel": "FitnessFAQs (possible)",
+     "channel_evidence": "search summary only",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "push",
+   "exercise": "dips",
+   "query": "Calisthenicmovement how to do dips correctly",
+   "note": "",
+   "primary": {
+    "query": "Calisthenicmovement how to do dips correctly",
+    "video_id": "OF6RWknZBqg",
+    "url": "https://www.youtube.com/watch?v=OF6RWknZBqg",
+    "title_as_seen": "How To Do DIPS Correctly",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "Calisthenicmovement how to do dips correctly",
+     "video_id": "nHRrW_JSru8",
+     "url": "https://www.youtube.com/watch?v=nHRrW_JSru8",
+     "title_as_seen": "Beginners Dips Tutorial // Starting Calisthenics, Progressions & Common Mistakes - Lucy Lismore",
+     "channel": "Lucy Lismore",
+     "channel_evidence": "in link title",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "pull",
+   "exercise": "dead hang",
+   "query": "dead hang how to proper form",
+   "note": "",
+   "primary": {
+    "query": "dead hang how to proper form",
+    "video_id": "3CEmHJXbNpc",
+    "url": "https://www.youtube.com/watch?v=3CEmHJXbNpc",
+    "title_as_seen": "How to dead hang",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "dead hang how to proper form",
+     "video_id": "Nc-JGSZZMAQ",
+     "url": "https://www.youtube.com/watch?v=Nc-JGSZZMAQ",
+     "title_as_seen": "Dead Hang from Pull Up Bar - Exercise Demo",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "pull",
+   "exercise": "scapular pull",
+   "query": "scapular pull ups how to demo",
+   "note": "",
+   "primary": {
+    "query": "scapular pull ups how to demo",
+    "video_id": "zbF6NPl688g",
+    "url": "https://www.youtube.com/watch?v=zbF6NPl688g",
+    "title_as_seen": "Scapular Pull Ups - How to do them!",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "scapular pull ups how to demo",
+     "video_id": "kCNXQPsLHVg",
+     "url": "https://www.youtube.com/watch?v=kCNXQPsLHVg",
+     "title_as_seen": "Scap Pull Up Demo",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "pull",
+   "exercise": "inverted row",
+   "query": "inverted row bodyweight row how to proper form",
+   "note": "",
+   "primary": {
+    "query": "inverted row bodyweight row how to proper form",
+    "video_id": "0AsxBmXeOIo",
+    "url": "https://www.youtube.com/watch?v=0AsxBmXeOIo",
+    "title_as_seen": "How To Do Inverted Rows",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "inverted row bodyweight row how to proper form",
+     "video_id": "GdyhjXlxE-U",
+     "url": "https://www.youtube.com/watch?v=GdyhjXlxE-U",
+     "title_as_seen": "How To PROPERLY Inverted Row For Muscle Gain",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "pull",
+   "exercise": "negative pull-up",
+   "query": "negative pull ups how to Hybrid Calisthenics",
+   "note": "",
+   "primary": {
+    "query": "negative pull ups how to Hybrid Calisthenics",
+    "video_id": "gbPURTSxQLY",
+    "url": "https://www.youtube.com/watch?v=gbPURTSxQLY",
+    "title_as_seen": "How To Do a Negative Pull-Up",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "negative pull ups how to Hybrid Calisthenics",
+     "video_id": "EkpJkHpJXmM",
+     "url": "https://www.youtube.com/watch?v=EkpJkHpJXmM",
+     "title_as_seen": "Negative Pull-Up",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "pull",
+   "exercise": "band-assisted pull-up",
+   "query": "band assisted pull up how to",
+   "note": "",
+   "primary": {
+    "query": "band assisted pull up how to",
+    "video_id": "4yE-XGDWJPg",
+    "url": "https://www.youtube.com/watch?v=4yE-XGDWJPg",
+    "title_as_seen": "How to do Banded Assisted Pull-Ups",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "band assisted pull up how to",
+     "video_id": "2ISfYsVE9AQ",
+     "url": "https://www.youtube.com/watch?v=2ISfYsVE9AQ",
+     "title_as_seen": "Banded Assisted Pull Up",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "pull",
+   "exercise": "chin-up",
+   "query": "chin up proper form tutorial Calisthenicmovement",
+   "note": "",
+   "primary": {
+    "query": "chin up proper form tutorial Calisthenicmovement",
+    "video_id": "brhRXlOhsAM",
+    "url": "https://www.youtube.com/watch?v=brhRXlOhsAM",
+    "title_as_seen": "How to Perform Chin-Ups",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "chin up proper form tutorial Calisthenicmovement",
+     "video_id": "ykPUIEj4-W0",
+     "url": "https://www.youtube.com/watch?v=ykPUIEj4-W0",
+     "title_as_seen": "How To Do Chin-Ups Properly (Step-by-Step Tutorial)",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "pull",
+   "exercise": "pull-up",
+   "query": "Calisthenicmovement the perfect pull up do it right",
+   "note": "title suggests Calisthenicmovement but channel not shown",
+   "primary": {
+    "query": "Calisthenicmovement the perfect pull up do it right",
+    "video_id": "eGo4IYlbE5g",
+    "url": "https://www.youtube.com/watch?v=eGo4IYlbE5g",
+    "title_as_seen": "The Perfect Pull Up - Do it right!",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "Calisthenicmovement the perfect pull up do it right",
+     "video_id": "J4Sb-iQedCI",
+     "url": "https://www.youtube.com/watch?v=J4Sb-iQedCI",
+     "title_as_seen": "How to do a perfect Pull-up - Calisthenics Tutorial",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "pull",
+   "exercise": "archer pull-up",
+   "query": "archer pull up tutorial FitnessFAQs",
+   "note": "",
+   "primary": {
+    "query": "archer pull up tutorial FitnessFAQs",
+    "video_id": "_LGLKUiQH5k",
+    "url": "https://www.youtube.com/watch?v=_LGLKUiQH5k",
+    "title_as_seen": "How-To: Archer Pull-Up [5 Progressions Tutorial]",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "archer pull up tutorial FitnessFAQs",
+     "video_id": "Z7GdTkOEe5Y",
+     "url": "https://www.youtube.com/watch?v=Z7GdTkOEe5Y",
+     "title_as_seen": "Archer Pull-Up",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "pull",
+   "exercise": "muscle-up",
+   "query": "muscle up tutorial FitnessFAQs",
+   "note": "progression videos; second is rings",
+   "primary": {
+    "query": "muscle up tutorial FitnessFAQs",
+    "video_id": "N4u_sP0bbWI",
+    "url": "https://www.youtube.com/watch?v=N4u_sP0bbWI",
+    "title_as_seen": "How To Muscle-Up For Beginners",
+    "channel": "FitnessFAQs (possible)",
+    "channel_evidence": "search summary only",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "muscle up tutorial FitnessFAQs",
+     "video_id": "vpPjY4BtJuI",
+     "url": "https://www.youtube.com/watch?v=vpPjY4BtJuI",
+     "title_as_seen": "Master the Ring Muscle Up",
+     "channel": "FitnessFAQs (possible)",
+     "channel_evidence": "search summary only",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "core",
+   "exercise": "plank",
+   "query": "how to plank proper form short demo",
+   "note": "",
+   "primary": {
+    "query": "how to plank proper form short demo",
+    "video_id": "vZ0Ois9Fli4",
+    "url": "https://www.youtube.com/watch?v=vZ0Ois9Fli4",
+    "title_as_seen": "Plank - Short Demo",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "how to plank proper form short demo",
+     "video_id": "FVQPBKw7FwI",
+     "url": "https://www.youtube.com/watch?v=FVQPBKw7FwI",
+     "title_as_seen": "How To Do A Plank",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "core",
+   "exercise": "side plank",
+   "query": "side plank how to proper form",
+   "note": "",
+   "primary": {
+    "query": "side plank how to proper form",
+    "video_id": "44ND4bOB-T0",
+    "url": "https://www.youtube.com/watch?v=44ND4bOB-T0",
+    "title_as_seen": "How to do a Side Plank",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "side plank how to proper form",
+     "video_id": "0M-erHBl48U",
+     "url": "https://www.youtube.com/watch?v=0M-erHBl48U",
+     "title_as_seen": "Side Plank Tutorial - Proper Form + 5 Progressions",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "core",
+   "exercise": "hollow hold",
+   "query": "GMB Fitness hollow body hold tutorial",
+   "note": "",
+   "primary": {
+    "query": "GMB Fitness hollow body hold tutorial",
+    "video_id": "LlDNef_Ztsc",
+    "url": "https://www.youtube.com/watch?v=LlDNef_Ztsc",
+    "title_as_seen": "Hollow Body Hold Progression - Gymnastic Core Stability Exercise",
+    "channel": "GMB Fitness",
+    "channel_evidence": "search summary only",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "GMB Fitness hollow body hold tutorial",
+     "video_id": "0yPin8hSc8o",
+     "url": "https://www.youtube.com/watch?v=0yPin8hSc8o",
+     "title_as_seen": "Hollow Body Hold",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "core",
+   "exercise": "dead bug",
+   "query": "dead bug exercise how to proper form",
+   "note": "",
+   "primary": {
+    "query": "dead bug exercise how to proper form",
+    "video_id": "g_BYB0R-4Ws",
+    "url": "https://www.youtube.com/watch?v=g_BYB0R-4Ws",
+    "title_as_seen": "Core Exercise: Dead Bug",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "dead bug exercise how to proper form",
+     "video_id": "bxn9FBrt4-A",
+     "url": "https://www.youtube.com/watch?v=bxn9FBrt4-A",
+     "title_as_seen": "How to do a Dead Bug",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "core",
+   "exercise": "knee raise",
+   "query": "hanging knee raise how to proper form",
+   "note": "",
+   "primary": {
+    "query": "hanging knee raise how to proper form",
+    "video_id": "MRcpnl4G3YA",
+    "url": "https://www.youtube.com/watch?v=MRcpnl4G3YA",
+    "title_as_seen": "Hanging Knee Raise Tutorial - True Form",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "hanging knee raise how to proper form",
+     "video_id": "p9hhX_Sx5v0",
+     "url": "https://www.youtube.com/watch?v=p9hhX_Sx5v0",
+     "title_as_seen": "The Hanging Knee Raise",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "core",
+   "exercise": "leg raise",
+   "query": "hanging leg raise proper form tutorial",
+   "note": "",
+   "primary": {
+    "query": "hanging leg raise proper form tutorial",
+    "video_id": "-LHetdLNhjI",
+    "url": "https://www.youtube.com/watch?v=-LHetdLNhjI",
+    "title_as_seen": "Hanging Leg Raise, Proper Form",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "hanging leg raise proper form tutorial",
+     "video_id": "JXztA3fLp50",
+     "url": "https://www.youtube.com/watch?v=JXztA3fLp50",
+     "title_as_seen": "Hanging Leg Raise (Proper Form)",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "core",
+   "exercise": "toes-to-bar",
+   "query": "toes to bar tutorial calisthenics strict",
+   "note": "",
+   "primary": {
+    "query": "toes to bar tutorial calisthenics strict",
+    "video_id": "UdJYY1Ilk_o",
+    "url": "https://www.youtube.com/watch?v=UdJYY1Ilk_o",
+    "title_as_seen": "Strict Toes to Bar",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "toes to bar tutorial calisthenics strict",
+     "video_id": "MGpuMCgaroo",
+     "url": "https://www.youtube.com/watch?v=MGpuMCgaroo",
+     "title_as_seen": "Toes to Bar Strict",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "core",
+   "exercise": "tuck L-sit",
+   "query": "tuck L-sit tutorial progression",
+   "note": "",
+   "primary": {
+    "query": "tuck L-sit tutorial progression",
+    "video_id": "iuSSvla04V8",
+    "url": "https://www.youtube.com/watch?v=iuSSvla04V8",
+    "title_as_seen": "TUCK L-SIT",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "tuck L-sit tutorial progression",
+     "video_id": "7s7vh_qfiC0",
+     "url": "https://www.youtube.com/watch?v=7s7vh_qfiC0",
+     "title_as_seen": "MONKEY METHOD- Tuck to L-sit",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "core",
+   "exercise": "full L-sit",
+   "query": "Antranik L-sit tutorial",
+   "note": "progression tutorial",
+   "primary": {
+    "query": "Antranik L-sit tutorial",
+    "video_id": "IUZJoSP66HI",
+    "url": "https://www.youtube.com/watch?v=IUZJoSP66HI",
+    "title_as_seen": "Floor L-sit Progression Tutorial by Antranik",
+    "channel": "Antranik",
+    "channel_evidence": "in link title",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": []
+  },
+  {
+   "group": "core",
+   "exercise": "dragon flag",
+   "query": "dragon flag tutorial FitnessFAQs",
+   "note": "",
+   "primary": {
+    "query": "dragon flag tutorial FitnessFAQs",
+    "video_id": "moyFIvRrS0s",
+    "url": "https://www.youtube.com/watch?v=moyFIvRrS0s",
+    "title_as_seen": "Dragon Flag Tutorial by Antranik",
+    "channel": "Antranik",
+    "channel_evidence": "in link title",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "dragon flag tutorial FitnessFAQs",
+     "video_id": "At0mMAHqWrQ",
+     "url": "https://www.youtube.com/watch?v=At0mMAHqWrQ",
+     "title_as_seen": "How To DRAGON FLAG Tutorial (Beginner & Advanced Progressions)",
+     "channel": "FitnessFAQs",
+     "channel_evidence": "search summary only",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "legs",
+   "exercise": "squat",
+   "query": "bodyweight squat how to proper form Hybrid Calisthenics",
+   "note": "no Hybrid Calisthenics result",
+   "primary": {
+    "query": "bodyweight squat how to proper form Hybrid Calisthenics",
+    "video_id": "ZLJBfYF_oO0",
+    "url": "https://www.youtube.com/watch?v=ZLJBfYF_oO0",
+    "title_as_seen": "Bodyweight Squat: How To (3 steps to proper form)",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "bodyweight squat how to proper form Hybrid Calisthenics",
+     "video_id": "vK7G5Fz6cDY",
+     "url": "https://www.youtube.com/watch?v=vK7G5Fz6cDY",
+     "title_as_seen": "How to Do Bodyweight Squats Properly",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "legs",
+   "exercise": "lunge",
+   "query": "bodyweight lunge how to proper form",
+   "note": "",
+   "primary": {
+    "query": "bodyweight lunge how to proper form",
+    "video_id": "gMaGabChpD0",
+    "url": "https://www.youtube.com/watch?v=gMaGabChpD0",
+    "title_as_seen": "Bodyweight Lunges (Exercise Library)",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "bodyweight lunge how to proper form",
+     "video_id": "WzONHuAe6BY",
+     "url": "https://www.youtube.com/watch?v=WzONHuAe6BY",
+     "title_as_seen": "How to Do Lunges Correctly",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "legs",
+   "exercise": "split squat",
+   "query": "split squat how to proper form",
+   "note": "",
+   "primary": {
+    "query": "split squat how to proper form",
+    "video_id": "4aqrcebiFZo",
+    "url": "https://www.youtube.com/watch?v=4aqrcebiFZo",
+    "title_as_seen": "Split Squat: How To (3 steps to proper form)",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "split squat how to proper form",
+     "video_id": "zCsZwLeXrCg",
+     "url": "https://www.youtube.com/watch?v=zCsZwLeXrCg",
+     "title_as_seen": "Split Squat",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "legs",
+   "exercise": "step-up",
+   "query": "step up exercise how to proper form",
+   "note": "",
+   "primary": {
+    "query": "step up exercise how to proper form",
+    "video_id": "9day6RhW8XA",
+    "url": "https://www.youtube.com/watch?v=9day6RhW8XA",
+    "title_as_seen": "How To Perform Step Ups",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "step up exercise how to proper form",
+     "video_id": "URHdW9js6DM",
+     "url": "https://www.youtube.com/watch?v=URHdW9js6DM",
+     "title_as_seen": "Understanding Proper Step Up Form and Technique",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "legs",
+   "exercise": "Bulgarian split squat",
+   "query": "Bulgarian split squat how to proper form",
+   "note": "",
+   "primary": {
+    "query": "Bulgarian split squat how to proper form",
+    "video_id": "YFLHDXeekVc",
+    "url": "https://www.youtube.com/watch?v=YFLHDXeekVc",
+    "title_as_seen": "Bulgarian Split Squat: How To (3 steps to proper form)",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "Bulgarian split squat how to proper form",
+     "video_id": "VPhhE6bBzZE",
+     "url": "https://www.youtube.com/watch?v=VPhhE6bBzZE",
+     "title_as_seen": "How To Do Bulgarian Split Squats Correctly",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "legs",
+   "exercise": "assisted pistol squat",
+   "query": "assisted pistol squat progression how to",
+   "note": "",
+   "primary": {
+    "query": "assisted pistol squat progression how to",
+    "video_id": "xWl2rJ2cOvk",
+    "url": "https://www.youtube.com/watch?v=xWl2rJ2cOvk",
+    "title_as_seen": "Assisted Pistol Squat",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "assisted pistol squat progression how to",
+     "video_id": "HqCHXb91yMQ",
+     "url": "https://www.youtube.com/watch?v=HqCHXb91yMQ",
+     "title_as_seen": "How To TRX Assisted Pistol Squat",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "legs",
+   "exercise": "full pistol squat",
+   "query": "pistol squat tutorial GMB Fitness",
+   "note": "primary surfaced by the assisted-pistol query; progression video",
+   "primary": {
+    "query": "assisted pistol squat progression how to",
+    "video_id": "hHxm3VbuS-w",
+    "url": "https://www.youtube.com/watch?v=hHxm3VbuS-w",
+    "title_as_seen": "How To PISTOL SQUAT [Full Progressions] // School of Calisthenics",
+    "channel": "School of Calisthenics",
+    "channel_evidence": "in link title",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "pistol squat tutorial GMB Fitness",
+     "video_id": "HmUHIhX50iM",
+     "url": "https://www.youtube.com/watch?v=HmUHIhX50iM",
+     "title_as_seen": "How to do a Pistol Squat - Full tutorial",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "legs",
+   "exercise": "glute bridge",
+   "query": "glute bridge how to proper form",
+   "note": "",
+   "primary": {
+    "query": "glute bridge how to proper form",
+    "video_id": "OUgsJ8-Vi0E",
+    "url": "https://www.youtube.com/watch?v=OUgsJ8-Vi0E",
+    "title_as_seen": "How to Perform the Perfect Glute Bridge",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "glute bridge how to proper form",
+     "video_id": "KI6fjDqGZh4",
+     "url": "https://www.youtube.com/watch?v=KI6fjDqGZh4",
+     "title_as_seen": "Glute Bridge: How To (3 steps to proper form)",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "legs",
+   "exercise": "single-leg bridge",
+   "query": "single leg glute bridge how to",
+   "note": "",
+   "primary": {
+    "query": "single leg glute bridge how to",
+    "video_id": "2kuTPuTBVvI",
+    "url": "https://www.youtube.com/watch?v=2kuTPuTBVvI",
+    "title_as_seen": "How to do a Single Leg Glute Bridge",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "single leg glute bridge how to",
+     "video_id": "kZwLhgwfkwc",
+     "url": "https://www.youtube.com/watch?v=kZwLhgwfkwc",
+     "title_as_seen": "Single Leg Glute Bridge (Exercise Library)",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "legs",
+   "exercise": "Nordic curl",
+   "query": "nordic hamstring curl tutorial how to",
+   "note": "",
+   "primary": {
+    "query": "nordic hamstring curl tutorial how to",
+    "video_id": "_e9vFU9-tkc",
+    "url": "https://www.youtube.com/watch?v=_e9vFU9-tkc",
+    "title_as_seen": "How to Set Up, Perform, & Program Nordic Hamstring Curls (Progressions",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "nordic hamstring curl tutorial how to",
+     "video_id": "F-AaE8mw_pY",
+     "url": "https://www.youtube.com/watch?v=F-AaE8mw_pY",
+     "title_as_seen": "Master The Nordic Hamstring Curl to Improve Your Hamstring Strength",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "legs",
+   "exercise": "calf raise",
+   "query": "standing calf raise bodyweight how to proper form",
+   "note": "",
+   "primary": {
+    "query": "standing calf raise bodyweight how to proper form",
+    "video_id": "Uyg2QR1WAq8",
+    "url": "https://www.youtube.com/watch?v=Uyg2QR1WAq8",
+    "title_as_seen": "Standing Bodyweight Calf Raise",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "standing calf raise bodyweight how to proper form",
+     "video_id": "4HQ8Am9IuME",
+     "url": "https://www.youtube.com/watch?v=4HQ8Am9IuME",
+     "title_as_seen": "Standing Calf Raise (Proper Form)",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "skills",
+   "exercise": "wall handstand",
+   "query": "Tom Merrick wall handstand tutorial beginners",
+   "note": "no Tom Merrick tutorial surfaced",
+   "primary": {
+    "query": "Tom Merrick wall handstand tutorial beginners",
+    "video_id": "sdnSvETgPbU",
+    "url": "https://www.youtube.com/watch?v=sdnSvETgPbU",
+    "title_as_seen": "How to Do a Handstand — Easy Wall Method for Beginners",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "Tom Merrick wall handstand tutorial beginners",
+     "video_id": "Qi_0GdeVTqc",
+     "url": "https://www.youtube.com/watch?v=Qi_0GdeVTqc",
+     "title_as_seen": "Chest-To-Wall Supported Handstand",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    },
+    {
+     "query": "Tom Merrick wall handstand tutorial beginners",
+     "video_id": "sfPsRW0eypU",
+     "url": "https://www.youtube.com/watch?v=sfPsRW0eypU",
+     "title_as_seen": "Chest To Wall Handstand",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "skills",
+   "exercise": "crow / frog stand",
+   "query": "crow pose frog stand tutorial calisthenics",
+   "note": "",
+   "primary": {
+    "query": "crow pose frog stand tutorial calisthenics",
+    "video_id": "c_x7h7zjZRw",
+    "url": "https://www.youtube.com/watch?v=c_x7h7zjZRw",
+    "title_as_seen": "Frogstand & Crowstand Variations with Georgie // School of Calisthenics",
+    "channel": "School of Calisthenics",
+    "channel_evidence": "in link title",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "crow pose frog stand tutorial calisthenics",
+     "video_id": "99tU2BLRVgo",
+     "url": "https://www.youtube.com/watch?v=99tU2BLRVgo",
+     "title_as_seen": "How to do Frog Stand (Crow Pose)- tutorial",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "skills",
+   "exercise": "tuck front lever",
+   "query": "School of Calisthenics tuck front lever tutorial",
+   "note": "",
+   "primary": {
+    "query": "School of Calisthenics tuck front lever tutorial",
+    "video_id": "BwhZYpIdhro",
+    "url": "https://www.youtube.com/watch?v=BwhZYpIdhro",
+    "title_as_seen": "Go From Zero to Tuck Front Lever",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "School of Calisthenics tuck front lever tutorial",
+     "video_id": "RMo1Ki1-tb8",
+     "url": "https://www.youtube.com/watch?v=RMo1Ki1-tb8",
+     "title_as_seen": "Beginner Calisthenics: Tucked Front Lever [Tutorial & Workout Plan]",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "skills",
+   "exercise": "back lever",
+   "query": "back lever tutorial FitnessFAQs",
+   "note": "",
+   "primary": {
+    "query": "back lever tutorial FitnessFAQs",
+    "video_id": "HXaG8mJmSnU",
+    "url": "https://www.youtube.com/watch?v=HXaG8mJmSnU",
+    "title_as_seen": "Back Lever Tutorial (Progressions + Training Structure)",
+    "channel": "FitnessFAQs",
+    "channel_evidence": "search summary only",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "back lever tutorial FitnessFAQs",
+     "video_id": "SECHUBj7pl0",
+     "url": "https://www.youtube.com/watch?v=SECHUBj7pl0",
+     "title_as_seen": "Back Lever Tutorial",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "skills",
+   "exercise": "tuck planche",
+   "query": "tuck planche tutorial progression",
+   "note": "",
+   "primary": {
+    "query": "tuck planche tutorial progression",
+    "video_id": "3Nvdkrh7FP4",
+    "url": "https://www.youtube.com/watch?v=3Nvdkrh7FP4",
+    "title_as_seen": "HOW TO: Tuck Planche Tutorial Training",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "tuck planche tutorial progression",
+     "video_id": "7MNGcU3o3Zg",
+     "url": "https://www.youtube.com/watch?v=7MNGcU3o3Zg",
+     "title_as_seen": "How to Do a Tuck Planche",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "skills",
+   "exercise": "human flag",
+   "query": "School of Calisthenics human flag tutorial",
+   "note": "",
+   "primary": {
+    "query": "School of Calisthenics human flag tutorial",
+    "video_id": "LFZEMIIlrzQ",
+    "url": "https://www.youtube.com/watch?v=LFZEMIIlrzQ",
+    "title_as_seen": "FULL Human Flag Tutorial [Reasons + Rational] // School of Calisthenics",
+    "channel": "School of Calisthenics",
+    "channel_evidence": "in link title",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "School of Calisthenics human flag tutorial",
+     "video_id": "HUlIDjYCg-A",
+     "url": "https://www.youtube.com/watch?v=HUlIDjYCg-A",
+     "title_as_seen": "Calisthenics - How to do Human Flag (Video Tutorial - 1min)",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "mobility",
+   "exercise": "wrist prep",
+   "query": "GMB Fitness wrist prep routine",
+   "note": "first may be superseded: summary mentions an updated routine",
+   "primary": {
+    "query": "GMB Fitness wrist prep routine",
+    "video_id": "mSZWSQSSEjE",
+    "url": "https://www.youtube.com/watch?v=mSZWSQSSEjE",
+    "title_as_seen": "Wrist Strength & Mobility Exercises",
+    "channel": "GMB Fitness",
+    "channel_evidence": "search summary only",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "GMB Fitness wrist prep routine",
+     "video_id": "iko_uD5St34",
+     "url": "https://www.youtube.com/watch?v=iko_uD5St34",
+     "title_as_seen": "GMB Week 1, Day 1 - Wrist Warm Up",
+     "channel": "GMB (name in title only)",
+     "channel_evidence": "in link title",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "mobility",
+   "exercise": "scapular push-up",
+   "query": "scapular push up how to demo",
+   "note": "",
+   "primary": {
+    "query": "scapular push up how to demo",
+    "video_id": "xKIDAlApnI0",
+    "url": "https://www.youtube.com/watch?v=xKIDAlApnI0",
+    "title_as_seen": "Scap Pushups (Exercise Library)",
+    "channel": "Tadd Barr",
+    "channel_evidence": "search summary only",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "scapular push up how to demo",
+     "video_id": "WdtCzLGZgR0",
+     "url": "https://www.youtube.com/watch?v=WdtCzLGZgR0",
+     "title_as_seen": "Scap Push-Up Demo",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "mobility",
+   "exercise": "band pull-apart",
+   "query": "band pull apart how to proper form",
+   "note": "",
+   "primary": {
+    "query": "band pull apart how to proper form",
+    "video_id": "pASXdGKh-nc",
+    "url": "https://www.youtube.com/watch?v=pASXdGKh-nc",
+    "title_as_seen": "Band Pull Apart - Opex Exercise Library",
+    "channel": "OPEX",
+    "channel_evidence": "in link title",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "band pull apart how to proper form",
+     "video_id": "54d4TFnM2Z8",
+     "url": "https://www.youtube.com/watch?v=54d4TFnM2Z8",
+     "title_as_seen": "How to Perform the Band Pull Apart",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "mobility",
+   "exercise": "cat-cow",
+   "query": "cat cow stretch how to demo",
+   "note": "",
+   "primary": {
+    "query": "cat cow stretch how to demo",
+    "video_id": "NMvdB11V1YE",
+    "url": "https://www.youtube.com/watch?v=NMvdB11V1YE",
+    "title_as_seen": "How to do a Cat Cow Stretch",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "cat cow stretch how to demo",
+     "video_id": "5KYLaU6Lg2E",
+     "url": "https://www.youtube.com/watch?v=5KYLaU6Lg2E",
+     "title_as_seen": "Cat/Cow [Exercise Demo]",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "mobility",
+   "exercise": "deep squat hold",
+   "query": "Tom Merrick deep squat hold mobility",
+   "note": "no Tom Merrick hold video surfaced",
+   "primary": {
+    "query": "Tom Merrick deep squat hold mobility",
+    "video_id": "D3zYzIlbjXM",
+    "url": "https://www.youtube.com/watch?v=D3zYzIlbjXM",
+    "title_as_seen": "Mobility - Deep Squat Hold",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "Tom Merrick deep squat hold mobility",
+     "video_id": "99RvhuDJOa4",
+     "url": "https://www.youtube.com/watch?v=99RvhuDJOa4",
+     "title_as_seen": "Deep Squat Hold",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "mobility",
+   "exercise": "shoulder dislocates",
+   "query": "shoulder dislocates with band or stick how to",
+   "note": "",
+   "primary": {
+    "query": "shoulder dislocates with band or stick how to",
+    "video_id": "rVBdvlriNlw",
+    "url": "https://www.youtube.com/watch?v=rVBdvlriNlw",
+    "title_as_seen": "Shoulder Dislocates with a stick or PVC pipe",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "shoulder dislocates with band or stick how to",
+     "video_id": "th1CUY49IzY",
+     "url": "https://www.youtube.com/watch?v=th1CUY49IzY",
+     "title_as_seen": "Band Shoulder Dislocates",
+     "channel": "unknown",
+     "channel_evidence": "unknown",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  },
+  {
+   "group": "mobility",
+   "exercise": "ankle dorsiflexion",
+   "query": "ankle dorsiflexion mobility drill how to",
+   "note": "",
+   "primary": {
+    "query": "ankle dorsiflexion mobility drill how to",
+    "video_id": "Y1IZXkdPPdw",
+    "url": "https://www.youtube.com/watch?v=Y1IZXkdPPdw",
+    "title_as_seen": "Knee to Wall Ankle Mobility Drill",
+    "channel": "unknown",
+    "channel_evidence": "unknown",
+    "channel_url": "not verified",
+    "official_upload": "not verified",
+    "verified": false,
+    "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+    "embeddable": "unknown",
+    "duration": "not verified",
+    "timestamps": "not verified",
+    "age_region_limits": "unknown"
+   },
+   "alternates": [
+    {
+     "query": "ankle dorsiflexion mobility drill how to",
+     "video_id": "1WfSAcf5QKI",
+     "url": "https://www.youtube.com/watch?v=1WfSAcf5QKI",
+     "title_as_seen": "Struggling to Squat? Fix Your Ankles - With Tom Merrick",
+     "channel": "Tom Merrick (featured; uploader not shown)",
+     "channel_evidence": "in link title",
+     "channel_url": "not verified",
+     "official_upload": "not verified",
+     "verified": false,
+     "verification": "unverified: seen in WebSearch result only; oEmbed not reachable",
+     "embeddable": "unknown",
+     "duration": "not verified",
+     "timestamps": "not verified",
+     "age_region_limits": "unknown"
+    }
+   ]
+  }
+ ]
+}
