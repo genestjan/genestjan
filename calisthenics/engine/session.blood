@@ -1,0 +1,221 @@
+namespace engine
+
+// The live session: which step is on, and when it ends. Rules: docs/TRAINING_RULES.md, section 7.
+// Times come from the caller. Nothing here reads a clock.
+
+const READY_MS: u64 = 5_000
+const LONGEST_MS: u64 = 14_400_000
+
+@derive(std.Json)
+pub struct StepReq { session: Session, event: Event, nowMs: u64 }
+
+@derive(std.Json)
+pub struct StepReply { session: Session, effects: Vec<Effect> }
+
+pub fn step_session(req: StepReq) -> StepReply fails { Fault } {
+    let s = req.session.clone()
+    let now = req.nowMs
+    let effects: Vec<Effect> = []
+    let count = s.steps.len()
+    if now > 9_007_199_254_740_991 || s.endsAtMs > 9_007_199_254_740_991 || s.leftMs > LONGEST_MS {
+        fail Fault { code: "bad_time", path: "nowMs", message: "The time is out of range." }
+    }
+    if s.status != .Finished && count > 0 && s.index >= count {
+        fail Fault { code: "bad_index", path: "session.index", message: "The session points at a step that does not exist." }
+    }
+    for i in 0..count {
+        if s.steps[i].durationMs > LONGEST_MS || s.steps[i].target > 3_600 {
+            fail Fault { code: "too_long", path: "session.steps[$i]", message: "A step is longer than allowed." }
+        }
+    }
+    match s.status {
+        .Finished => {}
+        .Ready => {
+            if req.event is .Start {
+                s.startedAtMs = now
+                s.status = .Running
+                enter(mut s, 0, now, mut effects)
+            } else if req.event is .Finish {
+                finish(mut s, mut effects)
+            } else if req.event is .Swap { exerciseId, measure, target } {
+                swap(mut s, exerciseId, measure, target, now)
+            }
+        }
+        .Paused => match req.event {
+            .Resume => {
+                s.status = .Running
+                if s.steps[s.index].durationMs > 0 {
+                    s.endsAtMs = now + s.leftMs
+                }
+                s.leftMs = 0
+            }
+            .Skip => enter(mut s, s.index + 1, now, mut effects)
+            .Back => enter(mut s, before(s.index), now, mut effects)
+            .Swap { exerciseId, measure, target } => swap(mut s, exerciseId, measure, target, now)
+            .Finish => finish(mut s, mut effects)
+            _ => {}
+        }
+        .Running => match req.event {
+            .Tick => tick(mut s, now, mut effects)
+            .Done => press_done(mut s, now, mut effects)
+            .RoundDone => if s.steps[s.index].block == .Amrap && s.steps[s.index].kind == .Work && s.roundsDone < 1_000 {
+                s.roundsDone += 1
+            }
+            .Skip => enter(mut s, s.index + 1, now, mut effects)
+            .Back => enter(mut s, before(s.index), now, mut effects)
+            .Pause => {
+                s.status = .Paused
+                s.leftMs = if s.endsAtMs > now { s.endsAtMs - now } else { 0 }
+                s.endsAtMs = 0
+            }
+            .AddRest { sec } => add_rest(mut s, sec, now)
+            .Swap { exerciseId, measure, target } => swap(mut s, exerciseId, measure, target, now)
+            .Finish => finish(mut s, mut effects)
+            _ => {}
+        }
+    }
+    StepReply { session: s, effects: effects }
+}
+
+priv fn before(i: u64) -> u64 { if i == 0 { 0 } else { i - 1 } }
+
+priv fn finish(mut s: Session, mut effects: Vec<Effect>) {
+    s.status = .Finished
+    s.endsAtMs = 0
+    s.leftMs = 0
+    effects.push(.SessionFinished)
+}
+
+/// Moves to step `i`, which begins at `start`. A paused session stays paused with the full time left.
+priv fn enter(mut s: Session, i: u64, start: u64, mut effects: Vec<Effect>) {
+    if i >= s.steps.len() {
+        finish(mut s, mut effects)
+        return
+    }
+    let length = s.steps[i].durationMs
+    s.index = i
+    s.stepStartedAtMs = start
+    s.done = false
+    s.roundsDone = 0
+    if s.status == .Paused {
+        s.endsAtMs = 0
+        s.leftMs = length
+    } else {
+        s.leftMs = 0
+        s.endsAtMs = if length > 0 { start + length } else { 0 }
+    }
+    effects.push(.StepChanged)
+}
+
+/// Moves past every step whose time is up. Each next step begins when the last one ended, so nothing drifts.
+priv fn tick(mut s: Session, now: u64, mut effects: Vec<Effect>) {
+    let passed: Vec<Effect> = []
+    let moved = false
+    while s.status == .Running && s.endsAtMs > 0 && now >= s.endsAtMs {
+        let ended = s.endsAtMs
+        if s.steps[s.index].kind == .Work && s.steps[s.index].block != .Emom {
+            effects.push(.WorkEnded { index: s.index })
+        }
+        enter(mut s, s.index + 1, ended, mut passed)
+        moved = true
+    }
+    if moved {
+        effects.push(if s.status == .Finished { .SessionFinished } else { .StepChanged })
+    }
+}
+
+priv fn press_done(mut s: Session, now: u64, mut effects: Vec<Effect>) {
+    if s.steps[s.index].kind == .Work {
+        if s.steps[s.index].block == .Emom {
+            if !s.done {
+                s.done = true
+                effects.push(.WorkEnded { index: s.index })
+            }
+            return
+        }
+        effects.push(.WorkEnded { index: s.index })
+    }
+    enter(mut s, s.index + 1, now, mut effects)
+}
+
+priv fn add_rest(mut s: Session, sec: i64, now: u64) {
+    if s.steps[s.index].kind != .Rest || sec > 3_600 || sec < -3_600 {
+        return
+    }
+    let left = if s.endsAtMs > now { s.endsAtMs - now } else { 0 }
+    let i = s.index
+    if sec >= 0 {
+        let more = sec.to_u64() * 1_000
+        if s.steps[i].durationMs + more > LONGEST_MS {
+            return
+        }
+        s.steps[i].durationMs += more
+        s.endsAtMs = now + left + more
+    } else {
+        let less = std.num.min((0 - sec).to_u64() * 1_000, left)
+        s.steps[i].durationMs -= std.num.min(less, s.steps[i].durationMs)
+        s.endsAtMs = now + left - less
+    }
+    s.steps[i].cues = cues_for(s.steps[i])
+}
+
+/// Changes the exercise for this and later steps of the same item. An AMRAP has no single item, so it is left alone.
+priv fn swap(mut s: Session, id: str, measure: Measure, target: u64, now: u64) {
+    if s.steps.len() == 0 || target == 0 || target > 3_600 || id.is_empty() {
+        return
+    }
+    let block = s.steps[s.index].blockIndex
+    let item = s.steps[s.index].itemIndex
+    if s.steps[s.index].block == .Amrap {
+        return
+    }
+    for i in s.index..s.steps.len() {
+        if s.steps[i].blockIndex != block || s.steps[i].itemIndex != item {
+            continue
+        }
+        s.steps[i].exerciseId = id.clone()
+        s.steps[i].measure = measure
+        s.steps[i].target = target
+        let free = s.steps[i].block == .Straight || s.steps[i].block == .Superset || s.steps[i].block == .Circuit
+        if s.steps[i].kind == .Work && free {
+            let was = s.steps[i].durationMs
+            s.steps[i].durationMs = if measure == .Seconds { target * 1_000 } else { 0 }
+            s.steps[i].cues = cues_for(s.steps[i])
+            if i == s.index && was != s.steps[i].durationMs {
+                s.stepStartedAtMs = now
+                s.endsAtMs = if s.status == .Running && s.steps[i].durationMs > 0 { now + s.steps[i].durationMs } else { 0 }
+                s.leftMs = if s.status == .Paused { s.steps[i].durationMs } else { 0 }
+            }
+        }
+    }
+}
+
+/// Sounds for one step: a count at the end of a timed step, or one rep of the tempo.
+pub fn cues_for(p: Step) -> Vec<Cue> {
+    let out: Vec<Cue> = []
+    let ms = p.durationMs
+    if ms > 0 {
+        if ms >= 20_000 {
+            out.push(Cue { atMs: ms / 2, sound: .Half })
+        }
+        if ms > 3_000 {
+            for n in 0..3 {
+                out.push(Cue { atMs: ms - (3 - n) * 1_000, sound: .Tick })
+            }
+        }
+        return out
+    }
+    if p.kind == .Work {
+        if p.tempo is .Some(t) {
+            let at: u64 = 0
+            if t.down > 0 { out.push(Cue { atMs: at, sound: .Down }) }
+            at += t.down * 1_000
+            if t.pause > 0 { out.push(Cue { atMs: at, sound: .Pause }) }
+            at += t.pause * 1_000
+            if t.up > 0 { out.push(Cue { atMs: at, sound: .Up }) }
+            at += t.up * 1_000
+            if t.top > 0 { out.push(Cue { atMs: at, sound: .Top }) }
+        }
+    }
+    out
+}

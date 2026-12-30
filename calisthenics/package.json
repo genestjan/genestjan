@@ -1,0 +1,36 @@
+{
+  "name": "blood-calisthenics",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port ${PORT:-4173} --strictPort",
+    "typecheck": "tsc --noEmit",
+    "engine": "sh scripts/engine/build.sh",
+    "test:engine": "sh scripts/engine/test.sh",
+    "test:wasm": "node --test engine/tests-wasm/*.test.mjs",
+    "test:content": "node scripts/content/check.mjs",
+    "test:unit": "node --test \"src/**/*.test.ts\"",
+    "test:e2e": "playwright test --trace off",
+    "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.63.0",
+    "@preact/preset-vite": "2.10.6",
+    "@types/node": "22.20.8",
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

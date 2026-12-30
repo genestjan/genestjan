@@ -1068,6 +1068,95 @@
     }
    ],
    "rejected": []
+  },
+  {
+   "exercise": "wrist extensor lowering",
+   "group": "mobility",
+   "candidates": [
+    {
+     "videoId": "dsaOzSfsM24",
+     "title": "Eccentric Wrist Extensors",
+     "channel": "ChiroUp",
+     "channelUrl": "https://www.youtube.com/@chiroup"
+    },
+    {
+     "videoId": "pm2dsHlPlzM",
+     "title": "Eccentric Wrist Extension Movement Demo",
+     "channel": "The Active Life",
+     "channelUrl": "https://www.youtube.com/@TheActiveLife"
+    }
+   ],
+   "rejected": []
+  },
+  {
+   "exercise": "skin the cat",
+   "group": "skills",
+   "candidates": [
+    {
+     "videoId": "7IVqiJ12Pm0",
+     "title": "Skin the Cat (Rings)",
+     "channel": "Athletic Institute",
+     "channelUrl": "https://www.youtube.com/@athleticinstitute5672"
+    },
+    {
+     "videoId": "7eU96Didkh4",
+     "title": "How to do the Skin the Cat (BEGINNERS GUIDE)",
+     "channel": "Rings & Fitness",
+     "channelUrl": "https://www.youtube.com/@ringsfitness5340"
+    }
+   ],
+   "rejected": []
+  },
+  {
+   "exercise": "tuck back lever",
+   "group": "skills",
+   "candidates": [
+    {
+     "videoId": "yfdYesJG8JY",
+     "title": "Tuck Back Lever Hold",
+     "channel": "RESHAPE",
+     "channelUrl": "https://www.youtube.com/@RESHAPE-SA"
+    },
+    {
+     "videoId": "3h3M2meeDZw",
+     "title": "How To Tuck Back Lever | Tutorial & Progressions",
+     "channel": "Andrew Alinda",
+     "channelUrl": "https://www.youtube.com/@CaliToTheCrowd"
+    }
+   ],
+   "rejected": []
+  },
+  {
+   "exercise": "tuck human flag",
+   "group": "skills",
+   "candidates": [
+    {
+     "videoId": "y4Vwwz8vV2U",
+     "title": "How to do HUMAN FLAG? | Calisthenics Tutorial",
+     "channel": "Andry Strong",
+     "channelUrl": "https://www.youtube.com/@andrystrong1"
+    },
+    {
+     "videoId": "37xz6o9-Amo",
+     "title": "Cali BEGINNERS: How to enter the HUMAN FLAG 🤸🏽🚩 #humanflag #calisthenics",
+     "channel": "Rahel the Amazon",
+     "channelUrl": "https://www.youtube.com/@raheltheamazon"
+    }
+   ],
+   "rejected": []
+  },
+  {
+   "exercise": "advanced tuck front lever",
+   "group": "skills",
+   "candidates": [
+    {
+     "videoId": "foJ5wVhF7hc",
+     "title": "How To Do Advanced Tuck Front Lever",
+     "channel": "Calixpert",
+     "channelUrl": "https://www.youtube.com/"
+    }
+   ],
+   "rejected": []
   }
  ]
 }

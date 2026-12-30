@@ -32,17 +32,9 @@ because every call is a pure function of its input.
 Request `{"v":1,"op":"...","data":{...}}`; reply `{"ok":true,"data":{...}}` or
 `{"ok":false,"error":{"code":"...","path":"...","message":"..."}}`.
 
-| op | In | Out |
-|---|---|---|
-| `content.check` | exercises, programs, videos | list of problems |
-| `tree.states` | graph, logs, overrides | state and next standard per exercise |
-| `place` | baseline answers | starting exercise per path |
-| `session.plan` | program or custom routine, settings | ordered steps with timing |
-| `session.step` | session, event, `nowMs` | new session and effects such as `beep` |
-| `progress.summary` | logs, `today` | bests, volume, calendar, streak |
-| `progress.suggest` | logs, check-in, graph | suggestion, reason code, numbers used |
-| `backup.check` | backup text | migrated, validated bundle or errors |
-| `export.csv` | logs | CSV text |
+The nine calls and every type are in `src/contract.ts`. What they compute is in `TRAINING_RULES.md`.
+Enum values are plain words (`"Reps"`); ones with data are `{"AddRest":{"sec":15}}`. Tested on 0.0.28: unknown fields are ignored,
+missing fields take their default, and wrong types, negative counts, unknown enum words and repeated keys are refused.
 
 The shell passes the time, the local date and new ids. The engine has no clock and no randomness.
 
@@ -59,13 +51,22 @@ the app says so when the lock is refused.
   reads IndexedDB directly and does not need the engine.
 - User data is written to IndexedDB before any derived work, so an engine fault cannot lose a set.
 - The live session is saved after every event and offered again after a reload.
-- Requests are limited to 5 MB; backups above that are refused with a clear message.
+- The largest backup the app accepts is set from a test with 20,000 sets, and the app never writes a file it would refuse to read.
 
 ## Video
 `embed-iframe` uses the YouTube IFrame API loaded only when the user taps play, with controls,
 loop and jump buttons outside the frame, at least 200 x 200 px, and a visible channel link.
 `local-loop` is a normal `<video>` with mirror and captions. `steps` is the offline fallback.
 A failed or offline embed shows the drawing if there is one, the steps, a retry button and a link.
+
+## Hosting
+- Served at `/calisthenics/` on the same site as Jan's other apps. Vite `base` is `/calisthenics/`; every asset path is relative to it.
+- Links use the hash (`#/library`), because GitHub Pages has no file for deeper addresses and would show "not found" on refresh.
+- The service worker is `/calisthenics/sw.js`, so its scope is this folder only. No worker sits at the site root (checked:
+  the others live in `/invoices/`, `/payroll/`, `/tribuq/app/` and `/pedalhub/`), so nothing intercepts this app.
+- All apps share one storage area. Our caches start with `calis-` and we delete only those. Our database is `calisthenics`.
+- `public/engine.wasm` is committed, so publishing needs only Node. CI rebuilds it with the pinned compiler and fails if it differs.
+- Adding the app to the live site is one block in `pages.yml`, done only after Jan says yes.
 
 ## Security and privacy
 - Content policy: own origin for everything, `'wasm-unsafe-eval'` for the engine, YouTube script and
@@ -79,3 +80,7 @@ A failed or offline embed shows the drawing if there is one, the steps, a retry 
 Vite, TypeScript, Preact, plain CSS, hand-written service worker. Tests: `blood test`, Node checks of
 the built engine, ajv for content, Playwright 1.63.0 with axe. Preact keeps the shell small and uses
 the same component style as the React apps in this repository. Exact versions are pinned at scaffold.
+
+## YouTube terms
+YouTube's rules ask apps that use its player to link the YouTube Terms of Service and to have a privacy policy, always easy to
+find, that says YouTube services are used and links the Google Privacy Policy. Both go on the More screen and the first-run screen.

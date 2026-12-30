@@ -1,0 +1,7 @@
+.player{display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;padding-bottom:12px}
+.player video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#eef0f3}
+.player-bar{display:grid;grid-template-columns:1.3fr 1fr 1.4fr 1fr;gap:8px;padding:0 12px}.player-bar .btn{padding:8px}
+.speeds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px}.speeds .btn{padding:8px}
+.seek{width:calc(100% - 24px);margin:0 12px;height:32px}
+.player-msg{min-height:220px;display:grid;gap:14px;place-content:center;justify-items:center;padding:20px;text-align:center}
+.player:fullscreen{align-content:center;background:#000}.player:fullscreen video{max-height:72vh}

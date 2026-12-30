@@ -8,8 +8,8 @@ in one hand, sometimes with no signal.
 | Area | Must do |
 |---|---|
 | Onboarding | Short safety note, equipment, units and theme, a baseline check that places the user on each path |
-| Library | 55 exercises; search; filters for category, muscle, equipment, level, favourites and "ready for me" |
-| Exercise page | Video with speed, section loop and jump buttons outside the player; setup, steps, breathing, tempo, muscles, mistakes and fixes, safety, warm-up, ready-to-progress check, easier and harder links |
+| Library | 55 exercises; search; poster on each card; filters for category, muscle, equipment, level, skill path, favourites and "ready for me" |
+| Exercise page | Video with speed (0.25, 0.5, 0.75, 1), sound on or off, full screen, section loop and jump buttons outside the player; setup, steps, breathing, tempo, muscles, mistakes and fixes, safety, warm-up, ready-to-progress check, easier and harder links |
 | Skill tree | Locked, Training, Mastered, with the exact standard needed; "train anyway" with a confirmation |
 | Programs | Beginner full body, push/pull/legs, 20-minute minimalist, core and mobility, skill prep |
 | Builder | Sets, reps, holds, supersets, circuits, EMOM, AMRAP, Tabata, tempo |

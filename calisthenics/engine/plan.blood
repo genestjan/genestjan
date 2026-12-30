@@ -1,0 +1,159 @@
+namespace engine
+
+// Turns a training day into the ordered steps of a session. Rules: docs/TRAINING_RULES.md, section 7.
+
+@derive(std.Json)
+pub struct PlanReq { day: Day }
+
+@derive(std.Json)
+pub struct PlanReply { session: Session, workSets: u64, estimateSec: u64 }
+
+pub fn plan_session(day: Day) -> PlanReply fails { Fault } {
+    let steps: Vec<Step> = []
+    for b in 0..day.blocks.len() {
+        let block = day.blocks[b].clone()
+        check_block(block, b)?
+        match block.kind {
+            .Straight => for i in 0..block.items.len() {
+                for r in 0..block.rounds {
+                    add_sides(mut steps, block, b, i, r)
+                    add_rest_step(mut steps, block, b, i, r, block.items[i].restSec)
+                }
+            }
+            .Superset | .Circuit => for r in 0..block.rounds {
+                let last = block.items.len() - 1
+                for i in 0..block.items.len() {
+                    add_sides(mut steps, block, b, i, r)
+                    add_rest_step(mut steps, block, b, i, r, if i < last { block.items[i].restSec } else { block.restSec })
+                }
+            }
+            .Emom => {
+                let minutes = block.durationSec / 60
+                for m in 0..minutes {
+                    let i = m % block.items.len()
+                    let p = work(block, b, i, m, .Both)
+                    p.rounds = minutes
+                    p.durationMs = 60_000
+                    steps.push(p)
+                }
+            }
+            .Amrap => {
+                let p = work(block, b, 0, 0, .Both)
+                p.rounds = 1
+                p.durationMs = block.durationSec * 1_000
+                p.items = block.items.clone()
+                steps.push(p)
+            }
+            .Tabata => for i in 0..block.items.len() {
+                for r in 0..block.rounds {
+                    let p = work(block, b, i, r, .Both)
+                    p.durationMs = block.workSec * 1_000
+                    steps.push(p)
+                    add_rest_step(mut steps, block, b, i, r, block.restSec)
+                }
+            }
+        }
+    }
+    while steps.len() > 0 && steps[steps.len() - 1].kind == .Rest {
+        let _ = steps.pop() catch { NotFound { .. } => break }
+    }
+    let all: Vec<Step> = []
+    let sets: u64 = 0
+    let ms: u64 = 0
+    for i in 0..steps.len() {
+        let p = steps[i].clone()
+        let clocked = p.block == .Emom || p.block == .Amrap || p.block == .Tabata
+        let after_rest = i > 0 && steps[i - 1].kind == .Rest
+        let lead = if clocked { i == 0 } else { p.kind == .Work && p.durationMs > 0 && !after_rest }
+        if lead {
+            let g = p.clone()
+            g.kind = .GetReady
+            g.durationMs = READY_MS
+            g.repMs = 0
+            g.cues = cues_for(g)
+            all.push(g)
+            ms += READY_MS
+        }
+        if p.kind == .Rest {
+            // a rest announces what comes next
+            let next = steps[i + 1].clone()
+            p.blockIndex = next.blockIndex
+            p.itemIndex = next.itemIndex
+            p.exerciseId = next.exerciseId.clone()
+            p.measure = next.measure
+            p.target = next.target
+            p.side = next.side
+        }
+        if p.kind == .Work {
+            sets += 1
+        }
+        p.cues = cues_for(p)
+        ms += if p.durationMs > 0 { p.durationMs } else { p.target * (if p.repMs > 0 { p.repMs } else { 3_000 }) }
+        all.push(p)
+    }
+    let s = Session { steps: all, index: 0, status: .Ready, startedAtMs: 0, stepStartedAtMs: 0, endsAtMs: 0, leftMs: 0, done: false, roundsDone: 0 }
+    PlanReply { session: s, workSets: sets, estimateSec: ms / 1_000 }
+}
+
+priv fn check_block(block: Block, b: u64) fails { Fault } {
+    let at = "day.blocks[$b]"
+    if block.items.len() == 0 || block.items.len() > 30 {
+        fail Fault { code: "bad_items", path: "$at.items", message: "A block needs 1 to 30 exercises." }
+    }
+    let by_rounds = block.kind != .Emom && block.kind != .Amrap
+    if by_rounds && (block.rounds == 0 || block.rounds > 50) {
+        fail Fault { code: "bad_rounds", path: "$at.rounds", message: "Rounds must be 1 to 50." }
+    }
+    if !by_rounds && (block.durationSec < 60 || block.durationSec > 7_200) {
+        fail Fault { code: "bad_duration", path: "$at.durationSec", message: "The block must last 1 to 120 minutes." }
+    }
+    if block.kind == .Tabata && (block.workSec == 0 || block.workSec > 600) {
+        fail Fault { code: "bad_work", path: "$at.workSec", message: "Work time must be 1 to 600 seconds." }
+    }
+    if block.restSec > 3_600 {
+        fail Fault { code: "bad_rest", path: "$at.restSec", message: "Rest must be 60 minutes or less." }
+    }
+    for i in 0..block.items.len() {
+        let limit: u64 = if block.items[i].measure == .Seconds { 3_600 } else { 1_000 }
+        if block.items[i].exerciseId.is_empty() || block.items[i].target == 0 || block.items[i].target > limit || block.items[i].restSec > 3_600 {
+            fail Fault { code: "bad_item", path: "$at.items[$i]", message: "An exercise needs a name, a target above 0 and a rest of 60 minutes or less." }
+        }
+        if block.items[i].tempo is .Some(t) {
+            if t.down > 60 || t.pause > 60 || t.up > 60 || t.top > 60 {
+                fail Fault { code: "bad_tempo", path: "$at.items[$i].tempo", message: "Each tempo part must be 60 seconds or less." }
+            }
+        }
+    }
+}
+
+priv fn work(block: Block, b: u64, i: u64, r: u64, side: Side) -> Step {
+    let it = block.items[i].clone()
+    let rep: u64 = if it.tempo is .Some(t) { (t.down + t.pause + t.up + t.top) * 1_000 } else { 0 }
+    Step {
+        kind: .Work, block: block.kind, blockIndex: b, itemIndex: i, round: r, rounds: block.rounds
+        exerciseId: it.exerciseId.clone(), measure: it.measure, target: it.target, side: side, tempo: it.tempo
+        durationMs: if it.measure == .Seconds { it.target * 1_000 } else { 0 }
+        repMs: if it.measure == .Reps { rep } else { 0 }, cues: [], items: []
+    }
+}
+
+priv fn add_sides(mut steps: Vec<Step>, block: Block, b: u64, i: u64, r: u64) {
+    if block.items[i].perSide {
+        steps.push(work(block, b, i, r, .Left))
+        steps.push(work(block, b, i, r, .Right))
+    } else {
+        steps.push(work(block, b, i, r, .Both))
+    }
+}
+
+priv fn add_rest_step(mut steps: Vec<Step>, block: Block, b: u64, i: u64, r: u64, sec: u64) {
+    if sec == 0 {
+        return
+    }
+    let p = work(block, b, i, r, .Both)
+    p.kind = .Rest
+    p.durationMs = sec * 1_000
+    p.repMs = 0
+    p.tempo = .None
+    steps.push(p)
+}

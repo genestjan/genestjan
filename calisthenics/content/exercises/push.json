@@ -1,0 +1,81 @@
+[
+  {
+    "id": "push-up",
+    "name": "Full push-up",
+    "category": "push",
+    "level": 3,
+    "equipment": [
+      "floor"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": false,
+    "requires": [
+      "knee-push-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Chest",
+        "Triceps"
+      ],
+      "secondary": [
+        "Front shoulders",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Hands on the floor, a little wider than your shoulders, fingers forward.",
+      "Step your feet back so your body makes one straight line from head to heels.",
+      "Squeeze your glutes and brace your stomach before you move."
+    ],
+    "steps": [
+      "Bend your elbows and lower your whole body together. Elbows point back at about 45 degrees.",
+      "Stop when your chest is a fist away from the floor, or lower if you can keep the line.",
+      "Push the floor away until your arms are straight and your upper back is slightly rounded."
+    ],
+    "breathing": "Breathe in on the way down, out as you push up.",
+    "tempo": {
+      "down": 2,
+      "pause": 1,
+      "up": 1,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Hips sag",
+        "fix": "Squeeze your glutes and shorten the set. Go back to knee push-ups when it keeps happening."
+      },
+      {
+        "fault": "Elbows flare straight out to the sides",
+        "fix": "Turn your elbow pits slightly forward and aim your elbows back."
+      },
+      {
+        "fault": "Head drops first",
+        "fix": "Look at the floor just ahead of your hands and let your chest lead."
+      }
+    ],
+    "safety": [
+      "Stop if you feel sharp pain in a shoulder, elbow or wrist.",
+      "If your wrists ache, use push-up handles or fists on a mat."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps in one session",
+      "Your body stays in one line on the last rep",
+      "No set feels harder than 9 out of 10"
+    ],
+    "easier": [
+      "knee-push-up"
+    ],
+    "harder": [
+      "diamond-push-up",
+      "decline-push-up"
+    ]
+  }
+]

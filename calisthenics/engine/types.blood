@@ -1,0 +1,90 @@
+namespace engine
+
+// Shapes shared by the engine files. They mirror src/contract.ts.
+
+@derive(Copy, std.Json, Eq)
+pub enum Measure { Reps, Seconds }
+
+@derive(Copy, std.Json, Eq)
+pub enum Side { Both, Left, Right }
+
+@derive(Copy, std.Json, Eq)
+pub enum BlockKind { Straight, Superset, Circuit, Emom, Amrap, Tabata }
+
+@derive(Copy, std.Json, Eq)
+pub enum StepKind { GetReady, Work, Rest }
+
+@derive(Copy, std.Json, Eq)
+pub enum Status { Ready, Running, Paused, Finished }
+
+@derive(Copy, std.Json, Eq)
+pub enum Sound { Tick, Half, Down, Pause, Up, Top }
+
+@derive(Copy, std.Json, Eq)
+pub struct Tempo { down: u64, pause: u64, up: u64, top: u64 }
+
+@derive(Copy, std.Json, Eq)
+pub struct Cue { atMs: u64, sound: Sound }
+
+@derive(std.Json, Eq)
+pub struct Item { exerciseId: str, measure: Measure, target: u64, perSide: bool = false, tempo: Option<Tempo>, restSec: u64 = 0 }
+
+@derive(std.Json, Eq)
+pub struct Step {
+    kind: StepKind
+    block: BlockKind
+    blockIndex: u64
+    itemIndex: u64
+    round: u64
+    rounds: u64
+    exerciseId: str
+    measure: Measure
+    target: u64
+    side: Side
+    tempo: Option<Tempo>
+    durationMs: u64
+    repMs: u64
+    cues: Vec<Cue>
+    items: Vec<Item>
+}
+
+@derive(std.Json, Eq)
+pub struct Session {
+    steps: Vec<Step>
+    index: u64
+    status: Status
+    startedAtMs: u64
+    stepStartedAtMs: u64
+    endsAtMs: u64
+    leftMs: u64
+    done: bool
+    roundsDone: u64
+}
+
+@derive(std.Json, Eq)
+pub enum Event {
+    Start
+    Tick
+    Done
+    RoundDone
+    Skip
+    Back
+    Pause
+    Resume
+    Finish
+    AddRest { sec: i64 }
+    Swap { exerciseId: str, measure: Measure, target: u64 }
+}
+
+@derive(Copy, std.Json, Eq)
+pub enum Effect { StepChanged, SessionFinished, WorkEnded { index: u64 } }
+
+@derive(std.Json, Eq)
+pub struct Block { kind: BlockKind, rounds: u64 = 1, durationSec: u64 = 0, workSec: u64 = 0, restSec: u64 = 0, items: Vec<Item> }
+
+@derive(std.Json, Eq)
+pub struct Day { name: str, blocks: Vec<Block> }
+
+/// An expected problem. It is returned to the caller as data.
+@derive(std.Json, Eq)
+pub struct Fault { code: str, path: str, message: str }

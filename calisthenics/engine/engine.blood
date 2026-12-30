@@ -1,0 +1,51 @@
+namespace engine
+
+// The only door into the engine: JSON in, JSON out. Shapes: src/contract.ts.
+
+@derive(std.Json)
+pub struct Head { v: u64, op: str }
+
+@derive(std.Json)
+pub struct With<T> { data: T }
+
+/// Answers one request. Expected problems come back as data, never as a crash.
+pub fn respond(input: [u8]) -> str {
+    try {
+        let text = std.text.from_utf8_slice(input)?
+        let head = std.json.decode<Head>(text)?
+        if head.v != 1 {
+            return refuse(Fault { code: "bad_version", path: "v", message: "This app needs engine contract 1." })
+        }
+        match head.op {
+            "session.plan" => {
+                let day = std.json.decode<With<PlanReq>>(text)?.data.day
+                accept(std.json.encode(plan_session(day)?))
+            }
+            "session.step" => {
+                let req = std.json.decode<With<StepReq>>(text)?.data
+                accept(std.json.encode(step_session(req)?))
+            }
+            _ => refuse(Fault { code: "unknown_op", path: "op", message: "The engine does not know this request." })
+        }
+    } catch {
+        std.Malformed { .. } => refuse(Fault { code: "bad_text", path: "", message: "The request is not valid text." }),
+        std.json.Bad { .. } => refuse(Fault { code: "bad_json", path: "data", message: "The request does not have the expected shape." }),
+        Fault { code, path, message } => refuse(Fault { code: code, path: path, message: message }),
+    }
+}
+
+priv fn accept(body: str) -> str { "{\"ok\":true,\"data\":$body}" }
+
+priv fn refuse(f: Fault) -> str { "{\"ok\":false,\"error\":${std.json.encode(f)}}" }
+
+/// Returns the number of bytes the answer needs. Copies it only when `out` is large enough.
+@export("engine_call")
+pub fn engine_call(input: [u8], mut out: [u8]) -> u32 {
+    let bytes = std.bytes.of_str(respond(input))
+    if bytes.len() <= out.len() {
+        for i in 0..bytes.len() {
+            out[i] = bytes[i]
+        }
+    }
+    bytes.len().to_u32()
+}

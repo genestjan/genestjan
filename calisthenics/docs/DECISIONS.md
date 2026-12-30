@@ -57,7 +57,8 @@ and the builder have too much changing state to keep correct by hand).
 4. Fill curriculum gaps: elbow prehab, back lever, front lever, planche and flag steps.
 5. Phase 3 must also include CI at the repository root, project files and a pinned Blood install script.
 
-**Status.** Accepted. All five are open.
+**Status.** Accepted. 1 to 3 are done in `TRAINING_RULES.md`, `ARCHITECTURE.md` and `src/contract.ts`. 4 adds five exercises (60 in total):
+wrist extensor lowering for elbows, skin the cat, tuck back lever, advanced tuck front lever and tuck human flag. 5 is part of the scaffold.
 
 ## ADR-006: The logo is drawn live, not played as a video (2026-12-30)
 

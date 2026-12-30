@@ -6,9 +6,9 @@ Last updated: 2026-12-30
 |---|---|
 | 0. Environment recon and Blood deep dive | Done |
 | 1. Discovery (benchmarks, tools, video sources) | Done; no video has been watched by a person yet |
-| 2. Spec and master plan, advisor gate 1 | Drafted; waiting for the advisor |
-| 3. Scaffold and vertical slice | Not started |
-| 4. Parallel implementation | Not started |
+| 2. Spec and master plan, advisor gate 1 | Done; five gaps found and closed (ADR-005) |
+| 3. Scaffold and vertical slice | Done: `npm run verify` passes |
+| 4. Parallel implementation | Wave 1 running: engine, media, content |
 | 5. QA and audits, advisor gate 3 | Not started |
 | 6. Package v1.0.0 | Not started |
 | 7. Maintenance system | Not started |
@@ -22,4 +22,8 @@ Last updated: 2026-12-30
 
 ## Next step
 
-Take the Phase 2 documents to the advisor, record the changes, then build the Phase 3 slice.
+Merge Wave 1 one branch at a time, then start Wave 2.
+
+## Needs a real phone
+
+- YouTube playback: the cloud machine is blocked by YouTube, so only the embed address could be checked.

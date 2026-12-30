@@ -1,6 +1,6 @@
 # Exercise taxonomy
 
-55 exercises, one for each embed-checked video. Source of truth: `content/progressions.json`.
+60 exercises, one for each embed-checked video. Source of truth: `content/progressions.json`.
 A script confirmed there are no cycles, no missing ids and no step that needs a harder one first.
 
 Levels run from 1 (first day) to 9 (advanced skill). "Mastered at" means controlled reps or a steady hold on
@@ -70,22 +70,27 @@ and read; training one early asks for confirmation.
 | Nordic curl | 7 | anchor | 3 x 5 | Single-leg glute bridge |
 | Calf raise | 1 | floor | 3 x 15 | nothing |
 
-## Skill (6)
+## Skill (10)
 
 | Exercise | Level | Equipment | Mastered at | Needs first |
 |---|---|---|---|---|
 | Wall handstand | 5 | wall | 3 x 30 s | Pike push-up, Plank, Wrist prep |
 | Crow / frog stand | 4 | floor | 3 x 20 s | Plank, Wrist prep |
 | Tuck front lever | 6 | pull-up-bar | 3 x 15 s | Pull-up, Hollow hold |
-| Back lever | 8 | rings | 3 x 10 s | Pull-up, Dip, Shoulder pass-through |
+| Advanced tuck front lever | 7 | pull-up-bar | 3 x 12 s | Tuck front lever |
+| Skin the cat | 6 | rings | 3 x 5 | Pull-up, Hanging leg raise, Shoulder pass-through |
+| Tuck back lever | 7 | rings | 3 x 12 s | Skin the cat, Dip |
+| Back lever | 8 | rings | 3 x 10 s | Tuck back lever |
 | Tuck planche | 8 | parallettes | 3 x 10 s | Pseudo-planche push-up, Crow / frog stand |
-| Human flag | 9 | vertical-pole | 3 x 5 s each side | Pull-up, Side plank, Wall handstand |
+| Tuck human flag | 8 | vertical-pole | 3 x 8 s each side | Pull-up, Side plank, Pike push-up |
+| Human flag | 9 | vertical-pole | 3 x 5 s each side | Tuck human flag |
 
-## Mobility (7)
+## Mobility (8)
 
 | Exercise | Level | Equipment | Mastered at | Needs first |
 |---|---|---|---|---|
 | Wrist prep | 1 | floor | 3 x 10 | nothing |
+| Wrist extensor lowering | 1 | light-weight | 3 x 12 each side | nothing |
 | Scapular push-up | 2 | floor | 3 x 12 | nothing |
 | Band pull-apart | 1 | band | 3 x 15 | nothing |
 | Cat-cow | 1 | floor | 3 x 10 | nothing |

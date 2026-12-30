@@ -1,18 +1,18 @@
 # Data schema (version 1)
 
-Every stored or exported object carries `schemaVersion`. Ids are lowercase slugs for content and
+Exact types: `src/contract.ts`. Backups carry `schemaVersion`; the database version does the same job for stored data. Ids are lowercase slugs for content and
 UUIDs from the browser for user data. Times are UTC milliseconds; days are local `YYYY-MM-DD`,
 stored with the log so travel or midnight cannot move a workout to another day.
 
 ## Content (shipped, read-only)
 | Type | Fields |
 |---|---|
-| Exercise | `id name category level equipment[] measure(reps/seconds) perSide mastery{sets,target} requires[] easier[] harder[] muscles{primary[],secondary[]} setup[] steps[] breathing tempo{down,pause,up,top} mistakes[{fault,fix}] safety[] warmUp[] readyCheck[] videoId offlineMediaId` |
+| Exercise | `id name category level equipment[] measure(reps/seconds) perSide mastery{sets,target} requires[] easier[] harder[] muscles{primary[],secondary[]} setup[] steps[] breathing tempo{down,pause,up,top} mistakes[{fault,fix}] safety[] warmUp[] readyCheck[]` |
 | Video | `id type(embed-iframe/local-loop/drawing/steps) source title author authorUrl licence licenceUrl attribution checkpoints[{label,startSec,endSec}] checkedOn reviewedBy` |
 | Program | `id name goal level daysPerWeek equipment[] days[{name, blocks[]}]` |
 | Block | `kind(straight/superset/circuit/emom/amrap/tabata) rounds items[{exerciseId, target, measure, tempo, restSec}] durationSec workSec restSec` |
 
-An exercise has `videoId` for the online choice and an optional `offlineMediaId`. `checkpoints` stay empty until a person has watched the video. `reviewedBy` is empty until then too,
+A clip names its `exerciseId`; an exercise has at most one online clip and one that works offline. `checkpoints` stay empty until a person has watched the video. `reviewedBy` is empty until then too,
 and the release check lists every video still waiting for review.
 
 ## User data (IndexedDB database `calisthenics`)

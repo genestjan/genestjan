@@ -1,0 +1,36 @@
+[
+  {
+    "id": "push-up-yt",
+    "exerciseId": "push-up",
+    "type": "embed-iframe",
+    "source": "IODxDxX7oi4",
+    "poster": null,
+    "title": "The Perfect Push Up | Do it right!",
+    "author": "Calisthenicmovement",
+    "authorUrl": "https://www.youtube.com/@calimove",
+    "licence": "Standard YouTube Licence",
+    "licenceUrl": "https://www.youtube.com/static?template=terms",
+    "attribution": "The Perfect Push Up | Do it right! by Calisthenicmovement on YouTube",
+    "changes": null,
+    "checkpoints": [],
+    "checkedOn": "2026-12-30",
+    "reviewedBy": null
+  },
+  {
+    "id": "push-up-loop",
+    "exerciseId": "push-up",
+    "type": "local-loop",
+    "source": "media/push-up.mp4",
+    "poster": "media/push-up.jpg",
+    "title": "Push-up",
+    "author": "Robin Jüngerich",
+    "authorUrl": "https://github.com/RobinJue/free-exercise-animations",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "attribution": "© 2026 Robin Jüngerich · Exercise Animations · CC BY 4.0",
+    "changes": "Converted from GIF to MP4",
+    "checkpoints": [],
+    "checkedOn": "2026-12-30",
+    "reviewedBy": null
+  }
+]
