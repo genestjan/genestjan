@@ -5,7 +5,7 @@ Last updated: 2026-12-30
 | Phase | State |
 |---|---|
 | 0. Environment recon and Blood deep dive | Toolchain, native test and WebAssembly proof done; language notes in progress |
-| 1. Discovery (benchmarks, tools, video sources) | Tools done; YouTube candidates found but none verified; benchmarks and open media running |
+| 1. Discovery (benchmarks, tools, video sources) | Tools and benchmarks done; YouTube embeds checked for all 55 exercises, none watched yet; open media still running |
 | 2. Spec and master plan, advisor gate 1 | Not started |
 | 3. Scaffold and vertical slice | Not started |
 | 4. Parallel implementation | Not started |
