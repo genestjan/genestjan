@@ -79,6 +79,8 @@ talk to it with `postMessage`, using the messages open-source players use (check
 and the content policy gets shorter.
 
 **Limits.** The message format is not documented by YouTube and may change; playback does not depend on it.
+Error reports rely on `addEventListener` with `onError`, which we could not confirm in the source we checked:
+if YouTube sends none, its own error screen shows in the player instead of ours.
 YouTube's own title and logo inside the player can still lead to YouTube. Removing them would mean a
 `sandbox` or something drawn over the player, and YouTube's rules allow neither. The YouTube Terms of
 Service link stays, as those rules ask for it.
