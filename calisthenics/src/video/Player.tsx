@@ -31,10 +31,10 @@ export function LoopPlayer({ media }: { media: Media }) {
   if (failed) return <div class="player"><div class="player-msg" role="alert"><p>This clip did not load. The written steps below still work.</p><button class="btn" onClick={() => { again.current = null; setFailed(false) }}>Try again</button></div></div>
   return <div class="player" ref={box}>
     <video ref={video} src={url(media.source)} poster={media.poster ? url(media.poster) : undefined} loop muted playsInline preload="metadata" aria-label={`${media.title} demonstration`} style={mirror ? 'transform:scaleX(-1)' : undefined}
-      onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={broke} onLoadedMetadata={e => { setLen(e.currentTarget.duration); e.currentTarget.playbackRate = rate; if (again.current) e.currentTarget.currentTime = again.current }} />
+      onPlay={() => { wanted.current = true; setPlaying(true) }} onPause={e => { if (!e.currentTarget.error) wanted.current = false; setPlaying(false) }} onEmptied={() => setPlaying(false)} onError={broke} onLoadedMetadata={e => { setLen(e.currentTarget.duration); e.currentTarget.playbackRate = rate; if (again.current) e.currentTarget.currentTime = again.current }} />
     <input class="seek" type="range" min={0} max={len || 1} step={.01} value={at} aria-label="Position in the clip" onInput={e => { if (video.current) video.current.currentTime = +e.currentTarget.value }} />
     <div class="player-bar">
-      <button class="btn main" aria-label={playing ? 'Pause' : 'Play'} onClick={() => { const v = video.current; if (!v) return; wanted.current = v.paused; v.paused ? v.play().catch(() => {}) : v.pause() }}><Icon name={playing ? 'pause' : 'play'} fill={!playing} /></button>
+      <button class="btn main" aria-label={playing ? 'Pause' : 'Play'} onClick={() => { const v = video.current; if (v) v.paused ? v.play().catch(() => {}) : v.pause() }}><Icon name={playing ? 'pause' : 'play'} fill={!playing} /></button>
       <button class="btn" aria-pressed={mirror} onClick={() => setMirror(!mirror)}><Icon name="mirror" /><span class="vh">Mirror</span></button>
       <button class="btn" aria-pressed={ab[1] != null} onClick={nextMark}><Icon name="loop" />{ab[0] == null ? 'Set A' : ab[1] == null ? 'Set B' : 'Clear'}</button>
       <button class="btn" aria-label="Full screen" onClick={() => { document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen?.().catch(() => {}) }}><Icon name="full" /></button>

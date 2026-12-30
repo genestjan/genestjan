@@ -15,4 +15,4 @@
 .yt-frame{width:100%;aspect-ratio:16/9;min-width:200px;min-height:200px;background:#000}.yt-frame iframe{display:block;width:100%;height:100%;border:0}
 .yt-tile{gap:10px}.yt-wait{padding:0 12px}
 .yt-bar{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;padding:0 12px}.yt-bar .btn{padding:8px;gap:6px}
-.player-links{display:flex;flex-wrap:wrap;gap:8px}.player-links .btn{flex:1;min-width:140px;overflow-wrap:anywhere}
+.player-links{display:flex;flex-wrap:wrap;gap:8px}.player-links .btn{flex:1 1 100%;overflow-wrap:anywhere}
