@@ -14,12 +14,20 @@ export const standard = (n: Node) => `${n.mastery.sets} sets of ${amount(n.maste
 /** Equipment the exercise uses that the user has not ticked. */
 export const lacking = (n: Node) => n.equipment.filter(q => q !== 'floor' && q !== 'wall' && !state.settings.equipment.includes(q)).map(q => equipmentName(q).toLowerCase())
 
-/** A requirement still holds a node back when it, or a step before it, is in the engine's `missing` list. */
-export function blocks(required: string, missing: readonly string[], seen = new Set<string>()): boolean {
+/**
+ * Has this requirement been dealt with, as far as the engine's answer tells us? Mastered is. A locked node names what still holds it
+ * in `missing`. A node in training has all of them met, unless it was opened early, when only the mastered ones are certain.
+ */
+export function met(required: string, s: NodeState, states: ReadonlyMap<string, NodeState>): boolean {
+  if (states.get(required)?.state === 'Mastered') return true
+  return s.state === 'Locked' ? !holds(required, s.missing) : !s.early
+}
+/** A requirement holds a node back when it, or a step before it, is in the `missing` list. */
+function holds(required: string, missing: readonly string[], seen = new Set<string>()): boolean {
   if (missing.includes(required)) return true
   if (seen.has(required)) return false
   seen.add(required)
-  return !!node(required)?.requires.some(r => blocks(r, missing, seen))
+  return !!node(required)?.requires.some(r => holds(r, missing, seen))
 }
 
 export const Progress = ({ percent, label }: { percent: number; label: string }) =>
