@@ -1,0 +1,10 @@
+# DRAFT, not active. To use it: copy to .github/dependabot.yml on the default branch.
+# Opens at most three update requests a month. It never merges anything.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /calisthenics
+    schedule: { interval: monthly }
+    open-pull-requests-limit: 3
+    groups:
+      small-updates: { update-types: [minor, patch] }

@@ -82,6 +82,7 @@ Project skills in `.claude/skills` are Instagram, spec-kit and media ones; none 
 - Skip @lhci/cli 0.18.0 (Apache-2.0, https://github.com/GoogleChrome/lighthouse-ci) until there is CI with score budgets.
 
 ### JSON Schema validation: INSTALL ajv
+- Not used in the end: `scripts/content/check.mjs` and the engine's own `content.check` do this job without it.
 - https://github.com/ajv-validator/ajv , 8.21.0, MIT, last commit 2026-12-29, 1.0 MB. ajv-formats 3.0.1, MIT (published 2024-03-30).
       npm i -D --save-exact ajv@8.21.0 ajv-formats@3.0.1
 - Use a ~20-line node script (`require("ajv/dist/2020")` for draft 2020-12). Also decode the same data in a Blood test with `@derive(std.Json)`.

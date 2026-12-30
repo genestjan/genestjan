@@ -11,7 +11,7 @@ Last updated: 2026-12-30
 | 4. Parallel implementation | Wave 1 merged; Wave 2 running: library and tree, builder and session, first launch and progress |
 | 5. QA and audits, advisor gate 3 | Not started |
 | 6. Package v1.0.0 | Not started |
-| 7. Maintenance system | Not started |
+| 7. Maintenance system | Guide and draft workflows written; the drafts are not switched on |
 
 ## Verified so far
 

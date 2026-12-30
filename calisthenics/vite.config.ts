@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
-import preact from '@preact/preset-vite'
 
 const sha = (data: string | Buffer) => createHash('sha256').update(data).digest('hex').slice(0, 12)
 
@@ -28,7 +27,7 @@ function serviceWorker(): Plugin {
 
 export default defineConfig({
   base: '/calisthenics/',
-  plugins: [preact(), serviceWorker()],
+  plugins: [serviceWorker()],
   build: { target: 'es2022', assetsInlineLimit: 0 },
   server: { port: 5173 },
 })
