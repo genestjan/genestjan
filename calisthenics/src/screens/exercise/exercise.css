@@ -1,0 +1,33 @@
+.exercise header{display:grid;gap:8px}
+.exercise .back{justify-self:start;padding-inline:0;margin-bottom:-6px;color:var(--soft)}
+.exercise header .row .tag:not([class*=state-]){background:var(--panel2)}
+.exercise .fav[aria-pressed=true]{background:none;border-color:transparent;color:var(--red-ink)}
+.body,.col{display:grid;gap:18px;align-content:start;grid-template-columns:minmax(0,1fr)}
+.foot:empty{display:none}
+/* A plain block: inside a grid the action bar could only stick within its own row. */
+.rest>*+*{margin-top:18px}
+.locked h2{display:flex;gap:8px;align-items:center}
+.safety{border-left:4px solid var(--gold)}
+.fold{display:block;padding-block:4px}
+.fold summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;cursor:pointer;list-style:none}.fold summary::-webkit-details-marker{display:none}
+.fold[open] summary .icon{transform:rotate(180deg)}
+.fold>div{display:grid;gap:10px;padding-bottom:12px}
+.next{border-color:var(--red)}
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:8px}.versus>div{display:grid;gap:4px;align-content:start;background:var(--panel2);border-radius:10px;padding:10px}
+.pb{display:grid;gap:2px}.pb b{font:600 34px/1.1 Orbitron,sans-serif;color:var(--red-ink)}
+.past{list-style:none;padding:0}.past li{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:8px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px}
+.step{flex:none;width:148px;min-height:84px;display:grid;gap:2px;align-content:start;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);text-decoration:none;line-height:1.2}
+.step .tag{background:none;padding:0;justify-self:start}.step.here{border:2px solid var(--red)}
+.routine{display:grid;gap:8px}
+.nokit{color:var(--gold);font-weight:700}
+.actions{display:grid;gap:8px}
+@media(max-width:767px){.actions{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));z-index:4;padding-block:8px;background:var(--bg)}}
+/* Room for the "Return to your workout" button, which floats above the tabs. */
+.exercise.live{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+@media(max-width:767px){.exercise.live .actions{bottom:calc(134px + env(safe-area-inset-bottom))}}
+.missing{text-align:center;padding-top:64px}
+@media(min-width:768px){
+  .body{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr}.body>.media{grid-area:1/1}.rest{display:contents}.rest>*+*{margin-top:0}
+  .col.first{grid-area:2/1}.col.second{grid-area:1/2/span 2}.foot,.actions{grid-column:1/-1}.actions{grid-auto-flow:column;grid-auto-columns:1fr}
+}
