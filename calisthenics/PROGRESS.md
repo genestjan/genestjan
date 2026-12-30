@@ -4,9 +4,9 @@ Last updated: 2026-12-30
 
 | Phase | State |
 |---|---|
-| 0. Environment recon and Blood deep dive | Toolchain, native test and WebAssembly proof done; language notes in progress |
+| 0. Environment recon and Blood deep dive | Done |
 | 1. Discovery (benchmarks, tools, video sources) | Tools and benchmarks done; YouTube embeds checked for all 55 exercises, none watched yet; open media still running |
-| 2. Spec and master plan, advisor gate 1 | Not started |
+| 2. Spec and master plan, advisor gate 1 | Drafted; waiting for the advisor |
 | 3. Scaffold and vertical slice | Not started |
 | 4. Parallel implementation | Not started |
 | 5. QA and audits, advisor gate 3 | Not started |
@@ -22,4 +22,4 @@ Last updated: 2026-12-30
 
 ## Next step
 
-Fold the Phase 1 research into `docs/`, then write the Phase 2 specs and take them to the advisor.
+Take the Phase 2 documents to the advisor, record the changes, then build the Phase 3 slice.
