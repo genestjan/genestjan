@@ -21,6 +21,6 @@
 .choices{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}.choices legend{font-weight:700;padding:0 0 8px}
 .switch{display:flex;gap:12px;align-items:center;min-height:48px;font-weight:700}.switch input{width:24px;height:24px;flex:none}.switch small{display:block;font-weight:500}
 .nothing{justify-items:center;text-align:center;padding:32px 16px}
-@media(min-width:768px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.quick{margin-inline:0;padding-inline:0;flex-wrap:wrap}}
+@media(min-width:768px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.quick{margin-inline:0;padding-inline:0;flex-wrap:wrap}.quick .chip{padding-inline:13px}}
 @media(min-width:1100px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1400px){.page.library{max-width:1320px}.library .cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
