@@ -1,0 +1,125 @@
+namespace engine
+
+// One test for each row of the table in section 5, then the order between rows.
+
+priv fn ask(id: str, logs: Vec<SetLog>, checkIn: Option<CheckIn>, today: str) -> Suggestion fails { Fault } {
+    suggest(SuggestReq { nodes: kit_nodes(), logs: logs.clone(), overrides: [], equipment: ["pull-up-bar", "bench"], exerciseId: id.clone(), checkIn: checkIn.clone(), today: today.clone() })?
+}
+
+priv fn feel(sleep: u64, soreness: u64, energy: u64) -> Option<CheckIn> { .Some(CheckIn { day: "2026-03-04", sleep: sleep, soreness: soreness, energy: energy }) }
+
+/// One session of push-ups on Monday 2 March.
+priv fn monday(values: Vec<u64>) -> Vec<SetLog> { kit_sets("push-up", "m", "2026-03-02", values) }
+
+test "row 1: very sore or worn out today eases off" {
+    for c in [feel(5, 5, 5), feel(1, 1, 2), feel(2, 1, 1)] {
+        let s = ask("push-up", monday([10, 10, 10]), c, "2026-03-04")?
+        assert s.action == .EaseOff && s.reason == .CheckIn && s.sets == 2 && s.target == 8
+    }
+    assert ask("push-up", [], feel(1, 1, 1), "2026-03-04")?.action == .EaseOff
+    // yesterday's check-in does not count
+    assert ask("push-up", [], feel(1, 5, 1), "2026-03-05")?.action == .Start
+}
+
+test "row 2: no sets yet starts at 60% of the target, rounded up" {
+    let s = ask("push-up", [], .None, "2026-03-04")?
+    assert s.action == .Start && s.reason == .NoHistory && s.sets == 3 && s.target == 8 && s.lastValues.len() == 0
+}
+
+test "row 3: the total fell twice in a row" {
+    let logs = kit_sets("push-up", "a", "2026-02-23", [10, 10, 10])
+    kit_join(mut logs, kit_sets("push-up", "b", "2026-02-26", [10, 10, 9]))
+    kit_join(mut logs, monday([10, 9, 9]))
+    let s = ask("push-up", logs, .None, "2026-03-04")?
+    assert s.action == .Deload && s.reason == .Falling && s.sets == 2 && s.target == 6
+    assert s.lastValues == [10, 9, 9]
+}
+
+test "a deload is at least 1" {
+    let logs = kit_sets("push-up", "a", "2026-02-23", [3])
+    kit_join(mut logs, kit_sets("push-up", "b", "2026-02-26", [2]))
+    kit_join(mut logs, monday([1]))
+    assert ask("push-up", logs, .None, "2026-03-04")?.target == 1
+}
+
+priv fn six_weeks(counts: Vec<u64>) -> Vec<SetLog> {
+    let mondays: Vec<str> = ["2026-01-26", "2026-02-02", "2026-02-09", "2026-02-16", "2026-02-23", "2026-03-02"]
+    let logs: Vec<SetLog> = []
+    for w in 0..mondays.len() {
+        for n in 0..counts[w] {
+            logs.push(kit_set("push-up", "s$w", mondays[w], 10))
+        }
+    }
+    logs
+}
+
+test "row 4: six training weeks in a row, none light" {
+    let s = ask("push-up", six_weeks([10, 10, 10, 10, 10, 10]), .None, "2026-03-04")?
+    assert s.action == .Deload && s.reason == .SixWeeks && s.sets == 2 && s.target == 7
+    // exactly 60% is not light, just under is
+    assert ask("push-up", six_weeks([10, 10, 10, 10, 10, 6]), .None, "2026-03-04")?.reason == .SixWeeks
+    assert ask("push-up", six_weeks([10, 10, 10, 10, 10, 5]), .None, "2026-03-04")?.reason != .SixWeeks
+    assert ask("push-up", six_weeks([10, 10, 0, 10, 10, 10]), .None, "2026-03-04")?.reason != .SixWeeks
+}
+
+test "row 5: mastered, and an open exercise needs it" {
+    let s = ask("push-up", monday([12, 12, 12]), .None, "2026-03-04")?
+    assert s.action == .NextExercise && s.reason == .Mastered && s.exerciseId == "diamond-push-up" && s.target == 8 && s.sets == 3
+}
+
+test "row 6: mastered with nothing next adds tempo" {
+    let s = ask("diamond-push-up", kit_sets("diamond-push-up", "a", "2026-03-02", [12, 12, 12]), .None, "2026-03-04")?
+    assert s.action == .AddTempo && s.reason == .MasteredTop && s.target == 12
+    assert s.tempo == .Some(Tempo { down: 3, pause: 1, up: 1, top: 0 })
+}
+
+test "row 6: the tempo keeps the way up first from the last one logged" {
+    let logs = kit_sets("diamond-push-up", "a", "2026-03-02", [12, 12, 12])
+    logs[1].tempo = .Some(Tempo { down: 2, pause: 0, up: 2, top: 0, upFirst: true })
+    assert ask("diamond-push-up", logs, .None, "2026-03-04")?.tempo == .Some(Tempo { down: 3, pause: 1, up: 1, top: 0, upFirst: true })
+    logs[2].tempo = .Some(Tempo { down: 2, pause: 0, up: 2, top: 0 })
+    assert ask("diamond-push-up", logs, .None, "2026-03-04")?.tempo == .Some(Tempo { down: 3, pause: 1, up: 1, top: 0 })
+}
+
+test "row 7: a broken set or effort of 9 holds" {
+    let logs = monday([10, 9, 8])
+    logs[2].form = .BrokeDown
+    let s = ask("push-up", logs, .None, "2026-03-04")?
+    assert s.action == .Hold && s.reason == .FormOrEffort && s.target == 8 && s.sets == 3
+    let hard = monday([10, 9, 8])
+    hard[0].rpe = 9.0
+    assert ask("push-up", hard, .None, "2026-03-04")?.reason == .FormOrEffort
+    hard[1].rpe = 8.0
+    assert ask("push-up", hard, .None, "2026-03-04")?.reason == .AllSetsMet
+}
+
+test "row 8: sore today holds" {
+    let s = ask("push-up", monday([10, 9, 8]), feel(4, 4, 4), "2026-03-04")?
+    assert s.action == .Hold && s.reason == .Sore && s.target == 8
+}
+
+test "row 9: fewer sets than asked holds" {
+    let s = ask("push-up", monday([10, 9]), .None, "2026-03-04")?
+    assert s.action == .Hold && s.reason == .FewSets && s.target == 9 && s.sets == 3
+}
+
+test "row 10: otherwise one more rep, or five more seconds, up to the target" {
+    let s = ask("push-up", monday([10, 9, 9]), .None, "2026-03-04")?
+    assert s.action == .AddReps && s.reason == .AllSetsMet && s.target == 10
+    let top = monday([12, 12, 12])
+    top[0].rpe = 10.0
+    // the set above effort 9 does not count, so not mastered, and the average is over 9
+    assert ask("push-up", top, .None, "2026-03-04")?.reason == .FormOrEffort
+    let holds = kit_sets("plank", "a", "2026-03-02", [20, 28, 22])
+    for i in 0..3 {
+        holds[i].measure = .Seconds
+    }
+    let p = ask("plank", holds, .None, "2026-03-04")?
+    assert p.action == .AddReps && p.target == 25 && p.measure == .Seconds
+}
+
+test "an unknown exercise and a check-in out of range are refused" {
+    let a = try ask("nothing", [], .None, "2026-03-04")
+    let b = try ask("push-up", [], feel(0, 1, 1), "2026-03-04")
+    assert a.is_err() && b.is_err()
+}

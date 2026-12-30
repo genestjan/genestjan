@@ -1,0 +1,229 @@
+namespace engine
+
+// The next step for one exercise. Rules: docs/TRAINING_RULES.md, section 5. The order of the checks matters.
+
+@derive(Copy, std.Json, Eq)
+pub enum Action { EaseOff, Start, Deload, NextExercise, AddTempo, Hold, AddReps }
+
+@derive(Copy, std.Json, Eq)
+pub enum Reason { CheckIn, NoHistory, Falling, SixWeeks, Mastered, MasteredTop, FormOrEffort, Sore, FewSets, AllSetsMet }
+
+@derive(std.Json)
+pub struct CheckIn { day: str, sleep: u64, soreness: u64, energy: u64 }
+
+@derive(std.Json)
+pub struct SuggestReq { nodes: Vec<Node>, logs: Vec<SetLog>, overrides: Vec<Override>, equipment: Vec<str>, exerciseId: str, checkIn: Option<CheckIn>, today: str }
+
+@derive(std.Json)
+pub struct Suggestion { action: Action, reason: Reason, exerciseId: str, sets: u64, target: u64, measure: Measure, tempo: Option<Tempo>, lastValues: Vec<u64> }
+
+/// One session of the exercise.
+priv struct Visit { day: i64, atMs: u64, order: Vec<u64>, total: u64, lowest: u64, broke: bool, effort: f64, rated: u64, left: u64, right: u64 }
+
+pub fn check_in_values(c: CheckIn, path: str) fails { Fault } {
+    if c.sleep < 1 || c.sleep > 5 || c.soreness < 1 || c.soreness > 5 || c.energy < 1 || c.energy > 5 {
+        fail Fault { code: "bad_checkin", path: path.clone(), message: "Sleep, soreness and energy are each 1 to 5." }
+    }
+}
+
+/// The sessions with this exercise, oldest first.
+priv fn visits(node: Node, logs: Vec<SetLog>, days: Vec<i64>) -> Vec<Visit> {
+    let slots: Map<str, u64> = []
+    let out: Vec<Visit> = []
+    for i in 0..logs.len() {
+        if logs[i].exerciseId != node.id || logs[i].measure != node.measure {
+            continue
+        }
+        let next = out.len()
+        let at = slots.lookup(logs[i].sessionId) ?? next
+        if at == next {
+            slots.insert(logs[i].sessionId.clone(), at)
+            out.push(Visit { day: days[i], atMs: logs[i].atMs, order: [], total: 0, lowest: logs[i].value, broke: false, effort: 0.0, rated: 0, left: 0, right: 0 })
+        }
+        if days[i] < out[at].day {
+            out[at].day = days[i]
+        }
+        if logs[i].atMs < out[at].atMs {
+            out[at].atMs = logs[i].atMs
+        }
+        out[at].order.push(i)
+        out[at].total += logs[i].value
+        out[at].lowest = std.num.min(out[at].lowest, logs[i].value)
+        if logs[i].form == .BrokeDown {
+            out[at].broke = true
+        }
+        if logs[i].rpe > 0.0 {
+            out[at].effort += logs[i].rpe
+            out[at].rated += 1
+        }
+        if !node.perSide || logs[i].side != .Right {
+            out[at].left += 1
+        }
+        if !node.perSide || logs[i].side != .Left {
+            out[at].right += 1
+        }
+    }
+    out.sort_by { a, b =>
+        let by_day = a.day.cmp(b.day)
+        if by_day == .Equal { a.atMs.cmp(b.atMs) } else { by_day }
+    }
+    out
+}
+
+/// The values of a session in the order they were done.
+priv fn values_of(order: Vec<u64>, logs: Vec<SetLog>) -> Vec<u64> {
+    let sorted = order.clone()
+    sorted.sort_by { a, b =>
+        let by_time = logs[a].atMs.cmp(logs[b].atMs)
+        if by_time == .Equal { a.cmp(b) } else { by_time }
+    }
+    let out: Vec<u64> = []
+    for i in 0..sorted.len() {
+        out.push(logs[sorted[i]].value)
+    }
+    out
+}
+
+/// Whether the latest set logged with a tempo started with the way up.
+priv fn last_up_first(past: Vec<Visit>, logs: Vec<SetLog>) -> bool {
+    for back in 0..past.len() {
+        let order = past[past.len() - 1 - back].order.clone()
+        let best: Option<u64> = .None
+        for k in 0..order.len() {
+            let i = order[k]
+            if logs[i].tempo.is_none() {
+                continue
+            }
+            let later = if best is .Some(b) { logs[i].atMs >= logs[b].atMs } else { true }
+            if later {
+                best = .Some(i)
+            }
+        }
+        if best is .Some(i) && logs[i].tempo is .Some(t) {
+            return t.upFirst
+        }
+    }
+    false
+}
+
+/// Six weeks in a row with training, this one included, and none under 60% of the average of the other five.
+priv fn six_hard_weeks(days: Vec<i64>, today: i64) -> bool {
+    let sets: Vec<u64> = [0, 0, 0, 0, 0, 0]
+    let monday = monday_of(today)
+    for i in 0..days.len() {
+        let back = (monday - monday_of(days[i])) / 7
+        if back >= 0 && back < 6 {
+            sets[back.to_u64()] += 1
+        }
+    }
+    let total: u64 = 0
+    for i in 0..sets.len() {
+        total += sets[i]
+    }
+    for i in 0..sets.len() {
+        // n < 0.6 * others / 5, in whole numbers
+        if sets[i] == 0 || 25 * sets[i] < 3 * (total - sets[i]) {
+            return false
+        }
+    }
+    true
+}
+
+/// An open exercise that needs this one: same category first, then the lowest level, then content order.
+priv fn next_exercise(nodes: Vec<Node>, states: Vec<NodeState>, from: u64) -> Option<u64> {
+    let best: Option<u64> = .None
+    for i in 0..nodes.len() {
+        if states[i].state != .Training || !states[i].available || !nodes[i].r#requires.contains(nodes[from].id) {
+            continue
+        }
+        let same = nodes[i].category == nodes[from].category
+        let better = if best is .Some(b) {
+            let best_same = nodes[b].category == nodes[from].category
+            (same && !best_same) || (same == best_same && nodes[i].level < nodes[b].level)
+        } else {
+            true
+        }
+        if better {
+            best = .Some(i)
+        }
+    }
+    best
+}
+
+/// 60% of the target, rounded up.
+priv fn low_of(target: u64) -> u64 { (target * 6 + 9) / 10 }
+
+pub fn suggest(req: SuggestReq) -> Suggestion fails { Fault } {
+    let index = check_nodes(req.nodes)?
+    let days = check_logs(req.logs)?
+    let today = parse_day(req.today, "today")?
+    let .Some(me) = index.lookup(req.exerciseId) else {
+        fail Fault { code: "unknown_exercise", path: "exerciseId", message: "There is no exercise with this id." }
+    }
+    let soreness: u64 = 0
+    let worn_out = false
+    if req.checkIn is .Some(c) {
+        check_in_values(c, "checkIn")?
+        if parse_day(c.day, "checkIn.day")? == today {
+            soreness = c.soreness
+            worn_out = c.soreness >= 5 || c.sleep + c.energy <= 3
+        }
+    }
+    let node = req.nodes[me].clone()
+    let past = visits(node, req.logs, days)
+    let n = past.len()
+    let last_values: Vec<u64> = if n > 0 { values_of(past[n - 1].order, req.logs) } else { [] }
+    let target = node.mastery.target
+    let full = node.mastery.sets
+    let out = Suggestion { action: .EaseOff, reason: .CheckIn, exerciseId: node.id.clone(), sets: 2, target: low_of(target), measure: node.measure, tempo: .None, lastValues: last_values }
+    if worn_out {
+        return out
+    }
+    if n == 0 {
+        out.action = .Start
+        out.reason = .NoHistory
+        out.sets = full
+        return out
+    }
+    let falling = n >= 3 && past[n - 3].total > past[n - 2].total && past[n - 2].total > past[n - 1].total
+    if falling || six_hard_weeks(days, today) {
+        out.action = .Deload
+        out.reason = if falling { .Falling } else { .SixWeeks }
+        out.target = std.num.max(past[n - 1].lowest * 7 / 10, 1)
+        return out
+    }
+    out.sets = full
+    let found = records(req.nodes, group_sets(req.nodes, index, req.logs, days))
+    let states = states_of(req.nodes, index, found, req.overrides, req.equipment)
+    if states[me].state == .Mastered {
+        if next_exercise(req.nodes, states, me) is .Some(i) {
+            out.action = .NextExercise
+            out.reason = .Mastered
+            out.exerciseId = req.nodes[i].id.clone()
+            out.sets = req.nodes[i].mastery.sets
+            out.target = low_of(req.nodes[i].mastery.target)
+            out.measure = req.nodes[i].measure
+        } else {
+            out.action = .AddTempo
+            out.reason = .MasteredTop
+            out.target = target
+            out.tempo = .Some(Tempo { down: 3, pause: 1, up: 1, top: 0, upFirst: last_up_first(past, req.logs) })
+        }
+        return out
+    }
+    out.action = .Hold
+    out.target = std.num.max(past[n - 1].lowest, 1)
+    if past[n - 1].broke || (past[n - 1].rated > 0 && past[n - 1].effort >= 9.0 * past[n - 1].rated.to_f64()) {
+        out.reason = .FormOrEffort
+    } else if soreness == 4 {
+        out.reason = .Sore
+    } else if std.num.min(past[n - 1].left, past[n - 1].right) < full {
+        out.reason = .FewSets
+    } else {
+        out.action = .AddReps
+        out.reason = .AllSetsMet
+        let more: u64 = if node.measure == .Seconds { 5 } else { 1 }
+        out.target = std.num.max(std.num.min(past[n - 1].lowest + more, target), 1)
+    }
+    out
+}

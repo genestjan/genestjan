@@ -1,0 +1,76 @@
+namespace engine
+
+// Small builders shared by the tests.
+
+pub fn kit_node(id: str, category: Category, level: u64, gear: Vec<str>, below: Vec<str>) -> Node {
+    Node { id: id.clone(), name: id.clone(), category: category, level: level, equipment: gear.clone(), measure: .Reps, mastery: Mastery { sets: 3, target: 12 }, perSide: false, r#requires: below.clone() }
+}
+
+pub fn kit_hold(id: str, category: Category, level: u64, gear: Vec<str>, below: Vec<str>) -> Node {
+    let n = kit_node(id, category, level, gear, below)
+    n.measure = .Seconds
+    n.mastery = Mastery { sets: 3, target: 30 }
+    n
+}
+
+pub fn kit_set(ex: str, session: str, day: str, value: u64) -> SetLog {
+    SetLog {
+        id: "$session-$ex-$value", sessionId: session.clone(), exerciseId: ex.clone(), day: day.clone(), atMs: 0, measure: .Reps
+        value: value, side: .Both, tempo: .None, load: Load { kind: .Unloaded, amount: 0.0 }, rpe: 0.0, form: .Clean, note: ""
+    }
+}
+
+pub fn kit_sets(ex: str, session: str, day: str, values: Vec<u64>) -> Vec<SetLog> {
+    let out: Vec<SetLog> = []
+    for i in 0..values.len() {
+        let s = kit_set(ex, session, day, values[i])
+        s.atMs = i
+        out.push(s)
+    }
+    out
+}
+
+pub fn kit_join(mut into: Vec<SetLog>, more: Vec<SetLog>) {
+    for i in 0..more.len() {
+        into.push(more[i].clone())
+    }
+}
+
+/// The push and pull ladders, enough to try the rules on.
+pub fn kit_nodes() -> Vec<Node> {
+    [
+        kit_node("wall-push-up", .Push, 1, ["wall"], [])
+        kit_node("incline-push-up", .Push, 1, ["bench"], ["wall-push-up"])
+        kit_node("knee-push-up", .Push, 2, ["floor"], ["incline-push-up"])
+        kit_node("push-up", .Push, 3, ["floor"], ["knee-push-up"])
+        kit_node("diamond-push-up", .Push, 4, ["floor"], ["push-up"])
+        kit_hold("dead-hang", .Pull, 1, ["pull-up-bar"], [])
+        kit_node("scapular-pull", .Pull, 2, ["pull-up-bar"], ["dead-hang"])
+        kit_node("inverted-row", .Pull, 2, ["low-bar"], [])
+        kit_node("negative-pull-up", .Pull, 4, ["pull-up-bar"], ["scapular-pull", "inverted-row"])
+        kit_node("chin-up", .Pull, 5, ["pull-up-bar"], ["negative-pull-up"])
+        kit_node("pull-up", .Pull, 5, ["pull-up-bar"], ["chin-up"])
+        kit_node("archer-pull-up", .Pull, 7, ["pull-up-bar"], ["pull-up"])
+        kit_node("dead-bug", .Core, 1, ["floor"], [])
+        kit_hold("plank", .Core, 1, ["floor"], ["dead-bug"])
+        kit_hold("hollow-hold", .Core, 3, ["floor"], ["plank"])
+        kit_node("squat", .Legs, 1, ["floor"], [])
+        kit_node("glute-bridge", .Legs, 1, ["floor"], [])
+        kit_node("split-squat", .Legs, 2, ["floor"], ["squat"])
+        kit_node("bulgarian-split-squat", .Legs, 4, ["bench"], ["split-squat"])
+        kit_node("cat-cow", .Mobility, 1, ["floor"], [])
+    ]
+}
+
+pub fn kit_states(logs: Vec<SetLog>, overrides: Vec<Override>, gear: Vec<str>) -> Vec<NodeState> fails { Fault } {
+    tree_states(TreeReq { nodes: kit_nodes(), logs: logs.clone(), overrides: overrides.clone(), equipment: gear.clone() })?.states
+}
+
+pub fn kit_state(states: Vec<NodeState>, id: str) -> NodeState {
+    for i in 0..states.len() {
+        if states[i].id == id {
+            return states[i].clone()
+        }
+    }
+    NodeState { id: "", state: .Locked, via: .Unproven, available: false, early: false, percent: 0, missing: [] }
+}

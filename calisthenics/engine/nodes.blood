@@ -1,0 +1,124 @@
+namespace engine
+
+// Exercises and logged sets, as in src/contract.ts, and the limits every operation checks first.
+
+pub const MAX_SAFE: u64 = 9_007_199_254_740_991
+pub const MAX_REPS: u64 = 1_000
+pub const MAX_SECONDS: u64 = 3_600
+pub const MAX_SET_COUNT: u64 = 100
+pub const MAX_NODES: u64 = 2_000
+
+@derive(Copy, std.Json, Eq)
+@std.Json(rename_all: "lowercase")
+pub enum Category { Push, Pull, Core, Legs, Skill, Mobility }
+
+@derive(Copy, std.Json, Eq)
+pub enum Form { Clean, Ok, BrokeDown }
+
+@derive(Copy, std.Json, Eq)
+pub enum LoadKind {
+    @std.Json(rename: "None")
+    Unloaded
+    Weight
+    Band
+}
+
+@derive(Copy, std.Json, Eq)
+pub struct Load { kind: LoadKind, amount: f64 }
+
+@derive(Copy, std.Json, Eq)
+pub struct Mastery { sets: u64, target: u64 }
+
+@derive(std.Json, Eq)
+pub struct Node {
+    id: str
+    name: str
+    category: Category
+    level: u64
+    equipment: Vec<str>
+    measure: Measure
+    mastery: Mastery
+    perSide: bool
+    r#requires: Vec<str>
+}
+
+/// `rpe` 0 means the user gave no effort.
+@derive(std.Json)
+pub struct SetLog {
+    id: str
+    sessionId: str
+    exerciseId: str
+    day: str
+    atMs: u64
+    measure: Measure
+    value: u64
+    side: Side
+    tempo: Option<Tempo>
+    load: Load
+    rpe: f64
+    form: Form
+    note: str
+}
+
+pub fn limit_of(m: Measure) -> u64 { if m == .Seconds { MAX_SECONDS } else { MAX_REPS } }
+
+/// Exercise id to position. The first of two equal ids wins.
+pub fn index_nodes(nodes: Vec<Node>) -> Map<str, u64> {
+    let index: Map<str, u64> = []
+    for i in 0..nodes.len() {
+        if !index.contains(nodes[i].id) {
+            index.insert(nodes[i].id.clone(), i)
+        }
+    }
+    index
+}
+
+pub fn check_nodes(nodes: Vec<Node>) -> Map<str, u64> fails { Fault } {
+    if nodes.len() > MAX_NODES {
+        fail Fault { code: "too_many", path: "nodes", message: "There are too many exercises." }
+    }
+    let index = index_nodes(nodes)
+    for i in 0..nodes.len() {
+        let at = index.lookup(nodes[i].id) ?? i
+        if at != i {
+            fail Fault { code: "duplicate_id", path: "nodes[$i].id", message: "Two exercises have the same id." }
+        }
+        let m = nodes[i].mastery
+        if m.sets == 0 || m.sets > MAX_SET_COUNT || m.target == 0 || m.target > limit_of(nodes[i].measure) || nodes[i].level > 1_000 {
+            fail Fault { code: "bad_node", path: "nodes[$i]", message: "An exercise has a level, set count or target out of range." }
+        }
+    }
+    index
+}
+
+/// The number rules for one set. Returns its day number.
+pub fn check_set(log: SetLog, path: str) -> i64 fails { Fault } {
+    let day = parse_day(log.day, "$path.day")?
+    if log.value > limit_of(log.measure) {
+        fail Fault { code: "bad_value", path: "$path.value", message: "Reps must be 0 to 1000 and holds 0 to 3600 seconds." }
+    }
+    if !(log.rpe >= 0.0 && log.rpe <= 10.0) {
+        fail Fault { code: "bad_rpe", path: "$path.rpe", message: "Effort must be 1 to 10." }
+    }
+    if !(log.load.amount >= 0.0 && log.load.amount <= 500.0) {
+        fail Fault { code: "bad_load", path: "$path.load.amount", message: "Extra weight must be 0 to 500." }
+    }
+    if log.atMs > MAX_SAFE {
+        fail Fault { code: "bad_time", path: "$path.atMs", message: "The time is out of range." }
+    }
+    if log.tempo is .Some(t) {
+        if t.down > 60 || t.pause > 60 || t.up > 60 || t.top > 60 {
+            fail Fault { code: "bad_tempo", path: "$path.tempo", message: "Each tempo part must be 60 seconds or less." }
+        }
+    }
+    day
+}
+
+/// Checks every set and returns their day numbers, in the same order.
+pub fn check_logs(logs: Vec<SetLog>) -> Vec<i64> fails { Fault } {
+    let days: Vec<i64> = []
+    for i in 0..logs.len() {
+        days.push(check_set(logs[i], "logs[$i]")?)
+    }
+    days
+}

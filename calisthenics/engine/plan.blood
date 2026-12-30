@@ -95,7 +95,7 @@ pub fn plan_session(day: Day) -> PlanReply fails { Fault } {
     PlanReply { session: s, workSets: sets, estimateSec: ms / 1_000 }
 }
 
-priv fn check_block(block: Block, b: u64) fails { Fault } {
+pub fn check_block(block: Block, b: u64) fails { Fault } {
     let at = "day.blocks[$b]"
     if block.items.len() == 0 || block.items.len() > 30 {
         fail Fault { code: "bad_items", path: "$at.items", message: "A block needs 1 to 30 exercises." }

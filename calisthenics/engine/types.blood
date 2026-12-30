@@ -21,7 +21,7 @@ pub enum Status { Ready, Running, Paused, Finished }
 pub enum Sound { Tick, Half, Down, Pause, Up, Top }
 
 @derive(Copy, std.Json, Eq)
-pub struct Tempo { down: u64, pause: u64, up: u64, top: u64 }
+pub struct Tempo { down: u64, pause: u64, up: u64, top: u64, upFirst: bool = false }
 
 @derive(Copy, std.Json, Eq)
 pub struct Cue { atMs: u64, sound: Sound }

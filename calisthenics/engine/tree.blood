@@ -1,0 +1,232 @@
+namespace engine
+
+// Which exercises are locked, in training or mastered. Rules: docs/TRAINING_RULES.md, section 3.
+
+@derive(Copy, std.Json, Eq)
+pub enum NodeStatus { Locked, Training, Mastered }
+
+@derive(Copy, std.Json, Eq)
+pub enum Via {
+    @std.Json(rename: "None")
+    Unproven
+    Logs
+    Override
+    Implied
+}
+
+@derive(Copy, std.Json, Eq)
+pub enum OverrideState { Mastered, Training }
+
+@derive(Copy, std.Json, Eq)
+pub enum OverrideReason { Baseline, User }
+
+@derive(std.Json)
+pub struct Override { exerciseId: str, state: OverrideState, atMs: u64, reason: OverrideReason }
+
+@derive(std.Json)
+pub struct NodeState { id: str, state: NodeStatus, via: Via, available: bool, early: bool, percent: u64, missing: Vec<str> }
+
+@derive(std.Json)
+pub struct TreeReq { nodes: Vec<Node>, logs: Vec<SetLog>, overrides: Vec<Override>, equipment: Vec<str> }
+
+@derive(std.Json)
+pub struct TreeReply { states: Vec<NodeState> }
+
+pub fn tree_states(req: TreeReq) -> TreeReply fails { Fault } {
+    let index = check_nodes(req.nodes)?
+    let days = check_logs(req.logs)?
+    let found = records(req.nodes, group_sets(req.nodes, index, req.logs, days))
+    TreeReply { states: states_of(req.nodes, index, found, req.overrides, req.equipment) }
+}
+
+/// The equipment the user has. The floor and a wall are always there.
+pub fn owned_set(equipment: Vec<str>) -> Map<str, bool> {
+    let owned: Map<str, bool> = []
+    owned.insert("floor", true)
+    owned.insert("wall", true)
+    for i in 0..equipment.len() {
+        owned.insert(equipment[i].clone(), true)
+    }
+    owned
+}
+
+pub fn has_all(owned: Map<str, bool>, node: Node) -> bool {
+    for i in 0..node.equipment.len() {
+        if !owned.contains(node.equipment[i]) {
+            return false
+        }
+    }
+    true
+}
+
+/// Each exercise's requirements as positions. An id that no exercise has is left out, so it never locks anyone.
+pub fn requirements(nodes: Vec<Node>, index: Map<str, u64>) -> Vec<Vec<u64>> {
+    let out: Vec<Vec<u64>> = []
+    for i in 0..nodes.len() {
+        let list: Vec<u64> = []
+        for k in 0..nodes[i].r#requires.len() {
+            if index.lookup(nodes[i].r#requires[k]) is .Some(r) {
+                list.push(r)
+            }
+        }
+        out.push(list)
+    }
+    out
+}
+
+/// Marks everything that a marked exercise needs, however far down. Ends on a cycle.
+pub fn spread_down(below: Vec<Vec<u64>>, mut marked: Vec<bool>) {
+    let queue: Vec<u64> = []
+    for i in 0..marked.len() {
+        if marked[i] {
+            queue.push(i)
+        }
+    }
+    let at: u64 = 0
+    while at < queue.len() {
+        let node = queue[at]
+        at += 1
+        for k in 0..r#below[node].len() {
+            let r = below[node][k]
+            if !marked[r] {
+                marked[r] = true
+                queue.push(r)
+            }
+        }
+    }
+}
+
+/// Satisfied: mastered, or not owned and everything below it is satisfied. Grows from the ground up.
+priv fn satisfied(below: Vec<Vec<u64>>, mastered: Vec<bool>, available: Vec<bool>) -> Vec<bool> {
+    let count = below.len()
+    let done = Vec.filled(count, false)
+    let waiting: Vec<u64> = Vec.filled(count, 0)
+    let above: Vec<Vec<u64>> = []
+    for _ in 0..count {
+        above.push([])
+    }
+    for i in 0..count {
+        waiting[i] = below[i].len()
+        for k in 0..r#below[i].len() {
+            above[below[i][k]].push(i)
+        }
+    }
+    let queue: Vec<u64> = []
+    for i in 0..count {
+        if mastered[i] || (!available[i] && waiting[i] == 0) {
+            done[i] = true
+            queue.push(i)
+        }
+    }
+    let at: u64 = 0
+    while at < queue.len() {
+        let node = queue[at]
+        at += 1
+        for k in 0..above[node].len() {
+            let up = above[node][k]
+            waiting[up] -= 1
+            if waiting[up] == 0 && !done[up] && !available[up] {
+                done[up] = true
+                queue.push(up)
+            }
+        }
+    }
+    done
+}
+
+/// Unmet requirements of a locked exercise, looking through the ones the user has no equipment for.
+priv fn missing_for(node: u64, nodes: Vec<Node>, below: Vec<Vec<u64>>, done: Vec<bool>, available: Vec<bool>) -> Vec<str> {
+    let out: Vec<str> = []
+    let seen = Vec.filled(below.len(), false)
+    seen[node] = true
+    let queue: Vec<u64> = [node]
+    let at: u64 = 0
+    while at < queue.len() {
+        let here = queue[at]
+        at += 1
+        for k in 0..r#below[here].len() {
+            let r = below[here][k]
+            if done[r] || seen[r] {
+                continue
+            }
+            seen[r] = true
+            if available[r] {
+                out.push(nodes[r].id.clone())
+            } else {
+                queue.push(r)
+            }
+        }
+    }
+    if out.len() == 0 {
+        // a loop of requirements: name the direct ones
+        for k in 0..r#below[node].len() {
+            let r = below[node][k]
+            if !done[r] {
+                out.push(nodes[r].id.clone())
+            }
+        }
+    }
+    out
+}
+
+pub fn states_of(nodes: Vec<Node>, index: Map<str, u64>, found: Vec<Record>, overrides: Vec<Override>, equipment: Vec<str>) -> Vec<NodeState> {
+    let count = nodes.len()
+    // the latest choice for each exercise wins
+    let choice: Vec<Option<OverrideState>> = []
+    let when: Vec<u64> = []
+    for _ in 0..count {
+        choice.push(.None)
+        when.push(0)
+    }
+    for i in 0..overrides.len() {
+        let .Some(n) = index.lookup(overrides[i].exerciseId) else { continue }
+        if choice[n].is_none() || overrides[i].atMs >= when[n] {
+            choice[n] = .Some(overrides[i].state)
+            when[n] = overrides[i].atMs
+        }
+    }
+    let below = requirements(nodes, index)
+    let via = Vec.filled(count, Via.Unproven)
+    let mastered = Vec.filled(count, false)
+    for i in 0..count {
+        if found[i].mastered {
+            via[i] = .Logs
+        } else if choice[i] is .Some(c) && c == .Mastered {
+            via[i] = .Override
+        }
+        mastered[i] = via[i] != .Unproven
+    }
+    spread_down(below, mut mastered)
+    let owned = owned_set(equipment)
+    let available: Vec<bool> = []
+    for i in 0..count {
+        available.push(has_all(owned, nodes[i]))
+    }
+    let done = satisfied(below, mastered, available)
+    let out: Vec<NodeState> = []
+    for i in 0..count {
+        let ready = true
+        for k in 0..r#below[i].len() {
+            if !done[below[i][k]] {
+                ready = false
+            }
+        }
+        let anyway = choice[i] is .Some(c) && c == .Training
+        let state: NodeStatus = if mastered[i] {
+            .Mastered
+        } else if ready || anyway {
+            .Training
+        } else {
+            .Locked
+        }
+        if mastered[i] && via[i] == .Unproven {
+            via[i] = .Implied
+        }
+        let missing: Vec<str> = if state == .Locked { missing_for(i, nodes, below, done, available) } else { [] }
+        out.push(NodeState {
+            id: nodes[i].id.clone(), state: state, via: via[i], available: available[i]
+            early: state == .Training && !ready, percent: found[i].percent, missing: missing
+        })
+    }
+    out
+}

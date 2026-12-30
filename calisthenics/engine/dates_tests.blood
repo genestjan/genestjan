@@ -1,0 +1,20 @@
+namespace engine
+
+priv fn good(s: str) -> bool {
+    let r = try parse_day(s, "d")
+    r.is_ok()
+}
+
+test "real days, leap years and ends of months and years" {
+    assert good("2024-02-29") && good("2000-02-29") && good("2026-12-31") && good("2027-01-01")
+    assert !good("2026-02-29") && !good("2100-02-29") && !good("2026-04-31") && !good("2026-13-01") && !good("2026-00-10")
+    assert !good("2026-1-1") && !good("") && !good("2026-01-011") && !good("20a6-01-01") && !good("1969-12-31")
+    assert parse_day("2027-01-01", "d")? - parse_day("2026-12-31", "d")? == 1
+    assert parse_day("2024-03-01", "d")? - parse_day("2024-02-28", "d")? == 2
+}
+
+test "weeks start on Monday, across a year end" {
+    assert day_text(monday_of(parse_day("2027-01-03", "d")?)) == "2026-12-28"
+    assert day_text(monday_of(parse_day("2027-01-04", "d")?)) == "2027-01-04"
+    assert day_text(monday_of(0)) == "1969-12-29"
+}

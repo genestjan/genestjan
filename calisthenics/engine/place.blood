@@ -1,0 +1,96 @@
+namespace engine
+
+// Where to start, from a few honest answers. Rules: docs/TRAINING_RULES.md, section 4.
+
+@derive(std.Json)
+pub struct PlaceReq { nodes: Vec<Node>, equipment: Vec<str>, pushUps: u64, pullUps: u64, hangSec: u64, plankSec: u64, squats: u64 }
+
+@derive(std.Json)
+pub struct Start { category: Category, exerciseId: str }
+
+@derive(std.Json)
+pub struct PlaceReply { starts: Vec<Start>, mastered: Vec<str> }
+
+/// The table: where a path starts and what it marks as mastered ("" = nothing).
+priv struct Answer { category: Category, start: str, done: str }
+
+priv fn row(category: Category, start: str, done: str) -> Answer { Answer { category: category, start: start.clone(), done: done.clone() } }
+
+priv fn answers(req: PlaceReq) -> Vec<Answer> {
+    let push = if req.pushUps == 0 {
+        row(.Push, "wall-push-up", "")
+    } else if req.pushUps <= 4 {
+        row(.Push, "knee-push-up", "incline-push-up")
+    } else if req.pushUps <= 11 {
+        row(.Push, "push-up", "knee-push-up")
+    } else {
+        row(.Push, "diamond-push-up", "push-up")
+    }
+    let pull = if req.pullUps >= 8 {
+        row(.Pull, "archer-pull-up", "pull-up")
+    } else if req.pullUps >= 5 {
+        row(.Pull, "pull-up", "chin-up")
+    } else if req.pullUps >= 1 {
+        row(.Pull, "chin-up", "negative-pull-up")
+    } else if req.hangSec >= 30 {
+        row(.Pull, "scapular-pull", "dead-hang")
+    } else {
+        row(.Pull, "dead-hang", "")
+    }
+    let core = if req.plankSec >= 45 {
+        row(.Core, "hollow-hold", "plank")
+    } else if req.plankSec >= 20 {
+        row(.Core, "plank", "dead-bug")
+    } else {
+        row(.Core, "dead-bug", "")
+    }
+    let legs = if req.squats >= 30 {
+        row(.Legs, "bulgarian-split-squat", "split-squat")
+    } else if req.squats >= 15 {
+        row(.Legs, "split-squat", "squat")
+    } else {
+        row(.Legs, "squat", "")
+    }
+    [push, pull, core, legs]
+}
+
+/// The hardest exercise of the path that the user can do, no harder than the start and not mastered.
+priv fn fallback(nodes: Vec<Node>, owned: Map<str, bool>, mastered: Vec<bool>, start: u64) -> Option<u64> {
+    let best: Option<u64> = .None
+    for i in 0..nodes.len() {
+        if nodes[i].category != nodes[start].category || nodes[i].level > nodes[start].level || mastered[i] || !has_all(owned, nodes[i]) {
+            continue
+        }
+        let better = if best is .Some(b) { nodes[i].level > nodes[b].level } else { true }
+        if better {
+            best = .Some(i)
+        }
+    }
+    best
+}
+
+pub fn place(req: PlaceReq) -> PlaceReply fails { Fault } {
+    let index = check_nodes(req.nodes)?
+    let owned = owned_set(req.equipment)
+    let table = answers(req)
+    // what the table marks, and everything those need
+    let marked = Vec.filled(req.nodes.len(), false)
+    for k in 0..table.len() {
+        if index.lookup(table[k].done) is .Some(n) {
+            marked[n] = true
+        }
+    }
+    spread_down(requirements(req.nodes, index), mut marked)
+    let starts: Vec<Start> = []
+    let mastered: Vec<str> = []
+    for k in 0..table.len() {
+        let .Some(at) = index.lookup(table[k].start) else { continue }
+        let chosen: Option<u64> = if has_all(owned, req.nodes[at]) { .Some(at) } else { fallback(req.nodes, owned, marked, at) }
+        let .Some(c) = chosen else { continue }
+        starts.push(Start { category: table[k].category, exerciseId: req.nodes[c].id.clone() })
+        if index.contains(table[k].done) {
+            mastered.push(table[k].done.clone())
+        }
+    }
+    PlaceReply { starts: starts, mastered: mastered }
+}
