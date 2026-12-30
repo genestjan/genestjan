@@ -158,6 +158,9 @@ priv fn check_number(n: u64, path: str) fails { Fault } {
 priv fn check_routine(r: Program, path: str) fails { Fault } {
     check_number(r.level, "$path.level")?
     check_number(r.daysPerWeek, "$path.daysPerWeek")?
+    if r.days.len() == 0 {
+        fail refused("no_days", "$path.days", "A routine needs at least one day.")
+    }
     let blocks: u64 = 0
     for d in 0..r.days.len() {
         blocks += r.days[d].blocks.len()
@@ -184,6 +187,12 @@ priv fn check_routine(r: Program, path: str) fails { Fault } {
                         fail refused("bad_tempo", "$at.items[$i].tempo", "Each tempo part must be 60 seconds or less.")
                     }
                 }
+            }
+            // what a workout cannot be planned from must not be saved
+            let planned = try check_block(block, b)
+            if planned is .Err(f) {
+                let inside = f.path.replace("day.blocks[$b]", at)
+                fail refused(f.code, inside, f.message)
             }
         }
     }

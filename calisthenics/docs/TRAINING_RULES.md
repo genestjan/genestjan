@@ -52,11 +52,11 @@ not harder than the start and is not mastered (first in content order on a tie).
 
 | # | When | Action | Target |
 |---|---|---|---|
-| 0 | No sets yet, it is locked, and a step under it is open and its equipment owned | `EasierFirst` | the nearest such step, at its `low`; 2 sets if row 1 applies |
-| 1 | Check-in today: soreness 5, or sleep + energy at most 3 | `EaseOff` | 2 sets of `low` |
+| 0 | Its equipment is not owned, or no sets yet and it is locked; and a step under it is in Training (never a mastered one) with its equipment owned | `EasierFirst` | the nearest such step, at its `low`; 2 sets if row 1 applies |
+| 1 | Check-in today: soreness 5, or sleep + energy at most 3 | `EaseOff` | 2 sets of `low`, never above the last lowest set, at least 1 |
 | 2 | No sets yet | `Start` | `low` |
 | 3 | The last three sessions were all full, and their total fell twice in a row | `Deload` | 2 sets, 70% of the base, rounded down, at least 1 |
-| 4 | Six training weeks in a row, this one included, none light | `Deload` | same |
+| 4 | The six completed weeks before this one each had training, and none was light | `Deload` | same |
 | 5 | Mastered, and an open, available exercise needs it | `NextExercise` | that one's `low` |
 | 6 | Mastered, nothing next | `AddTempo` | `high` at 3-1-1-0 |
 | 7 | Last session had a `BrokeDown` set or average effort of 9 or more | `Hold` | last lowest set |
@@ -67,13 +67,21 @@ not harder than the start and is not mastered (first in content order on a tie).
 A full session has at least `mastery.sets` sets (on each side). The base is the lowest set of the last full session, or of
 the last session if none was full. So a planned light session never looks like getting weaker.
 
-Weeks start on Monday. A training week has at least one set. A light week has under 60% of the average number
-of sets in the other five. "Last" means the last session with this exercise. Average effort ignores sets
-with no effort given.
+Weeks start on Monday. A training week has at least one set. A light week has at most 7 in 10 (about two thirds)
+of the average number of sets in the other five, so one light week starts the count of six again. "Last" means the
+latest session with this exercise by the clock, not by the local date. A session's total counts a `Both` set of a
+one-sided exercise twice. Average effort ignores sets with no effort given.
+
+### A day of a ready-made programme
+The person's own routines are never changed. An exercise is swapped for the step of row 0 when its equipment is
+not owned, or when it is locked and has no sets yet. Without the equipment and with no such step it is left out.
+A swap never repeats a movement already in the day: it is left out instead. If something is missing and fewer
+than 2 different exercises remain, the day cannot be started and the screen names the equipment.
 
 ## 6. Progress
 - **Streak:** training days in a chain with at most **two days off** between them. It is alive until three full
   days off. Rest is part of training, so rest never costs a streak early. Mon, Tue, Fri, Sat = 4. Mon, Fri = 1.
+  Days after today are left out.
 - **Volume:** total reps and total hold seconds, kept apart, never added together. Each side counts.
 - **Bests:** highest counting value per exercise with its day; the earliest day wins a tie. Heaviest weight apart.
 - **XP:** 10 per set, 5 more if `Clean`, 100 per exercise mastered by logs. Set XP stops at 300 a day so extra

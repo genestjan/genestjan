@@ -212,16 +212,19 @@ pub fn summary(req: SummaryReq) -> Summary fails { Fault } {
     let daily: Vec<DayVolume> = []
     for i in 0..tallies.len() {
         let day = tallies[i].day
-        chain = if i > 0 && day - previous <= CHAIN_GAP { chain + 1 } else { 1 }
-        previous = day
-        if chain > longest {
-            longest = chain
-        }
-        if chain == 7 && week7.is_none() {
-            week7 = .Some(day)
-        }
-        if chain == 30 && month30.is_none() {
-            month30 = .Some(day)
+        // a day after today (a clock set back, a restored file) is no part of a streak
+        if day <= today {
+            chain = if chain > 0 && day - previous <= CHAIN_GAP { chain + 1 } else { 1 }
+            previous = day
+            if chain > longest {
+                longest = chain
+            }
+            if chain == 7 && week7.is_none() {
+                week7 = .Some(day)
+            }
+            if chain == 30 && month30.is_none() {
+                month30 = .Some(day)
+            }
         }
         xp += std.num.min(tallies[i].xp, DAY_XP_CAP)
         if monday_of(day) == monday_of(today) {
@@ -239,7 +242,7 @@ pub fn summary(req: SummaryReq) -> Summary fails { Fault } {
             mobility += 1
         }
     }
-    let alive = tallies.len() > 0 && today - previous <= CHAIN_GAP
+    let alive = chain > 0 && today - previous <= CHAIN_GAP
     let root = whole_root(xp / 100)
     let starts = session_starts(req.logs, days)
     let first: Option<i64> = if starts.len() > 0 { .Some(starts[0]) } else { .None }

@@ -42,8 +42,9 @@ test "a deload is at least 1" {
     assert ask("push-up", logs, .None, "2026-03-04")?.target == 1
 }
 
+/// Sets in each of the six completed weeks before the week of 2 March.
 priv fn six_weeks(counts: Vec<u64>) -> Vec<SetLog> {
-    let mondays: Vec<str> = ["2026-01-26", "2026-02-02", "2026-02-09", "2026-02-16", "2026-02-23", "2026-03-02"]
+    let mondays: Vec<str> = ["2026-01-19", "2026-01-26", "2026-02-02", "2026-02-09", "2026-02-16", "2026-02-23"]
     let logs: Vec<SetLog> = []
     for w in 0..mondays.len() {
         for n in 0..counts[w] {
@@ -53,13 +54,19 @@ priv fn six_weeks(counts: Vec<u64>) -> Vec<SetLog> {
     logs
 }
 
-test "row 4: six training weeks in a row, none light" {
+test "row 4: six completed weeks of training in a row, none light" {
     let s = ask("push-up", six_weeks([10, 10, 10, 10, 10, 10]), .None, "2026-03-04")?
     assert s.action == .Deload && s.reason == .SixWeeks && s.sets == 2 && s.target == 7
-    // exactly 60% is not light, just under is
-    assert ask("push-up", six_weeks([10, 10, 10, 10, 10, 6]), .None, "2026-03-04")?.reason == .SixWeeks
-    assert ask("push-up", six_weeks([10, 10, 10, 10, 10, 5]), .None, "2026-03-04")?.reason != .SixWeeks
+    // 7 in 10 of the usual or less is light
+    assert ask("push-up", six_weeks([10, 10, 10, 10, 10, 8]), .None, "2026-03-04")?.reason == .SixWeeks
+    assert ask("push-up", six_weeks([10, 10, 10, 10, 10, 7]), .None, "2026-03-04")?.reason != .SixWeeks
+    // 6 sets after weeks of 9: two thirds, so the deload week itself starts the count again
+    assert ask("push-up", six_weeks([9, 9, 9, 9, 9, 6]), .None, "2026-03-04")?.reason != .SixWeeks
     assert ask("push-up", six_weeks([10, 10, 0, 10, 10, 10]), .None, "2026-03-04")?.reason != .SixWeeks
+    // this week does not count: five completed weeks and one running are not six
+    let running = six_weeks([0, 10, 10, 10, 10, 10])
+    kit_join(mut running, kit_sets("push-up", "now", "2026-03-02", [10, 10, 10]))
+    assert ask("push-up", running, .None, "2026-03-04")?.reason != .SixWeeks
 }
 
 test "row 5: mastered, and an open exercise needs it" {
@@ -136,7 +143,7 @@ test "a deload does not lead to another: the next session goes back to the last 
 }
 
 test "a light week keeps the same weight of work all week" {
-    let logs = six_weeks([10, 10, 10, 10, 10, 7])
+    let logs = six_weeks([10, 10, 10, 10, 10, 10])
     kit_join(mut logs, kit_sets("push-up", "light", "2026-03-03", [7, 7]))
     let s = ask("push-up", logs, .None, "2026-03-04")?
     assert s.reason == .SixWeeks && s.target == 7
@@ -164,4 +171,57 @@ test "row 0: train anyway wins, and with no open step it starts as usual" {
     assert s.action == .Start && s.exerciseId == "push-up"
     let none = suggest(SuggestReq { nodes: kit_nodes(), logs: [], overrides: [], equipment: [], exerciseId: "scapular-pull", checkIn: .None, today: "2026-03-04" })?
     assert none.exerciseId == "scapular-pull"
+}
+
+test "row 0: the easier step is one in Training, never one already mastered" {
+    let done: Vec<Override> = [Override { exerciseId: "scapular-pull", state: .Mastered, atMs: 1, reason: .User }]
+    let s = suggest(SuggestReq { nodes: kit_nodes(), logs: [], overrides: done, equipment: ["pull-up-bar", "low-bar"], exerciseId: "negative-pull-up", checkIn: .None, today: "2026-03-04" })?
+    assert s.action == .EasierFirst && s.exerciseId == "inverted-row"
+}
+
+test "row 0: without the equipment, the step the person can do, even after sets were logged" {
+    let logs = kit_sets("incline-push-up", "a", "2026-03-02", [10, 10, 10])
+    let s = suggest(SuggestReq { nodes: kit_nodes(), logs: logs, overrides: [], equipment: [], exerciseId: "incline-push-up", checkIn: .None, today: "2026-03-04" })?
+    assert s.action == .EasierFirst && s.exerciseId == "wall-push-up"
+}
+
+test "easing off is never above the lowest set of the last visit" {
+    let s = ask("push-up", monday([6, 4, 5]), feel(5, 5, 5), "2026-03-04")?
+    assert s.action == .EaseOff && s.target == 4
+    assert ask("push-up", monday([0]), feel(5, 5, 5), "2026-03-04")?.target == 1
+}
+
+test "a Both set of a one-sided exercise counts for each side in the total" {
+    let node = kit_node("lunge", .Legs, 1, ["floor"], [])
+    node.perSide = true
+    let logs: Vec<SetLog> = []
+    for side in [Side.Left, Side.Right] {
+        for set in kit_sets("lunge", "a", "2026-02-26", [10, 10, 10]) {
+            let one = set.clone()
+            one.side = side
+            logs.push(one)
+        }
+    }
+    // 60 reps, then 54, then 30 logged as Both, which is 60: no steady fall
+    for side in [Side.Left, Side.Right] {
+        for set in kit_sets("lunge", "b", "2026-02-28", [9, 9, 9]) {
+            let one = set.clone()
+            one.side = side
+            logs.push(one)
+        }
+    }
+    kit_join(mut logs, kit_sets("lunge", "c", "2026-03-02", [10, 10, 10]))
+    let s = suggest(SuggestReq { nodes: [node.clone()], logs: logs, overrides: [], equipment: [], exerciseId: "lunge", checkIn: .None, today: "2026-03-04" })?
+    assert s.reason != .Falling
+}
+
+test "the last session is the latest by the clock, not by the local date" {
+    // flown west: the later session carries the earlier date
+    let logs = kit_sets("push-up", "a", "2026-03-03", [10, 10, 10])
+    let later = kit_sets("push-up", "b", "2026-03-02", [8, 8, 8])
+    for i in 0..later.len() {
+        later[i].atMs = 100 + i
+    }
+    kit_join(mut logs, later)
+    assert ask("push-up", logs, .None, "2026-03-04")?.lastValues == [8, 8, 8]
 }

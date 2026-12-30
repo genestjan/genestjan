@@ -76,8 +76,21 @@ test "a note may be 500 characters, counted as characters" {
 
 test "a routine may have 200 blocks" {
     let one = "{\"kind\":\"Straight\",\"items\":[]}"
+    // empty blocks are refused too, but the count is checked first
     let many: Vec<str> = Vec.filled(200, one)
     let head = "\"days\":[{\"name\":\"d\",\"blocks\":["
     let at_limit = std.text.join(many, ",")
     assert changed(head, "${head}${at_limit},") == "too_many_blocks data.routines[0].days"
+}
+
+test "a routine a workout cannot be planned from is refused" {
+    assert changed("\"rounds\":3", "\"rounds\":1000") == "bad_rounds data.routines[0].days[0].blocks[0].rounds"
+    assert changed("\"rounds\":3", "\"rounds\":0") == "bad_rounds data.routines[0].days[0].blocks[0].rounds"
+    let item = "{\"exerciseId\":\"push-up\",\"measure\":\"Reps\",\"target\":8,\"perSide\":false,\"tempo\":null,\"restSec\":60}"
+    assert changed("\"items\":[${item}]", "\"items\":[]") == "bad_items data.routines[0].days[0].blocks[0].items"
+    let block = "{\"kind\":\"Straight\",\"rounds\":3,\"durationSec\":0,\"workSec\":0,\"restSec\":0,\"items\":[${item}]}"
+    let day = "{\"name\":\"d\",\"blocks\":[${block}]}"
+    assert changed("\"days\":[${day}]", "\"days\":[]") == "no_days data.routines[0].days"
+    // a day with no blocks yet is kept
+    assert changed("\"blocks\":[${block}]", "\"blocks\":[]") == "accepted"
 }

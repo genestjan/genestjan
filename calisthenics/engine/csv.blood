@@ -2,7 +2,7 @@ namespace engine
 
 // The logged sets as a spreadsheet file: RFC 4180, and no cell can start a formula.
 
-const HEADER: str = "date,time_utc,exercise,exercise_id,measure,value,side,tempo,load_kind,load_amount,rpe,form,note,session_id"
+const HEADER: str = "local_day,utc_time,exercise,exercise_id,measure,value,side,tempo,load_kind,load_kg,rpe,form,note,session_id"
 
 @derive(std.Json)
 pub struct CsvReq { nodes: Vec<Node>, logs: Vec<SetLog> }
@@ -14,6 +14,8 @@ pub struct CsvReply { csv: str }
 pub fn text_cell(s: str) -> str {
     let risky = s.starts_with("=") || s.starts_with("+") || s.starts_with("-") || s.starts_with("@") || s.starts_with("\t") || s.starts_with("\r")
     let safe: str = if risky { "'$s" } else { s.clone() }
+    // a spreadsheet that splits on semicolons would start a new cell after each one
+    safe = safe.replace(";=", ";'=").replace(";+", ";'+").replace(";-", ";'-").replace(";@", ";'@").replace(";\t", ";'\t").replace(";\r", ";'\r")
     if safe.contains(",") || safe.contains("\"") || safe.contains("\r") || safe.contains("\n") {
         let doubled = safe.replace("\"", "\"\"")
         return "\"$doubled\""

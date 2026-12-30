@@ -47,7 +47,8 @@ priv fn visits(node: Node, logs: Vec<SetLog>, days: Vec<i64>) -> Vec<Visit> {
             out[at].atMs = logs[i].atMs
         }
         out[at].order.push(i)
-        out[at].total += logs[i].value
+        // a Both set of a one-sided exercise was done on each side
+        out[at].total += if node.perSide && logs[i].side == .Both { logs[i].value * 2 } else { logs[i].value }
         out[at].lowest = std.num.min(out[at].lowest, logs[i].value)
         if logs[i].form == .BrokeDown {
             out[at].broke = true
@@ -63,9 +64,10 @@ priv fn visits(node: Node, logs: Vec<SetLog>, days: Vec<i64>) -> Vec<Visit> {
             out[at].right += 1
         }
     }
+    // by the clock: after a change of time zone the local day can run backwards
     out.sort_by { a, b =>
-        let by_day = a.day.cmp(b.day)
-        if by_day == .Equal { a.atMs.cmp(b.atMs) } else { by_day }
+        let by_time = a.atMs.cmp(b.atMs)
+        if by_time == .Equal { a.day.cmp(b.day) } else { by_time }
     }
     out
 }
@@ -109,14 +111,15 @@ priv fn last_up_first(past: Vec<Visit>, logs: Vec<SetLog>) -> bool {
     false
 }
 
-/// Six weeks in a row with training, this one included, and none under 60% of the average of the other five.
+/// The six completed weeks before this one each had training, and none was light: at most 7 in 10 (about two
+/// thirds) of the average number of sets in the other five. So one light week starts the count again.
 priv fn six_hard_weeks(days: Vec<i64>, today: i64) -> bool {
     let sets: Vec<u64> = [0, 0, 0, 0, 0, 0]
     let monday = monday_of(today)
     for i in 0..days.len() {
         let back = (monday - monday_of(days[i])) / 7
-        if back >= 0 && back < 6 {
-            sets[back.to_u64()] += 1
+        if back >= 1 && back <= 6 {
+            sets[(back - 1).to_u64()] += 1
         }
     }
     let total: u64 = 0
@@ -124,8 +127,8 @@ priv fn six_hard_weeks(days: Vec<i64>, today: i64) -> bool {
         total += sets[i]
     }
     for i in 0..sets.len() {
-        // n < 0.6 * others / 5, in whole numbers
-        if sets[i] == 0 || 25 * sets[i] < 3 * (total - sets[i]) {
+        // n <= 0.7 * others / 5, in whole numbers
+        if sets[i] == 0 || 50 * sets[i] <= 7 * (total - sets[i]) {
             return false
         }
     }
@@ -153,7 +156,7 @@ priv fn next_exercise(nodes: Vec<Node>, states: Vec<NodeState>, from: u64) -> Op
     best
 }
 
-/// The nearest step under a locked exercise that is open and that the user has the equipment for.
+/// The nearest step under an exercise that is in Training and that the user has the equipment for.
 priv fn open_step(node: u64, below: Vec<Vec<u64>>, states: Vec<NodeState>) -> Option<u64> {
     let seen = Vec.filled(below.len(), false)
     seen[node] = true
@@ -168,7 +171,7 @@ priv fn open_step(node: u64, below: Vec<Vec<u64>>, states: Vec<NodeState>) -> Op
                 continue
             }
             seen[r] = true
-            if states[r].state != .Locked && states[r].available {
+            if states[r].state == .Training && states[r].available {
                 return .Some(r)
             }
             queue.push(r)
@@ -205,7 +208,8 @@ pub fn suggest(req: SuggestReq) -> Suggestion fails { Fault } {
     let out = Suggestion { action: .EaseOff, reason: .CheckIn, exerciseId: node.id.clone(), sets: 2, target: low_of(target), measure: node.measure, tempo: .None, lastValues: last_values }
     let found = records(req.nodes, group_sets(req.nodes, index, req.logs, days))
     let states = states_of(req.nodes, index, found, req.overrides, req.equipment)
-    if n == 0 && states[me].state == .Locked && open_step(me, requirements(req.nodes, index), states) is .Some(i) {
+    let shut = !states[me].available || (n == 0 && states[me].state == .Locked)
+    if shut && open_step(me, requirements(req.nodes, index), states) is .Some(i) {
         out.action = .EasierFirst
         out.reason = .Locked
         out.exerciseId = req.nodes[i].id.clone()
@@ -215,6 +219,10 @@ pub fn suggest(req: SuggestReq) -> Suggestion fails { Fault } {
         return out
     }
     if worn_out {
+        // easing off is never harder than the last time
+        if n > 0 {
+            out.target = std.num.max(std.num.min(out.target, past[n - 1].lowest), 1)
+        }
         return out
     }
     if n == 0 {

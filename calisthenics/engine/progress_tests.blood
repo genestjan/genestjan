@@ -93,3 +93,11 @@ test "trophies carry the day they were first earned" {
     assert !earned(s, "sessions-10") && !earned(s, "sessions-50") && !earned(s, "streak-30") && !earned(s, "levitator") && !earned(s, "upside-down")
     assert s.trophies[0].day == .Some("2026-03-01") && s.trophies[3].day == .Some("2026-03-07")
 }
+
+test "days after today are left out of the streak" {
+    let logs = on_days(["2026-03-02", "2026-03-03", "2026-04-05"])
+    let s = sum_up(logs, "2026-03-03")?
+    assert s.streak == 2 && s.bestStreak == 2 && s.streakAlive
+    let only = sum_up(on_days(["2026-04-05"]), "2026-03-03")?
+    assert only.streak == 0 && only.bestStreak == 0 && !only.streakAlive
+}

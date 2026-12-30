@@ -39,4 +39,5 @@ stay in the tests for good. `v0` is a test-only shape used to prove the path wor
 
 ## Limits
 Reps 0 to 1000, seconds 0 to 3600, RPE 1 to 10, load 0 to 500, note 500 characters, 200 blocks per
-routine. Anything outside is an error with a path, not a crash.
+routine. A restored routine needs at least one day, and every block must be one a workout can be planned from
+(a day with no blocks is allowed). Anything outside is an error with a path, not a crash.

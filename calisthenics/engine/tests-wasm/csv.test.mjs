@@ -11,7 +11,7 @@ test('export.csv quotes cells and defuses formulas', () => {
   ]
   const { csv } = engine.call('export.csv', { nodes, logs })
   assert.equal(csv, [
-    'date,time_utc,exercise,exercise_id,measure,value,side,tempo,load_kind,load_amount,rpe,form,note,session_id',
+    'local_day,utc_time,exercise,exercise_id,measure,value,side,tempo,load_kind,load_kg,rpe,form,note,session_id',
     '2026-03-02,00:00:00,,\'+who,Reps,12,Both,,None,0,,Clean,"Zoë 💪,\r\nline two",\'@cmd',
     '2026-03-02,08:00:00,Full push-up,push-up,Reps,12,Both,3-1-1-0,Weight,2.5,8,Clean,"\'=HYPERLINK(""http://x"",""y"")",a',
     '',

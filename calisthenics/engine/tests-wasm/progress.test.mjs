@@ -53,3 +53,34 @@ test('a tempo that starts with the way up survives planning, stepping, swapping 
   const next = engine.call('progress.suggest', { nodes, logs: three({ exerciseId: 'diamond-push-up', tempo }), overrides: nodes.filter(n => n.requires.includes('diamond-push-up')).map(n => ({ exerciseId: n.id, state: 'Mastered', atMs: 1, reason: 'User' })), equipment: [], exerciseId: 'diamond-push-up', checkIn: null, today: '2026-03-04' })
   assert.deepEqual([next.action, next.tempo], ['AddTempo', { down: 3, pause: 1, up: 1, top: 0, upFirst: true }])
 })
+
+const dayAfter = n => new Date(Date.UTC(2026, 0, 5) + n * 86_400_000).toISOString().slice(0, 10)
+
+test('following the advice for 14 weeks gives one deload, six normal weeks, then the next one', () => {
+  const overrides = [{ exerciseId: 'push-up', state: 'Training', atMs: 1, reason: 'Baseline' }]
+  const ask = (logs, exerciseId, today) => engine.call('progress.suggest', { nodes, logs, overrides, equipment: [], exerciseId, checkIn: null, today })
+  const logs = [], deloads = []
+  let current = 'push-up'
+  for (let week = 1; week <= 14; week++) for (const offset of [0, 2, 4]) {
+    const today = dayAfter((week - 1) * 7 + offset)
+    let s = ask(logs, current, today)
+    if (s.exerciseId !== current) { current = s.exerciseId; s = ask(logs, current, today) }
+    if (s.action === 'Deload') deloads.push(`${week}.${offset} ${s.reason} ${s.sets}`)
+    for (let i = 0; i < s.sets; i++) logs.push(set({ id: `${today}-${i}`, sessionId: today, exerciseId: current, day: today, atMs: Date.parse(`${today}T10:00:00Z`) + i, value: s.target, measure: s.measure }))
+  }
+  assert.deepEqual(deloads, [7, 14].flatMap(w => [0, 2, 4].map(d => `${w}.${d} SixWeeks 2`)))
+})
+
+test('the easier step is never one already mastered, whatever is mastered below a locked exercise', () => {
+  const equipment = [...new Set(nodes.flatMap(n => n.equipment))]
+  let asked = 0
+  for (const x of nodes) for (let mask = 0; mask < 2 ** x.requires.length; mask++) for (const gear of [equipment, []]) {
+    const overrides = x.requires.filter((_, i) => mask & (1 << i)).map(exerciseId => ({ exerciseId, state: 'Mastered', atMs: 1, reason: 'User' }))
+    const s = engine.call('progress.suggest', { nodes, logs: [], overrides, equipment: gear, exerciseId: x.id, checkIn: null, today: '2026-03-02' })
+    if (s.action !== 'EasierFirst') continue
+    asked++
+    const step = engine.call('tree.states', { nodes, logs: [], overrides, equipment: gear }).states.find(q => q.id === s.exerciseId)
+    assert.deepEqual([step.state, step.available], ['Training', true], `${x.id} with ${overrides.map(o => o.exerciseId)} names ${s.exerciseId}`)
+  }
+  assert.ok(asked > 50)
+})

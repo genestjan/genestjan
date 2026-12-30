@@ -5,6 +5,7 @@ test "cells are quoted and cannot start a formula" {
     assert text_cell("a,b") == "\"a,b\""
     assert text_cell("say \"hi\"") == "\"say \"\"hi\"\"\""
     assert text_cell("=1+1") == "'=1+1" && text_cell("+1") == "'+1" && text_cell("-1") == "'-1" && text_cell("@a") == "'@a"
+    assert text_cell("a;=1+1") == "a;'=1+1" && text_cell("a;+1;-2;@b") == "a;'+1;'-2;'@b" && text_cell("a; b") == "a; b"
     assert text_cell("\tx") == "'\tx"
     assert text_cell("\rx") == "\"'\rx\""
     assert text_cell("=a,\"b\"") == "\"'=a,\"\"b\"\"\""
@@ -21,7 +22,7 @@ test "a header, then one row a set, oldest first, with CRLF" {
     let csv = export_csv(CsvReq { nodes: kit_nodes(), logs: logs.clone() })?.csv
     let lines = csv.split("\r\n")
     assert lines.len() == 4 && lines[3] == ""
-    assert lines[0] == "date,time_utc,exercise,exercise_id,measure,value,side,tempo,load_kind,load_amount,rpe,form,note,session_id"
+    assert lines[0] == "local_day,utc_time,exercise,exercise_id,measure,value,side,tempo,load_kind,load_kg,rpe,form,note,session_id"
     assert lines[1] == "2026-03-02,00:00:01,push-up,push-up,Reps,10,Both,,None,0,,Clean,,a"
     assert lines[2] == "2026-03-02,01:02:03,push-up,push-up,Reps,12,Both,3-1-1-0,Weight,2.5,8,Clean,'=HYPERLINK(),a"
 }
