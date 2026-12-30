@@ -154,11 +154,13 @@ priv fn next_exercise(nodes: Vec<Node>, states: Vec<NodeState>, from: u64) -> Op
 }
 
 /// The nearest step under a locked exercise that is open and that the user has the equipment for.
+/// One still to be mastered comes before one already done.
 priv fn open_step(node: u64, below: Vec<Vec<u64>>, states: Vec<NodeState>) -> Option<u64> {
     let seen = Vec.filled(below.len(), false)
     seen[node] = true
     let queue: Vec<u64> = [node]
     let at: u64 = 0
+    let spare: Option<u64> = .None
     while at < queue.len() {
         let here = queue[at]
         at += 1
@@ -168,13 +170,16 @@ priv fn open_step(node: u64, below: Vec<Vec<u64>>, states: Vec<NodeState>) -> Op
                 continue
             }
             seen[r] = true
-            if states[r].state != .Locked && states[r].available {
+            if states[r].state == .Training && states[r].available {
                 return .Some(r)
+            }
+            if spare.is_none() && states[r].state == .Mastered && states[r].available {
+                spare = .Some(r)
             }
             queue.push(r)
         }
     }
-    .None
+    spare
 }
 
 /// 60% of the target, rounded up.

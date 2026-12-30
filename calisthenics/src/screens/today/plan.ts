@@ -83,7 +83,7 @@ export function advice(s: Suggestion, name: string): string {
     Falling: `Your last sessions went down, so ease back to ${work}.`,
     SixWeeks: `You have trained six weeks in a row, so have a light week with ${work}.`,
     Mastered: `You have mastered the step before, so try ${name} with ${work}.`,
-    MasteredTop: s.measure === 'Reps' ? `You have mastered this, so make it harder with slow reps, ${work}.` : `You have mastered this, so keep it up with ${work}.`,
+    MasteredTop: s.tempo ? `You have mastered this, so make it harder with slow reps, ${work}.` : `You have mastered this, so keep it up with ${work}.`,
     FormOrEffort: `Last time form broke down or it felt very hard, so repeat ${work}.`,
     Sore: `You are sore today, so stay at ${work}.`,
     FewSets: `Last time you did not finish every set, so aim for ${work}.`,

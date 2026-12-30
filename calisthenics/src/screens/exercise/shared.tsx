@@ -16,7 +16,8 @@ export const lacking = (n: Node) => n.equipment.filter(q => q !== 'floor' && q !
 /** What equipment a needed exercise takes, in plain words. Empty for floor and wall work. */
 export const needsKit = (n: Node) => {
   const gear = n.equipment.filter(q => q !== 'floor' && q !== 'wall').map(q => equipmentName(q).toLowerCase())
-  return gear.length ? `needs ${gear.join(' and ')}${lacking(n).length ? ', not ticked in your equipment' : ''}` : ''
+  const no = lacking(n)
+  return gear.length ? `needs ${gear.join(' and ')}${no.length ? `; you have not ticked ${no.join(' and ')}` : ''}` : ''
 }
 
 /**

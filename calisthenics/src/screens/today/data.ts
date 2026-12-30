@@ -6,8 +6,11 @@ import { adjustDay, openSteps } from './plan.ts'
 
 export const summaryFor = (today: string): Summary => cached(`summary:${today}`, () => ask('progress.summary', { nodes: NODES, logs: state.sets, today }))
 export const checkInFor = (today: string): CheckIn | null => state.checkins.find(c => c.day === today) ?? null
-export const suggestionFor = (exerciseId: string, today: string): Suggestion => cached(`suggest:${today}:${exerciseId}`, () =>
-  ask('progress.suggest', { nodes: NODES, logs: state.sets, overrides: state.overrides, equipment: state.settings.equipment, exerciseId, checkIn: checkInFor(today), today }))
+export const suggestionFor = (exerciseId: string, today: string): Suggestion => cached(`suggest:${today}:${exerciseId}`, () => {
+  const s = ask('progress.suggest', { nodes: NODES, logs: state.sets, overrides: state.overrides, equipment: state.settings.equipment, exerciseId, checkIn: checkInFor(today), today })
+  // An exercise written without a tempo is never given slow reps.
+  return exercise(s.exerciseId)?.tempo ? s : { ...s, tempo: null }
+})
 /** Locked exercises in the app's own programs are swapped first. After that, only exercises with logged sets are adjusted. */
 export function fitted(written: Day, today: string, ours: boolean) {
   const { day, changes } = ours ? openSteps(written, i => node(i.exerciseId) ? suggestionFor(i.exerciseId, today) : null, nameOf, exercise) : { day: written, changes: [] }
