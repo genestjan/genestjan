@@ -224,8 +224,8 @@
   {
     "id": "push-pull-legs",
     "name": "Push, Pull, Legs",
-    "goal": "Build strength with one pushing day, one pulling day and one leg day each week.",
-    "level": 3,
+    "goal": "Build strength with one pushing, one pulling and one leg day each week, once you can do about 5 dips, 5 pull-ups and 5 pike push-ups in a row.",
+    "level": 4,
     "daysPerWeek": 3,
     "equipment": [
       "dip-bars",
@@ -922,7 +922,7 @@
     "id": "core-mobility",
     "name": "Core and Mobility",
     "goal": "Strengthen your trunk and move more freely with no equipment; there is no pulling work without a bar.",
-    "level": 1,
+    "level": 2,
     "daysPerWeek": 3,
     "equipment": [],
     "days": [
@@ -1203,7 +1203,7 @@
   {
     "id": "skill-prep",
     "name": "Skill Prep",
-    "goal": "Practise the handstand, front lever and L-sit with short holds and long rests, once you can already do several pull-ups.",
+    "goal": "Practise the handstand, front lever and L-sit with short holds and long rests, once you can do several pull-ups and pike push-ups.",
     "level": 5,
     "daysPerWeek": 3,
     "equipment": [
