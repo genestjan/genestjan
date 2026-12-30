@@ -2,6 +2,17 @@
 .player video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#eef0f3}
 .player-bar{display:grid;grid-template-columns:1.3fr 1fr 1.4fr 1fr;gap:8px;padding:0 12px}.player-bar .btn{padding:8px}
 .speeds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px}.speeds .btn{padding:8px}
-.seek{width:calc(100% - 24px);margin:0 12px;height:32px}
+.seek{width:calc(100% - 24px);margin:0 12px;height:48px}
 .player-msg{min-height:220px;display:grid;gap:14px;place-content:center;justify-items:center;padding:20px;text-align:center}
 .player:fullscreen{align-content:center;background:#000}.player:fullscreen video{max-height:72vh}
+.media{display:grid;gap:10px}
+.media-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px}.media-switch .btn{padding:8px}
+.player.drawing{margin:0;padding:0;background:#eef0f3}.drawing img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;padding:8px}
+.media.compact .drawing img{max-height:220px}
+.checkpoints{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px}
+/* YouTube's frame: 16:9, never under 200 px, square corners so nothing of it is cut off. */
+.player.yt{border-radius:0;overflow:visible}
+.yt-frame{width:100%;aspect-ratio:16/9;min-width:200px;min-height:200px;background:#000}.yt-frame iframe{display:block;width:100%;height:100%;border:0}
+.yt-tile{gap:10px}.yt-wait{padding:0 12px}
+.yt-bar{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;padding:0 12px}.yt-bar .btn{padding:8px;gap:6px}
+.player-links{display:flex;flex-wrap:wrap;gap:8px}.player-links .btn{flex:1 1 100%;overflow-wrap:anywhere}

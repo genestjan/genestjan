@@ -1,6 +1,7 @@
 import type { ComponentType } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { go, href, useRoute } from './router.ts'
+import { applyUpdate, onUpdateReady } from './offline.ts'
 import { useApp } from './state.ts'
 import { Icon, type IconName } from './ui/kit.tsx'
 
@@ -24,10 +25,13 @@ export function App() {
     return () => { on = false }
   }, [name, failed])
   useEffect(() => { document.documentElement.dataset.theme = app.settings.theme }, [app.settings.theme])
+  const [update, setUpdate] = useState(false)
+  useEffect(() => onUpdateReady(() => setUpdate(true)), [])
   const quiet = name === 'session' || name === 'onboarding', tab = PARENT[name] ?? name
   useEffect(() => { document.body.classList.toggle('tabbed', !quiet) }, [quiet])
   return <>
     {app.problem && <div class="toast" role="alert">{app.problem}</div>}
+    {update && !quiet && !app.live && <div class="update"><button class="btn main" onClick={applyUpdate}>New version ready. Update now</button></div>}
     {Page ? <Page key={`${name}/${id ?? ''}`} id={id} /> : failed ? <main class="page"><h1>This page did not load</h1><button class="btn main" onClick={() => setFailed(false)}>Try again</button></main> : <main class="page" aria-busy="true"><p class="soft">Loading</p></main>}
     {!quiet && app.live && <button class="btn main big resume" onClick={() => go('session')}>Return to your workout</button>}
     {!quiet && <nav class="tabs" aria-label="Main">{TABS.filter(t => has(t[0])).map(([n, label, icon]) => <a href={href(n)} aria-current={tab === n ? 'page' : undefined}><Icon name={icon} />{label}</a>)}</nav>}
