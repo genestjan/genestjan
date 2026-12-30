@@ -226,6 +226,15 @@ test('slowing down a mastered pull keeps the way up first', async ({ page }) => 
   expect(live!.session.steps.find(s => s.kind === 'Work')!.tempo).toMatchObject({ down: 3, upFirst: true })
 })
 
+test('skin the cat has no tempo, even once it is mastered with nothing harder open', async ({ page }) => {
+  await openApp(page, 'exercise/skin-the-cat', { sets: [1, 2, 3].map(n => aSet('skin-the-cat', 5, '2026-03-04', { atMs: Date.parse('2026-03-04T10:00:00') + n })), settings: { equipment: ['floor', 'wall', 'rings'] } })
+  await expect(page.getByRole('region', { name: 'Next step' })).toContainText('keep it at 3 sets of 5 reps')
+  await page.getByRole('button', { name: /^Start 3 x 5/ }).click()
+  await expect(page.getByText('Set 1 of 3')).toBeVisible()
+  const [live] = await saved<{ session: { steps: { kind: string; tempo: unknown }[] } }>(page, 'live')
+  expect(live!.session.steps.find(s => s.kind === 'Work')!.tempo).toBeNull()
+})
+
 test('on a phone the Start button stays in reach below the video, and never over it', async ({ page }) => {
   await openApp(page, 'exercise/diamond-push-up', { overrides: opened('diamond-push-up') })
   const start = page.getByRole('button', { name: /^Start/ })

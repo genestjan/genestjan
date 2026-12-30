@@ -38,7 +38,7 @@ export interface SetLog {
 }
 export interface SessionLog { id: string; programId: string; dayIndex: number; day: string; startedAtMs: number; endedAtMs: number; status: 'Done' | 'Stopped'; note: string }
 export interface Override { exerciseId: string; state: 'Mastered' | 'Training'; atMs: number; reason: 'Baseline' | 'User' }
-export interface CheckIn { day: string; sleep: number; soreness: number; energy: number }
+export interface CheckIn { day: string; sleep: number; soreness: number; energy: number; /** hurt or ill: the streak waits for seven days */ ill?: boolean }
 export interface Settings { id: 'main'; theme: 'dark' | 'light' | 'system'; units: 'kg' | 'lb'; sound: boolean; haptics: boolean; autoRest: boolean; restSec: number; equipment: string[]; onboardedAt: number; safetyAcceptedAt: number; lastBackupAt: number; programId: string; programAt: number
   /** reward chests already opened */ chestsOpened: number; /** story scenes already read */ scenesRead: number; /** the look chosen from the opened chests, '' for the first one */ skin: string; frame: string; spark: string }
 export interface Favourite { id: string; atMs: number }
@@ -76,16 +76,16 @@ export interface Summary {
   today: { mobilitySets: number; goal: number }; week: { trainingDays: number; goal: number }; trophies: { id: string; earned: boolean; day: string | null }[]
 }
 export type Rank = 'E' | 'D' | 'C' | 'B' | 'A' | 'S' | 'M'
-export interface Quest { id: 'check-in' | 'mobility' | 'rest' | 'eight-sets' | 'weak-link' | 'effort' | 'three-days' | 'all-round' | 'record' | 'volume' | 'hold'; category: Category | null; done: number; goal: number; xp: number }
+export interface Quest { id: 'check-in' | 'mobility' | 'new-move' | 'rest' | 'eight-sets' | 'weak-link' | 'effort' | 'three-days' | 'all-round' | 'record' | 'volume' | 'hold'; category: Category | null; done: number; goal: number; xp: number }
 /** days: when each tier was reached, so its length is the tier */
 export interface Medal { id: string; value: number; goals: number[]; days: string[]; secret: boolean }
 /** Rules: docs/REWARDS.md */
 export interface Board {
-  xp: number; level: number; levelXp: number; nextLevelXp: number; rank: Rank; nextRank: Rank | null; nextRankLevel: number
+  xp: number; level: number; levelXp: number; nextLevelXp: number; rank: Rank; nextRank: Rank | null; /** mastered by logged sets */ skills: number; nextRankSkills: number
   stats: Record<Category, number>; path: Category | null
   streak: number; bestStreak: number; shields: number; /** last day on which training keeps the streak */ safeUntil: string | null
   comeback: 'No' | 'Waiting' | 'Earned'; trainedToday: boolean; recovery: boolean
-  daily: Quest[]; weekly: Quest[]; weekDaysLeft: number; /** earned so far */ chests: number; medals: Medal[]
+  daily: Quest[]; weekly: Quest[]; weekDaysLeft: number; /** days with training so far; story scenes open by it */ trainingDays: number; /** earned so far */ chests: number; medals: Medal[]
   trial: { exerciseId: string; percent: number; opens: string[] } | null
 }
 export interface BackupData { settings: Settings[]; sets: SetLog[]; sessions: SessionLog[]; routines: Program[]; favourites: Favourite[]; overrides: Override[]; checkins: CheckIn[] }

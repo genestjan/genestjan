@@ -225,3 +225,11 @@ test "the last session is the latest by the clock, not by the local date" {
     kit_join(mut logs, later)
     assert ask("push-up", logs, .None, "2026-03-04")?.lastValues == [8, 8, 8]
 }
+
+test "row 0: the step is one still to be mastered, not a requirement already done" {
+    let nodes = kit_nodes()
+    nodes.push(kit_node("dip", .Push, 5, ["dip-bars"], ["push-up"]))
+    nodes.push(kit_node("muscle-up", .Pull, 8, ["pull-up-bar"], ["pull-up", "dip"]))
+    let s = suggest(SuggestReq { nodes: nodes.clone(), logs: kit_sets("pull-up", "a", "2026-03-02", [12, 12, 12]), overrides: [], equipment: ["pull-up-bar"], exerciseId: "muscle-up", checkIn: .None, today: "2026-03-04" })?
+    assert s.action == .EasierFirst && s.exerciseId == "wall-push-up"
+}

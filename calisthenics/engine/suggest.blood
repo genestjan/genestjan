@@ -9,7 +9,7 @@ pub enum Action { EasierFirst, EaseOff, Start, Deload, NextExercise, AddTempo, H
 pub enum Reason { Locked, CheckIn, NoHistory, Falling, SixWeeks, Mastered, MasteredTop, FormOrEffort, Sore, FewSets, AllSetsMet }
 
 @derive(std.Json)
-pub struct CheckIn { day: str, sleep: u64, soreness: u64, energy: u64 }
+pub struct CheckIn { day: str, sleep: u64, soreness: u64, energy: u64, ill: bool = false }
 
 @derive(std.Json)
 pub struct SuggestReq { nodes: Vec<Node>, logs: Vec<SetLog>, overrides: Vec<Override>, equipment: Vec<str>, exerciseId: str, checkIn: Option<CheckIn>, today: str }

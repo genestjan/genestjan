@@ -5,11 +5,18 @@ namespace engine
 
 const QUEST_XP: u64 = 20
 const WEEK_XP: u64 = 100
+/// Earned by checking in on a recovery day. Strength sets earn nothing that day, so nobody is paid to train sore, and
+/// nothing already earned is lost if they train all the same.
+const REST_XP: u64 = 100
 const COMEBACK_XP: u64 = 50
 const PATH_LEVEL: u64 = 5
 const MAX_SHIELDS: i64 = 2
 /// Days without training that make the next training day a comeback.
 const AWAY_DAYS: i64 = 7
+/// A break after which weekly goals start small again, and how long no record is asked for.
+const BREAK_DAYS: i64 = 14
+/// Days that one "hurt or ill" keeps the streak on hold.
+const ILL_DAYS: i64 = 7
 
 @derive(std.Json)
 pub struct BoardReq { nodes: Vec<Node>, logs: Vec<SetLog>, overrides: Vec<Override>, checkins: Vec<CheckIn>, equipment: Vec<str>, today: str }
@@ -40,7 +47,9 @@ pub struct Board {
     nextLevelXp: u64
     rank: str
     nextRank: Option<str>
-    nextRankLevel: u64
+    /// Skills mastered by logged sets, and how many the next rank asks for.
+    skills: u64
+    nextRankSkills: u64
     stats: Stats
     /// The highest stat, from level `PATH_LEVEL` on.
     path: Option<Category>
@@ -54,6 +63,8 @@ pub struct Board {
     daily: Vec<Quest>
     weekly: Vec<Quest>
     weekDaysLeft: u64
+    /// Days with training so far. Story scenes open by it.
+    trainingDays: u64
     chests: u64
     medals: Vec<Medal>
     trial: Option<Trial>
@@ -66,6 +77,8 @@ priv struct Lived {
     strength: u64
     rated: u64
     moves: u64
+    /// exercises not done in the seven days before
+    fresh: u64
     xp: u64
     reps: u64
     seconds: u64
@@ -74,13 +87,15 @@ priv struct Lived {
     records: u64
     skills: u64
     checked: bool
+    /// sore or worn out, as the coach sees it
     sore: bool
+    ill: bool
 }
 
 priv fn blank(day: i64) -> Lived {
     Lived {
-        day: day, sets: 0, strength: 0, rated: 0, moves: 0, xp: 0, reps: 0, seconds: 0
-        cat_sets: Vec.filled(6, 0), cat_reps: Vec.filled(6, 0), records: 0, skills: 0, checked: false, sore: false
+        day: day, sets: 0, strength: 0, rated: 0, moves: 0, fresh: 0, xp: 0, reps: 0, seconds: 0
+        cat_sets: Vec.filled(6, 0), cat_reps: Vec.filled(6, 0), records: 0, skills: 0, checked: false, sore: false, ill: false
     }
 }
 
@@ -123,6 +138,7 @@ priv fn lived_days(req: BoardReq, index: Map<str, u64>, days: Vec<i64>, found: V
     let out: Vec<Lived> = []
     slot(mut out, mut at, today)
     let seen: Map<str, bool> = []
+    let latest: Map<str, i64> = []
     let order: Vec<u64> = []
     for i in 0..req.logs.len() {
         if days[i] <= today {
@@ -139,7 +155,7 @@ priv fn lived_days(req: BoardReq, index: Map<str, u64>, days: Vec<i64>, found: V
         let d = slot(mut out, mut at, days[i])
         let node = index.lookup(req.logs[i].exerciseId)
         out[d].sets += 1
-        out[d].xp += if req.logs[i].form == .Clean { SET_XP + CLEAN_XP } else { SET_XP }
+        out[d].xp += SET_XP
         if req.logs[i].rpe > 0.0 {
             out[d].rated += 1
         }
@@ -147,6 +163,11 @@ priv fn lived_days(req: BoardReq, index: Map<str, u64>, days: Vec<i64>, found: V
         if !seen.contains(key) {
             seen.insert(key, true)
             out[d].moves += 1
+            let before = latest.lookup(req.logs[i].exerciseId) ?? days[i] - 8
+            if days[i] - before > 7 {
+                out[d].fresh += 1
+            }
+            latest.insert(req.logs[i].exerciseId.clone(), days[i])
         }
         let both = if node is .Some(n) { req.logs[i].side == .Both && req.nodes[n].perSide } else { false }
         let amount = if both { req.logs[i].value * 2 } else { req.logs[i].value }
@@ -196,7 +217,8 @@ priv fn lived_days(req: BoardReq, index: Map<str, u64>, days: Vec<i64>, found: V
         if day <= today {
             let d = slot(mut out, mut at, day)
             out[d].checked = true
-            out[d].sore = req.checkins[i].soreness >= 4
+            out[d].sore = req.checkins[i].soreness >= 4 || req.checkins[i].sleep + req.checkins[i].energy <= 3
+            out[d].ill = req.checkins[i].ill
         }
     }
     out.sort_by { a, b => a.day.cmp(b.day) }
@@ -204,7 +226,7 @@ priv fn lived_days(req: BoardReq, index: Map<str, u64>, days: Vec<i64>, found: V
 }
 
 /// What this week holds so far, and what earlier training weeks held.
-priv struct WeekSoFar { monday: i64, days: u64, strength: u64, reps: u64, seconds: u64, records: u64, cats: Vec<bool>, met: Vec<bool>, past_reps: Vec<u64>, past_seconds: Vec<u64> }
+priv struct WeekSoFar { monday: i64, days: u64, strength: u64, reps: u64, seconds: u64, records: u64, cats: Vec<bool>, met: Vec<bool>, easy: bool, past_reps: Vec<u64>, past_seconds: Vec<u64> }
 
 priv fn quest(id: str, done: u64, goal: u64, xp: u64) -> Quest {
     Quest { id: id.clone(), category: .None, done: std.num.min(done, goal), goal: goal, xp: xp }
@@ -234,7 +256,8 @@ priv fn weekly_quests(w: WeekSoFar, open: Vec<bool>) -> Vec<Quest> {
         }
     }
     // Monday 1970-01-05 is day 4
-    let third = match (w.monday + 3) / 7 % 3 {
+    // no record is asked for in the weeks after a long break
+    let third = match if w.easy { 1 } else { (w.monday + 3) / 7 % 3 } {
         0 => quest("record", w.records, 1, WEEK_XP),
         1 => quest("volume", w.reps, usual(w.past_reps, 10, 30), WEEK_XP),
         _ => quest("hold", w.seconds, usual(w.past_seconds, 30, 60), WEEK_XP),
@@ -250,13 +273,13 @@ priv fn is_recovery(all: Vec<Lived>, i: u64, week_strength: u64) -> bool {
             before += 1
         }
     }
-    before == 2 || week_strength >= 5 || all[i].sore
+    before == 2 || week_strength >= 5 || all[i].sore || all[i].ill
 }
 
 priv fn daily_quests(all: Vec<Lived>, i: u64, recovery: bool, open: Vec<bool>) -> Vec<Quest> {
     let checked: u64 = if all[i].checked { 1 } else { 0 }
     let third = if recovery {
-        quest("rest", if all[i].checked && all[i].strength == 0 { 1 } else { 0 }, 1, QUEST_XP)
+        quest("rest", checked, 1, REST_XP)
     } else {
         match all[i].day % 3 {
             0 => quest("eight-sets", all[i].sets, 8, QUEST_XP),
@@ -286,7 +309,12 @@ priv fn daily_quests(all: Vec<Lived>, i: u64, recovery: bool, open: Vec<bool>) -
             _ => quest("effort", all[i].rated, 4, QUEST_XP),
         }
     }
-    [quest("check-in", checked, 1, QUEST_XP), quest("mobility", all[i].cat_sets[5], 1, QUEST_XP), third]
+    let second = if recovery || all[i].day % 2 == 0 {
+        quest("mobility", all[i].cat_sets[5], 1, QUEST_XP)
+    } else {
+        quest("new-move", all[i].fresh, 1, QUEST_XP)
+    }
+    [quest("check-in", checked, 1, QUEST_XP), second, third]
 }
 
 priv fn medal(id: str, goals: Vec<u64>) -> Medal { Medal { id: id.clone(), value: 0, goals: goals.clone(), days: [], secret: false } }
@@ -323,17 +351,47 @@ priv fn first_rep(req: BoardReq, index: Map<str, u64>, days: Vec<i64>, id: str, 
     first
 }
 
-priv fn rank_at(level: u64) -> u64 {
+/// Level says how much was trained, rank says what was mastered.
+priv fn rank_at(skills: u64) -> u64 {
     let at: u64 = 0
-    for i in 0..RANK_LEVELS.len() {
-        if level >= RANK_LEVELS[i] {
+    for i in 0..RANK_SKILLS.len() {
+        if skills >= RANK_SKILLS[i] {
             at = i
         }
     }
     at
 }
 
-const RANK_LEVELS: [u64; 7] = [1, 4, 8, 13, 19, 26, 32]
+const RANK_SKILLS: [u64; 7] = [0, 1, 4, 8, 14, 22, 32]
+
+/// How many of the days from `a` to `b` are on hold. `ill` is in order.
+priv fn on_hold(ill: Vec<i64>, a: i64, b: i64) -> i64 {
+    let sum: i64 = 0
+    let next = a
+    for i in 0..ill.len() {
+        let from = std.num.max(ill[i], next)
+        let to = std.num.min(ill[i] + ILL_DAYS - 1, b)
+        if to >= from {
+            sum += to - from + 1
+            next = to + 1
+        }
+    }
+    sum
+}
+
+/// The last day that keeps the streak: `free` days after `last`, days on hold not counted.
+priv fn safe_day(ill: Vec<i64>, last: i64, free: i64) -> i64 {
+    let day = last + free
+    loop {
+        let longer = last + free + on_hold(ill, last + 1, day)
+        if longer > day {
+            day = longer
+            continue
+        }
+        break
+    }
+    day
+}
 
 priv fn rank_name(at: u64) -> str {
     match at {
@@ -402,12 +460,15 @@ pub fn board(req: BoardReq) -> Board fails { Fault } {
 
     let xp: u64 = 0
     let chain: u64 = 0
+    let back: Option<i64> = .None
     let last: Option<i64> = .None
     let shields: i64 = 0
+    let ill: Vec<i64> = []
     let comeback = Comeback.No
+    let trained_days: u64 = 0
     let recovery = false
     let daily: Vec<Quest> = []
-    let week = WeekSoFar { monday: monday_of(all[0].day), days: 0, strength: 0, reps: 0, seconds: 0, records: 0, cats: Vec.filled(4, false), met: Vec.filled(3, false), past_reps: [], past_seconds: [] }
+    let week = WeekSoFar { monday: monday_of(all[0].day), days: 0, strength: 0, reps: 0, seconds: 0, records: 0, cats: Vec.filled(4, false), met: Vec.filled(3, false), easy: false, past_reps: [], past_seconds: [] }
     for i in 0..all.len() {
         let day = all[i].day
         if monday_of(day) != week.monday {
@@ -423,19 +484,31 @@ pub fn board(req: BoardReq) -> Board fails { Fault } {
             week.records = 0
             week.cats = Vec.filled(4, false)
             week.met = Vec.filled(3, false)
+            if last is .Some(p) {
+                if week.monday - p >= BREAK_DAYS {
+                    back = .Some(week.monday)
+                    week.past_reps = []
+                    week.past_seconds = []
+                }
+            }
+            week.easy = if back is .Some(b) { week.monday - b < BREAK_DAYS } else { false }
+        }
+        if all[i].ill {
+            ill.push(day)
         }
         recovery = is_recovery(all, i, week.strength)
-        xp += std.num.min(all[i].xp, DAY_XP_CAP) + all[i].skills * MASTERY_XP
+        xp += std.num.min(if recovery { all[i].cat_sets[5] * SET_XP } else { all[i].xp }, if recovery { REST_XP } else { DAY_XP_CAP }) + all[i].skills * MASTERY_XP
         let trained = all[i].sets > 0
         if trained {
             let off = if last is .Some(p) { day - p - 1 } else { 0 }
-            let extra = off - (CHAIN_GAP - 1)
+            let extra = off - (if last is .Some(p) { on_hold(ill, p + 1, day - 1) } else { 0 }) - (CHAIN_GAP - 1)
             if extra > shields {
                 chain = 0
             } else if extra > 0 {
                 shields -= extra
             }
             chain += 1
+            trained_days += 1
             raise(mut unbroken, chain, day)
             if off >= AWAY_DAYS {
                 xp += COMEBACK_XP
@@ -445,7 +518,10 @@ pub fn board(req: BoardReq) -> Board fails { Fault } {
                 }
             }
             last = .Some(day)
-            week.days += 1
+            // on a recovery day only easy mobility counts for the week
+            if !recovery || all[i].cat_sets[5] > 0 {
+                week.days += 1
+            }
         }
         if all[i].strength > 0 {
             week.strength += 1
@@ -475,12 +551,12 @@ pub fn board(req: BoardReq) -> Board fails { Fault } {
         for q in 0..daily.len() {
             if daily[q].done >= daily[q].goal {
                 finished += 1
+                xp += daily[q].xp
             }
         }
         if finished == daily.len() {
             raise(mut perfect, 1, day)
         }
-        xp += finished * QUEST_XP
         let goals = weekly_quests(week, open)
         for q in 0..goals.len() {
             if week.met[q] || goals[q].done < goals[q].goal {
@@ -529,7 +605,7 @@ pub fn board(req: BoardReq) -> Board fails { Fault } {
     medals.push(seven.clone())
     medals.push(new_year.clone())
 
-    let safe: Option<i64> = if last is .Some(d) { .Some(d + CHAIN_GAP + shields) } else { .None }
+    let safe: Option<i64> = if last is .Some(d) { .Some(safe_day(ill, d, CHAIN_GAP + shields)) } else { .None }
     let alive = if safe is .Some(s) { today <= s } else { false }
     if last is .Some(d) && today - d > AWAY_DAYS {
         comeback = .Waiting
@@ -553,8 +629,8 @@ pub fn board(req: BoardReq) -> Board fails { Fault } {
         }
     }
     let root = whole_root(xp / 100)
-    let rank = rank_at(root + 1)
-    let top = rank + 1 >= RANK_LEVELS.len()
+    let rank = rank_at(hunter.value)
+    let top = rank + 1 >= RANK_SKILLS.len()
     Board {
         xp: xp
         level: root + 1
@@ -562,7 +638,8 @@ pub fn board(req: BoardReq) -> Board fails { Fault } {
         nextLevelXp: (root + 1) * (root + 1) * 100
         rank: rank_name(rank)
         nextRank: if top { .None } else { .Some(rank_name(rank + 1)) }
-        nextRankLevel: if top { 0 } else { RANK_LEVELS[rank + 1] }
+        skills: hunter.value
+        nextRankSkills: if top { 0 } else { RANK_SKILLS[rank + 1] }
         stats: Stats { push: stats[0], pull: stats[1], legs: stats[2], core: stats[3], skill: stats[4], mobility: stats[5] }
         path: if root + 1 >= PATH_LEVEL { .Some(cat_of(highest)) } else { .None }
         streak: if alive { chain } else { 0 }
@@ -575,7 +652,8 @@ pub fn board(req: BoardReq) -> Board fails { Fault } {
         daily: daily
         weekly: weekly_quests(week, open)
         weekDaysLeft: (monday_of(today) + 7 - today).to_u64()
-        chests: full_weeks.value + rank
+        trainingDays: trained_days
+        chests: full_weeks.value + rank + std.num.min(trained_days, 1)
         medals: medals
         trial: trial(req.nodes, states_of(req.nodes, index, found, req.overrides, req.equipment))
     }
