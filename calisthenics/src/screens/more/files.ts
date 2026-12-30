@@ -25,4 +25,5 @@ export async function shareBackup(): Promise<'shared' | 'cancelled' | 'refused'>
   try { await navigator.share({ files: [file], title: 'Blood Calisthenics backup' }) } catch (e) { return e instanceof Error && e.name === 'AbortError' ? 'cancelled' : 'refused' }
   await setSettings({ lastBackupAt: stamp }); return 'shared'
 }
-export const saveCsv = () => download(new File([ask('export.csv', { nodes: NODES, logs: state.sets }).csv], `calisthenics-sets-${dayOf()}.csv`, { type: 'text/csv' }))
+/** The mark in front tells a spreadsheet the file is UTF-8. */
+export const saveCsv = () => download(new File(['\uFEFF', ask('export.csv', { nodes: NODES, logs: state.sets }).csv], `calisthenics-sets-${dayOf()}.csv`, { type: 'text/csv' }))

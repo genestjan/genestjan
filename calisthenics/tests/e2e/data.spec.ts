@@ -30,6 +30,7 @@ test.beforeEach(async ({ page }) => { await page.clock.install({ time: now }) })
 
 test('a backup, erase and restore give back identical data', async ({ page }) => {
   await openApp(page, 'more/backup', { ...data(), settings: { units: 'lb' } })
+  await page.evaluate(() => { for (const k of ['library', 'library-scroll', 'tree-view', 'tree-category', 'calis-draft:x', 'not-ours']) sessionStorage.setItem(k, '1') })
   const file = await download(page, 'Save backup file')
   expect(file.name).toBe('calisthenics-backup-2026-12-30.json')
   await expect.poll(async () => (await saved<Settings>(page, 'settings'))[0]!.lastBackupAt).toBeGreaterThan(0)
@@ -43,6 +44,7 @@ test('a backup, erase and restore give back identical data', async ({ page }) =>
   await erase.click()
   await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible()
   for (const s of STORES) expect(await saved(page, s)).toEqual([])
+  expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual(['not-ours'])
 
   await page.getByRole('button', { name: 'Get started' }).click()
   await picker(page).setInputFiles(asFile(file.name, file.text))
@@ -100,6 +102,8 @@ test('the spreadsheet cannot start a formula from a note', async ({ page }) => {
   await openApp(page, 'more/backup', data())
   const file = await download(page, 'Export CSV')
   expect(file.name).toBe('calisthenics-sets-2026-12-30.csv')
+  expect(file.text.startsWith('\uFEFFlocal_day,utc_time,')).toBe(true)
+  expect(file.text).toContain(',load_kg,')
   expect(file.text).toContain(`"'=HYPERLINK(""http://example.com"",""x"")"`)
   expect(file.text).not.toMatch(/(^|,)"?=/m)
   expect(file.text.trim().split('\r\n')).toHaveLength(3)
