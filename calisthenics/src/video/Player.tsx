@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import type { Media } from '../contract.ts'
+import type { Checkpoint, Media } from '../contract.ts'
 import { Icon } from '../ui/kit.tsx'
 
-const RATES = [.25, .5, .75, 1]
+export const RATES = [.25, .5, .75, 1]
 const url = (path: string) => `${import.meta.env.BASE_URL}${path}`
 
 /** Loop player for clips we may store: speed, mirror, A to B loop, full screen. */
@@ -18,6 +18,7 @@ export function LoopPlayer({ media }: { media: Media }) {
   }, [ab, failed])
   const setSpeed = (r: number) => { setRate(r); if (video.current) video.current.playbackRate = r }
   const nextMark = () => { const t = video.current?.currentTime ?? 0; setAb(([a, b]) => (a == null ? [t, null] : b == null ? (t > a + .15 ? [a, t] : [a, null]) : [null, null])) }
+  const jump = (c: Checkpoint) => { setAb([c.startSec, c.endSec]); if (video.current) video.current.currentTime = c.startSec }
   if (failed) return <div class="player"><div class="player-msg" role="alert"><p>This clip did not load. The written steps below still work.</p><button class="btn" onClick={() => setFailed(false)}>Try again</button></div></div>
   return <div class="player" ref={box}>
     <video ref={video} src={url(media.source)} poster={media.poster ? url(media.poster) : undefined} loop muted playsInline preload="metadata" aria-label={`${media.title} demonstration`} style={mirror ? 'transform:scaleX(-1)' : undefined}
@@ -30,6 +31,16 @@ export function LoopPlayer({ media }: { media: Media }) {
       <button class="btn" aria-label="Full screen" onClick={() => { document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen?.().catch(() => {}) }}><Icon name="full" /></button>
     </div>
     <div class="speeds" role="group" aria-label="Speed">{RATES.map(r => <button class="btn" aria-pressed={rate === r} onClick={() => setSpeed(r)}>{r}x</button>)}</div>
+    <Checkpoints list={media.checkpoints} onPick={jump} />
   </div>
+}
+/** Jump chips. Shown only when somebody has marked the moments in this clip. */
+export const Checkpoints = ({ list, onPick }: { list: Checkpoint[]; onPick(c: Checkpoint): void }) => (list.length === 0 ? null
+  : <div class="checkpoints" role="group" aria-label="Moments in the clip">{list.map(c => <button class="chip" onClick={() => onPick(c)}>{c.label}</button>)}</div>)
+/** A still drawing, for the exercises we have no clip of. */
+export function Drawing({ media }: { media: Media }) {
+  const [failed, setFailed] = useState(false)
+  if (failed) return <div class="player"><div class="player-msg" role="alert"><p>This drawing did not load. The written steps below still work.</p><button class="btn" onClick={() => setFailed(false)}>Try again</button></div></div>
+  return <figure class="player drawing"><img src={url(media.source)} alt={`Drawing. ${media.title}`} onError={() => setFailed(true)} /></figure>
 }
 export const Credit = ({ media }: { media: Media }) => <p class="soft small">{media.attribution}. {media.changes ? `${media.changes}. ` : ''}<a href={media.licenceUrl} target="_blank" rel="noopener">Licence</a> · <a href={media.authorUrl} target="_blank" rel="noopener">Source</a></p>
