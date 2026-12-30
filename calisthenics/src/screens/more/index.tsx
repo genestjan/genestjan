@@ -14,6 +14,7 @@ import { Restore } from './Restore.tsx'
 import { Storage } from './Storage.tsx'
 import { GOOGLE_PRIVACY, Out, PrivacyText, SafetyText, TERMS } from './text.tsx'
 import { count, needsBackup } from './words.ts'
+import { forgetAll } from '../builder/keep.ts'
 import './more.css'
 
 function Settings() {
@@ -70,7 +71,7 @@ function Erase() {
   if (app.live) return <p>Finish or end your workout first. Then you can erase your data.</p>
   async function erase() {
     if (!await eraseAll()) return setError('Nothing was erased. Try again.')
-    await clearMedia().catch(() => {}); go('')
+    forgetAll(); await clearMedia().catch(() => {}); go('')
   }
   return <form class="stack" onSubmit={e => { e.preventDefault(); if (word.trim().toUpperCase() === 'ERASE') void erase() }}>
     <p>This removes every set, workout, routine, check-in and setting from this phone, and the saved clips. It cannot be undone. Backup files you saved are not touched.</p>

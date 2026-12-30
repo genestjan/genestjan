@@ -46,6 +46,8 @@ pub struct Step {
     repMs: u64
     cues: Vec<Cue>
     items: Vec<Item>
+    // the step's own number: saved sets are named after it, so it never changes when a swap adds or removes steps
+    uid: u64 = 0
 }
 
 @derive(std.Json, Eq)
@@ -73,7 +75,7 @@ pub enum Event {
     Resume
     Finish
     AddRest { sec: i64 }
-    Swap { exerciseId: str, measure: Measure, target: u64 }
+    Swap { exerciseId: str, measure: Measure, target: u64, perSide: bool, tempo: Option<Tempo> }
 }
 
 @derive(Copy, std.Json, Eq)

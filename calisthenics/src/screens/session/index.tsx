@@ -1,9 +1,9 @@
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks'
 import type { SessionEvent, SetLog, Step } from '../../contract.ts'
-import { nameOf } from '../../content.ts'
+import { nameOf, node } from '../../content.ts'
 import { buzz, cue, keepAwake, unlockSound } from '../../device/index.ts'
 import { go } from '../../router.ts'
-import { ask, dayOf, deleteSet, endSession, logSet, sendEvent, state, useApp } from '../../state.ts'
+import { ask, dayOf, deleteSet, endSession, lastActive, logSet, sendEvent, state, useApp } from '../../state.ts'
 import { Mark } from '../../ui/Brand.tsx'
 import { Icon, Ring, Sheet, Stepper, amount, clock } from '../../ui/kit.tsx'
 import { ExerciseMedia } from '../../video/ExerciseMedia.tsx'
@@ -16,7 +16,7 @@ import './session.css'
 /** After a step changes, the big button ignores taps for this long, so a double tap cannot skip the next step. */
 const GUARD_MS = 400
 const rounds = (p: Step) => (p.block === 'Straight' ? `Set ${p.round + 1} of ${p.rounds}` : p.block === 'Emom' ? `Minute ${p.round + 1} of ${p.rounds}` : p.block === 'Amrap' ? 'As many rounds as you can' : `Round ${p.round + 1} of ${p.rounds}`)
-const sideText = (p: Step) => (p.side === 'Both' ? '' : `, ${p.side.toLowerCase()} side`)
+const sideText = (p: Step) => (p.side === 'Both' ? (node(p.exerciseId)?.perSide ? ', each side' : '') : `, ${p.side.toLowerCase()} side`)
 
 /** The live workout. The engine decides what comes next; this screen shows it, makes the sounds and saves the sets. */
 export default function SessionScreen() {
@@ -48,7 +48,7 @@ export default function SessionScreen() {
     for (const f of effects) if (typeof f === 'object') {
       const i = f.WorkEnded.index, p = was.steps[i]!
       // an AMRAP is logged round by round, never when its time runs out
-      if (p.block !== 'Amrap') record(p, setId(l.sessionId, i), p.exerciseId, doneValue(was, p, e === 'Done' ? t : null, i === was.index ? chosen : null), e === 'Done' ? t : endedAt(was, i))
+      if (p.block !== 'Amrap') record(p, setId(l.sessionId, p), p.exerciseId, doneValue(was, p, e === 'Done' ? t : null, i === was.index ? chosen : null), e === 'Done' ? t : endedAt(was, i))
     }
     sendEvent(e, t)
     if (e === 'Resume') anchor.current = { index: state.live!.session.index, at: t }
@@ -79,8 +79,8 @@ export default function SessionScreen() {
     }
     const l = state.live!, p = l.session.steps[l.session.index]
     if (e === 'RoundDone' && p?.block === 'Amrap' && p.kind === 'Work' && l.session.status === 'Running') {
-      const round = nextRound(mine(), setId(l.sessionId, l.session.index), l.session.roundsDone)
-      p.items.forEach((item, i) => record({ ...p, measure: item.measure, tempo: item.tempo }, setId(l.sessionId, l.session.index, round, i), item.exerciseId, item.target, t))
+      const round = nextRound(mine(), setId(l.sessionId, p), l.session.roundsDone)
+      p.items.forEach((item, i) => record({ ...p, measure: item.measure, tempo: item.tempo }, setId(l.sessionId, p, round, i), item.exerciseId, item.target, t))
       changedAt.current = t
       if (state.settings.haptics) buzz(60)
     }
@@ -136,20 +136,19 @@ export default function SessionScreen() {
   const units = app.settings.units, sets = mine(), last = lastOf(sets)
   const edit = (patch: Partial<SetLog>) => { if (!last) return; const row = { ...last, ...patch }; drafts.current.set(row.id, row); void logSet(row); redraw(0) }
   const remove = () => { if (!last) return; drafts.current.delete(last.id); setSheet(null); void deleteSet(last.id) }
-  const roundsSaved = step.block === 'Amrap' ? nextRound(sets, setId(live.sessionId, s.index), s.roundsDone) : 0
+  const roundsSaved = step.block === 'Amrap' ? nextRound(sets, setId(live.sessionId, step), s.roundsDone) : 0
   const announce = <p class="vh" aria-live="polite">{said}</p>
   const lastSheet = sheet === 'last' && last && <Sheet title={`Last set: ${nameOf(last.exerciseId)}`} onClose={() => setSheet(null)}><FullLog key={last.id} set={last} units={units} onEdit={edit} onDelete={remove} /></Sheet>
   const leave = async (status: 'Done' | 'Stopped', note = '') => { if (await endSession(status, note)) go('') }
 
   if (s.status === 'Finished') {
-    const ended = Math.max(s.stepStartedAtMs, ...sets.map(x => x.atMs))
-    return <main class="page session-done">{announce}<Finish sets={sets} tookMs={ended - s.startedAtMs} onFinish={note => leave('Done', note)} onEditLast={() => setSheet('last')} />{lastSheet}</main>
+    return <main class="page session-done">{announce}<Finish sets={sets} tookMs={lastActive(live, sets) - s.startedAtMs} onFinish={note => leave('Done', note)} onEditLast={() => setSheet('last')} />{lastSheet}</main>
   }
 
   const { kind, block } = step, work = kind === 'Work', paused = s.status === 'Paused', timed = step.durationMs > 0
   const amrap = work && block === 'Amrap', tabata = work && block === 'Tabata', emom = work && block === 'Emom'
   const next = workFrom(s, s.index + (work ? 1 : 0))
-  const key = `${s.index}:${step.exerciseId}:${step.target}`, stored = work ? current(setId(live.sessionId, s.index)) : undefined
+  const key = `${s.index}:${step.exerciseId}:${step.target}`, stored = work ? current(setId(live.sessionId, step)) : undefined
   const value = picked?.key === key ? picked.n : stored?.exerciseId === step.exerciseId ? stored.value : step.target
   const counting = work && step.measure === 'Reps' && !amrap && !tabata && !(emom && s.done)
   const tempo = work && step.repMs ? phases(step.cues, step.repMs, paused ? 0 : into(step, now)) : null
@@ -157,7 +156,10 @@ export default function SessionScreen() {
   const canSwap = block !== 'Amrap' && workFrom(s, s.index)?.block !== 'Amrap'
   const watching = video === 'open'
   // A closed drawer keeps its place and speed. A YouTube player is taken away instead: it must never play where it cannot be seen.
-  const toggleVideo = () => setVideo(watching ? (drawer.current?.querySelector('iframe') ? 'shut' : 'hidden') : 'open')
+  const closed = () => (drawer.current?.querySelector('iframe') ? 'shut' : 'hidden')
+  const toggleVideo = () => setVideo(watching ? closed() : 'open')
+  // the same when a sheet opens, as nothing may cover the player
+  const open = (name: 'end' | 'swap' | 'last') => { if (watching && closed() === 'shut') setVideo('shut'); setSheet(name) }
 
   const works = s.steps.filter(p => p.kind === 'Work').length
   const partDone = work && (block === 'Amrap' || block === 'Tabata') ? 1 - left / step.durationMs : emom && s.done ? 1 : 0
@@ -180,7 +182,7 @@ export default function SessionScreen() {
 
   return <main class={`page session${watching ? ' watching' : ''}`} onPointerDown={unlockSound}>
     {announce}
-    <div class="top head"><div style="flex:1"><h1>{title}</h1><p class="soft">{about}</p>{after && <p class="soft small">{after}</p>}</div><button class="btn" onClick={() => setSheet('end')}>End</button></div>
+    <div class="top head"><div style="flex:1"><h1>{title}</h1><p class="soft">{about}</p>{after && <p class="soft small">{after}</p>}</div><button class="btn" onClick={() => open('end')}>End</button></div>
     <div class="session-body">
       <div class={`stage ${kind.toLowerCase()}`}>
         <div class="forge"><Mark build={build} beat={saves} size={320} /></div>
@@ -212,12 +214,12 @@ export default function SessionScreen() {
       {tabata || waiting ? <span /> : <button class="btn" onClick={pause}><Icon name={paused ? 'play' : 'pause'} fill={paused} />{paused ? 'Resume' : 'Pause'}</button>}
       {dock.label === 'Skip' ? <span /> : <button class="btn" onClick={tap(() => send('Skip'))}><Icon name="next" />Skip</button>}
       <button class="btn" aria-pressed={watching} onClick={toggleVideo}><Icon name="video" />Video</button>
-      <button class="btn" disabled={!canSwap} onClick={() => setSheet('swap')}><Icon name="swap" />Swap</button>
-      <button class="btn" disabled={!last} onClick={() => setSheet('last')}>Edit last set</button>
+      <button class="btn" disabled={!canSwap} onClick={() => open('swap')}><Icon name="swap" />Swap</button>
+      <button class="btn" disabled={!last} onClick={() => open('last')}>Edit last set</button>
     </div>
     <div class="dock"><button class="btn main big" disabled={dock.off} onClick={dock.run}>{dock.label}</button></div>
     {sheet === 'end' && <Sheet title="End this workout?" onClose={() => setSheet(null)}><p>The sets you finished are already saved.</p><button class="btn main big" onClick={() => leave('Stopped')}>End workout</button></Sheet>}
-    {sheet === 'swap' && canSwap && <SwapSheet id={step.exerciseId} onClose={() => setSheet(null)} onSwap={Swap => { setSheet(null); send({ Swap }) }} />}
+    {sheet === 'swap' && canSwap && <SwapSheet id={step.exerciseId} tempo={workFrom(s, s.index)?.tempo ?? null} onClose={() => setSheet(null)} onSwap={Swap => { setSheet(null); send({ Swap }) }} />}
     {lastSheet}
   </main>
 }

@@ -261,6 +261,40 @@ test('one tap swaps to easier, at 60% of its mastery target', async ({ page }) =
   await expect(page.getByText(`Next: Knee push-up, ${first!.value} reps`)).toBeVisible()
 })
 
+test('a swap to a one-sided hold gives each side its own turn, and time to get ready', async ({ page }) => {
+  await live(page, [block('Straight', [reps('squat', 12, { restSec: 60 })])])
+  await button(page, 'Swap').click(); await button(page, 'Choose another exercise').click()
+  await page.getByRole('searchbox').fill('side plank'); await page.getByRole('button', { name: /^Side plank/ }).click()
+  await expect(heading(page, 'Get ready')).toBeVisible()
+  await expect(page.getByText(/Next: Side plank, \d+ s, left side/)).toBeVisible()
+  await jump(page, 5); await expect(page.getByText('Set 1 of 2, left side')).toBeVisible()
+  await tap(page, 'Skip'); await expect(page.getByText(/Next: Side plank, \d+ s, right side/)).toBeVisible()
+  await jump(page, 5); await expect(page.getByText('Set 1 of 2, right side')).toBeVisible()
+  await jump(page, 60); await expect.poll(async () => (await sets(page)).map(s => `${s.exerciseId} ${s.side}`)).toEqual(['side-plank Right'])
+})
+
+test('a workout left lying about is only as long as it was used', async ({ page }) => {
+  await live(page, [block('Straight', [reps('squat', 12)], { rounds: 1 })])
+  await jump(page, 120); await tap(page, 'Complete set')
+  await expect(heading(page, 'Workout done')).toBeVisible()
+  await jump(page, 4 * 3600); await button(page, 'Finish').click()
+  await expect.poll(async () => (await saved<{ endedAtMs: number }>(page, 'sessions')).length).toBe(1)
+  const [row] = await saved<{ startedAtMs: number; endedAtMs: number }>(page, 'sessions')
+  expect(row!.endedAtMs - row!.startedAtMs).toBeLessThan(180_000)
+})
+
+test('an open YouTube player is taken away when a sheet opens or the drawer closes', async ({ page }) => {
+  // stands in for YouTube's script, which this machine cannot reach
+  await page.route('https://www.youtube.com/iframe_api', r => r.fulfill({ contentType: 'text/javascript', body: `window.YT = { Player: class { constructor(el) { this.f = document.createElement('iframe'); el.replaceWith(this.f) } getIframe() { return this.f } destroy() { this.f.remove() } } }; window.onYouTubeIframeAPIReady()` }))
+  await live(page, [block('Straight', [reps('squat', 12)])])
+  const player = page.locator('iframe'), start = async () => { const online = button(page, 'Online video'); if (await online.getAttribute('aria-pressed') !== 'true') await online.click(); await page.getByRole('button', { name: /^Play/ }).first().click() }
+  await button(page, 'Video').click(); await start(); await expect(player).toHaveCount(1)
+  await button(page, 'End').click(); await expect(player).toHaveCount(0)
+  await page.getByRole('button', { name: 'Close' }).click()
+  await button(page, 'Video').click(); await start(); await expect(player).toHaveCount(1)
+  await button(page, 'Video').click(); await expect(player).toHaveCount(0)
+})
+
 test('any other exercise can be chosen for a swap', async ({ page }) => {
   await live(page, [block('Straight', [reps('push-up', 12)])])
   await button(page, 'Swap').click()

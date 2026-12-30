@@ -102,7 +102,7 @@ test "a superset rests after the round" {
 
 test "swap changes this and later sets of the same exercise only" {
     let s = send(plan([block(.Straight, 2, [reps(8, 60), hold(20, 0)])])?, .Start, 0)?.session
-    let t = send(s, .Swap { exerciseId: "knee-push-up", measure: .Reps, target: 12 }, 1_000)?.session
+    let t = send(s, .Swap { exerciseId: "knee-push-up", measure: .Reps, target: 12, perSide: false, tempo: .None }, 1_000)?.session
     assert t.steps[0].exerciseId == "knee-push-up" && t.steps[2].exerciseId == "knee-push-up" && t.steps[2].target == 12
     assert t.steps[4].exerciseId == "plank"
 }
@@ -151,7 +151,7 @@ test "a tempo can start with the way up, parts of 0 left out" {
     let s = plan([block(.Straight, 1, [item.clone()])])?
     assert s.steps[0].repMs == 6_000
     assert s.steps[0].cues == [Cue { atMs: 0, sound: .Up }, Cue { atMs: 2_000, sound: .Down }, Cue { atMs: 5_000, sound: .Pause }]
-    let swapped = send(s, .Swap { exerciseId: "dip", measure: .Reps, target: 8 }, 0)?.session
+    let swapped = send(s, .Swap { exerciseId: "dip", measure: .Reps, target: 8, perSide: false, tempo: item.tempo }, 0)?.session
     assert swapped.steps[0].tempo == s.steps[0].tempo && swapped.steps[0].cues == s.steps[0].cues
 }
 
@@ -174,6 +174,87 @@ test "a session with no steps or a huge tempo is refused, not crashed on" {
     item.tempo = .Some(Tempo { down: 1, pause: 0, up: 1, top: 0 })
     let s = plan([block(.Straight, 1, [item.clone()])])?
     s.steps[0].tempo = .Some(Tempo { down: 9_223_372_036_854_775_808, pause: 0, up: 1, top: 0 })
-    let huge = try send(s, .Swap { exerciseId: "dip", measure: .Reps, target: 3 }, 0)
+    let huge = try send(s, .Swap { exerciseId: "dip", measure: .Reps, target: 3, perSide: false, tempo: .None }, 0)
     assert huge.is_err()
+}
+
+/// The kinds and sides of the steps, to compare in one line.
+priv fn shape(s: Session) -> str {
+    let out = ""
+    for i in 0..s.steps.len() {
+        let kind = match s.steps[i].kind { .Work => "work", .Rest => "rest", .GetReady => "ready" }
+        let side = match s.steps[i].side { .Left => "L", .Right => "R", .Both => "" }
+        out = if i == 0 { "$kind$side" } else { "$out $kind$side" }
+    }
+    out
+}
+
+priv fn into_hold(per_side: bool) -> Event { .Swap { exerciseId: "side-plank", measure: .Seconds, target: 20, perSide: per_side, tempo: .None } }
+priv fn into_reps(per_side: bool) -> Event { .Swap { exerciseId: "squat", measure: .Reps, target: 9, perSide: per_side, tempo: .None } }
+
+test "swapping a one-sided exercise for a two-sided one takes the second side away" {
+    let it = reps(8, 60)
+    it.perSide = true
+    let s = send(plan([block(.Straight, 2, [it.clone(), hold(20, 0)])])?, .Start, 0)?.session
+    assert shape(s) == "workL workR restL workL workR rest work ready work"
+    let t = send(s, into_reps(false), 0)?.session
+    assert t.index == 0 && t.steps[0].side == .Both && t.steps[1].kind == .Rest && t.steps[2].side == .Both && t.steps[3].kind == .Rest
+    // on the second side the first is done, so this one stays
+    let right = send(s, .Done, 1_000)?.session
+    let u = send(right, into_reps(false), 2_000)?.session
+    assert u.index == 1 && u.steps[1].kind == .Work && u.steps[1].exerciseId == "squat" && u.steps[1].side == .Both && u.steps[2].kind == .Rest
+    assert u.steps[3].side == .Both && u.steps[4].kind == .Rest
+}
+
+test "swapping a two-sided exercise for a one-sided one adds the second side" {
+    let s = send(plan([block(.Straight, 2, [reps(8, 60)])])?, .Start, 0)?.session
+    assert shape(send(s, into_reps(true), 0)?.session) == "workL workR restL workL workR"
+    let t = send(s, into_hold(true), 7_000)?.session
+    // a hold gets time to get ready, on each side, unless a rest came before
+    assert shape(t) == "readyL workL readyR workR restL workL readyR workR"
+    assert t.steps[0].durationMs == 5_000 && t.endsAtMs == 12_000 && t.stepStartedAtMs == 7_000
+    assert t.steps[1].durationMs == 20_000 && t.steps[1].cues.len() == 4
+}
+
+test "every step keeps its own number through a swap" {
+    let s = send(plan([block(.Straight, 2, [reps(8, 60)]), block(.Straight, 1, [reps(3, 0)])])?, .Start, 0)?.session
+    let last = s.steps[s.steps.len() - 1].uid
+    let t = send(s, into_hold(true), 0)?.session
+    let seen: Map<str, bool> = []
+    for i in 0..t.steps.len() {
+        assert !seen.contains("${t.steps[i].uid}")
+        seen.insert("${t.steps[i].uid}", true)
+    }
+    assert t.steps[t.steps.len() - 1].uid == last && t.steps[1].uid == s.steps[0].uid
+}
+
+test "swapping a hold for reps while paused waits, without a clock" {
+    let s = send(send(plan([block(.Straight, 2, [hold(30, 60)])])?, .Start, 0)?.session, .Tick, 5_000)?.session
+    let p = send(s, .Pause, 9_000)?.session
+    let t = send(p, into_reps(false), 9_500)?.session
+    assert t.status == .Paused && t.index == 1 && t.steps[1].durationMs == 0 && t.leftMs == 0 && t.endsAtMs == 0
+    // another hold starts over, with time to get ready
+    let h = send(p, into_hold(false), 9_500)?.session
+    assert h.steps[h.index].kind == .GetReady && h.leftMs == 5_000 && h.steps[h.index + 1].durationMs == 20_000
+}
+
+test "a minute, an interval and a rest keep their clock when the exercise is swapped" {
+    let b = block(.Tabata, 2, [reps(8, 0)])
+    b.workSec = 20
+    b.restSec = 10
+    let s = send(send(plan([b])?, .Start, 0)?.session, .Tick, 6_000)?.session
+    let t = send(s, into_reps(true), 8_000)?.session
+    assert t.steps.len() == s.steps.len() && t.endsAtMs == s.endsAtMs && t.steps[t.index].side == .Both && t.steps[t.index].exerciseId == "squat"
+    let r = send(send(plan([block(.Straight, 2, [reps(8, 60)])])?, .Start, 0)?.session, .Done, 0)?.session
+    let u = send(r, into_hold(true), 10_000)?.session
+    assert u.endsAtMs == 60_000 && u.steps[u.index].kind == .Rest && u.steps[u.index].side == .Left
+    assert u.steps[0].exerciseId == "push-up" && u.steps[u.index + 1].side == .Left && u.steps[u.index + 1].kind == .Work
+}
+
+test "a swapped tempo sets the length of a rep" {
+    let s = send(plan([block(.Straight, 1, [reps(8, 0)])])?, .Start, 0)?.session
+    let t = send(s, .Swap { exerciseId: "pull-up", measure: .Reps, target: 5, perSide: false, tempo: .Some(Tempo { down: 3, pause: 0, up: 1, top: 0, upFirst: true }) }, 0)?.session
+    assert t.steps[0].repMs == 4_000 && t.steps[0].cues[0].sound == .Up
+    let bad = send(s, .Swap { exerciseId: "pull-up", measure: .Reps, target: 5, perSide: false, tempo: .Some(Tempo { down: 3_000, pause: 0, up: 1, top: 0 }) }, 0)?.session
+    assert bad == s
 }

@@ -9,6 +9,8 @@
 - First launch: safety notes, starting level, equipment and preferences.
 - Today: the next workout fitted to the last one, with moves that are still locked swapped for an open step; check-in, streak and challenges.
 - Progress: calendar, charts, personal bests and trophies. More: settings, backup and restore, CSV export, storage, privacy and credits.
+- Live workout: straight sets, supersets, circuits, EMOM, AMRAP and Tabata with beeps, tempo, automatic rest, video, swaps, effort, form, weight and notes.
+- Routine builder with undo; unsaved edits survive another page or a reload.
 - Works offline after the first visit; updates wait for a tap.
 - Animated 3D logo and app icons.
 - Exercise search that ignores spelling differences, and a shared exercise picker.

@@ -28,6 +28,9 @@ pub fn step_session(req: StepReq) -> StepReply fails { Fault } {
         if s.steps[i].durationMs > LONGEST_MS || s.steps[i].target > 3_600 {
             fail Fault { code: "too_long", path: "session.steps[$i]", message: "A step is longer than allowed." }
         }
+        if s.steps[i].uid > 1_000_000 {
+            fail Fault { code: "bad_step", path: "session.steps[$i].uid", message: "A step has an impossible number." }
+        }
         if s.steps[i].tempo is .Some(t) {
             if t.down > 60 || t.pause > 60 || t.up > 60 || t.top > 60 {
                 fail Fault { code: "bad_tempo", path: "session.steps[$i].tempo", message: "Each tempo part must be 60 seconds or less." }
@@ -43,8 +46,8 @@ pub fn step_session(req: StepReq) -> StepReply fails { Fault } {
                 enter(mut s, 0, now, mut effects)
             } else if req.event is .Finish {
                 finish(mut s, mut effects)
-            } else if req.event is .Swap { exerciseId, measure, target } {
-                swap(mut s, exerciseId, measure, target, now)
+            } else if req.event is .Swap { exerciseId, measure, target, perSide, tempo } {
+                swap(mut s, exerciseId, measure, target, perSide, tempo, now)
             }
         }
         .Paused => match req.event {
@@ -57,7 +60,7 @@ pub fn step_session(req: StepReq) -> StepReply fails { Fault } {
             }
             .Skip => enter(mut s, s.index + 1, now, mut effects)
             .Back => enter(mut s, before(s.index), now, mut effects)
-            .Swap { exerciseId, measure, target } => swap(mut s, exerciseId, measure, target, now)
+            .Swap { exerciseId, measure, target, perSide, tempo } => swap(mut s, exerciseId, measure, target, perSide, tempo, now)
             .Finish => finish(mut s, mut effects)
             _ => {}
         }
@@ -75,7 +78,7 @@ pub fn step_session(req: StepReq) -> StepReply fails { Fault } {
                 s.endsAtMs = 0
             }
             .AddRest { sec } => add_rest(mut s, sec, now)
-            .Swap { exerciseId, measure, target } => swap(mut s, exerciseId, measure, target, now)
+            .Swap { exerciseId, measure, target, perSide, tempo } => swap(mut s, exerciseId, measure, target, perSide, tempo, now)
             .Finish => finish(mut s, mut effects)
             _ => {}
         }
@@ -166,34 +169,102 @@ priv fn add_rest(mut s: Session, sec: i64, now: u64) {
 }
 
 /// Changes the exercise for this and later steps of the same item. An AMRAP has no single item, so it is left alone.
-priv fn swap(mut s: Session, id: str, measure: Measure, target: u64, now: u64) {
-    if s.steps.len() == 0 || target == 0 || target > 3_600 || id.is_empty() {
+/// In a plain block the steps are laid out again: a second side comes or goes, and a hold gets time to get ready.
+priv fn swap(mut s: Session, id: str, measure: Measure, target: u64, per_side: bool, tempo: Option<Tempo>, now: u64) {
+    if s.steps.len() == 0 || target == 0 || target > 3_600 || id.is_empty() || s.steps[s.index].block == .Amrap {
         return
     }
-    let block = s.steps[s.index].blockIndex
-    let item = s.steps[s.index].itemIndex
-    if s.steps[s.index].block == .Amrap {
+    if tempo is .Some(t) && (t.down > 60 || t.pause > 60 || t.up > 60 || t.top > 60) {
         return
     }
-    for i in s.index..s.steps.len() {
-        if s.steps[i].blockIndex != block || s.steps[i].itemIndex != item {
+    let here = s.steps[s.index].clone()
+    let free = here.block == .Straight || here.block == .Superset || here.block == .Circuit
+    let next_uid: u64 = 0
+    for i in 0..s.steps.len() {
+        next_uid = std.num.max(next_uid, s.steps[i].uid + 1)
+    }
+    let out: Vec<Step> = []
+    let both_done = false
+    for i in 0..s.steps.len() {
+        let p = s.steps[i].clone()
+        if i < s.index || p.blockIndex != here.blockIndex || p.itemIndex != here.itemIndex {
+            out.push(p)
             continue
         }
-        s.steps[i].exerciseId = id.clone()
-        s.steps[i].measure = measure
-        s.steps[i].target = target
-        let free = s.steps[i].block == .Straight || s.steps[i].block == .Superset || s.steps[i].block == .Circuit
-        if s.steps[i].kind == .Work && free {
-            let was = s.steps[i].durationMs
-            s.steps[i].durationMs = if measure == .Seconds { target * 1_000 } else { 0 }
-            s.steps[i].cues = cues_for(s.steps[i])
-            if i == s.index && was != s.steps[i].durationMs {
-                s.stepStartedAtMs = now
-                s.endsAtMs = if s.status == .Running && s.steps[i].durationMs > 0 { now + s.steps[i].durationMs } else { 0 }
-                s.leftMs = if s.status == .Paused { s.steps[i].durationMs } else { 0 }
+        p.exerciseId = id.clone()
+        p.measure = measure
+        p.target = target
+        if p.kind != .Rest {
+            p.tempo = tempo
+        }
+        if p.kind == .Work {
+            p.repMs = rep_ms(measure, tempo)
+        }
+        if !free {
+            p.cues = cues_for(p)
+            out.push(p)
+            continue
+        }
+        let was = p.side
+        if !per_side {
+            p.side = .Both
+        } else if was == .Both {
+            p.side = .Left
+        }
+        if p.kind == .Rest {
+            both_done = false
+            out.push(p)
+            continue
+        }
+        // the first side now stands for both, so the second goes
+        if !per_side && was == .Right && both_done {
+            if p.kind == .Work {
+                both_done = false
             }
+            continue
+        }
+        if p.kind == .GetReady {
+            // laid out again below, unless it is running now
+            if i == s.index {
+                out.push(p)
+            }
+            continue
+        }
+        both_done = was == .Left
+        p.durationMs = if measure == .Seconds { target * 1_000 } else { 0 }
+        p.cues = cues_for(p)
+        add_work(mut out, p, i == s.index, mut next_uid)
+        if per_side && was == .Both {
+            let second = p.clone()
+            second.side = .Right
+            second.uid = next_uid
+            next_uid += 1
+            add_work(mut out, second, false, mut next_uid)
         }
     }
+    s.steps = out
+    if here.kind == .Work && free {
+        let length = s.steps[s.index].durationMs
+        s.stepStartedAtMs = now
+        s.endsAtMs = if s.status == .Running && length > 0 { now + length } else { 0 }
+        s.leftMs = if s.status == .Paused { length } else { 0 }
+    }
+}
+
+/// Adds a set, with time to get ready before a hold unless a rest or that time is already there. `fresh` always adds it.
+priv fn add_work(mut out: Vec<Step>, p: Step, fresh: bool, mut next_uid: u64) {
+    let settled = !fresh && out.len() > 0 && out[out.len() - 1].kind != .Work
+    if p.durationMs > 0 && !settled {
+        let g = p.clone()
+        g.kind = .GetReady
+        g.durationMs = READY_MS
+        g.repMs = 0
+        g.cues = cues_for(g)
+        g.uid = next_uid
+        next_uid += 1
+        out.push(g)
+    }
+    out.push(p.clone())
 }
 
 /// Sounds for one step: a count at the end of a timed step, or one rep of the tempo.

@@ -137,6 +137,21 @@ test('leaving with changes asks first', async ({ page }) => {
   expect((await routines(page))[0]!.name).toBe('Mornings')
 })
 
+test('unsaved changes survive another page and a reload, until they are saved or dropped', async ({ page }) => {
+  await openApp(page, 'builder/r1', { routines: [routine] })
+  const name = page.getByLabel('Routine name')
+  await name.fill('Evenings')
+  await page.getByRole('link', { name: 'Library' }).click()
+  await expect(page).toHaveURL(/library/)
+  await page.goBack(); await expect(name).toHaveValue('Evenings')
+  await expect(page.getByText('Your unsaved changes are back.')).toBeVisible()
+  await page.reload(); await expect(name).toHaveValue('Evenings')
+  expect((await routines(page))[0]!.name).toBe('Mornings')
+  await button(page, 'Back').click(); await button(page, 'Leave without saving').click()
+  await expect(page.getByRole('region', { name: 'Next workout' })).toBeVisible()
+  await page.goto('#/builder/r1'); await expect(name).toHaveValue('Mornings')
+})
+
 test('a ready-made program is copied into a new routine', async ({ page }) => {
   await openApp(page, 'builder/beginner-full-body')
   await expect(page.getByLabel('Routine name')).toHaveValue('Absolute Beginner Full Body (my copy)')

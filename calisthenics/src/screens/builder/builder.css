@@ -12,7 +12,7 @@
 .builder .savebar{display:grid;gap:8px}
 /* only the undo offer floats, so it is in reach wherever the delete happened */
 .builder .undo{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));z-index:4;border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel2);border-radius:12px;padding:6px 6px 6px 14px}
-/* room for the "Return to your workout" button that floats over every page during a session */
-.page.builder.busy{padding-bottom:calc(164px + env(safe-area-inset-bottom))}.builder.busy .undo{bottom:calc(150px + env(safe-area-inset-bottom))}
+/* above the "Return to your workout" button */
+.builder.busy .undo{bottom:calc(150px + env(safe-area-inset-bottom))}
 @media(min-width:768px){.builder .cols{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
 @media(min-width:1100px){.builder .undo{bottom:12px}}

@@ -8,11 +8,13 @@ import { ExercisePicker } from '../../ui/Exercise.tsx'
 import { Icon, Sheet } from '../../ui/kit.tsx'
 import { BlockCard, type Fault } from './BlockCard.tsx'
 import { RowTools } from './fields.tsx'
+import { forget, keep, kept } from './keep.ts'
 import { KINDS, copyBlock, key, moved, newBlock, newDay, newItem, toDay, toDraft, toProgram, type DBlock, type DDay, type Draft } from './model.ts'
 import './builder.css'
 
 /** A routine of the user's, a copy of a ready-made program, or an empty one. */
-function open(id?: string): { draft: Draft; saved: string } | null {
+function open(id?: string): { draft: Draft; saved: string; back?: boolean } | null {
+  const edits = kept(id ?? ''); if (edits) return { ...edits, back: true }
   const mine = state.routines.find(r => r.id === id)
   if (mine) { const draft = toDraft(mine); return { draft, saved: JSON.stringify(toProgram(draft)) } }
   const program = PROGRAMS.find(p => p.id === id)
@@ -43,6 +45,9 @@ export default function BuilderScreen({ id }: { id?: string }) {
   const [draft, setDraft] = useState<Draft | null>(first?.draft ?? null), [savedAs, setSavedAs] = useState(first?.saved ?? '')
   const [at, setAt] = useState(0), [adding, setAdding] = useState<string | null>(null), [undo, setUndo] = useState<{ what: string; draft: Draft; at: number } | null>(null)
   const [sheet, setSheet] = useState<'leave' | 'delete' | 'busy' | null>(null), [said, setSaid] = useState(''), [problem, setProblem] = useState('')
+  // edits are kept under the address that brings them back; after the first save that is the routine's own
+  const [place, setPlace] = useState(id ?? '')
+  useEffect(() => { if (!draft) return; if (JSON.stringify(toProgram(draft)) !== savedAs) keep(place, { draft, saved: savedAs }); else forget(place) }, [draft, savedAs, place])
   const refocus = useRef<string | null>(null)
   useEffect(() => { if (!refocus.current) return; document.querySelector<HTMLElement>(`[data-f="${refocus.current}"]`)?.focus(); refocus.current = null })
 
@@ -65,7 +70,7 @@ export default function BuilderScreen({ id }: { id?: string }) {
     if (fault) { setProblem(fault); return false }
     const row = toProgram(draft!)
     if (!await saveRoutine(row)) return false
-    setSavedAs(JSON.stringify(row)); setUndo(null); setSaid('Routine saved.')
+    forget(place); setPlace(row.id); setSavedAs(JSON.stringify(row)); setUndo(null); setSaid('Routine saved.')
     // the address now names this routine, so a reload opens it and never makes a second copy
     // (replaced quietly: the screen stays where it is)
     history.replaceState(null, '', href('builder', row.id))
@@ -83,6 +88,7 @@ export default function BuilderScreen({ id }: { id?: string }) {
   return <main class={`page wide builder${app.live ? ' busy' : ''}`}>
     <p class="vh" aria-live="polite">{said}</p>
     <div class="top"><button class="btn plain" aria-label="Back" onClick={() => (dirty ? setSheet('leave') : go(''))}><Icon name="back" /></button><h1>{stored ? 'Edit routine' : 'New routine'}</h1><span class="soft small">{dirty ? 'Not saved' : stored ? 'Saved' : ''}</span></div>
+    {first?.back && dirty && <p class="soft">Your unsaved changes are back.</p>}
     <div class="cols">
       <div class="col">
         <label class="field">Routine name<input type="text" maxLength={80} value={draft.name} onInput={e => change({ ...draft, name: e.currentTarget.value })} autocomplete="off" /></label>
@@ -124,8 +130,8 @@ export default function BuilderScreen({ id }: { id?: string }) {
       setBlocks(day.blocks.map(b => (b.key === adding ? { ...b, items: [...b.items, newItem(x, b.kind, app.settings.restSec)] } : b)))
       setAdding(null); setSaid(`${nameOf(x)} added.`)
     }} />}
-    {sheet === 'leave' && <Sheet title="Leave without saving?" onClose={() => setSheet(null)}><p>Your changes to this routine will be lost.</p><button class="btn big" onClick={() => go('')}>Leave without saving</button><button class="btn main big" onClick={() => setSheet(null)}>Keep editing</button></Sheet>}
-    {sheet === 'delete' && <Sheet title="Delete this routine?" onClose={() => setSheet(null)}><p>Workouts you already logged are kept.</p><button class="btn main big" onClick={() => void deleteRoutine(draft.id).then(ok => { if (ok) go('') })}>Delete</button></Sheet>}
+    {sheet === 'leave' && <Sheet title="Leave without saving?" onClose={() => setSheet(null)}><p>Your changes to this routine will be lost.</p><button class="btn big" onClick={() => { forget(place); go('') }}>Leave without saving</button><button class="btn main big" onClick={() => setSheet(null)}>Keep editing</button></Sheet>}
+    {sheet === 'delete' && <Sheet title="Delete this routine?" onClose={() => setSheet(null)}><p>Workouts you already logged are kept.</p><button class="btn main big" onClick={() => void deleteRoutine(draft.id).then(ok => { if (ok) { forget(place); go('') } })}>Delete</button></Sheet>}
     {sheet === 'busy' && <Sheet title="A workout is already running" onClose={() => setSheet(null)}><p>Starting this one ends it. The sets you finished stay saved.</p><a class="btn main big" href={href('session')}>Return to that workout</a><button class="btn big" onClick={() => void start(true)}>Start this one</button></Sheet>}
   </main>
 }

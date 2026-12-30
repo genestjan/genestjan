@@ -91,6 +91,9 @@ pub fn plan_session(day: Day) -> PlanReply fails { Fault } {
         ms += if p.durationMs > 0 { p.durationMs } else { p.target * (if p.repMs > 0 { p.repMs } else { 3_000 }) }
         all.push(p)
     }
+    for i in 0..all.len() {
+        all[i].uid = i
+    }
     let s = Session { steps: all, index: 0, status: .Ready, startedAtMs: 0, stepStartedAtMs: 0, endsAtMs: 0, leftMs: 0, done: false, roundsDone: 0 }
     PlanReply { session: s, workSets: sets, estimateSec: ms / 1_000 }
 }
@@ -126,14 +129,18 @@ pub fn check_block(block: Block, b: u64) fails { Fault } {
     }
 }
 
+/// The length of one rep at a tempo. A hold has no reps.
+pub fn rep_ms(measure: Measure, tempo: Option<Tempo>) -> u64 {
+    if measure == .Reps && tempo is .Some(t) { (t.down + t.pause + t.up + t.top) * 1_000 } else { 0 }
+}
+
 priv fn work(block: Block, b: u64, i: u64, r: u64, side: Side) -> Step {
     let it = block.items[i].clone()
-    let rep: u64 = if it.tempo is .Some(t) { (t.down + t.pause + t.up + t.top) * 1_000 } else { 0 }
     Step {
         kind: .Work, block: block.kind, blockIndex: b, itemIndex: i, round: r, rounds: block.rounds
         exerciseId: it.exerciseId.clone(), measure: it.measure, target: it.target, side: side, tempo: it.tempo
         durationMs: if it.measure == .Seconds { it.target * 1_000 } else { 0 }
-        repMs: if it.measure == .Reps { rep } else { 0 }, cues: [], items: []
+        repMs: rep_ms(it.measure, it.tempo), cues: [], items: []
     }
 }
 

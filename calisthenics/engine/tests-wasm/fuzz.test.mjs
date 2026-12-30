@@ -42,7 +42,7 @@ const { session } = engine.call('session.plan', { day: dayPlan })
 const running = engine.call('session.step', { session, event: 'Start', nowMs: 1000 }).session
 const valid = {
   'session.plan': [{ day: dayPlan }],
-  'session.step': [{ session, event: 'Start', nowMs: 1000 }, { session: running, event: 'Tick', nowMs: 90_000 }, { session: running, event: { AddRest: { sec: 15 } }, nowMs: 2000 }, { session: running, event: { Swap: { exerciseId: 'dip', measure: 'Seconds', target: 20 } }, nowMs: 2000 }],
+  'session.step': [{ session, event: 'Start', nowMs: 1000 }, { session: running, event: 'Tick', nowMs: 90_000 }, { session: running, event: { AddRest: { sec: 15 } }, nowMs: 2000 }, { session: running, event: { Swap: { exerciseId: 'dip', measure: 'Seconds', target: 20, perSide: false, tempo: null } }, nowMs: 2000 }],
   'tree.states': [{ nodes: few, logs, overrides, equipment: ['bench'] }],
   'place': [{ nodes: few, equipment: [], pushUps: 3, pullUps: 0, hangSec: 10, plankSec: 30, squats: 20 }],
   'progress.summary': [{ nodes: few, logs, today: '2026-03-04' }],
@@ -80,7 +80,7 @@ test('sessions that once crashed are refused as data', () => {
   const huge = structuredClone(session)
   huge.steps.find(s => s.tempo).tempo.down = 2 ** 63
   const empty = { ...running, steps: [], index: 0 }
-  for (const [data, code] of [[{ session: huge, event: { Swap: { exerciseId: 'dip', measure: 'Reps', target: 3 } }, nowMs: 1 }, 'bad_tempo'], [{ session: empty, event: 'Done', nowMs: 1 }, 'bad_index'], [{ session: { ...empty, status: 'Paused' }, event: 'Resume', nowMs: 1 }, 'bad_index']]) {
+  for (const [data, code] of [[{ session: huge, event: { Swap: { exerciseId: 'dip', measure: 'Reps', target: 3, perSide: false, tempo: null } }, nowMs: 1 }, 'bad_tempo'], [{ session: empty, event: 'Done', nowMs: 1 }, 'bad_index'], [{ session: { ...empty, status: 'Paused' }, event: 'Resume', nowMs: 1 }, 'bad_index']]) {
     assert.throws(() => engine.call('session.step', data), e => e.problem?.code === code)
   }
   assert.equal(engine.restarts(), 0)

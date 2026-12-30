@@ -3,7 +3,7 @@ import type { Cue, Load, SetLog, Session, Step, Tempo } from '../../contract.ts'
 
 export const KG_PER_LB = 0.45359237
 /** One step writes one set id, so a replay, a reload or Back then Done replaces the set instead of adding one. */
-export const setId = (sessionId: string, index: number, round?: number, item?: number) => (round == null ? `${sessionId}:${index}` : `${sessionId}:${index}:${round}:${item}`)
+export const setId = (sessionId: string, { uid }: Pick<Step, 'uid'>, round?: number, item?: number) => (round == null ? `${sessionId}:${uid}` : `${sessionId}:${uid}:${round}:${item}`)
 
 /** When step `index` ended, if the clock ran on from the step the session was on. */
 export const endedAt = (s: Session, index: number) => s.steps.slice(s.index + 1, index + 1).reduce((ms, p) => ms + p.durationMs, s.endsAtMs)

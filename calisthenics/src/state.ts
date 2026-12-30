@@ -73,9 +73,11 @@ function setLive(session: Session) {
   const live = { ...state.live!, session }; state.live = live; changed()
   db.put('live', live).catch(() => { state.problem = 'This workout is not being saved. Your phone may be out of space.'; changed() })
 }
+/** When something last happened in a workout. Its length ends here, so a phone left lying about does not make it longer. */
+export const lastActive = (l: db.Live, sets: SetLog[]) => Math.max(l.session.startedAtMs, l.session.stepStartedAtMs, ...sets.filter(s => s.sessionId === l.sessionId).map(s => s.atMs))
 export async function endSession(status: 'Done' | 'Stopped', note = ''): Promise<boolean> {
   const l = state.live; if (!l) return false
   const logged = state.sets.some(s => s.sessionId === l.sessionId)
-  const row = { id: l.sessionId, programId: l.programId, dayIndex: l.dayIndex, day: dayOf(l.session.startedAtMs), startedAtMs: l.session.startedAtMs, endedAtMs: Date.now(), status, note }
+  const row = { id: l.sessionId, programId: l.programId, dayIndex: l.dayIndex, day: dayOf(l.session.startedAtMs), startedAtMs: l.session.startedAtMs, endedAtMs: lastActive(l, state.sets), status, note }
   return save((async () => { if (logged) await db.put('sessions', row); await db.remove('live', 'main') })(), () => { if (logged) state.sessions = upsert(state.sessions, row, 'id'); state.live = null })
 }

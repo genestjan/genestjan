@@ -35,7 +35,7 @@ test('a tempo that starts with the way up survives planning, stepping, swapping 
   assert.deepEqual(session.steps[0].tempo, tempo)
   assert.equal(session.steps[0].repMs, 6000)
   assert.deepEqual(session.steps[0].cues, [{ atMs: 0, sound: 'Up' }, { atMs: 2000, sound: 'Down' }, { atMs: 5000, sound: 'Pause' }])
-  for (const event of ['Start', { Swap: { exerciseId: 'chin-up', measure: 'Reps', target: 4 } }]) session = engine.call('session.step', { session, event, nowMs: 1000 }).session
+  for (const event of ['Start', { Swap: { exerciseId: 'chin-up', measure: 'Reps', target: 4, perSide: false, tempo } }]) session = engine.call('session.step', { session, event, nowMs: 1000 }).session
   assert.deepEqual(session.steps[0].tempo, tempo)
   assert.equal(session.steps[0].cues[0].sound, 'Up')
 

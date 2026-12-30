@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Session, Step } from '../../contract.ts'
 import { doneValue, endedAt, phases, shownWeight, startTarget, storedWeight } from './log.ts'
 
-const step = (more: Partial<Step>): Step => ({ kind: 'Work', block: 'Straight', blockIndex: 0, itemIndex: 0, round: 0, rounds: 1, exerciseId: 'x', measure: 'Seconds', target: 30, side: 'Both', tempo: null, durationMs: 30_000, repMs: 0, cues: [], items: [], ...more })
+const step = (more: Partial<Step>): Step => ({ kind: 'Work', block: 'Straight', blockIndex: 0, itemIndex: 0, round: 0, rounds: 1, exerciseId: 'x', measure: 'Seconds', target: 30, side: 'Both', tempo: null, uid: 0, durationMs: 30_000, repMs: 0, cues: [], items: [], ...more })
 const session = (steps: Step[]): Session => ({ steps, index: 0, status: 'Running', startedAtMs: 0, stepStartedAtMs: 0, endsAtMs: 100_000, leftMs: 0, done: false, roundsDone: 0 })
 
 test('each passed step keeps its own end time', () => {

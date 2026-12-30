@@ -49,6 +49,7 @@ export interface Step {
   exerciseId: string; measure: Measure; target: number; side: Side; tempo: Tempo | null
   /** 0 = no clock: waits for Done */ durationMs: number; repMs: number; cues: Cue[]
   /** AMRAP only: everything in the round */ items: Item[]
+  /** the step's own number, which a swap never changes */ uid: number
 }
 export interface Session {
   steps: Step[]; index: number; status: 'Ready' | 'Running' | 'Paused' | 'Finished'
@@ -56,7 +57,7 @@ export interface Session {
   /** EMOM: this minute's work is done */ done: boolean; /** AMRAP rounds finished */ roundsDone: number
 }
 export type SessionEvent = 'Start' | 'Tick' | 'Done' | 'RoundDone' | 'Skip' | 'Back' | 'Pause' | 'Resume' | 'Finish'
-  | { AddRest: { sec: number } } | { Swap: { exerciseId: string; measure: Measure; target: number } }
+  | { AddRest: { sec: number } } | { Swap: { exerciseId: string; measure: Measure; target: number; perSide: boolean; tempo: Tempo | null } }
 /** WorkEnded: ask the user to confirm the set at `index`. */
 export type Effect = 'StepChanged' | 'SessionFinished' | { WorkEnded: { index: number } }
 
