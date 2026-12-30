@@ -20,7 +20,7 @@ in one hand, sometimes with no signal.
 ## What differs from the brief, and why
 | Brief | MVP | Reason |
 |---|---|---|
-| Offline video | Only for clips we own or that are openly licensed; other exercises show written steps offline | YouTube does not allow offline copies |
+| Offline video | Only for clips we own or that are openly licensed; other exercises show an openly licensed drawing (about 50 of 55) and written steps offline | YouTube does not allow offline copies |
 | Mirror and caption overlay on every video | Same: own or open clips only | YouTube player rules |
 | Verified video on every exercise | Embeds checked by machine; form checked by a person before release | A machine check cannot judge form |
 | Downloadable routine packs | Text and any own or open clips | Same licence limit |

@@ -7,12 +7,12 @@ stored with the log so travel or midnight cannot move a workout to another day.
 ## Content (shipped, read-only)
 | Type | Fields |
 |---|---|
-| Exercise | `id name category level equipment[] measure(reps/seconds) perSide mastery{sets,target} requires[] easier[] harder[] muscles{primary[],secondary[]} setup[] steps[] breathing tempo{down,pause,up,top} mistakes[{fault,fix}] safety[] warmUp[] readyCheck[] videoId` |
-| Video | `id type(embed-iframe/local-loop/steps) source title author authorUrl licence licenceUrl attribution checkpoints[{label,startSec,endSec}] checkedOn reviewedBy` |
+| Exercise | `id name category level equipment[] measure(reps/seconds) perSide mastery{sets,target} requires[] easier[] harder[] muscles{primary[],secondary[]} setup[] steps[] breathing tempo{down,pause,up,top} mistakes[{fault,fix}] safety[] warmUp[] readyCheck[] videoId offlineMediaId` |
+| Video | `id type(embed-iframe/local-loop/drawing/steps) source title author authorUrl licence licenceUrl attribution checkpoints[{label,startSec,endSec}] checkedOn reviewedBy` |
 | Program | `id name goal level daysPerWeek equipment[] days[{name, blocks[]}]` |
 | Block | `kind(straight/superset/circuit/emom/amrap/tabata) rounds items[{exerciseId, target, measure, tempo, restSec}] durationSec workSec restSec` |
 
-`checkpoints` stay empty until a person has watched the video. `reviewedBy` is empty until then too,
+An exercise has `videoId` for the online choice and an optional `offlineMediaId`. `checkpoints` stay empty until a person has watched the video. `reviewedBy` is empty until then too,
 and the release check lists every video still waiting for review.
 
 ## User data (IndexedDB database `calisthenics`)

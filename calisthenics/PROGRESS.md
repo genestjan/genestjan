@@ -5,7 +5,7 @@ Last updated: 2026-12-30
 | Phase | State |
 |---|---|
 | 0. Environment recon and Blood deep dive | Done |
-| 1. Discovery (benchmarks, tools, video sources) | Tools and benchmarks done; YouTube embeds checked for all 55 exercises, none watched yet; open media still running |
+| 1. Discovery (benchmarks, tools, video sources) | Done; no video has been watched by a person yet |
 | 2. Spec and master plan, advisor gate 1 | Drafted; waiting for the advisor |
 | 3. Scaffold and vertical slice | Not started |
 | 4. Parallel implementation | Not started |

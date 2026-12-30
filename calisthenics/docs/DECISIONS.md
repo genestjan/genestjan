@@ -28,3 +28,22 @@ the browser's own storage so a core failure cannot lose it.
 **Decision.** One self-contained folder, like the other apps in this repository.
 
 **Why.** It keeps the website build untouched and can be moved to its own repository later.
+
+## ADR-003: Three layers of demonstration (2026-12-30)
+
+**Decision.** Online: a YouTube embed. Offline: an openly licensed drawing or loop. Always: our own
+written steps. Clips filmed by the owner replace the drawing one exercise at a time.
+
+**Why.** No openly licensed live-action video was found for any of the exercises in the sources we
+could reach. Open drawings or loops of the right movement exist for about 50. Four are only a near
+match (step-up, split squat, pseudo-planche push-up, tuck planche) and two have none (band-assisted
+pull-up, shoulder pass-through); those six show written steps until we have our own.
+
+**Rejected.** Downloading YouTube clips (not allowed), and the popular free photo sets (unclear owner).
+
+## ADR-004: Vite, TypeScript and Preact for the shell (2026-12-30)
+
+**Decision.** A small static app, separate from the Next.js website.
+
+**Rejected.** Next.js (more than a single offline app needs) and no framework at all (the live session
+and the builder have too much changing state to keep correct by hand).

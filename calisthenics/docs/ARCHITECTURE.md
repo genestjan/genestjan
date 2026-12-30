@@ -65,7 +65,7 @@ the app says so when the lock is refused.
 `embed-iframe` uses the YouTube IFrame API loaded only when the user taps play, with controls,
 loop and jump buttons outside the frame, at least 200 x 200 px, and a visible channel link.
 `local-loop` is a normal `<video>` with mirror and captions. `steps` is the offline fallback.
-A failed or offline embed shows the steps, a retry button and a link.
+A failed or offline embed shows the drawing if there is one, the steps, a retry button and a link.
 
 ## Security and privacy
 - Content policy: own origin for everything, `'wasm-unsafe-eval'` for the engine, YouTube script and
