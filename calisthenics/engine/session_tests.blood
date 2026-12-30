@@ -258,3 +258,32 @@ test "a swapped tempo sets the length of a rep" {
     let bad = send(s, .Swap { exerciseId: "pull-up", measure: .Reps, target: 5, perSide: false, tempo: .Some(Tempo { down: 3_000, pause: 0, up: 1, top: 0 }) }, 0)?.session
     assert bad == s
 }
+
+test "swapping in a rest goes by the block that comes next, not the one the rest belongs to" {
+    let t = block(.Tabata, 2, [reps(10, 0)])
+    t.workSec = 20
+    t.restSec = 10
+    // a plain rest before a Tabata: the intervals keep their length and no second side appears
+    let s = send(send(plan([block(.Straight, 1, [reps(8, 60)]), t.clone()])?, .Start, 0)?.session, .Done, 0)?.session
+    let a = send(s, into_reps(true), 1_000)?.session
+    assert a.steps.len() == s.steps.len() && a.steps[a.index + 1].durationMs == 20_000 && a.steps[a.index + 1].side == .Both
+    // a Tabata rest before plain sets: a one-sided hold gets both sides
+    let u = block(.Tabata, 1, [reps(10, 0)])
+    u.workSec = 20
+    u.restSec = 10
+    let b = send(send(plan([u, block(.Straight, 1, [reps(8, 0)])])?, .Start, 0)?.session, .Tick, 25_000)?.session
+    let c = send(b, into_hold(true), 26_000)?.session
+    assert shape(c) == "ready work restL workL readyR workR" && c.steps[3].durationMs == 20_000 && c.endsAtMs == b.endsAtMs
+}
+
+test "swapping during a running hold leaves one time to get ready" {
+    let s = send(send(plan([block(.Straight, 1, [hold(30, 0)])])?, .Start, 0)?.session, .Tick, 5_000)?.session
+    let t = send(s, into_hold(false), 9_000)?.session
+    assert shape(t) == "ready work" && t.index == 0 && t.endsAtMs == 14_000
+}
+
+test "a clock set back never leaves more time than the step has" {
+    let s = send(plan([block(.Straight, 1, [hold(30, 0)])])?, .Start, 100_000_000)?.session
+    let p = send(s, .Pause, 1_000)?.session
+    assert p.leftMs == 5_000
+}

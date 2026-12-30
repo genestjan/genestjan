@@ -13,16 +13,16 @@ const TONES: Record<Cue['sound'] | 'Go', [number, number]> = { Tick: [660, 110],
 export const cue = (s: Cue['sound'] | 'Go') => beep(...TONES[s])
 export const buzz = (p: number | number[]) => { try { navigator.vibrate?.(p) } catch { /* not allowed here */ } }
 
-let lock: WakeLockSentinel | null = null, wanted = false
+let lock: WakeLockSentinel | null = null, wanted = false, told: ((held: boolean) => void) | undefined
 const take = async () => {
   if (!wanted || lock || document.visibilityState !== 'visible') return !!lock
   try {
     const got = await navigator.wakeLock.request('screen')
     // the screen may have been closed, or another request answered, while we waited
     if (!wanted || lock) { await got.release().catch(() => {}); return !!lock }
-    lock = got; got.addEventListener('release', () => { if (lock === got) lock = null }); return true
+    lock = got; got.addEventListener('release', () => { if (lock === got) lock = null }); told?.(true); return true
   } catch { return false }
 }
 document.addEventListener('visibilitychange', () => void take())
-/** Resolves to false when the phone will not keep its screen on. */
-export const keepAwake = async (on: boolean): Promise<boolean> => { wanted = on; if (on) return take(); const held = lock; lock = null; await held?.release().catch(() => {}); return false }
+/** Resolves to false when the phone will not keep its screen on. `later` hears if a lock is obtained afterwards. */
+export const keepAwake = async (on: boolean, later?: (held: boolean) => void): Promise<boolean> => { wanted = on; told = later; if (on) return take(); const held = lock; lock = null; await held?.release().catch(() => {}); return false }

@@ -78,7 +78,7 @@ test('the check-in is kept once a day, can be changed, and changes the advice', 
   for (const name of ['Sleep 4 of 5, good', 'Soreness 1 of 5, none']) await card.getByRole('button', { name }).click()
   await card.getByRole('button', { name: 'Save check-in' }).click()
   await expect(next).toContainText('go for 3 sets of 10 reps.')
-  expect(await saved(page, 'checkins')).toEqual([{ day: '2026-12-30', sleep: 4, soreness: 1, energy: 2 }])
+  expect(await saved(page, 'checkins')).toEqual([{ day: '2026-12-30', sleep: 4, soreness: 1, energy: 2, ill: false }])
 })
 
 for (const [zone, offset] of [['Asia/Manila', '+08:00'], ['America/Los_Angeles', '-08:00']] as const) test.describe(`in ${zone}`, () => {

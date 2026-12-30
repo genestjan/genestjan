@@ -4,6 +4,7 @@ import { EngineError } from '../../engine/client.ts'
 import { ask, restore, state } from '../../state.ts'
 import { showDay, dayText } from '../today/dates.ts'
 import { saveBackup } from './files.ts'
+import { forgetAll } from '../builder/keep.ts'
 import { MAX_BACKUP_BYTES, count, refusal } from './words.ts'
 
 type Checked = Ops['backup.check'][1]
@@ -24,8 +25,9 @@ export function Restore({ onDone }: { onDone?: () => void }) {
   }
   async function replace() {
     if (state.live) return setError('Finish or end your workout first, then restore.')
-    if (!await restore(found!.backup.data)) return setError('The backup was not restored. Your data is as it was.')
-    setFound(null); setDone(true); onDone?.()
+    if (!await restore(found!.backup.data)) return setError(state.live ? 'Finish or end your workout first, then restore.' : 'The backup was not restored. Your data is as it was.')
+    // drafts of the old routines must not come back over the restored ones
+    forgetAll(); setFound(null); setDone(true); onDone?.()
   }
   return <div class="restore">
     <label class="field">Restore a backup<input type="file" accept=".json,application/json,text/plain" onChange={e => void choose(e.currentTarget)} /></label>

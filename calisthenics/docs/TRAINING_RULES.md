@@ -117,8 +117,9 @@ The order is down, pause, up, top, or up, top, down, pause when the tempo has `u
 
 **Clock.** A running timed step has `endsAtMs`. `Tick` moves past every step that has ended; the next one starts at the
 previous end, not at now, so time never drifts. It stops at the first step without a clock.
-`Pause` stores `leftMs` and clears `endsAtMs`; `Resume` sets `endsAtMs = now + leftMs`. While paused only Resume, Finish, Skip,
+`Pause` stores `leftMs` (never more than the step's length) and clears `endsAtMs`; `Resume` sets `endsAtMs = now + leftMs`. While paused only Resume, Finish, Skip,
 Back and Swap work, and Skip or Back leave it paused on the new step with its full time.
 `AddRest` changes a rest by the given seconds, never below 0. `Done` on a timed hold ends it early.
 `Swap` changes the exercise, measure, target and tempo of this and later steps of the same item. In a plain block the steps are laid out
 again: Left and Right steps come or go with the new exercise, and a hold gets its `GetReady`, always so for the step being done.
+The block kind is read from the set being done or coming up, not from the rest before it. A running hold keeps one `GetReady`.
