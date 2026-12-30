@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Blood Calisthenics living logo</title>
+<meta name="claude:search" content="An interactive animated logo for Blood Calisthenics, a red and steel 3D emblem with a woven ring, a drop and the letter B on a dark grid. Drag to turn it, tap for a heartbeat, press and hold to strain it, and count reps to build it piece by piece. Also compares the old and new mark and shows small icon sizes.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="lockup.css">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b0c10;color:#d8dee9;font:500 17px/1.5 Barlow,sans-serif;overflow-x:clip}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+h2{font:700 clamp(30px,5vw,46px)/1.05 Barlow,sans-serif;color:#fff;margin:0 0 14px;text-wrap:balance}p{margin:0;max-width:60ch}
+#stage{height:min(calc(100svh - 76px),900px);min-height:440px}#stage:focus-visible{outline:2px solid #ff1e27;outline-offset:-6px}
+.bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#9e0018}
+button{font:700 17px/1.1 Barlow,sans-serif;color:#fff;background:none;border:0;min-height:76px;padding:8px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.bar button+button{border-left:1px solid #0b0c1055}button:hover{background:#ff1e27}button:active{background:#0b0c10}button:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+section{padding:clamp(48px,8vw,96px) 16px}section>div{max-width:1100px;margin:auto}
+.reps{background:#15171e}.reps>div,.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px 56px;align-items:center}
+#build{display:block;width:100%;aspect-ratio:1;max-height:420px}
+#count{display:block;font:600 clamp(56px,12vw,96px)/1 Orbitron,sans-serif;color:#fff;margin:22px 0;font-variant-numeric:tabular-nums}#count small{font-size:.42em;color:#8c94a3}
+#rep{background:#ff1e27;color:#0b0c10;width:100%;font-size:20px}#rep:hover{background:#fff}
+figure{margin:0}figure>*:first-child{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#0b0c10}figcaption{padding-top:10px;color:#a9b1c0}
+ul{list-style:none;padding:0;margin:36px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 40px}li b{display:block;color:#fff;font-size:19px}
+.sizes{background:#d8dee9;color:#23262f}.sizes h2{color:#0b0c10}.row{display:flex;flex-wrap:wrap;gap:28px;align-items:end;margin-top:30px}.row span{display:grid;gap:8px;justify-items:center;font-size:15px}
+.tile{display:block;background:#0b0c10;border-radius:23%;padding:14%}.tile img,.row img{display:block;width:100%}
+</style></head><body>
+<h1>Blood Calisthenics living logo</h1>
+<div id="stage" tabindex="0" role="img" aria-label="Animated Blood Calisthenics logo. Space bar for a heartbeat, hold it for tension, arrow keys to spin."></div>
+<div class="bar"><button id="replay">Replay</button><button id="beat">Heartbeat</button><button id="hold">Hold to strain</button><button id="spin">Spin</button></div>
+<section class="reps"><div><canvas id="build" aria-hidden="true"></canvas><div><h2>Finish the set, finish the logo</h2><p>In a workout, each rep forges another piece. The last rep locks it together.</p>
+<output id="count" for="rep"></output><button id="rep">Count a rep</button></div></div></section>
+<section><div><h2>What changed from the first version</h2><p>Same idea, same colours. The shape is now built on one set of rules.</p>
+<div class="pair" style="margin-top:30px"><figure><img src="original-mark.jpg" alt="The first version of the emblem"><figcaption>First version</figcaption></figure><figure><canvas id="new" role="img" aria-label="The improved emblem"></canvas><figcaption>Improved version, live</figcaption></figure></div>
+<ul><li><b>The drop is now a second ring</b>Its body is the same size as the ring, so two linked gym rings are really there.</li>
+<li><b>The links are real</b>Each strand passes over, then under. Hold the logo and the rings pull tight against each other.</li>
+<li><b>The B stands better</b>The lower bowl is now the larger one. Before, the top was wider and it read more like a 3.</li>
+<li><b>Even gaps</b>Every crossing has the same spacing, so it stays clear when small.</li>
+<li><b>Cleaner base</b>The stray notch at the bottom left is gone.</li>
+<li><b>Light that moves</b>Steel and red are lit live, so the shine follows your finger.</li></ul></div></section>
+<section class="sizes"><div><h2>Flat version for small sizes</h2><p>Below about 48 pixels the 3D detail turns to noise, so the app switches to this one.</p>
+<div class="row" id="row"></div></div></section>
+<script type="module">
+import { createLockup } from './lockup.js'
+import { createMark } from './mark3d.js'
+const $ = id => document.getElementById(id), logo = createLockup($('stage'), { pad: 20, onBeat: p => { if (navigator.userActivation?.isActive) navigator.vibrate?.(p > 1 ? [20, 40, 45] : 18) } })
+$('row').innerHTML = [128, 72, 48, 32, 20].map(s => `<span><i class="tile" style="width:${s}px;height:${s}px"><img src="mark-red.svg" alt=""></i>${s}px</span>`).join('') + `<span><img src="mark-black.svg" alt="" style="width:110px">One colour</span>`
+if (logo) {
+  const h = $('hold'), on = e => { e.preventDefault(); logo.hold(true) }, off = () => logo.hold(false)
+  $('replay').onclick = () => logo.intro(); $('beat').onclick = () => { logo.beat(); logo.wake() }; $('spin').onclick = () => logo.spin()
+  h.onpointerdown = on; h.onpointerup = h.onpointerleave = h.onpointercancel = h.onblur = off; h.oncontextmenu = e => e.preventDefault()
+  h.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') on(e) }; h.onkeyup = off
+}
+const small = createMark($('build'), { pad: 34 }), total = 8; let reps = 3
+createMark($('new'), { pad: 6 })
+const show = () => { $('count').innerHTML = `${reps}<small> / ${total}</small>`; $('rep').textContent = reps === total ? 'Start again' : 'Count a rep'; small?.setBuild(reps / total) }
+$('rep').onclick = () => { reps = reps === total ? 0 : reps + 1; show(); small?.beat(0, 60, reps === total ? 1.8 : .5); if (reps === total) small?.spin(16) }
+show()
+window.demo = { logo, small }
+</script></body></html>

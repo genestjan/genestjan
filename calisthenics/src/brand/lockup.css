@@ -1,0 +1,16 @@
+@font-face{font-family:Barlow;font-weight:700;src:url(fonts/barlow-700.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;src:url(fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:Orbitron;font-weight:600;src:url(fonts/orbitron-600.woff2) format("woff2")}
+.lockup{position:relative;overflow:hidden;background:radial-gradient(90% 60% at 50% 42%,#1c1d26 0,#0b0c10 72%);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.lockup:active{cursor:grabbing}
+.lockup canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lk-glow{filter:blur(26px) saturate(1.7);opacity:.55}
+.lk-name,.lk-tag{position:absolute;display:flex;pointer-events:none;will-change:transform}
+.lk-name{width:calc(var(--u)*536);justify-content:space-between;font:700 calc(var(--u)*60)/1 Barlow,sans-serif}
+.lk-name span{color:transparent;background:linear-gradient(100deg,#aeb5c2 0 40%,#fff 48%,#ff4a50 52%,#aeb5c2 60% 100%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text}
+.lk-tag{width:calc(var(--u)*600);align-items:center;justify-content:center;gap:calc(var(--u)*14)}
+.lk-tag b{display:flex;font:600 calc(var(--u)*26)/1 Orbitron,sans-serif;letter-spacing:.06em;color:#fbe9ea;text-shadow:0 0 calc(var(--u)*14) #ff1e27}
+.lk-tag i{flex:1;height:calc(var(--u)*13);background:linear-gradient(270deg,transparent,#ff1e27 85%);clip-path:polygon(0 100%,11% 100%,21% 26%,100% 26%,100% 8%,17% 8%)}
+.lk-tag i:first-child{transform:scaleX(1)}
+.lk-flat{background:#0b0c10 url(mark-red.svg) center/60% no-repeat}
+@media print{.lk-glow{display:none}}

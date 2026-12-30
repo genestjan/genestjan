@@ -47,3 +47,21 @@ pull-up, shoulder pass-through); those six show written steps until we have our 
 
 **Rejected.** Next.js (more than a single offline app needs) and no framework at all (the live session
 and the builder have too much changing state to keep correct by hand).
+
+## ADR-005: Advisor gate 1 (2026-12-30)
+
+**Verdict.** Keep the architecture. Fix five things before the parallel work starts:
+1. Write exact training rules in `docs/TRAINING_RULES.md` with examples that become tests.
+2. Record hosting: base path, refresh-safe links, service worker scope, own caches only, how the engine is built.
+3. Freeze request and reply shapes for all nine engine calls after testing how enums and unknown fields decode.
+4. Fill curriculum gaps: elbow prehab, back lever, front lever, planche and flag steps.
+5. Phase 3 must also include CI at the repository root, project files and a pinned Blood install script.
+
+**Status.** Accepted. All five are open.
+
+## ADR-006: The logo is drawn live, not played as a video (2026-12-30)
+
+**Decision.** A small WebGL module with our own geometry.
+
+**Why.** It answers touch, fits any screen, works offline and is about 27 KB before compression.
+**Rejected.** A video or GIF (cannot react), Lottie (flat, needs a player), three.js (large for one logo).
