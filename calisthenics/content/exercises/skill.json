@@ -1,0 +1,794 @@
+[
+  {
+    "id": "wall-handstand",
+    "name": "Wall handstand",
+    "category": "skill",
+    "equipment": [
+      "wall"
+    ],
+    "level": 5,
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 30
+    },
+    "perSide": false,
+    "requires": [
+      "pike-push-up",
+      "plank",
+      "wrist-prep"
+    ],
+    "muscles": {
+      "primary": [
+        "Front shoulders",
+        "Side shoulders"
+      ],
+      "secondary": [
+        "Triceps",
+        "Upper back",
+        "Core",
+        "Forearms and grip"
+      ]
+    },
+    "setup": [
+      "This version is done facing the wall. Clear the floor around you and check the wall has nothing to kick.",
+      "Start in a push-up position with the soles of your feet against the bottom of the wall.",
+      "Spread your fingers and place your hands shoulder width apart."
+    ],
+    "steps": [
+      "Walk your feet up the wall while you walk your hands back towards it.",
+      "Stop at a height where you still feel you can walk out again.",
+      "Push tall through your shoulders, ears between your arms, and point your toes into the wall.",
+      "Squeeze your glutes and ribs in, look between your hands, and hold.",
+      "Walk your hands away and your feet down before your arms tire."
+    ],
+    "breathing": "Take slow, small breaths the whole time and do not hold your breath.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Banana shape with an arched back",
+        "fix": "Tuck your ribs in and squeeze your glutes, and if it returns, come down and rest."
+      },
+      {
+        "fault": "Sinking into the shoulders",
+        "fix": "Push the floor away as if you want to grow taller."
+      },
+      {
+        "fault": "Weight stuck on the heels of your hands",
+        "fix": "Press your fingertips into the floor to steady yourself."
+      }
+    ],
+    "safety": [
+      "To bail out, walk your hands forward and your feet down. If that is too slow, turn one hand out and step your feet down to the side.",
+      "Practise that exit from a low height first, and save enough strength to use it every time.",
+      "Stop for sharp pain in wrists, shoulders or neck, or if you feel dizzy."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up",
+      "pike-push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 30 seconds in one session",
+      "You walk down under control at the end of each hold",
+      "Your body stays close to straight for the whole time"
+    ],
+    "easier": [
+      "pike-push-up"
+    ],
+    "harder": [
+      "wall-handstand-push-up"
+    ]
+  },
+  {
+    "id": "frog-stand",
+    "name": "Crow / frog stand",
+    "category": "skill",
+    "equipment": [
+      "floor"
+    ],
+    "level": 4,
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 20
+    },
+    "perSide": false,
+    "requires": [
+      "plank",
+      "wrist-prep"
+    ],
+    "muscles": {
+      "primary": [
+        "Front shoulders",
+        "Forearms and grip"
+      ],
+      "secondary": [
+        "Triceps",
+        "Chest",
+        "Abs",
+        "Hip flexors"
+      ]
+    },
+    "setup": [
+      "Place a cushion on the floor just in front of where your head will be.",
+      "Squat and put your hands flat, shoulder width apart, fingers spread.",
+      "Bend your elbows and set your knees high on the backs of your upper arms."
+    ],
+    "steps": [
+      "Look at a spot on the floor a little ahead of your hands.",
+      "Lean forward slowly until your toes feel light.",
+      "Lift one foot, then the other, and bring your heels towards your hips.",
+      "Hold still by gripping with your fingers, then put your feet back down."
+    ],
+    "breathing": "Breathe gently and steadily while you balance.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Looking back at your feet",
+        "fix": "Keep your eyes forward so your head does not pull you over."
+      },
+      {
+        "fault": "Jumping off the toes",
+        "fix": "Shift your weight forward bit by bit until the feet float up."
+      },
+      {
+        "fault": "Elbows drift out wide",
+        "fix": "Squeeze your elbows in so your upper arms make a level shelf."
+      }
+    ],
+    "safety": [
+      "If you tip forward, step one foot down to the floor. As a backup, lower your head gently on to the cushion.",
+      "To come out, lean back until your toes touch.",
+      "Stop if a wrist, elbow or shoulder hurts sharply."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up",
+      "plank"
+    ],
+    "readyCheck": [
+      "3 sets of 20 seconds in one session",
+      "Both feet leave the floor without a jump",
+      "You come down on your feet, not by tipping over"
+    ],
+    "easier": [
+      "plank"
+    ],
+    "harder": [
+      "tuck-planche"
+    ]
+  },
+  {
+    "id": "tuck-front-lever",
+    "name": "Tuck front lever",
+    "category": "skill",
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "level": 6,
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 15
+    },
+    "perSide": false,
+    "requires": [
+      "pull-up",
+      "hollow-hold"
+    ],
+    "muscles": {
+      "primary": [
+        "Lats",
+        "Abs"
+      ],
+      "secondary": [
+        "Upper back",
+        "Rear shoulders",
+        "Forearms and grip",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Check the bar is firmly fixed and can hold more than your weight.",
+      "Hang with your hands shoulder width apart, thumbs around the bar.",
+      "Have enough room to swing your feet forward and back."
+    ],
+    "steps": [
+      "Pull your shoulder blades down and keep your arms straight.",
+      "Bring your knees to your chest.",
+      "Press down on the bar and tip backwards until your back is level with the floor.",
+      "Hold that shape, then lower yourself slowly to a hang."
+    ],
+    "breathing": "Use short, controlled breaths while keeping your stomach tight.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Arms bend under the load",
+        "fix": "Think about pushing the bar towards your hips with locked arms."
+      },
+      {
+        "fault": "Hips hang below your shoulders",
+        "fix": "Curl your knees in tighter and only count the time your back is level."
+      },
+      {
+        "fault": "Shoulders shrug up to your ears",
+        "fix": "Set your shoulder blades down before you lift your feet."
+      }
+    ],
+    "safety": [
+      "To bail out, lower your hips back to a hang and then put your feet down. Do not just let go while you are level.",
+      "Check your grip is dry and the bar does not roll or shift.",
+      "Stop for sharp pain in a shoulder, elbow or your lower back."
+    ],
+    "warmUp": [
+      "scapular-pull",
+      "hollow-hold",
+      "shoulder-dislocate"
+    ],
+    "readyCheck": [
+      "3 sets of 15 seconds in one session",
+      "Your back stays level for the full hold",
+      "Your arms remain straight from start to finish"
+    ],
+    "easier": [
+      "hollow-hold",
+      "pull-up"
+    ],
+    "harder": [
+      "advanced-tuck-front-lever"
+    ]
+  },
+  {
+    "id": "advanced-tuck-front-lever",
+    "name": "Advanced tuck front lever",
+    "category": "skill",
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "level": 7,
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": false,
+    "requires": [
+      "tuck-front-lever"
+    ],
+    "muscles": {
+      "primary": [
+        "Lats",
+        "Abs"
+      ],
+      "secondary": [
+        "Upper back",
+        "Rear shoulders",
+        "Lower back",
+        "Forearms and grip"
+      ]
+    },
+    "setup": [
+      "Use a solid bar with clear space below and behind you.",
+      "Take a shoulder width grip and settle your shoulder blades down."
+    ],
+    "steps": [
+      "Pull into a tuck front lever with your back level.",
+      "Slowly open your hips until your thighs point straight up, knees still bent.",
+      "Keep your back flat and your arms straight as your knees move away from your chest.",
+      "Return to the tight tuck before you lower to a hang."
+    ],
+    "breathing": "Breathe in small sips and keep your trunk braced between them.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Lower back arches as the hips open",
+        "fix": "Tip your pelvis under, and open a little less until you can hold it flat."
+      },
+      {
+        "fault": "Hips drop when the knees move away",
+        "fix": "Press harder on the bar before and while you open."
+      },
+      {
+        "fault": "Holding a tilted position and counting it",
+        "fix": "Film yourself from the side and stop the clock when the line goes."
+      }
+    ],
+    "safety": [
+      "Your way out is to pull your knees back in, lower to a hang and step down.",
+      "Look over your bar and its fixings before the session.",
+      "Sharp pain in the shoulders, elbows or back means stop for the day."
+    ],
+    "warmUp": [
+      "tuck-front-lever",
+      "scapular-pull",
+      "hollow-hold"
+    ],
+    "readyCheck": [
+      "3 sets of 12 seconds in one session",
+      "Your thighs reach vertical without the back sagging",
+      "You can lower back to the hang slowly"
+    ],
+    "easier": [
+      "tuck-front-lever"
+    ],
+    "harder": []
+  },
+  {
+    "id": "skin-the-cat",
+    "name": "Skin the cat",
+    "category": "skill",
+    "equipment": [
+      "rings"
+    ],
+    "level": 6,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 5
+    },
+    "perSide": false,
+    "requires": [
+      "pull-up",
+      "hanging-leg-raise",
+      "shoulder-dislocate"
+    ],
+    "muscles": {
+      "primary": [
+        "Lats",
+        "Front shoulders"
+      ],
+      "secondary": [
+        "Abs",
+        "Biceps",
+        "Forearms and grip",
+        "Chest"
+      ]
+    },
+    "setup": [
+      "Set the rings low enough that your feet can reach the floor behind you.",
+      "Test the straps, buckles and fixing point with your full weight.",
+      "Hang with straight arms or nearly straight arms and a firm grip."
+    ],
+    "steps": [
+      "Tuck your knees to your chest and roll your hips up and back between the rings.",
+      "Keep going slowly until your feet point to the floor behind you.",
+      "Lower only as far as your shoulders feel comfortable, at first touching your feet down.",
+      "Pull your hips back up and roll the same way you came until you hang again."
+    ],
+    "breathing": "Breathe out as you roll over and keep breathing at the bottom.",
+    "tempo": {
+      "down": 3,
+      "pause": 1,
+      "up": 3,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Dropping quickly into the bottom",
+        "fix": "Shorten the range and lower over at least three seconds."
+      },
+      {
+        "fault": "Kicking to get over",
+        "fix": "Do more knee raises and tuck tighter so your hips lead."
+      },
+      {
+        "fault": "Bending the arms a lot",
+        "fix": "Keep your elbows long and let the movement come from your shoulders and stomach."
+      }
+    ],
+    "safety": [
+      "To bail out, reverse early, or put your feet on the floor while still holding the rings. Never let go while upside down.",
+      "Go into the back position gently, as it stretches the front of the shoulders hard.",
+      "Stop on sharp pain in a shoulder or elbow."
+    ],
+    "warmUp": [
+      "shoulder-dislocate",
+      "scapular-pull",
+      "hanging-knee-raise"
+    ],
+    "readyCheck": [
+      "3 sets of 5 clean reps in one session",
+      "You can pause at the bottom without sagging into it",
+      "The return is as smooth as the way in"
+    ],
+    "easier": [
+      "hanging-leg-raise"
+    ],
+    "harder": [
+      "tuck-back-lever"
+    ]
+  },
+  {
+    "id": "tuck-back-lever",
+    "name": "Tuck back lever",
+    "category": "skill",
+    "equipment": [
+      "rings"
+    ],
+    "level": 7,
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": false,
+    "requires": [
+      "skin-the-cat",
+      "dip"
+    ],
+    "muscles": {
+      "primary": [
+        "Front shoulders",
+        "Lats"
+      ],
+      "secondary": [
+        "Biceps",
+        "Abs",
+        "Lower back",
+        "Chest",
+        "Glutes"
+      ]
+    },
+    "setup": [
+      "Hang the rings low enough that your feet reach the floor once you have rolled through to the back position.",
+      "Check both straps are even and the anchor does not creak or slip.",
+      "Warm your shoulders with easy skin the cats."
+    ],
+    "steps": [
+      "From a hang, tuck and roll backwards through the rings.",
+      "Lower until your back is level and facing the ceiling, knees held to your chest.",
+      "Keep your arms straight and your shoulders active, pressing your arms into your sides.",
+      "Hold, then pull back up and over to the start."
+    ],
+    "breathing": "Keep short breaths moving even though your chest feels squeezed.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Sinking below level",
+        "fix": "Pull your hips up to shoulder height before you start timing."
+      },
+      {
+        "fault": "Arms fold as you lower",
+        "fix": "Straighten them before you roll back and squeeze your upper arms against your sides."
+      },
+      {
+        "fault": "Knees drift away from the chest",
+        "fix": "Hold a tight ball until this is steady."
+      }
+    ],
+    "safety": [
+      "To get out, roll back the way you came, or lower your feet to the floor while holding the rings. Do not let go while you are upside down.",
+      "This pulls hard on your biceps near the elbow and shoulder, so build your hold time slowly.",
+      "Stop at once for sharp pain there or anywhere else."
+    ],
+    "warmUp": [
+      "skin-the-cat",
+      "shoulder-dislocate",
+      "scapular-pull"
+    ],
+    "readyCheck": [
+      "3 sets of 12 seconds in one session",
+      "You move into and out of the hold without a drop",
+      "Your back is level for the whole count"
+    ],
+    "easier": [
+      "skin-the-cat"
+    ],
+    "harder": [
+      "back-lever"
+    ]
+  },
+  {
+    "id": "back-lever",
+    "name": "Back lever",
+    "category": "skill",
+    "equipment": [
+      "rings"
+    ],
+    "level": 8,
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [
+      "tuck-back-lever"
+    ],
+    "muscles": {
+      "primary": [
+        "Front shoulders",
+        "Lats"
+      ],
+      "secondary": [
+        "Biceps",
+        "Chest",
+        "Glutes",
+        "Lower back",
+        "Abs"
+      ]
+    },
+    "setup": [
+      "Use well-fixed rings set where you can put your feet down.",
+      "Put a mat underneath you.",
+      "Warm up with skin the cats and tuck back levers first."
+    ],
+    "steps": [
+      "Roll backwards into a tuck back lever.",
+      "Extend your knees and hips gradually, staying level.",
+      "Make a straight line from shoulders to feet, looking down and slightly ahead.",
+      "Pull back to a tuck before your shape breaks, then come out."
+    ],
+    "breathing": "Breathe in small steady breaths without letting your stomach relax.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Arching to stay up",
+        "fix": "Squeeze your glutes and keep your ribs tucked in."
+      },
+      {
+        "fault": "Jumping straight to a full line",
+        "fix": "Open one stage at a time, for example one leg first, then both."
+      },
+      {
+        "fault": "Head craned upwards",
+        "fix": "Keep your neck long and in line with your back."
+      }
+    ],
+    "safety": [
+      "Bail out by tucking your knees and rolling back, or by lowering your feet to the floor. Keep hold of the rings until your feet are down.",
+      "Inspect straps and buckles every session.",
+      "Elbows and shoulders take a heavy load here, so stop on any sharp pain."
+    ],
+    "warmUp": [
+      "tuck-back-lever",
+      "skin-the-cat",
+      "shoulder-dislocate"
+    ],
+    "readyCheck": [
+      "3 sets of 10 seconds in one session",
+      "The line from shoulders to feet stays straight",
+      "You can return to the tuck with control"
+    ],
+    "easier": [
+      "tuck-back-lever"
+    ],
+    "harder": []
+  },
+  {
+    "id": "tuck-planche",
+    "name": "Tuck planche",
+    "category": "skill",
+    "equipment": [
+      "parallettes"
+    ],
+    "level": 8,
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [
+      "pseudo-planche-push-up",
+      "frog-stand"
+    ],
+    "muscles": {
+      "primary": [
+        "Front shoulders"
+      ],
+      "secondary": [
+        "Chest",
+        "Triceps",
+        "Abs",
+        "Upper back",
+        "Forearms and grip"
+      ]
+    },
+    "setup": [
+      "Place two solid parallettes (low hand bars) shoulder width apart on a floor that will not let them slide.",
+      "Grip them with straight wrists and crouch between them.",
+      "Warm up your wrists and shoulders thoroughly."
+    ],
+    "steps": [
+      "Lock your arms and push down so your upper back rounds.",
+      "Lean your shoulders forward, well past your hands.",
+      "Lift your feet and draw your knees towards your chest without resting them on your arms.",
+      "Hold, then set your feet down softly."
+    ],
+    "breathing": "Breathe quietly and keep your stomach pulled in.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Elbows soften",
+        "fix": "Lean a little less until you can keep them fully straight."
+      },
+      {
+        "fault": "Not leaning far enough forward",
+        "fix": "Move your shoulders further ahead before you try to lift."
+      },
+      {
+        "fault": "Knees resting on the arms",
+        "fix": "That is a frog stand with help, so keep a gap and count shorter holds."
+      }
+    ],
+    "safety": [
+      "To bail out, put your feet back to the floor. If you start to pitch forward, drop a foot or knee on to a mat placed in front of you.",
+      "Rock each parallette first to make sure it is stable.",
+      "Stop for sharp pain in a wrist, elbow or shoulder."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up",
+      "frog-stand"
+    ],
+    "readyCheck": [
+      "3 sets of 10 seconds in one session",
+      "Your knees stay clear of your arms",
+      "Your feet lift without a hop"
+    ],
+    "easier": [
+      "pseudo-planche-push-up",
+      "frog-stand"
+    ],
+    "harder": []
+  },
+  {
+    "id": "tuck-human-flag",
+    "name": "Tuck human flag",
+    "category": "skill",
+    "equipment": [
+      "vertical-pole"
+    ],
+    "level": 8,
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 8
+    },
+    "perSide": true,
+    "requires": [
+      "pull-up",
+      "side-plank",
+      "pike-push-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Side abs",
+        "Lats"
+      ],
+      "secondary": [
+        "Side shoulders",
+        "Triceps",
+        "Forearms and grip",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Find a pole that is firmly fixed top and bottom or sunk deep in the ground, and pull hard on it from several sides.",
+      "Stand side on and grip high with one hand and low with the other, hands well apart.",
+      "Clear the space around you and lay a mat if you can."
+    ],
+    "steps": [
+      "Lock your bottom arm and push away with it while the top arm pulls.",
+      "Kick or jump gently to get your hips up beside the pole.",
+      "Tuck your knees to your chest with your body as level as you can.",
+      "Hold, lower your feet, then repeat facing the other way."
+    ],
+    "breathing": "Brace your sides and take small breaths during the hold.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Bottom elbow bends",
+        "fix": "Turn that hand so you can lock the arm, and push harder through it."
+      },
+      {
+        "fault": "Hips swing below the hands",
+        "fix": "Start with your hips higher and hold a shorter time."
+      },
+      {
+        "fault": "Hands too close together",
+        "fix": "Move them further apart to give yourself more leverage."
+      }
+    ],
+    "safety": [
+      "To bail out, swing your feet down to the floor while keeping hold, then let go once you are standing.",
+      "Never use a signpost, fence or anything loose, rusty or wet.",
+      "Sharp pain in a shoulder, side or wrist means stop."
+    ],
+    "warmUp": [
+      "side-plank",
+      "scapular-pull",
+      "shoulder-dislocate"
+    ],
+    "readyCheck": [
+      "3 sets of 8 seconds each side in one session",
+      "You get into the tuck without a big swing",
+      "Both directions hold equally steadily"
+    ],
+    "easier": [
+      "side-plank"
+    ],
+    "harder": [
+      "human-flag"
+    ]
+  },
+  {
+    "id": "human-flag",
+    "name": "Human flag",
+    "category": "skill",
+    "equipment": [
+      "vertical-pole"
+    ],
+    "level": 9,
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 5
+    },
+    "perSide": true,
+    "requires": [
+      "tuck-human-flag"
+    ],
+    "muscles": {
+      "primary": [
+        "Side abs",
+        "Lats"
+      ],
+      "secondary": [
+        "Side shoulders",
+        "Triceps",
+        "Glutes",
+        "Forearms and grip",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Use only a pole you have already load tested, with nothing hard underneath.",
+      "Take a wide grip, top hand pulling and bottom arm straight.",
+      "Warm up both shoulders and your sides first."
+    ],
+    "steps": [
+      "Press with the bottom arm and pull with the top to lift your hips.",
+      "Start in a tuck or with your legs raised above level.",
+      "Straighten your legs and lower them slowly towards level.",
+      "Keep your body in one line, then bend your knees and come down."
+    ],
+    "breathing": "Keep your breath shallow but moving while your sides stay tight.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Body rotates to face up or down",
+        "fix": "Keep your hips stacked and your chest facing the same way throughout."
+      },
+      {
+        "fault": "Lowering from a tuck too early",
+        "fix": "Practise a straddle, with legs apart, before bringing them together."
+      },
+      {
+        "fault": "Bending at the waist",
+        "fix": "Squeeze your glutes and reach your heels away from your head."
+      }
+    ],
+    "safety": [
+      "Your exit is to tuck your knees and swing your feet to the floor before your grip goes.",
+      "Recheck the pole before each session, including its base.",
+      "Stop straight away for sharp pain in a shoulder, rib or your back."
+    ],
+    "warmUp": [
+      "tuck-human-flag",
+      "side-plank",
+      "shoulder-dislocate"
+    ],
+    "readyCheck": [
+      "3 sets of 5 seconds each side in one session",
+      "You can lower into the line without dropping",
+      "Your legs stay straight and level in both directions"
+    ],
+    "easier": [
+      "tuck-human-flag"
+    ],
+    "harder": []
+  }
+]

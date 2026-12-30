@@ -1,0 +1,540 @@
+[
+  {
+    "id": "wrist-prep",
+    "name": "Wrist prep",
+    "category": "mobility",
+    "equipment": [
+      "floor"
+    ],
+    "level": 1,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Forearms and grip"
+      ],
+      "secondary": [
+        "Front shoulders"
+      ]
+    },
+    "setup": [
+      "Kneel on all fours on a mat.",
+      "Place your hands flat under your shoulders with your fingers spread.",
+      "Keep most of your weight on your knees to begin."
+    ],
+    "steps": [
+      "Rock your shoulders forward over your fingers, then back again. That is one rep.",
+      "Do the first few reps with your fingers pointing forward.",
+      "Turn your fingers out to the sides for the next few.",
+      "For the last few, turn your fingers towards your knees and move only a very small way."
+    ],
+    "breathing": "Breathe normally and let each rock take one easy breath.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Rocking fast",
+        "fix": "Slow down so you can feel where the movement gets tight."
+      },
+      {
+        "fault": "Heels of the hands lifting",
+        "fix": "Shorten the rock so your whole palm stays on the floor."
+      },
+      {
+        "fault": "Loading too much weight at once",
+        "fix": "Sit your hips back and add weight only as your wrists warm up."
+      }
+    ],
+    "safety": [
+      "This should feel like a mild stretch. Stop on sharp pain, tingling or numbness.",
+      "Ease your weight back at any point by sitting towards your heels."
+    ],
+    "warmUp": [
+      "cat-cow"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps in one session",
+      "All three hand positions feel comfortable",
+      "Your palms stay flat through every rock"
+    ],
+    "easier": [],
+    "harder": []
+  },
+  {
+    "id": "wrist-extensor-lowering",
+    "name": "Wrist extensor lowering",
+    "category": "mobility",
+    "equipment": [
+      "light-weight"
+    ],
+    "level": 1,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": true,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Forearms and grip"
+      ],
+      "secondary": []
+    },
+    "setup": [
+      "Sit with one forearm resting on your thigh or a table, palm facing down.",
+      "Let your hand hang over the edge.",
+      "Hold a light weight, such as a small dumbbell or a full water bottle."
+    ],
+    "steps": [
+      "Use your other hand to help lift the weight until your wrist is bent upwards.",
+      "Let go with the helping hand.",
+      "Lower the weight slowly over about three seconds.",
+      "Do all the reps, then swap arms."
+    ],
+    "breathing": "Breathe out gently as you lower, breathe in as you help the weight back up.",
+    "tempo": {
+      "down": 3,
+      "pause": 0,
+      "up": 1,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Weight is too heavy to lower smoothly",
+        "fix": "Pick something lighter, or pour some water out of the bottle."
+      },
+      {
+        "fault": "Forearm lifts off the support",
+        "fix": "Keep it resting still so only the wrist moves."
+      },
+      {
+        "fault": "Lifting with the working wrist",
+        "fix": "Let the free hand do the raising each time."
+      }
+    ],
+    "safety": [
+      "Stop if you feel sharp pain in the wrist or around the elbow.",
+      "Make sure the bottle lid is tight and your grip is secure before you start."
+    ],
+    "warmUp": [
+      "wrist-prep"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps each side in one session",
+      "The weight never drops in the last part",
+      "Both arms feel equally controlled"
+    ],
+    "easier": [],
+    "harder": []
+  },
+  {
+    "id": "scapular-push-up",
+    "name": "Scapular push-up",
+    "category": "mobility",
+    "equipment": [
+      "floor"
+    ],
+    "level": 2,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Upper back"
+      ],
+      "secondary": [
+        "Chest",
+        "Front shoulders",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Start in a high push-up position with your hands under your shoulders. Rest on your knees if that is easier.",
+      "Brace your stomach so your body is one line."
+    ],
+    "steps": [
+      "Keeping your elbows straight, let your chest sink as your shoulder blades slide together.",
+      "Push the floor away so your shoulder blades spread apart and your upper back rounds a little.",
+      "Move only the shoulders while your hips stay still."
+    ],
+    "breathing": "Breathe in as your chest sinks, breathe out as you push away.",
+    "tempo": {
+      "down": 2,
+      "pause": 0,
+      "up": 1,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Elbows bend",
+        "fix": "Lock your arms and think of moving your breastbone, not your hands."
+      },
+      {
+        "fault": "Hips dip or rise",
+        "fix": "Squeeze your glutes and hold your trunk still."
+      },
+      {
+        "fault": "Shrugging towards the ears",
+        "fix": "Draw your shoulders down, away from your neck."
+      }
+    ],
+    "safety": [
+      "Stop if a shoulder or wrist feels sharp pain.",
+      "If your wrists complain, do it on your knees or with fists on a mat."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "cat-cow"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps in one session",
+      "You can feel the blades move fully both ways",
+      "Your elbows stay straight for every rep"
+    ],
+    "easier": [],
+    "harder": []
+  },
+  {
+    "id": "band-pull-apart",
+    "name": "Band pull-apart",
+    "category": "mobility",
+    "equipment": [
+      "band"
+    ],
+    "level": 1,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 15
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Rear shoulders",
+        "Upper back"
+      ],
+      "secondary": [
+        "Side shoulders"
+      ]
+    },
+    "setup": [
+      "Check the band for nicks or thin spots.",
+      "Stand tall and hold it in front of your chest with straight arms, palms down.",
+      "Start with your hands about shoulder width apart, with a little tension."
+    ],
+    "steps": [
+      "Pull your hands apart and out to the sides.",
+      "Bring your shoulder blades together until the band is near your chest.",
+      "Pause, then return slowly without letting the band snap back."
+    ],
+    "breathing": "Breathe out as you pull, breathe in as you return.",
+    "tempo": {
+      "down": 2,
+      "pause": 0,
+      "up": 1,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Leaning back to finish the rep",
+        "fix": "Keep your ribs over your hips and use a lighter band."
+      },
+      {
+        "fault": "Bending the elbows into a row",
+        "fix": "Keep a soft but fixed elbow and move from the shoulders."
+      },
+      {
+        "fault": "Hunching the shoulders",
+        "fix": "Let your shoulders sit low and your neck stay relaxed."
+      }
+    ],
+    "safety": [
+      "A torn band can hit your face, so throw away any that is damaged and grip firmly.",
+      "Stop if your shoulders or elbows give a sharp pain."
+    ],
+    "warmUp": [
+      "cat-cow"
+    ],
+    "readyCheck": [
+      "3 sets of 15 clean reps in one session",
+      "You touch or nearly touch your chest without arching",
+      "The return takes as long as you planned"
+    ],
+    "easier": [],
+    "harder": []
+  },
+  {
+    "id": "cat-cow",
+    "name": "Cat-cow",
+    "category": "mobility",
+    "equipment": [
+      "floor"
+    ],
+    "level": 1,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Lower back",
+        "Abs"
+      ],
+      "secondary": [
+        "Upper back",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Get on your hands and knees on a mat.",
+      "Put your hands under your shoulders and your knees under your hips."
+    ],
+    "steps": [
+      "Gently let your belly drop and lift your chest and tailbone. This is the cow.",
+      "Then round your whole back towards the ceiling and tuck your chin and tailbone. This is the cat.",
+      "Move slowly from one shape to the other. One of each makes one rep."
+    ],
+    "breathing": "Breathe in as you dip into the cow and out as you round into the cat.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Moving only the neck",
+        "fix": "Start each shape from your hips and let the head follow last."
+      },
+      {
+        "fault": "Rushing through",
+        "fix": "Take a full breath for each shape."
+      },
+      {
+        "fault": "Forcing the end position",
+        "fix": "Go only to where it feels easy and comfortable."
+      }
+    ],
+    "safety": [
+      "Make the movement smaller if your back feels uncomfortable, and stop on sharp pain.",
+      "Fold your mat under your knees if they are sore on the floor."
+    ],
+    "warmUp": [
+      "wrist-prep"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps in one session",
+      "The movement flows through your whole spine",
+      "Your breathing sets the pace"
+    ],
+    "easier": [],
+    "harder": []
+  },
+  {
+    "id": "deep-squat-hold",
+    "name": "Deep squat hold",
+    "category": "mobility",
+    "equipment": [
+      "floor"
+    ],
+    "level": 1,
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 45
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Glutes",
+        "Quads"
+      ],
+      "secondary": [
+        "Calves",
+        "Lower back",
+        "Hip flexors"
+      ]
+    },
+    "setup": [
+      "Stand with your feet a bit wider than your hips, toes turned out.",
+      "Hold a door frame or solid post if you need help balancing."
+    ],
+    "steps": [
+      "Sit down as low as you comfortably can with your heels on the floor.",
+      "Bring your elbows inside your knees and gently press the knees outwards.",
+      "Lift your chest and stay there, relaxed.",
+      "Stand up slowly, using your support if needed."
+    ],
+    "breathing": "Take long, slow breaths into your belly.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Heels come up",
+        "fix": "Widen your feet, or rest your heels on a folded towel for now."
+      },
+      {
+        "fault": "Rounding into a tight curl",
+        "fix": "Hold the support and lift your chest a little."
+      },
+      {
+        "fault": "Knees collapse inwards",
+        "fix": "Use your elbows to keep them in line with your toes."
+      }
+    ],
+    "safety": [
+      "Stop if a knee, hip or ankle hurts sharply.",
+      "If your legs go numb or you feel light headed as you rise, hold on and stand more slowly."
+    ],
+    "warmUp": [
+      "ankle-dorsiflexion",
+      "glute-bridge"
+    ],
+    "readyCheck": [
+      "3 sets of 45 seconds in one session",
+      "You stay down with flat heels without holding on",
+      "You can breathe calmly the whole time"
+    ],
+    "easier": [],
+    "harder": []
+  },
+  {
+    "id": "shoulder-dislocate",
+    "name": "Shoulder pass-through",
+    "category": "mobility",
+    "equipment": [
+      "band"
+    ],
+    "level": 2,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Front shoulders"
+      ],
+      "secondary": [
+        "Chest",
+        "Upper back",
+        "Side shoulders"
+      ]
+    },
+    "setup": [
+      "Hold a long band in front of your thighs.",
+      "Take a very wide grip, palms down.",
+      "Stand tall with your stomach lightly braced."
+    ],
+    "steps": [
+      "With straight arms, raise the band slowly up and over your head.",
+      "Carry on behind you as far as is comfortable, letting the band stretch if it needs to.",
+      "Come back along the same path to your thighs."
+    ],
+    "breathing": "Breathe in as the band goes up, breathe out as it travels behind and returns.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Grip too narrow",
+        "fix": "Slide your hands further apart until the movement is smooth."
+      },
+      {
+        "fault": "Arching the back to get over",
+        "fix": "Keep your ribs down and use a wider grip."
+      },
+      {
+        "fault": "One arm goes first",
+        "fix": "Move slowly so both hands pass overhead together."
+      }
+    ],
+    "safety": [
+      "Never force the range. Stop on sharp pain, pinching or tingling in the shoulder or arm.",
+      "Check the band is not frayed and hold it firmly so it cannot spring free."
+    ],
+    "warmUp": [
+      "cat-cow",
+      "band-pull-apart"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps in one session",
+      "You pass through without bending your elbows",
+      "Your grip can stay the same for every rep"
+    ],
+    "easier": [],
+    "harder": []
+  },
+  {
+    "id": "ankle-dorsiflexion",
+    "name": "Knee-to-wall ankle drill",
+    "category": "mobility",
+    "equipment": [
+      "wall"
+    ],
+    "level": 1,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": true,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Calves"
+      ],
+      "secondary": [
+        "Quads"
+      ]
+    },
+    "setup": [
+      "Stand facing a wall with one foot forward, a few finger widths away from it.",
+      "Place your hands on the wall and step the other foot back for balance."
+    ],
+    "steps": [
+      "Keeping your front heel down, bend that knee towards the wall.",
+      "Touch the wall lightly with your knee, then straighten again.",
+      "If that is easy, move your foot back a little. If the heel lifts, move closer.",
+      "Complete the reps, then change feet."
+    ],
+    "breathing": "Breathe out as the knee goes forward and in as it returns.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Front heel pops up",
+        "fix": "Bring your foot closer to the wall until it stays flat."
+      },
+      {
+        "fault": "Knee drifts inwards",
+        "fix": "Aim it over your second and third toes."
+      },
+      {
+        "fault": "Turning the foot out to reach further",
+        "fix": "Point your toes straight at the wall."
+      }
+    ],
+    "safety": [
+      "A gentle stretch is fine, but stop for a sharp or pinching pain at the front of the ankle.",
+      "Do it on a floor that will not let your feet slide."
+    ],
+    "warmUp": [
+      "calf-raise"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps each side in one session",
+      "Your heel stays planted on each touch",
+      "The two ankles reach a similar distance"
+    ],
+    "easier": [],
+    "harder": []
+  }
+]
