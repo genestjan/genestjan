@@ -23,12 +23,19 @@ export function Stepper({ label, value, onChange, min = 0, max = 999, step = 1, 
   const set = (v: number) => onChange(Math.min(max, Math.max(min, v)))
   return <div class="stepper" role="group" aria-label={label}><button class="btn" aria-label={`${label}: less`} onClick={() => set(value - step)}><Icon name="minus" /></button><output class="num">{value}<small style="font-size:.45em"> {unit}</small></output><button class="btn" aria-label={`${label}: more`} onClick={() => set(value + step)}><Icon name="plus" /></button></div>
 }
-/** Progress ring, 0 to 1. */
-export function Ring({ value, size = 260, children, tone = 'var(--red)' }: { value: number; size?: number; children?: ComponentChildren; tone?: string }) {
-  const r = 46, c = 2 * Math.PI * r
-  return <div style={`position:relative;width:min(100%,${size}px);aspect-ratio:1;margin:auto;display:grid;place-items:center;text-align:center`}>
-    <svg viewBox="0 0 100 100" aria-hidden="true" style="position:absolute;inset:0;transform:rotate(-90deg)"><circle cx="50" cy="50" r={r} fill="none" stroke="var(--panel2)" stroke-width="6" /><circle cx="50" cy="50" r={r} fill="none" stroke={tone} stroke-width="6" stroke-linecap="round" stroke-dasharray={`${Math.max(0, Math.min(1, value)) * c} ${c}`} /></svg>
-    <div style="position:relative">{children}</div></div>
+const R = 43, ROUND = 2 * Math.PI * R
+const TICKS = [...Array(25)].flatMap((_, i) => [1, -1].map(side => { const a = (i - 12) * .055, x = side * Math.cos(a), y = Math.sin(a), out = i % 6 ? 52.5 : 54.5; return `M${50 + x * 50.5} ${50 + y * 50.5}L${50 + x * out} ${50 + y * out}` })).join('')
+/** Progress ring, 0 to 1, with the two gauges from the design sheet. */
+export function Ring({ value, size = 260, children, tone }: { value: number; size?: number; children?: ComponentChildren; tone?: string }) {
+  const v = Math.max(0, Math.min(1, value)), stroke = tone ?? 'url(#ring-fire)', dash = `${v * ROUND} ${ROUND}`
+  return <div class="hud" style={`width:min(100%,${size}px)`}>
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="ring-fire" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb347" /><stop offset=".45" stop-color="#ff5a2b" /><stop offset="1" stop-color="#e5162a" /></linearGradient></defs>
+      <path d={TICKS} stroke={tone ?? 'var(--red)'} stroke-width=".7" opacity=".55" />
+      <circle cx="50" cy="50" r={R} fill="none" stroke="var(--panel2)" stroke-width="7" /><circle cx="50" cy="50" r="37.5" fill="none" stroke="var(--line)" stroke-width=".5" />
+      {v > 0 && <g transform="rotate(-90 50 50)" fill="none" stroke-linecap="round" stroke-dasharray={dash}><circle cx="50" cy="50" r={R} stroke={stroke} stroke-width="11" opacity=".22" /><circle cx="50" cy="50" r={R} stroke={stroke} stroke-width="7" /></g>}
+    </svg>
+    <div>{children}</div></div>
 }
 export const clock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 export const amount = (v: number, m: 'Reps' | 'Seconds') => (m === 'Reps' ? `${v} ${v === 1 ? 'rep' : 'reps'}` : `${v} s`)

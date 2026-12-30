@@ -1,0 +1,13 @@
+/* One look = eight colours. b1 and b2: the button, white text on both. a: glow. ad, al: text on dark and on light. e, l: the hot end of bars. */
+:root{--b1:#e5162a;--b2:#a60014;--a:#ff2a33;--ad:#ff6d72;--al:#b3000f;--e:#ff6a2b;--l:#ffb347;--sys:255 42 51}
+:root[data-skin=azure]{--b1:#1267d8;--b2:#083a94;--a:#2f9bff;--ad:#6db9ff;--al:#0b4fae;--e:#27c4ff;--l:#b5f0ff;--sys:47 140 255}
+:root[data-skin=violet]{--b1:#7a35e0;--b2:#46149c;--a:#a05cff;--ad:#c39bff;--al:#5f1fc0;--e:#e05cff;--l:#ffc2fb;--sys:150 80 255}
+:root[data-skin=jade]{--b1:#0a7d4f;--b2:#034c33;--a:#18d186;--ad:#4fe3a6;--al:#04633d;--e:#7ef06a;--l:#e8ffb0;--sys:24 200 130}
+:root[data-skin=gold]{--b1:#98660a;--b2:#5e3a00;--a:#ffbe3b;--ad:#ffcf6b;--al:#7a4c00;--e:#ffd75e;--l:#fff6cf;--sys:240 170 40}
+:root[data-skin=steel]{--b1:#556277;--b2:#2d3748;--a:#aebcd2;--ad:#c5d0e2;--al:#3e4a5e;--e:#dbe6f7;--l:#ffffff;--sys:150 170 200}
+:root[data-skin=rose]{--b1:#d01c74;--b2:#86074a;--a:#ff4fa3;--ad:#ff8cc2;--al:#a30a58;--e:#ff8f8f;--l:#ffe0c2;--sys:255 70 150}
+:root[data-skin=magma]{--b1:#c9430a;--b2:#7f1f00;--a:#ff6a1f;--ad:#ff9560;--al:#9c3000;--e:#ffc02e;--l:#fff0a6;--sys:255 100 30}
+:root[data-skin=ice]{--b1:#0c7488;--b2:#054353;--a:#52e2f5;--ad:#7eeafa;--al:#075a6b;--e:#c0f7ff;--l:#ffffff;--sys:80 210 235}
+:root[data-skin=venom]{--b1:#53780b;--b2:#2d4700;--a:#b4f02c;--ad:#c6f565;--al:#3f5e00;--e:#f3ff5e;--l:#ffffd0;--sys:160 220 40}
+:root[data-skin=abyss]{--b1:#2c3fbe;--b2:#141c6e;--a:#5b76ff;--ad:#94a6ff;--al:#25349c;--e:#22d5c4;--l:#c8fff1;--sys:80 100 255}
+:root[data-skin=eclipse]{--b1:#8c1d5b;--b2:#2b1056;--a:#ff5a7e;--ad:#ff8fa8;--al:#7d1350;--e:#ff9a3c;--l:#ffe27a;--sys:210 50 130}

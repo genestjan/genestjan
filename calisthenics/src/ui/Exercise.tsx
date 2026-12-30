@@ -15,7 +15,7 @@ export function StateTag({ id }: { id: string }) { const s = treeStates().get(id
 /** Still picture for cards. Falls back to the logo when there is no open picture. */
 export function Thumb({ id }: { id: string }) {
   const m = offlineClip(id), src = m?.poster ?? (m?.type === 'drawing' ? m.source : null)
-  return <span class="thumb">{src ? <img src={`${import.meta.env.BASE_URL}${src}`} alt="" loading="lazy" decoding="async" /> : <Badge size={40} />}</span>
+  return <span class="thumb">{src ? <img src={`${import.meta.env.BASE_URL}${src}`} alt="" class="art" loading="lazy" decoding="async" /> : <Badge size={40} />}</span>
 }
 /** Choose one exercise. Used by the builder and by swap. */
 export function ExercisePicker({ title = 'Choose an exercise', onPick, onClose }: { title?: string; onPick(id: string): void; onClose(): void }) {

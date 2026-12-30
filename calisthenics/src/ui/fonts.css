@@ -1,5 +1,5 @@
 @font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../brand/fonts/barlow-700.woff2) format("woff2")}
 @font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../brand/fonts/barlow-500.woff2) format("woff2")}
+/* Headings, big numbers and buttons. */
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../brand/fonts/barlow-condensed-700.woff2) format("woff2")}
 @font-face{font-family:Orbitron;font-weight:600;font-display:swap;src:url(../brand/fonts/orbitron-600.woff2) format("woff2")}
-/* Orbitron's 7 reads like a hook and its digits have different widths, so numbers in headings and timers use Barlow. */
-@font-face{font-family:Orbitron;font-weight:600;font-display:swap;src:url(../brand/fonts/barlow-700.woff2) format("woff2");unicode-range:U+30-39}

@@ -46,7 +46,7 @@ export const toggleFavourite = (id: string) => state.favourites.some(f => f.id =
   : (row => save(db.put('favourites', row), () => { state.favourites = [...state.favourites, row] }))({ id, atMs: Date.now() })
 export const setOverrides = (rows: Override[]) => save(db.put('overrides', ...rows), () => { for (const r of rows) state.overrides = upsert(state.overrides, r, 'exerciseId') })
 export const removeOverride = (id: string) => save(db.remove('overrides', id), () => { state.overrides = state.overrides.filter(o => o.exerciseId !== id) })
-export const saveCheckIn = (row: CheckIn) => save(db.put('checkins', row), () => { state.checkins = upsert(state.checkins, row, 'day') })
+export const saveCheckIn = (row: CheckIn) => save(db.put('checkins', { ill: false, ...row }), () => { state.checkins = upsert(state.checkins, { ill: false, ...row }, 'day') })
 export const saveRoutine = (row: Program) => save(db.put('routines', row), () => { state.routines = upsert(state.routines, row, 'id') })
 export const deleteRoutine = (id: string) => save(db.remove('routines', id), () => { state.routines = state.routines.filter(r => r.id !== id) })
 export const restore = (d: BackupData) => save(db.replaceAll(d), () => { Object.assign(state, d, { settings: { ...defaults, ...d.settings[0] }, live: null }) })

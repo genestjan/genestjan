@@ -16,7 +16,7 @@ const data = (): Omit<BackupData, 'settings'> => ({
   routines: [{ id: 'mine', name: 'My push', goal: '', level: 1, daysPerWeek: 1, equipment: [], days: [{ name: 'Press', blocks: [{ kind: 'Straight', rounds: 3, durationSec: 0, workSec: 0, restSec: 0, items: [{ exerciseId: 'push-up', measure: 'Reps', target: 10, perSide: false, tempo: null, restSec: 60 }] }] }] }],
   favourites: [{ id: 'push-up', atMs: 5 }],
   overrides: [{ exerciseId: 'squat', state: 'Mastered', atMs: 6, reason: 'User' }],
-  checkins: [{ day: '2026-12-29', sleep: 4, soreness: 2, energy: 3 }],
+  checkins: [{ day: '2026-12-29', sleep: 4, soreness: 2, energy: 3, ill: false }],
 })
 const asFile = (name: string, body: string | Buffer) => ({ name, mimeType: 'application/json', buffer: Buffer.from(body) })
 const fileWith = (d: Partial<BackupData>, more: object = {}) => JSON.stringify({ app: 'calisthenics', schemaVersion: 1, exportedAt: 1_800_000_000_000, data: { settings: [], sets: [], sessions: [], routines: [], favourites: [], overrides: [], checkins: [], ...d }, ...more })

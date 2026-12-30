@@ -1,5 +1,6 @@
 import { render } from 'preact'
 import { useState } from 'preact/hooks'
+import './ui/skins.css'
 import './ui/theme.css'
 import './ui/fonts.css'
 import './video/player.css'
