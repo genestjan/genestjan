@@ -1,0 +1,274 @@
+namespace engine
+
+// Totals, streaks, XP and trophies from the logged sets. Rules: docs/TRAINING_RULES.md, section 6.
+
+const SET_XP: u64 = 10
+const CLEAN_XP: u64 = 5
+const DAY_XP_CAP: u64 = 300
+const MASTERY_XP: u64 = 100
+/// Two days off at most between training days of one chain.
+const CHAIN_GAP: i64 = 3
+
+@derive(std.Json)
+pub struct SummaryReq { nodes: Vec<Node>, logs: Vec<SetLog>, today: str }
+
+@derive(std.Json)
+pub struct DayVolume { day: str, reps: u64, seconds: u64, sets: u64, sessions: u64 }
+
+@derive(std.Json)
+pub struct Week { monday: str, reps: u64, seconds: u64, sets: u64, days: u64 }
+
+@derive(std.Json)
+pub struct Best { exerciseId: str, measure: Measure, value: u64, day: str, weight: f64 }
+
+@derive(Copy, std.Json)
+pub struct Today { mobilitySets: u64, goal: u64 }
+
+@derive(Copy, std.Json)
+pub struct WeekGoal { trainingDays: u64, goal: u64 }
+
+@derive(std.Json)
+pub struct Trophy { id: str, earned: bool, day: Option<str> }
+
+@derive(std.Json)
+pub struct Summary {
+    days: Vec<DayVolume>
+    weeks: Vec<Week>
+    bests: Vec<Best>
+    streak: u64
+    bestStreak: u64
+    streakAlive: bool
+    sessions: u64
+    xp: u64
+    level: u64
+    levelXp: u64
+    nextLevelXp: u64
+    today: Today
+    week: WeekGoal
+    trophies: Vec<Trophy>
+}
+
+/// Running totals for one day.
+@derive(Copy)
+priv struct Tally { day: i64, reps: u64, seconds: u64, sets: u64, sessions: u64, xp: u64 }
+
+/// Positions of the sets in day order. Sets of one day stay together.
+priv fn tally_days(nodes: Vec<Node>, index: Map<str, u64>, logs: Vec<SetLog>, days: Vec<i64>) -> Vec<Tally> {
+    let slots: Map<i64, u64> = []
+    let out: Vec<Tally> = []
+    let seen: Map<str, bool> = []
+    for i in 0..logs.len() {
+        let next = out.len()
+        let at = slots.lookup(days[i]) ?? next
+        if at == next {
+            slots.insert(days[i], at)
+            out.push(Tally { day: days[i], reps: 0, seconds: 0, sets: 0, sessions: 0, xp: 0 })
+        }
+        // a Both set of a one-sided exercise was done on each side
+        let each: u64 = if logs[i].side == .Both && index.lookup(logs[i].exerciseId) is .Some(n) && nodes[n].perSide { 2 } else { 1 }
+        if logs[i].measure == .Reps {
+            out[at].reps += logs[i].value * each
+        } else {
+            out[at].seconds += logs[i].value * each
+        }
+        out[at].sets += 1
+        out[at].xp += if logs[i].form == .Clean { SET_XP + CLEAN_XP } else { SET_XP }
+        let key = "${days[i]}|${logs[i].sessionId}"
+        if !seen.contains(key) {
+            seen.insert(key, true)
+            out[at].sessions += 1
+        }
+    }
+    out.sort_by { a, b => a.day.cmp(b.day) }
+    out
+}
+
+/// The day of each session's first set, earliest session first.
+priv fn session_starts(logs: Vec<SetLog>, days: Vec<i64>) -> Vec<i64> {
+    let slots: Map<str, u64> = []
+    let out: Vec<i64> = []
+    for i in 0..logs.len() {
+        let next = out.len()
+        let at = slots.lookup(logs[i].sessionId) ?? next
+        if at == next {
+            slots.insert(logs[i].sessionId.clone(), at)
+            out.push(days[i])
+        } else if days[i] < out[at] {
+            out[at] = days[i]
+        }
+    }
+    out.sort()
+    out
+}
+
+priv fn week_totals(tallies: Vec<Tally>) -> Vec<Week> {
+    let out: Vec<Week> = []
+    let last: i64 = 0
+    for i in 0..tallies.len() {
+        let monday = monday_of(tallies[i].day)
+        if out.len() == 0 || monday != last {
+            out.push(Week { monday: day_text(monday), reps: 0, seconds: 0, sets: 0, days: 0 })
+            last = monday
+        }
+        let w = out.len() - 1
+        out[w].reps += tallies[i].reps
+        out[w].seconds += tallies[i].seconds
+        out[w].sets += tallies[i].sets
+        out[w].days += 1
+    }
+    out
+}
+
+priv fn bests(nodes: Vec<Node>, index: Map<str, u64>, logs: Vec<SetLog>, days: Vec<i64>) -> Vec<Best> {
+    let value: Vec<u64> = []
+    let on: Vec<i64> = []
+    let weight: Vec<f64> = []
+    let found: Vec<bool> = []
+    for _ in 0..nodes.len() {
+        value.push(0)
+        on.push(0)
+        weight.push(0.0)
+        found.push(false)
+    }
+    for i in 0..logs.len() {
+        let .Some(n) = index.lookup(logs[i].exerciseId) else { continue }
+        if !counts(logs[i], nodes[n]) {
+            continue
+        }
+        if !found[n] || logs[i].value > value[n] || (logs[i].value == value[n] && days[i] < on[n]) {
+            found[n] = true
+            value[n] = logs[i].value
+            on[n] = days[i]
+        }
+        if logs[i].load.kind == .Weight && logs[i].load.amount > weight[n] {
+            weight[n] = logs[i].load.amount
+        }
+    }
+    let out: Vec<Best> = []
+    for n in 0..nodes.len() {
+        if found[n] {
+            out.push(Best { exerciseId: nodes[n].id.clone(), measure: nodes[n].measure, value: value[n], day: day_text(on[n]), weight: weight[n] })
+        }
+    }
+    out
+}
+
+/// Whole part of the square root.
+pub fn whole_root(n: u64) -> u64 {
+    let low: u64 = 0
+    let high: u64 = 4_294_967_295
+    while low < high {
+        let mid = low + (high - low + 1) / 2
+        if mid <= n / mid {
+            low = mid
+        } else {
+            high = mid - 1
+        }
+    }
+    low
+}
+
+priv fn trophy(id: str, day: Option<i64>) -> Trophy {
+    let text: Option<str> = if day is .Some(d) { .Some(day_text(d)) } else { .None }
+    Trophy { id: id.clone(), earned: day.is_some(), day: text }
+}
+
+priv fn mastered_on(index: Map<str, u64>, found: Vec<Record>, id: str) -> Option<i64> {
+    let .Some(n) = index.lookup(id) else { return .None }
+    if found[n].mastered { .Some(found[n].day) } else { .None }
+}
+
+/// The first day with a counting pull-up of at least one rep.
+priv fn first_pull_up(nodes: Vec<Node>, index: Map<str, u64>, logs: Vec<SetLog>, days: Vec<i64>) -> Option<i64> {
+    let .Some(n) = index.lookup("pull-up") else { return .None }
+    let first: Option<i64> = .None
+    for i in 0..logs.len() {
+        if logs[i].exerciseId != "pull-up" || logs[i].value == 0 || !counts(logs[i], nodes[n]) {
+            continue
+        }
+        let earlier = if first is .Some(f) { days[i] < f } else { true }
+        if earlier {
+            first = .Some(days[i])
+        }
+    }
+    first
+}
+
+pub fn summary(req: SummaryReq) -> Summary fails { Fault } {
+    let index = check_nodes(req.nodes)?
+    let days = check_logs(req.logs)?
+    let today = parse_day(req.today, "today")?
+    let tallies = tally_days(req.nodes, index, req.logs, days)
+    let found = records(req.nodes, group_sets(req.nodes, index, req.logs, days))
+
+    let chain: u64 = 0
+    let longest: u64 = 0
+    let previous: i64 = 0
+    let week7: Option<i64> = .None
+    let month30: Option<i64> = .None
+    let xp: u64 = 0
+    let mobility: u64 = 0
+    let this_week: u64 = 0
+    let daily: Vec<DayVolume> = []
+    for i in 0..tallies.len() {
+        let day = tallies[i].day
+        chain = if i > 0 && day - previous <= CHAIN_GAP { chain + 1 } else { 1 }
+        previous = day
+        if chain > longest {
+            longest = chain
+        }
+        if chain == 7 && week7.is_none() {
+            week7 = .Some(day)
+        }
+        if chain == 30 && month30.is_none() {
+            month30 = .Some(day)
+        }
+        xp += std.num.min(tallies[i].xp, DAY_XP_CAP)
+        if monday_of(day) == monday_of(today) {
+            this_week += 1
+        }
+        daily.push(DayVolume { day: day_text(day), reps: tallies[i].reps, seconds: tallies[i].seconds, sets: tallies[i].sets, sessions: tallies[i].sessions })
+    }
+    for i in 0..found.len() {
+        if found[i].mastered {
+            xp += MASTERY_XP
+        }
+    }
+    for i in 0..req.logs.len() {
+        if days[i] == today && index.lookup(req.logs[i].exerciseId) is .Some(n) && req.nodes[n].category == .Mobility {
+            mobility += 1
+        }
+    }
+    let alive = tallies.len() > 0 && today - previous <= CHAIN_GAP
+    let root = whole_root(xp / 100)
+    let starts = session_starts(req.logs, days)
+    let first: Option<i64> = if starts.len() > 0 { .Some(starts[0]) } else { .None }
+    let ten: Option<i64> = if starts.len() >= 10 { .Some(starts[9]) } else { .None }
+    let fifty: Option<i64> = if starts.len() >= 50 { .Some(starts[49]) } else { .None }
+    Summary {
+        days: daily
+        weeks: week_totals(tallies)
+        bests: bests(req.nodes, index, req.logs, days)
+        streak: if alive { chain } else { 0 }
+        bestStreak: longest
+        streakAlive: alive
+        sessions: starts.len()
+        xp: xp
+        level: root + 1
+        levelXp: root * root * 100
+        nextLevelXp: (root + 1) * (root + 1) * 100
+        today: Today { mobilitySets: mobility, goal: 1 }
+        week: WeekGoal { trainingDays: this_week, goal: 3 }
+        trophies: [
+            trophy("first-session", first)
+            trophy("sessions-10", ten)
+            trophy("sessions-50", fifty)
+            trophy("streak-7", week7)
+            trophy("streak-30", month30)
+            trophy("iron-grip", mastered_on(index, found, "dead-hang"))
+            trophy("first-pull-up", first_pull_up(req.nodes, index, req.logs, days))
+            trophy("levitator", mastered_on(index, found, "l-sit"))
+            trophy("upside-down", mastered_on(index, found, "wall-handstand"))
+        ]
+    }
+}

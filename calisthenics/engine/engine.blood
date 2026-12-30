@@ -25,6 +25,34 @@ pub fn respond(input: [u8]) -> str {
                 let req = std.json.decode<With<StepReq>>(text)?.data
                 accept(std.json.encode(step_session(req)?))
             }
+            "tree.states" => {
+                let req = std.json.decode<With<TreeReq>>(text)?.data
+                accept(std.json.encode(tree_states(req)?))
+            }
+            "place" => {
+                let req = std.json.decode<With<PlaceReq>>(text)?.data
+                accept(std.json.encode(place(req)?))
+            }
+            "progress.summary" => {
+                let req = std.json.decode<With<SummaryReq>>(text)?.data
+                accept(std.json.encode(summary(req)?))
+            }
+            "progress.suggest" => {
+                let req = std.json.decode<With<SuggestReq>>(text)?.data
+                accept(std.json.encode(suggest(req)?))
+            }
+            "content.check" => {
+                let req = std.json.decode<With<ContentReq>>(text)?.data
+                accept(std.json.encode(content_check(req)?))
+            }
+            "backup.check" => {
+                let req = std.json.decode<With<BackupReq>>(text)?.data
+                accept(std.json.encode(backup_check(req)?))
+            }
+            "export.csv" => {
+                let req = std.json.decode<With<CsvReq>>(text)?.data
+                accept(std.json.encode(export_csv(req)?))
+            }
             _ => refuse(Fault { code: "unknown_op", path: "op", message: "The engine does not know this request." })
         }
     } catch {

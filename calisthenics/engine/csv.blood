@@ -1,0 +1,75 @@
+namespace engine
+
+// The logged sets as a spreadsheet file: RFC 4180, and no cell can start a formula.
+
+const HEADER: str = "date,time_utc,exercise,exercise_id,measure,value,side,tempo,load_kind,load_amount,rpe,form,note,session_id"
+
+@derive(std.Json)
+pub struct CsvReq { nodes: Vec<Node>, logs: Vec<SetLog> }
+
+@derive(std.Json)
+pub struct CsvReply { csv: str }
+
+/// A text cell. A leading apostrophe stops a spreadsheet reading it as a formula.
+pub fn text_cell(s: str) -> str {
+    let risky = s.starts_with("=") || s.starts_with("+") || s.starts_with("-") || s.starts_with("@") || s.starts_with("\t") || s.starts_with("\r")
+    let safe: str = if risky { "'$s" } else { s.clone() }
+    if safe.contains(",") || safe.contains("\"") || safe.contains("\r") || safe.contains("\n") {
+        let doubled = safe.replace("\"", "\"\"")
+        return "\"$doubled\""
+    }
+    safe
+}
+
+/// 10 rather than 10.0.
+priv fn number(x: f64) -> str {
+    let whole = x.to_u64()
+    if whole.to_f64() == x { "$whole" } else { "$x" }
+}
+
+priv fn two(n: u64) -> str { if n < 10 { "0$n" } else { "$n" } }
+
+priv fn clock(at_ms: u64) -> str {
+    let sec = at_ms % 86_400_000 / 1_000
+    "${two(sec / 3_600)}:${two(sec % 3_600 / 60)}:${two(sec % 60)}"
+}
+
+priv fn csv_row(log: SetLog, name: str) -> str {
+    let measure: str = if log.measure == .Reps { "Reps" } else { "Seconds" }
+    let side: str = match log.side { .Both => "Both", .Left => "Left", .Right => "Right" }
+    let tempo: str = if log.tempo is .Some(t) { "${t.down}-${t.pause}-${t.up}-${t.top}" } else { "" }
+    let kind: str = match log.load.kind { .Unloaded => "None", .Weight => "Weight", .Band => "Band" }
+    let effort: str = if log.rpe == 0.0 { "" } else { number(log.rpe) }
+    let form: str = match log.form { .Clean => "Clean", .Ok => "Ok", .BrokeDown => "BrokeDown" }
+    let cells: Vec<str> = [
+        text_cell(log.day), clock(log.atMs), text_cell(name), text_cell(log.exerciseId), measure, "${log.value}", side, tempo
+        kind, number(log.load.amount), effort, form, text_cell(log.note), text_cell(log.sessionId)
+    ]
+    std.text.join(cells, ",")
+}
+
+/// One row a set, oldest first.
+pub fn export_csv(req: CsvReq) -> CsvReply fails { Fault } {
+    let index = check_nodes(req.nodes)?
+    let _ = check_logs(req.logs)?
+    let order: Vec<u64> = []
+    for i in 0..req.logs.len() {
+        order.push(i)
+    }
+    order.sort_by { a, b =>
+        let by_time = req.logs[a].atMs.cmp(req.logs[b].atMs)
+        if by_time == .Equal { a.cmp(b) } else { by_time }
+    }
+    let out = std.bytes.Bytes.new()
+    out.push_str(HEADER)
+    out.push_str("\r\n")
+    for k in 0..order.len() {
+        let i = order[k]
+        let name: str = if index.lookup(req.logs[i].exerciseId) is .Some(n) { req.nodes[n].name.clone() } else { "" }
+        out.push_str(csv_row(req.logs[i], name))
+        out.push_str("\r\n")
+    }
+    let written = try out.to_str()
+    let .Ok(csv) = written else { fail Fault { code: "bad_text", path: "", message: "The file could not be written." } }
+    CsvReply { csv: csv }
+}

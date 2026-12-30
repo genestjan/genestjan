@@ -1,0 +1,42 @@
+namespace engine
+
+priv fn codes(exercises: Vec<Node>, programs: Vec<Program>) -> Vec<str> fails { Fault } {
+    let out: Vec<str> = []
+    let found = content_check(ContentReq { exercises: exercises.clone(), programs: programs.clone() })?.problems
+    for i in 0..found.len() {
+        out.push(found[i].code.clone())
+    }
+    out
+}
+
+priv fn programme(items: Vec<Item>, rounds: u64) -> Program {
+    Program { id: "p", name: "P", goal: "", level: 1, daysPerWeek: 3, equipment: [], days: [Day { name: "d", blocks: [Block { kind: .Straight, rounds: rounds, items: items.clone() }] }] }
+}
+
+priv fn item_of(id: str, target: u64) -> Item { Item { exerciseId: id.clone(), measure: .Reps, target: target, tempo: .None } }
+
+test "good content has no problems" {
+    assert codes(kit_nodes(), [programme([item_of("push-up", 8)], 3)])?.len() == 0
+}
+
+test "every kind of fault is reported as data" {
+    let nodes: Vec<Node> = [
+        kit_node("a", .Push, 1, [], ["b"])
+        kit_node("b", .Push, 1, [], ["a"])
+        kit_node("b", .Push, 1, [], [])
+        kit_node("c", .Push, 1, [], ["gone", "high"])
+        kit_node("high", .Push, 9, [], [])
+    ]
+    nodes[4].mastery.sets = 0
+    nodes[4].mastery.target = 0
+    let found = codes(nodes, [programme([item_of("nope", 8)], 0), programme([item_of("a", 0)], 1)])?
+    assert found == ["duplicate_id", "unknown_requirement", "level_order", "zero_mastery", "zero_mastery", "cycle", "unknown_exercise", "bad_rounds", "duplicate_id", "bad_item"]
+}
+
+test "a cycle is named, and a block is named where it sits" {
+    let nodes: Vec<Node> = [kit_node("a", .Push, 1, [], ["b"]), kit_node("b", .Push, 1, [], ["a"])]
+    let cycle = content_check(ContentReq { exercises: nodes.clone(), programs: [] })?.problems
+    assert cycle[0].message.contains("a > b > a")
+    let bad = content_check(ContentReq { exercises: kit_nodes(), programs: [programme([], 1)] })?.problems
+    assert bad[0].path == "programs[0].days[0].blocks[0].items"
+}

@@ -1,0 +1,83 @@
+namespace engine
+
+// Saved sample files. They stay here for good: every later version must still read them.
+
+const V0_SAMPLE: str = r#"{"app":"calisthenics","schemaVersion":0,"exportedAt":1700000000000,"data":{"sets":[{"id":"a","ex":"push-up","reps":10,"date":"2026-03-02","ts":1700000000000}]}}"#
+
+const V1_SAMPLE: str = r#"{"app":"calisthenics","schemaVersion":1,"exportedAt":1800000000000,"data":{
+"settings":[{"id":"main","theme":"dark","units":"kg","sound":true,"haptics":false,"autoRest":true,"restSec":90,"equipment":["pull-up-bar"],"onboardedAt":1,"safetyAcceptedAt":2}],
+"sets":[{"id":"s1","sessionId":"x","exerciseId":"push-up","day":"2026-03-02","atMs":1800000000000,"measure":"Reps","value":12,"side":"Both","tempo":{"down":3,"pause":1,"up":1,"top":0},"load":{"kind":"Weight","amount":2.5},"rpe":8,"form":"Clean","note":"Zoë 💪"}],
+"sessions":[{"id":"x","programId":"","dayIndex":0,"day":"2026-03-02","startedAtMs":1,"endedAtMs":2,"status":"Done","note":""}],
+"routines":[{"id":"r","name":"Mine","goal":"","level":1,"daysPerWeek":2,"equipment":[],"days":[{"name":"d","blocks":[{"kind":"Straight","rounds":3,"durationSec":0,"workSec":0,"restSec":0,"items":[{"exerciseId":"push-up","measure":"Reps","target":8,"perSide":false,"tempo":null,"restSec":60}]}]}]}],
+"favourites":[{"id":"push-up","atMs":3}],
+"overrides":[{"exerciseId":"push-up","state":"Training","atMs":4,"reason":"User"}],
+"checkins":[{"day":"2026-03-02","sleep":3,"soreness":2,"energy":4}]}}"#
+
+priv fn read(text: str) -> BackupReply fails { Fault } { backup_check(BackupReq { text: text.clone() })? }
+
+/// "code path" of the refusal, or "accepted".
+priv fn refusal(text: str) -> str {
+    let r = try read(text)
+    if r is .Err(f) {
+        "${f.code} ${f.path}"
+    } else {
+        "accepted"
+    }
+}
+
+priv fn changed(from: str, to: str) -> str { refusal(V1_SAMPLE.replace(from, to)) }
+
+test "the version 1 sample is read whole" {
+    let r = read(V1_SAMPLE.clone())?
+    assert r.fromVersion == 1 && r.backup.schemaVersion == 1
+    assert r.counts.sets == 1 && r.counts.settings == 1 && r.counts.checkins == 1 && r.counts.routines == 1
+    assert r.backup.data.sets[0].note == "Zoë 💪" && r.backup.data.sets[0].load.amount == 2.5
+}
+
+test "the version 0 sample is moved forward" {
+    let r = read(V0_SAMPLE.clone())?
+    assert r.fromVersion == 0 && r.backup.schemaVersion == 1 && r.counts.sets == 1 && r.counts.settings == 0
+    let s = r.backup.data.sets[0].clone()
+    assert s.sessionId == "v0-2026-03-02" && s.exerciseId == "push-up" && s.value == 10 && s.atMs == 1_700_000_000_000
+    assert s.measure == .Reps && s.side == .Both && s.load.kind == .Unloaded && s.rpe == 0.0 && s.form == .Clean && s.note == ""
+}
+
+test "files that are not ours are refused" {
+    assert refusal("") == "not_json "
+    assert refusal("hello") == "not_json "
+    assert refusal("{\"app\":\"calisthenics\"} x") == "not_json "
+    assert refusal("[1]") == "wrong_app app"
+    assert refusal("{}") == "wrong_app app"
+    assert refusal("{\"app\":5}") == "wrong_app app"
+    assert refusal("{\"app\":\"other\"}") == "wrong_app app"
+    assert refusal("{\"app\":\"calisthenics\"}") == "no_version schemaVersion"
+    assert refusal("{\"app\":\"calisthenics\",\"schemaVersion\":2,\"data\":7}") == "newer_version schemaVersion"
+    assert refusal("{\"app\":\"calisthenics\",\"schemaVersion\":1,\"exportedAt\":1}") == "bad_backup data"
+}
+
+test "each bad row is named" {
+    assert changed("\"value\":12", "\"value\":1001") == "bad_value data.sets[0].value"
+    assert changed("\"value\":12", "\"value\":-1") == "bad_row data.sets[0].value"
+    assert changed("\"rpe\":8", "\"rpe\":11") == "bad_rpe data.sets[0].rpe"
+    assert changed("\"amount\":2.5", "\"amount\":501") == "bad_load data.sets[0].load.amount"
+    assert changed("\"day\":\"2026-03-02\",\"atMs\"", "\"day\":\"2026-02-30\",\"atMs\"") == "bad_day data.sets[0].day"
+    assert changed("\"id\":\"s1\"", "\"id\":\"\"") == "empty_id data.sets[0].id"
+    assert changed("\"sleep\":3", "\"sleep\":6") == "bad_checkin data.checkins[0]"
+    assert changed("\"target\":8", "\"target\":1001") == "bad_value data.routines[0].days[0].blocks[0].items[0].target"
+    assert changed("{\"id\":\"push-up\",\"atMs\":3}", "{\"id\":\"p\",\"atMs\":3},{\"id\":\"p\",\"atMs\":3}") == "duplicate_id data.favourites[1].id"
+    assert changed("\"favourites\"", "\"other\"") == "bad_backup data.favourites"
+}
+
+test "a note may be 500 characters, counted as characters" {
+    let long = "💪".repeat(500)
+    assert changed("Zoë 💪", long) == "accepted"
+    assert changed("Zoë 💪", "${long}a") == "note_too_long data.sets[0].note"
+}
+
+test "a routine may have 200 blocks" {
+    let one = "{\"kind\":\"Straight\",\"items\":[]}"
+    let many: Vec<str> = Vec.filled(200, one)
+    let head = "\"days\":[{\"name\":\"d\",\"blocks\":["
+    let at_limit = std.text.join(many, ",")
+    assert changed(head, "${head}${at_limit},") == "too_many_blocks data.routines[0].days"
+}

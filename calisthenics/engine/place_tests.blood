@@ -1,0 +1,85 @@
+namespace engine
+
+priv fn placed(gear: Vec<str>, push: u64, pull: u64, hang: u64, plank: u64, squats: u64) -> PlaceReply fails { Fault } {
+    place(PlaceReq { nodes: kit_nodes(), equipment: gear.clone(), pushUps: push, pullUps: pull, hangSec: hang, plankSec: plank, squats: squats })?
+}
+
+priv fn start_of(r: PlaceReply, c: Category) -> str {
+    for i in 0..r.starts.len() {
+        if r.starts[i].category == c {
+            return r.starts[i].exerciseId.clone()
+        }
+    }
+    ""
+}
+
+priv fn everything() -> Vec<str> { ["pull-up-bar", "bench", "low-bar"] }
+
+test "push: 0, 1 to 4, 5 to 11, 12 and more" {
+    for n in [0u64] {
+        let r = placed(everything(), n, 0, 0, 0, 0)?
+        assert start_of(r, .Push) == "wall-push-up" && !r.mastered.contains("incline-push-up")
+    }
+    for n in [1u64, 4] {
+        let r = placed(everything(), n, 0, 0, 0, 0)?
+        assert start_of(r, .Push) == "knee-push-up" && r.mastered.contains("incline-push-up")
+    }
+    for n in [5u64, 11] {
+        let r = placed(everything(), n, 0, 0, 0, 0)?
+        assert start_of(r, .Push) == "push-up" && r.mastered.contains("knee-push-up")
+    }
+    for n in [12u64, 9_000_000_000] {
+        let r = placed(everything(), n, 0, 0, 0, 0)?
+        assert start_of(r, .Push) == "diamond-push-up" && r.mastered.contains("push-up")
+    }
+}
+
+test "pull with pull-ups: 1 to 4, 5 to 7, 8 and more" {
+    for n in [1u64, 4] {
+        let r = placed(everything(), 0, n, 0, 0, 0)?
+        assert start_of(r, .Pull) == "chin-up" && r.mastered == ["negative-pull-up"]
+    }
+    for n in [5u64, 7] {
+        let r = placed(everything(), 0, n, 0, 0, 0)?
+        assert start_of(r, .Pull) == "pull-up" && r.mastered == ["chin-up"]
+    }
+    let r = placed(everything(), 0, 8, 0, 0, 0)?
+    assert start_of(r, .Pull) == "archer-pull-up" && r.mastered == ["pull-up"]
+}
+
+test "pull with no pull-ups goes by the hang" {
+    let short = placed(everything(), 0, 0, 29, 0, 0)?
+    assert start_of(short, .Pull) == "dead-hang" && short.mastered.len() == 0
+    let long = placed(everything(), 0, 0, 30, 0, 0)?
+    assert start_of(long, .Pull) == "scapular-pull" && long.mastered == ["dead-hang"]
+}
+
+test "core goes by the plank" {
+    let low = placed([], 0, 0, 0, 19, 0)?
+    assert start_of(low, .Core) == "dead-bug" && !low.mastered.contains("dead-bug")
+    for n in [20u64, 44] {
+        let r = placed([], 0, 0, 0, n, 0)?
+        assert start_of(r, .Core) == "plank" && r.mastered.contains("dead-bug")
+    }
+    let high = placed([], 0, 0, 0, 45, 0)?
+    assert start_of(high, .Core) == "hollow-hold" && high.mastered.contains("plank")
+}
+
+test "legs go by the squats" {
+    let low = placed(everything(), 0, 0, 0, 0, 14)?
+    assert start_of(low, .Legs) == "squat"
+    for n in [15u64, 29] {
+        let r = placed(everything(), 0, 0, 0, 0, n)?
+        assert start_of(r, .Legs) == "split-squat" && r.mastered.contains("squat")
+    }
+    let high = placed(everything(), 0, 0, 0, 0, 30)?
+    assert start_of(high, .Legs) == "bulgarian-split-squat" && high.mastered.contains("split-squat")
+}
+
+test "without the equipment, the hardest open one; a path with none is left out" {
+    let r = placed([], 0, 8, 0, 0, 30)?
+    // split squat is marked mastered and squat is implied, so the bridge is what is left
+    assert start_of(r, .Legs) == "glute-bridge"
+    assert start_of(r, .Pull) == "" && !r.mastered.contains("pull-up")
+    assert r.starts.len() == 3
+}

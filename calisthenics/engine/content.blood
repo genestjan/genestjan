@@ -1,0 +1,132 @@
+namespace engine
+
+// Checks the shipped content and reports what is wrong with it, as data.
+
+const MAX_PROBLEMS: u64 = 200
+
+@derive(std.Json)
+pub struct Program { id: str, name: str, goal: str, level: u64, daysPerWeek: u64, equipment: Vec<str>, days: Vec<Day> }
+
+@derive(std.Json)
+pub struct ContentReq { exercises: Vec<Node>, programs: Vec<Program> }
+
+@derive(std.Json)
+pub struct ContentReply { problems: Vec<Fault> }
+
+priv fn report(mut out: Vec<Fault>, code: str, path: str, message: str) {
+    if out.len() < MAX_PROBLEMS {
+        out.push(Fault { code: code.clone(), path: path.clone(), message: message.clone() })
+    }
+}
+
+/// The names round a loop, from `from` back to itself.
+priv fn loop_names(nodes: Vec<Node>, stack: Vec<u64>, from: u64) -> str {
+    let names: Vec<str> = []
+    let inside = false
+    for i in 0..stack.len() {
+        if stack[i] == from {
+            inside = true
+        }
+        if inside && names.len() < 20 {
+            names.push(nodes[stack[i]].id.clone())
+        }
+    }
+    names.push(nodes[from].id.clone())
+    std.text.join(names, " > ")
+}
+
+/// Walks the requirements without recursion, so any graph ends.
+priv fn find_cycles(nodes: Vec<Node>, below: Vec<Vec<u64>>, mut out: Vec<Fault>) {
+    // 0 = not seen, 1 = on the way down, 2 = done
+    let colour: Vec<u64> = Vec.filled(nodes.len(), 0)
+    for root in 0..nodes.len() {
+        if colour[root] != 0 {
+            continue
+        }
+        let stack: Vec<u64> = [root]
+        let next: Vec<u64> = [0]
+        colour[root] = 1
+        while stack.len() > 0 {
+            let top = stack.len() - 1
+            let node = stack[top]
+            if next[top] >= below[node].len() {
+                colour[node] = 2
+                let _ = stack.pop() catch { NotFound { .. } => break }
+                let _ = next.pop() catch { NotFound { .. } => break }
+                continue
+            }
+            let child = below[node][next[top]]
+            next[top] += 1
+            if colour[child] == 0 {
+                colour[child] = 1
+                stack.push(child)
+                next.push(0)
+            } else if colour[child] == 1 && out.len() < MAX_PROBLEMS {
+                let names = loop_names(nodes, stack, child)
+                report(mut out, "cycle", "exercises[$node].requires", "These exercises need each other in a loop: $names.")
+            }
+        }
+    }
+}
+
+pub fn content_check(req: ContentReq) -> ContentReply fails { Fault } {
+    if req.exercises.len() > MAX_NODES {
+        fail Fault { code: "too_many", path: "exercises", message: "There are too many exercises." }
+    }
+    let out: Vec<Fault> = []
+    let index = index_nodes(req.exercises)
+    for i in 0..req.exercises.len() {
+        let id = req.exercises[i].id.clone()
+        if (index.lookup(id) ?? i) != i {
+            report(mut out, "duplicate_id", "exercises[$i].id", "Two exercises have the id $id.")
+        }
+        if req.exercises[i].mastery.sets == 0 {
+            report(mut out, "zero_mastery", "exercises[$i].mastery.sets", "$id needs more than 0 sets.")
+        }
+        if req.exercises[i].mastery.target == 0 {
+            report(mut out, "zero_mastery", "exercises[$i].mastery.target", "$id needs a target above 0.")
+        }
+        for k in 0..req.exercises[i].r#requires.len() {
+            let need = req.exercises[i].r#requires[k].clone()
+            if index.lookup(need) is .Some(r) {
+                if req.exercises[r].level > req.exercises[i].level {
+                    report(mut out, "level_order", "exercises[$i].requires[$k]", "$id needs $need, which has a higher level.")
+                }
+            } else {
+                report(mut out, "unknown_requirement", "exercises[$i].requires[$k]", "$id needs $need, which does not exist.")
+            }
+        }
+    }
+    find_cycles(req.exercises, requirements(req.exercises, index), mut out)
+
+    let programs: Map<str, u64> = []
+    for p in 0..req.programs.len() {
+        let id = req.programs[p].id.clone()
+        if programs.contains(id) {
+            report(mut out, "duplicate_id", "programs[$p].id", "Two programmes have the id $id.")
+        } else {
+            programs.insert(id, p)
+        }
+        for d in 0..req.programs[p].days.len() {
+            for b in 0..req.programs[p].days[d].blocks.len() {
+                let block = req.programs[p].days[d].blocks[b].clone()
+                let at = "programs[$p].days[$d].blocks[$b]"
+                for i in 0..block.items.len() {
+                    let used = block.items[i].exerciseId.clone()
+                    if !index.contains(used) {
+                        report(mut out, "unknown_exercise", "$at.items[$i].exerciseId", "The exercise $used does not exist.")
+                    }
+                }
+                try {
+                    check_block(block, b)?
+                } catch {
+                    Fault { code, path, message } => {
+                        // check_block names the block as if the day stood alone
+                        report(mut out, code, path.replace("day.blocks[$b]", at), message)
+                    }
+                }
+            }
+        }
+    }
+    ContentReply { problems: out }
+}

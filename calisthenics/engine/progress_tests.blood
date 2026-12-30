@@ -1,0 +1,95 @@
+namespace engine
+
+priv fn sum_up(logs: Vec<SetLog>, today: str) -> Summary fails { Fault } {
+    summary(SummaryReq { nodes: kit_nodes(), logs: logs.clone(), today: today.clone() })?
+}
+
+priv fn on_days(days: Vec<str>) -> Vec<SetLog> {
+    let out: Vec<SetLog> = []
+    for i in 0..days.len() {
+        out.push(kit_set("squat", "s$i", days[i], 5))
+    }
+    out
+}
+
+priv fn earned(s: Summary, id: str) -> bool {
+    for i in 0..s.trophies.len() {
+        if s.trophies[i].id == id {
+            return s.trophies[i].earned
+        }
+    }
+    false
+}
+
+test "Mon, Tue, Fri, Sat is a streak of 4" {
+    let s = sum_up(on_days(["2026-03-02", "2026-03-03", "2026-03-06", "2026-03-07"]), "2026-03-07")?
+    assert s.streak == 4 && s.bestStreak == 4 && s.streakAlive
+}
+
+test "Mon, Fri is a streak of 1" {
+    let s = sum_up(on_days(["2026-03-02", "2026-03-06"]), "2026-03-06")?
+    assert s.streak == 1 && s.bestStreak == 1
+}
+
+test "a streak is alive until three full days off" {
+    let logs = on_days(["2026-03-02"])
+    assert sum_up(logs, "2026-03-05")?.streakAlive
+    let dead = sum_up(logs, "2026-03-06")?
+    assert !dead.streakAlive && dead.streak == 0 && dead.bestStreak == 1
+}
+
+test "reps and seconds are kept apart, and each side counts" {
+    let logs = on_days(["2026-03-02"])
+    let hold = kit_set("plank", "s0", "2026-03-02", 30)
+    hold.measure = .Seconds
+    logs.push(hold)
+    let s = sum_up(logs, "2026-03-02")?
+    assert s.days[0].reps == 5 && s.days[0].seconds == 30 && s.days[0].sets == 2 && s.days[0].sessions == 1
+    assert s.weeks[0].monday == "2026-03-02" && s.weeks[0].days == 1 && s.sessions == 1
+    let node = kit_node("lunge", .Legs, 1, ["floor"], [])
+    node.perSide = true
+    let one = summary(SummaryReq { nodes: [node.clone()], logs: [kit_set("lunge", "a", "2026-03-02", 8)], today: "2026-03-02" })?
+    assert one.days[0].reps == 16 && one.days[0].sets == 1
+}
+
+test "bests take the highest counting value, the earliest day, and weight apart" {
+    let logs = kit_sets("push-up", "b", "2026-03-04", [11])
+    kit_join(mut logs, kit_sets("push-up", "a", "2026-03-02", [11, 40]))
+    logs[2].form = .BrokeDown
+    logs[0].load = Load { kind: .Weight, amount: 7.5 }
+    let b = sum_up(logs, "2026-03-04")?.bests[0].clone()
+    assert b.exerciseId == "push-up" && b.value == 11 && b.day == "2026-03-02" && b.weight == 7.5
+}
+
+test "XP: 10 a set, 5 more when clean, 100 for mastery, sets stop at 300 a day" {
+    let logs = kit_sets("push-up", "a", "2026-03-02", [12, 12, 12])
+    assert sum_up(logs, "2026-03-02")?.xp == 145
+    let junk: Vec<u64> = Vec.filled(40, 1)
+    let s = sum_up(kit_sets("squat", "a", "2026-03-02", junk), "2026-03-02")?
+    assert s.xp == 300 && s.level == 2 && s.levelXp == 100 && s.nextLevelXp == 400
+    let none = sum_up([], "2026-03-02")?
+    assert none.xp == 0 && none.level == 1 && none.levelXp == 0 && none.nextLevelXp == 100 && none.streak == 0 && !none.streakAlive
+    assert whole_root(0) == 0 && whole_root(3) == 1 && whole_root(4) == 2 && whole_root(18_446_744_073_709_551_615) == 4_294_967_295
+}
+
+test "challenges: a mobility set today and three training days this week" {
+    let logs = on_days(["2026-03-01", "2026-03-02", "2026-03-04"])
+    logs.push(kit_set("cat-cow", "m", "2026-03-04", 10))
+    let s = sum_up(logs, "2026-03-04")?
+    assert s.today.mobilitySets == 1 && s.today.goal == 1 && s.week.trainingDays == 2 && s.week.goal == 3
+}
+
+test "trophies carry the day they were first earned" {
+    let logs = kit_sets("pull-up", "p", "2026-03-09", [1])
+    let days: Vec<str> = ["2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-07"]
+    kit_join(mut logs, on_days(days))
+    let hang = kit_sets("dead-hang", "h", "2026-03-08", [30, 30, 30])
+    for i in 0..3 {
+        hang[i].measure = .Seconds
+    }
+    kit_join(mut logs, hang)
+    let s = sum_up(logs, "2026-03-09")?
+    assert earned(s, "first-session") && earned(s, "streak-7") && earned(s, "iron-grip") && earned(s, "first-pull-up")
+    assert !earned(s, "sessions-10") && !earned(s, "sessions-50") && !earned(s, "streak-30") && !earned(s, "levitator") && !earned(s, "upside-down")
+    assert s.trophies[0].day == .Some("2026-03-01") && s.trophies[3].day == .Some("2026-03-07")
+}
