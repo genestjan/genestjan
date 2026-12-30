@@ -84,7 +84,7 @@ priv fn tally_days(nodes: Vec<Node>, index: Map<str, u64>, logs: Vec<SetLog>, da
 }
 
 /// The day of each session's first set, earliest session first.
-priv fn session_starts(logs: Vec<SetLog>, days: Vec<i64>) -> Vec<i64> {
+pub fn session_starts(logs: Vec<SetLog>, days: Vec<i64>) -> Vec<i64> {
     let slots: Map<str, u64> = []
     let out: Vec<i64> = []
     for i in 0..logs.len() {

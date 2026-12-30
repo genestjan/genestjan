@@ -219,7 +219,8 @@
     "safety": [
       "To bail out, lower your hips back to a hang and then put your feet down. Do not just let go while you are level.",
       "Check your grip is dry and the bar does not roll or shift.",
-      "Stop for sharp pain in a shoulder, elbow or your lower back."
+      "Stop for sharp pain in a shoulder, elbow or your lower back.",
+      "Use a solid, fixed bar. A door frame bar is not suitable for this."
     ],
     "warmUp": [
       "scapular-pull",
@@ -297,7 +298,8 @@
     "safety": [
       "Your way out is to pull your knees back in, lower to a hang and step down.",
       "Look over your bar and its fixings before the session.",
-      "Sharp pain in the shoulders, elbows or back means stop for the day."
+      "Sharp pain in the shoulders, elbows or back means stop for the day.",
+      "Use a solid, fixed bar. A door frame bar is not suitable for this."
     ],
     "warmUp": [
       "tuck-front-lever",
@@ -357,13 +359,7 @@
       "Pull your hips back up and roll the same way you came until you hang again."
     ],
     "breathing": "Breathe out as you roll over and keep breathing at the bottom.",
-    "tempo": {
-      "down": 3,
-      "pause": 1,
-      "up": 3,
-      "top": 1,
-      "upFirst": true
-    },
+    "tempo": null,
     "mistakes": [
       {
         "fault": "Dropping quickly into the bottom",
@@ -471,7 +467,8 @@
     "readyCheck": [
       "3 sets of 12 seconds in one session",
       "You move into and out of the hold without a drop",
-      "Your back is level for the whole count"
+      "Your back is level for the whole count",
+      "Before the full back lever: you can hold a one-leg or straddle (legs apart) version for 5 to 10 seconds"
     ],
     "easier": [
       "skin-the-cat"
@@ -513,7 +510,8 @@
     "setup": [
       "Use well-fixed rings set where you can put your feet down.",
       "Put a mat underneath you.",
-      "Warm up with skin the cats and tuck back levers first."
+      "Warm up with skin the cats and tuck back levers first.",
+      "Before your first full back lever: hold a one-leg or straddle (legs apart) version for 5 to 10 seconds."
     ],
     "steps": [
       "Roll backwards into a tuck back lever.",
@@ -706,7 +704,8 @@
     "readyCheck": [
       "3 sets of 8 seconds each side in one session",
       "You get into the tuck without a big swing",
-      "Both directions hold equally steadily"
+      "Both directions hold equally steadily",
+      "Before the full flag: you can hold a one-leg or straddle (legs apart) version for 5 to 10 seconds on each side"
     ],
     "easier": [
       "side-plank"
@@ -748,7 +747,8 @@
     "setup": [
       "Use only a pole you have already load tested, with nothing hard underneath.",
       "Take a wide grip, top hand pulling and bottom arm straight.",
-      "Warm up both shoulders and your sides first."
+      "Warm up both shoulders and your sides first.",
+      "Before your first full flag: hold a one-leg or straddle (legs apart) version for 5 to 10 seconds on each side."
     ],
     "steps": [
       "Press with the bottom arm and pull with the top to lift your hips.",

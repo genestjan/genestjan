@@ -4,7 +4,7 @@ import { offlineClip, onlineClip } from '../content.ts'
 import { Credit, Drawing, LoopPlayer } from './Player.tsx'
 import { YouTubePlayer } from './YouTube.tsx'
 
-const Own = ({ media }: { media: Media }) => <>{media.type === 'local-loop' ? <LoopPlayer media={media} /> : <Drawing media={media} />}<Credit media={media} /></>
+const Own = ({ media }: { media: Media }) => <>{media.type === 'local-loop' ? <LoopPlayer media={media} /> : <Drawing media={media} />}{media.note && <p>{media.note}</p>}<Credit media={media} /></>
 
 /** Every way of seeing one exercise: the online video, our own clip or drawing, or a plain "read the steps". */
 export function ExerciseMedia({ exerciseId, compact }: { exerciseId: string; compact?: boolean }) {

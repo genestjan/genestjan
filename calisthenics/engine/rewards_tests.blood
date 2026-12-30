@@ -1,0 +1,163 @@
+namespace engine
+
+priv const KIT_GEAR: [str; 5] = ["floor", "wall", "bench", "low-bar", "pull-up-bar"]
+
+priv fn board_on(logs: Vec<SetLog>, checkins: Vec<CheckIn>, today: str) -> Board fails { Fault } {
+    board(BoardReq { nodes: kit_nodes(), logs: logs.clone(), overrides: [], checkins: checkins.clone(), equipment: KIT_GEAR.to_vec(), today: today.clone() })?
+}
+
+priv fn felt(day: str, soreness: u64) -> CheckIn { CheckIn { day: day.clone(), sleep: 3, soreness: soreness, energy: 3 } }
+
+/// One squat set on each day.
+priv fn squats(days: Vec<str>) -> Vec<SetLog> {
+    let out: Vec<SetLog> = []
+    for i in 0..days.len() {
+        out.push(kit_set("squat", "s${days[i]}", days[i], 5))
+    }
+    out
+}
+
+priv fn tier_of(b: Board, id: str) -> u64 {
+    for i in 0..b.medals.len() {
+        if b.medals[i].id == id {
+            return b.medals[i].days.len()
+        }
+    }
+    99
+}
+
+test "nobody starts below level 1, rank E, with three quests a day and three a week" {
+    let b = board_on([], [], "2026-03-04")?
+    assert b.xp == 0 && b.level == 1 && b.rank == "E" && b.streak == 0 && b.safeUntil.is_none() && b.path.is_none()
+    assert b.daily.len() == 3 && b.weekly.len() == 3 && b.chests == 0 && b.comeback == .No && !b.recovery && !b.trainedToday
+    assert b.stats.push == 1 && b.trial.is_some() && b.medals.len() == 28
+    for i in 0..b.medals.len() {
+        assert b.medals[i].days.len() == 0
+    }
+}
+
+test "XP: a clean set 15, another 10, at most 300 a day, and quests on top" {
+    let logs = squats(["2026-03-02", "2026-03-02"])
+    logs[1].form = .Ok
+    let b = board_on(logs, [], "2026-03-02")?
+    assert b.xp == 25 && b.trainedToday
+    let many: Vec<SetLog> = []
+    for i in 0..40 {
+        many.push(kit_set("squat", "a", "2026-03-03", 5))
+    }
+    assert board_on(many, [], "2026-03-04")?.xp <= 300 + 20
+}
+
+test "a check-in earns on a day without training" {
+    let b = board_on([], [felt("2026-03-04", 1)], "2026-03-04")?
+    assert b.xp == 20 && b.daily[0].id == "check-in" && b.daily[0].done == 1
+}
+
+test "after two strength days in a row the third asks for rest, and rest earns the quest" {
+    let logs = squats(["2026-03-02", "2026-03-03"])
+    let b = board_on(logs, [felt("2026-03-04", 2)], "2026-03-04")?
+    assert b.recovery && b.daily[2].id == "rest" && b.daily[2].done == 1
+    kit_join(mut logs, squats(["2026-03-04"]))
+    let trained = board_on(logs, [felt("2026-03-04", 2)], "2026-03-04")?
+    assert trained.daily[2].id == "rest" && trained.daily[2].done == 0
+}
+
+test "two strength days with a day between are not two in a row" {
+    assert !board_on(squats(["2026-03-02", "2026-03-04"]), [], "2026-03-05")?.recovery
+}
+
+test "a sore check-in makes any day a rest day" {
+    assert board_on([], [felt("2026-03-04", 4)], "2026-03-04")?.recovery
+    assert !board_on([], [felt("2026-03-04", 3)], "2026-03-04")?.recovery
+}
+
+test "three training days finish the week: one chest, one shield, once" {
+    let logs = squats(["2026-03-02", "2026-03-04", "2026-03-06"])
+    let b = board_on(logs, [], "2026-03-06")?
+    assert b.chests == 1 && b.shields == 1 && b.weekly[0].done == 3 && b.weekDaysLeft == 3
+    kit_join(mut logs, squats(["2026-03-07"]))
+    let more = board_on(logs, [], "2026-03-07")?
+    assert more.chests == 1 && more.shields == 1 && more.weekly[0].done == 3
+}
+
+test "a shield keeps the streak for one more day off, and is then used up" {
+    let logs = squats(["2026-03-02", "2026-03-04", "2026-03-06"])
+    let held = board_on(logs, [], "2026-03-10")?
+    assert held.streak == 3 && held.safeUntil == .Some("2026-03-10")
+    assert board_on(logs, [], "2026-03-11")?.streak == 0
+    kit_join(mut logs, squats(["2026-03-10"]))
+    let saved = board_on(logs, [], "2026-03-10")?
+    assert saved.streak == 4 && saved.shields == 0
+}
+
+test "without a shield three days off end the streak, and the best stays" {
+    let logs = squats(["2026-03-02", "2026-03-06"])
+    let b = board_on(logs, [], "2026-03-06")?
+    assert b.streak == 1 && b.bestStreak == 1
+}
+
+test "a long break waits with a bonus, and coming back earns it once" {
+    let logs = squats(["2026-03-02"])
+    assert board_on(logs, [], "2026-03-09")?.comeback == .No
+    let waiting = board_on(logs, [], "2026-03-10")?
+    assert waiting.comeback == .Waiting
+    kit_join(mut logs, squats(["2026-03-10"]))
+    let back = board_on(logs, [], "2026-03-10")?
+    assert back.comeback == .Earned && back.xp == waiting.xp + 15 + 50 && tier_of(back, "phoenix") == 1
+    assert board_on(logs, [], "2026-03-11")?.comeback == .No
+}
+
+test "days after today change nothing" {
+    let logs = squats(["2026-03-02", "2026-03-03"])
+    let now = board_on(logs, [], "2026-03-03")?
+    kit_join(mut logs, squats(["2026-04-02"]))
+    let later = board_on(logs, [felt("2026-05-01", 5)], "2026-03-03")?
+    assert std.json.encode(now) == std.json.encode(later)
+}
+
+test "a best is beaten only by a counting set above an earlier day" {
+    let logs = kit_sets("squat", "a", "2026-03-02", [5, 9])
+    assert tier_of(board_on(logs, [], "2026-03-02")?, "record-breaker") == 0
+    kit_join(mut logs, kit_sets("squat", "b", "2026-03-03", [9]))
+    kit_join(mut logs, kit_sets("squat", "c", "2026-03-04", [10, 11]))
+    kit_join(mut logs, kit_sets("squat", "d", "2026-03-05", [12]))
+    let two = board_on(logs, [], "2026-03-05")?
+    assert tier_of(two, "record-breaker") == 0
+    kit_join(mut logs, kit_sets("squat", "e", "2026-03-06", [13]))
+    assert tier_of(board_on(logs, [], "2026-03-06")?, "record-breaker") == 1
+}
+
+test "the first pull-up has a medal, a broken one has not" {
+    let logs = kit_sets("pull-up", "a", "2026-03-02", [1])
+    let b = board_on(logs, [], "2026-03-02")?
+    assert tier_of(b, "first-pull-up") == 1 && tier_of(b, "show-up") == 1
+    logs[0].form = .BrokeDown
+    assert tier_of(board_on(logs, [], "2026-03-02")?, "first-pull-up") == 0
+}
+
+test "stats grow with sets and mastered skills, and the highest names the path" {
+    let logs: Vec<SetLog> = []
+    let dates: Vec<str> = ["2026-03-02", "2026-03-04", "2026-03-06", "2026-03-09", "2026-03-11", "2026-03-13", "2026-03-16", "2026-03-18"]
+    for i in 0..dates.len() {
+        kit_join(mut logs, kit_sets("squat", "s$i", dates[i], [12, 12, 12, 5, 5, 5, 5, 5, 5, 5, 5, 5]))
+    }
+    let b = board_on(logs, [], "2026-03-18")?
+    assert b.stats.legs == 1 + 19 + 5 && b.stats.push == 1
+    assert b.level >= 5 && b.path == .Some(.Legs) && b.rank == "D"
+}
+
+test "the trial is the skill closest to mastery" {
+    let logs = kit_sets("squat", "a", "2026-03-02", [12, 12, 6])
+    let t = board_on(logs, [], "2026-03-02")?.trial
+    assert t.is_some()
+    if t is .Some(x) {
+        assert x.exerciseId == "squat" && x.percent == 83
+    }
+}
+
+test "a weekly goal follows the person's own weeks and never less than the least" {
+    assert usual([], 10, 30) == 30
+    assert usual([100, 104], 10, 30) == 100
+    assert usual([900, 100, 100, 100, 100], 10, 30) == 100
+    assert usual([10], 10, 30) == 30
+}

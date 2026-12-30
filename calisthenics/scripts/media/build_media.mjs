@@ -51,6 +51,19 @@ const OEA = {
   'tuck-human-flag': ['tuck-human-flag'], 'human-flag': ['human-flag'], 'wrist-prep': ['wrist-prep', 'one kneeling wrist stretch'], 'wrist-extensor-lowering': ['wrist-extension', 'the seated position'],
   'deep-squat-hold': ['deep-squat-hold'], 'ankle-dorsiflexion': ['knee-to-wall-dorsiflexion'],
 }
+/** Shown under a picture that differs from the written steps. */
+const RINGS = 'The picture shows a straight bar. Do this on rings, as the steps say.'
+const NOTES = {
+  'skin-the-cat': RINGS,
+  'tuck-back-lever': RINGS,
+  'back-lever': RINGS,
+  'dragon-flag': 'The picture shows a stand. Lie on a bench and hold it behind your head, as the steps say.',
+  'nordic-curl': 'The picture starts with the arms crossed. Keep your hands free and in front of your chest, ready to catch yourself.',
+  'tuck-front-lever': 'In the picture the thighs point up, away from the chest. Hold your knees close to your chest, as the steps say.',
+  'wrist-extensor-lowering': 'The picture shows two dumbbells. Use one weight, and help it up with your other hand.',
+  'cat-cow': 'The picture shows the cat first, then the cow. The steps start with the cow.',
+  'wall-handstand-push-up': 'The picture is drawn from behind and has no mat. Face the wall, chest towards it, and use a mat, as the steps say.',
+}
 const INK = '#14161d' // drawn dark on the light tile, in both themes
 function shapes(file) {
   const svg = readFileSync(file, 'utf8'), box = /viewBox="([\d. -]+)"/.exec(svg)?.[1]
@@ -94,7 +107,7 @@ const BY_SA = { licence: 'CC BY-SA 4.0', licenceUrl: 'https://creativecommons.or
 mkdirSync(join(root, 'public/media/by-sa'), { recursive: true })
 function offline(n) {
   const base = { exerciseId: n.id, poster: null, title: n.name, checkpoints: [], checkedOn: CHECKED, reviewedBy: null }
-  const order = m => ({ id: m.id, exerciseId: m.exerciseId, type: m.type, source: m.source, poster: m.poster, title: m.title, author: m.author, authorUrl: m.authorUrl, licence: m.licence, licenceUrl: m.licenceUrl, attribution: m.attribution, changes: m.changes, checkpoints: m.checkpoints, checkedOn: m.checkedOn, reviewedBy: m.reviewedBy })
+  const order = m => ({ id: m.id, exerciseId: m.exerciseId, type: m.type, source: m.source, poster: m.poster, title: m.title, author: m.author, authorUrl: m.authorUrl, licence: m.licence, licenceUrl: m.licenceUrl, attribution: m.attribution, changes: m.changes, ...(m.note && { note: m.note }), checkpoints: m.checkpoints, checkedOn: m.checkedOn, reviewedBy: m.reviewedBy })
   if (LOOPS[n.id]) {
     const gif = join(art, 'free-exercise-animations/exercises', LOOPS[n.id], `${LOOPS[n.id].split('/')[1]}_man.gif`)
     const mp4 = join(root, `public/media/${n.id}.mp4`), jpg = join(root, `public/media/${n.id}.jpg`)
@@ -119,7 +132,7 @@ function offline(n) {
   for (const places of [2, 1]) if (Buffer.byteLength(out) > 60_000) out = smaller(drawing(files), places)
   if (Buffer.byteLength(out) > 60_000) throw new Error(`${n.id}.svg is over 60 KB`)
   writeFileSync(join(root, `public/media/by-sa/${n.id}.svg`), out)
-  return order({ ...base, ...credit, ...BY_SA, id: `${n.id}-drawing`, type: 'drawing', source: `media/by-sa/${n.id}.svg`, title, changes })
+  return order({ ...base, ...credit, ...BY_SA, id: `${n.id}-drawing`, type: 'drawing', source: `media/by-sa/${n.id}.svg`, title, changes, note: NOTES[n.id] })
 }
 
 const media = nodes.flatMap(n => [youtube(n), offline(n)].filter(Boolean))
@@ -136,7 +149,9 @@ Who made which file is listed in the app and in content/media.json:
 
 The licence text follows.
 
-${readFileSync(join(art, 'Open-Exercise-Art/LICENSE-ARTWORK.md'), 'utf8').replace(/^[\s\S]*?(?=## creative commons|# Attribution-ShareAlike)/i, '')}`)
+${readFileSync(join(art, 'Open-Exercise-Art/LICENSE-ARTWORK.md'), 'utf8').replace(/^[\s\S]*?(?=## creative commons|# Attribution-ShareAlike)/i, '')
+  // Their copy repeats the end of section 7(b) in the middle of a word; the official text does not.
+  .replace(/(this Public License\.)t stated herein[^\n]*/, '$1')}`)
 const cell = t => t.replaceAll('|', '\\|').replaceAll('[', '\\[').replaceAll(']', '\\]')
 const rows = nodes.map(n => {
   const v = media.find(m => m.exerciseId === n.id && m.type === 'embed-iframe'), o = media.find(m => m.exerciseId === n.id && m.type !== 'embed-iframe')

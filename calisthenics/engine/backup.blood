@@ -35,6 +35,12 @@ pub struct Settings {
     // the program picked by hand, and when; empty when none was
     programId: str = ""
     programAt: u64 = 0
+    // reward chests opened, story scenes read, and the look chosen from the chests
+    chestsOpened: u64 = 0
+    scenesRead: u64 = 0
+    skin: str = ""
+    frame: str = ""
+    spark: str = ""
 }
 
 @derive(std.Json)
@@ -213,6 +219,8 @@ priv fn check_data(data: BackupData) fails { Fault } {
         check_number(data.settings[i].safetyAcceptedAt, "$at.safetyAcceptedAt")?
         check_number(data.settings[i].lastBackupAt, "$at.lastBackupAt")?
         check_number(data.settings[i].programAt, "$at.programAt")?
+        check_number(data.settings[i].chestsOpened, "$at.chestsOpened")?
+        check_number(data.settings[i].scenesRead, "$at.scenesRead")?
     }
     seen.clear()
     for i in 0..data.sets.len() {

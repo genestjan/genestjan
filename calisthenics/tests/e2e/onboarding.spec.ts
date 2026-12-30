@@ -107,7 +107,7 @@ test('a starting exercise opens only after everything is saved', async ({ page }
 test('a backup restored on the first screen goes straight to the app', async ({ page }) => {
   await page.goto('#/')
   await page.getByRole('button', { name: 'Get started' }).click()
-  const settings: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, equipment: ['floor', 'wall'], onboardedAt: 5, safetyAcceptedAt: 5, lastBackupAt: 0, programId: '', programAt: 0 }
+  const settings: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, equipment: ['floor', 'wall'], onboardedAt: 5, safetyAcceptedAt: 5, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '' }
   const file = { app: 'calisthenics', schemaVersion: 1, exportedAt: 1_800_000_000_000, data: { settings: [settings], sets: [aSet('push-up', 9, '2026-12-01')], sessions: [], routines: [], favourites: [], overrides: [], checkins: [] } }
   await page.getByLabel('Restore a backup').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) })
   await expect(page.getByRole('button', { name: 'Save current data first' })).toHaveCount(0)

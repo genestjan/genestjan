@@ -13,6 +13,12 @@ export const standard = (n: Node) => `${n.mastery.sets} sets of ${amount(n.maste
 /** Equipment the exercise uses that the user has not ticked. */
 export const lacking = (n: Node) => n.equipment.filter(q => q !== 'floor' && q !== 'wall' && !state.settings.equipment.includes(q)).map(q => equipmentName(q).toLowerCase())
 
+/** What equipment a needed exercise takes, in plain words. Empty for floor and wall work. */
+export const needsKit = (n: Node) => {
+  const gear = n.equipment.filter(q => q !== 'floor' && q !== 'wall').map(q => equipmentName(q).toLowerCase())
+  return gear.length ? `needs ${gear.join(' and ')}${lacking(n).length ? ', not ticked in your equipment' : ''}` : ''
+}
+
 /**
  * Has this requirement been dealt with, as far as the engine's answer tells us? Mastered is. A locked node names what still holds it
  * in `missing`. A node in training has all of them met, unless it was opened early, when only the mastered ones are certain.

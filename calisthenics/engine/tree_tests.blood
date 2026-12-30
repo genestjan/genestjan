@@ -118,3 +118,37 @@ test "a day that does not exist is refused with its place" {
     }
     assert f.code == "bad_day" && f.path == "logs[0].day"
 }
+
+/// The kit ladders plus a few hard skills and what they need.
+priv fn skill_states(logs: Vec<SetLog>, overrides: Vec<Override>, gear: Vec<str>) -> Vec<NodeState> fails { Fault } {
+    let nodes = kit_nodes()
+    nodes.push(kit_node("hanging-leg-raise", .Core, 5, ["pull-up-bar"], []))
+    nodes.push(kit_node("shoulder-dislocate", .Mobility, 2, ["band"], []))
+    nodes.push(kit_node("side-plank", .Core, 2, ["floor"], ["plank"]))
+    nodes.push(kit_node("pike-push-up", .Push, 4, ["floor"], ["push-up"]))
+    nodes.push(kit_node("dip", .Push, 5, ["dip-bars"], ["push-up"]))
+    nodes.push(kit_node("skin-the-cat", .Skill, 6, ["rings"], ["pull-up", "hanging-leg-raise", "shoulder-dislocate"]))
+    nodes.push(kit_node("muscle-up", .Pull, 8, ["pull-up-bar"], ["pull-up", "dip"]))
+    nodes.push(kit_node("tuck-human-flag", .Skill, 8, ["vertical-pole"], ["pull-up", "side-plank", "pike-push-up"]))
+    tree_states(TreeReq { nodes: nodes.clone(), logs: logs.clone(), overrides: overrides.clone(), equipment: gear.clone() })?.states
+}
+
+test "rings only, dead bug and plank mastered: skin the cat is locked" {
+    let plank = Override { exerciseId: "plank", state: .Mastered, atMs: 1, reason: .User }
+    let states = skill_states([], [plank], ["rings"])?
+    assert kit_state(states, "dead-bug").state == .Mastered
+    let skin = kit_state(states, "skin-the-cat")
+    assert skin.state == .Locked && skin.missing == ["pull-up", "hanging-leg-raise", "shoulder-dislocate"]
+}
+
+test "a bar but no dip bars, pull-up mastered: muscle-up is locked and asks for the dip" {
+    let states = skill_states(kit_sets("pull-up", "a", "2026-03-02", [12, 12, 12]), [], ["pull-up-bar"])?
+    let up = kit_state(states, "muscle-up")
+    assert up.state == .Locked && up.missing == ["dip"]
+}
+
+test "a pole only: the tuck human flag is locked" {
+    let states = skill_states([], [], ["vertical-pole"])?
+    let flag = kit_state(states, "tuck-human-flag")
+    assert flag.state == .Locked && flag.missing == ["pull-up", "side-plank", "pike-push-up"]
+}

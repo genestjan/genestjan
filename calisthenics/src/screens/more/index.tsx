@@ -89,8 +89,14 @@ function Credits() {
         <b>{nameOf(m.exerciseId)}</b><br />{m.attribution}.{m.changes && ` Changes: ${m.changes}.`}<br />
         <Out href={m.authorUrl}>{m.author}</Out> · <Out href={m.licenceUrl}>{m.licence}</Out>
       </li>)}</ul></details>)}</section>
-    <section class="panel"><h2>Fonts and software</h2>{LICENCES.map(([name, note, url, text]) => <div class="licence"><h3>{name}</h3><p>{note} <Out href={url}>Source</Out></p><details><summary>{name} licence text</summary><pre tabIndex={0}>{text}</pre></details></div>)}</section>
+    <section class="panel"><h2>Fonts and software</h2>{LICENCES.map(([name, note, url, text]) => <div class="licence"><h3>{name}</h3><p>{note} <Out href={url}>Source</Out></p><LicenceText name={name} text={text} /></div>)}</section>
   </>
+}
+/** The long texts are loaded only when they are opened. */
+function LicenceText({ name, text }: { name: string; text: (typeof LICENCES)[number][3] }) {
+  const [body, setBody] = useState(typeof text === 'string' ? text : '')
+  const open = () => { if (!body && typeof text !== 'string') text().then(m => setBody(m.default), () => setBody('This text did not load. Check your connection and reload the app.')) }
+  return <details onToggle={e => { if (e.currentTarget.open) open() }}><summary>{name} licence text</summary><pre tabIndex={0}>{body || 'Loading.'}</pre></details>
 }
 function About() {
   const [update, setUpdate] = useState(false), app = useApp()

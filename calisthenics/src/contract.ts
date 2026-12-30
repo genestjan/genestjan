@@ -23,6 +23,7 @@ export interface Media {
   id: string; exerciseId: string; type: 'embed-iframe' | 'local-loop' | 'drawing'
   source: string; poster: string | null; title: string; author: string; authorUrl: string
   licence: string; licenceUrl: string; attribution: string; changes: string | null
+  /** what the picture shows that differs from the written steps */ note?: string
   checkpoints: Checkpoint[]; checkedOn: string; reviewedBy: string | null
 }
 export type BlockKind = 'Straight' | 'Superset' | 'Circuit' | 'Emom' | 'Amrap' | 'Tabata'
@@ -38,7 +39,8 @@ export interface SetLog {
 export interface SessionLog { id: string; programId: string; dayIndex: number; day: string; startedAtMs: number; endedAtMs: number; status: 'Done' | 'Stopped'; note: string }
 export interface Override { exerciseId: string; state: 'Mastered' | 'Training'; atMs: number; reason: 'Baseline' | 'User' }
 export interface CheckIn { day: string; sleep: number; soreness: number; energy: number }
-export interface Settings { id: 'main'; theme: 'dark' | 'light' | 'system'; units: 'kg' | 'lb'; sound: boolean; haptics: boolean; autoRest: boolean; restSec: number; equipment: string[]; onboardedAt: number; safetyAcceptedAt: number; lastBackupAt: number; programId: string; programAt: number }
+export interface Settings { id: 'main'; theme: 'dark' | 'light' | 'system'; units: 'kg' | 'lb'; sound: boolean; haptics: boolean; autoRest: boolean; restSec: number; equipment: string[]; onboardedAt: number; safetyAcceptedAt: number; lastBackupAt: number; programId: string; programAt: number
+  /** reward chests already opened */ chestsOpened: number; /** story scenes already read */ scenesRead: number; /** the look chosen from the opened chests, '' for the first one */ skin: string; frame: string; spark: string }
 export interface Favourite { id: string; atMs: number }
 
 // ---------- live session ----------
@@ -73,6 +75,19 @@ export interface Summary {
   streak: number; bestStreak: number; streakAlive: boolean; sessions: number; xp: number; level: number; /** total XP at which this level began */ levelXp: number; /** total XP at which the next begins */ nextLevelXp: number
   today: { mobilitySets: number; goal: number }; week: { trainingDays: number; goal: number }; trophies: { id: string; earned: boolean; day: string | null }[]
 }
+export type Rank = 'E' | 'D' | 'C' | 'B' | 'A' | 'S' | 'M'
+export interface Quest { id: 'check-in' | 'mobility' | 'rest' | 'eight-sets' | 'weak-link' | 'effort' | 'three-days' | 'all-round' | 'record' | 'volume' | 'hold'; category: Category | null; done: number; goal: number; xp: number }
+/** days: when each tier was reached, so its length is the tier */
+export interface Medal { id: string; value: number; goals: number[]; days: string[]; secret: boolean }
+/** Rules: docs/REWARDS.md */
+export interface Board {
+  xp: number; level: number; levelXp: number; nextLevelXp: number; rank: Rank; nextRank: Rank | null; nextRankLevel: number
+  stats: Record<Category, number>; path: Category | null
+  streak: number; bestStreak: number; shields: number; /** last day on which training keeps the streak */ safeUntil: string | null
+  comeback: 'No' | 'Waiting' | 'Earned'; trainedToday: boolean; recovery: boolean
+  daily: Quest[]; weekly: Quest[]; weekDaysLeft: number; /** earned so far */ chests: number; medals: Medal[]
+  trial: { exerciseId: string; percent: number; opens: string[] } | null
+}
 export interface BackupData { settings: Settings[]; sets: SetLog[]; sessions: SessionLog[]; routines: Program[]; favourites: Favourite[]; overrides: Override[]; checkins: CheckIn[] }
 export interface Backup { app: 'calisthenics'; schemaVersion: 1; exportedAt: number; data: BackupData }
 export interface Problem { code: string; path: string; message: string }
@@ -85,6 +100,7 @@ export interface Ops {
   'session.plan': [{ day: Day }, { session: Session; workSets: number; estimateSec: number }]
   'session.step': [{ session: Session; event: SessionEvent; nowMs: number }, { session: Session; effects: Effect[] }]
   'progress.summary': [{ nodes: Node[]; logs: SetLog[]; today: string }, Summary]
+  'rewards.board': [{ nodes: Node[]; logs: SetLog[]; overrides: Override[]; checkins: CheckIn[]; equipment: string[]; today: string }, Board]
   'progress.suggest': [{ nodes: Node[]; logs: SetLog[]; overrides: Override[]; equipment: string[]; exerciseId: string; checkIn: CheckIn | null; today: string }, Suggestion]
   /** text is the whole file as the user picked it */
   'backup.check': [{ text: string }, { fromVersion: number; backup: Backup; counts: Record<string, number> }]

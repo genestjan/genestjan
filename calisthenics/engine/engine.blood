@@ -41,6 +41,10 @@ pub fn respond(input: [u8]) -> str {
                 let req = std.json.decode<With<SuggestReq>>(text)?.data
                 accept(std.json.encode(suggest(req)?))
             }
+            "rewards.board" => {
+                let req = std.json.decode<With<BoardReq>>(text)?.data
+                accept(std.json.encode(board(req)?))
+            }
             "content.check" => {
                 let req = std.json.decode<With<ContentReq>>(text)?.data
                 accept(std.json.encode(content_check(req)?))

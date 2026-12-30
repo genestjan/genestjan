@@ -2,6 +2,9 @@ namespace engine
 
 // Which exercises are locked, in training or mastered. Rules: docs/TRAINING_RULES.md, section 3.
 
+/// From this level up, missing equipment never waives a requirement.
+const NO_WAIVER_LEVEL: u64 = 6
+
 @derive(Copy, std.Json, Eq)
 pub enum NodeStatus { Locked, Training, Mastered }
 
@@ -205,10 +208,15 @@ pub fn states_of(nodes: Vec<Node>, index: Map<str, u64>, found: Vec<Record>, ove
     let done = satisfied(below, mastered, available)
     let out: Vec<NodeState> = []
     for i in 0..count {
+        let strict = nodes[i].level >= NO_WAIVER_LEVEL
         let ready = true
+        let unmet: Vec<str> = []
         for k in 0..r#below[i].len() {
-            if !done[below[i][k]] {
+            let r = below[i][k]
+            let met = if strict { mastered[r] } else { done[r] }
+            if !met {
                 ready = false
+                unmet.push(nodes[r].id.clone())
             }
         }
         let anyway = choice[i] is .Some(c) && c == .Training
@@ -222,7 +230,13 @@ pub fn states_of(nodes: Vec<Node>, index: Map<str, u64>, found: Vec<Record>, ove
         if mastered[i] && via[i] == .Unproven {
             via[i] = .Implied
         }
-        let missing: Vec<str> = if state == .Locked { missing_for(i, nodes, below, done, available) } else { [] }
+        let missing: Vec<str> = if state != .Locked {
+            []
+        } else if strict {
+            unmet
+        } else {
+            missing_for(i, nodes, below, done, available)
+        }
         out.push(NodeState {
             id: nodes[i].id.clone(), state: state, via: via[i], available: available[i]
             early: state == .Training && !ready, percent: found[i].percent, missing: missing

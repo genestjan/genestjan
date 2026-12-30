@@ -5,7 +5,7 @@ import { NODES } from './content.ts'
 import * as db from './storage/db.ts'
 import { go } from './router.ts'
 
-export const defaults: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, equipment: ['floor', 'wall'], onboardedAt: 0, safetyAcceptedAt: 0, lastBackupAt: 0, programId: '', programAt: 0 }
+export const defaults: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, equipment: ['floor', 'wall'], onboardedAt: 0, safetyAcceptedAt: 0, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '' }
 interface State extends Omit<BackupData, 'settings'> { settings: Settings; live: db.Live | null; problem: string | null }
 export const state: State = { settings: defaults, sets: [], sessions: [], routines: [], favourites: [], overrides: [], checkins: [], live: null, problem: null }
 

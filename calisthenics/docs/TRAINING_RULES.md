@@ -27,12 +27,19 @@ down. One-sided: the weaker side.
 
 A requirement is satisfied when mastered, or when the user lacks its equipment **and** its own requirements
 are satisfied. So nobody is stuck behind equipment they do not own. `floor` and `wall` are always owned.
+
+This waiver only opens exercises **below level 6**. From level 6 up, every direct requirement must be truly
+mastered (by logs, override or implied), whatever equipment the user owns, and `missing` lists those
+requirements themselves. "Train anyway" still works, after its confirmation.
 `available` says whether the user owns everything the exercise itself needs.
 
 | Case | Result |
 |---|---|
 | Only a pull-up bar; scapular pull mastered; negative pull-up needs scapular pull and inverted row (low bar) | Training |
 | Floor only, wall push-up mastered; knee push-up needs incline push-up (bench) | Training |
+| Rings only; dead bug and plank mastered | Skin the cat (level 6) Locked |
+| Pull-up bar but no dip bars; pull-up mastered | Muscle-up (level 8) Locked, missing dip |
+| Vertical pole only, nothing mastered | Tuck human flag (level 8) Locked |
 | Pull-up mastered, nothing else logged | Chin-up, negative, scapular pull, dead hang, inverted row all Mastered (`Implied`) |
 
 ## 4. Baseline placement
