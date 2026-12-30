@@ -66,12 +66,16 @@ function Backup() {
     <section class="panel"><h2>Spreadsheet</h2><p>A CSV file with one row for every set. It is for reading, and cannot be restored.</p><button class="btn" onClick={saveCsv}>Export CSV</button></section>
   </>
 }
+/** What the library and the skill tree remember until the app is closed. */
+function forgetViews() {
+  try { for (const k of ['library', 'library-scroll', 'tree-view', 'tree-category']) sessionStorage.removeItem(k) } catch { /* private mode: nothing was kept */ }
+}
 function Erase() {
   const app = useApp(), [word, setWord] = useState(''), [error, setError] = useState('')
   if (app.live) return <p>Finish or end your workout first. Then you can erase your data.</p>
   async function erase() {
     if (!await eraseAll()) return setError('Nothing was erased. Try again.')
-    forgetAll(); await clearMedia().catch(() => {}); go('')
+    forgetAll(); forgetViews(); await clearMedia().catch(() => {}); go('')
   }
   return <form class="stack" onSubmit={e => { e.preventDefault(); if (word.trim().toUpperCase() === 'ERASE') void erase() }}>
     <p>This removes every set, workout, routine, check-in and setting from this phone, and the saved clips. It cannot be undone. Backup files you saved are not touched.</p>
