@@ -38,7 +38,7 @@ export interface SetLog {
 export interface SessionLog { id: string; programId: string; dayIndex: number; day: string; startedAtMs: number; endedAtMs: number; status: 'Done' | 'Stopped'; note: string }
 export interface Override { exerciseId: string; state: 'Mastered' | 'Training'; atMs: number; reason: 'Baseline' | 'User' }
 export interface CheckIn { day: string; sleep: number; soreness: number; energy: number }
-export interface Settings { id: 'main'; theme: 'dark' | 'light' | 'system'; units: 'kg' | 'lb'; sound: boolean; haptics: boolean; autoRest: boolean; restSec: number; equipment: string[]; onboardedAt: number; safetyAcceptedAt: number; lastBackupAt: number }
+export interface Settings { id: 'main'; theme: 'dark' | 'light' | 'system'; units: 'kg' | 'lb'; sound: boolean; haptics: boolean; autoRest: boolean; restSec: number; equipment: string[]; onboardedAt: number; safetyAcceptedAt: number; lastBackupAt: number; programId: string; programAt: number }
 export interface Favourite { id: string; atMs: number }
 
 // ---------- live session ----------
@@ -62,8 +62,8 @@ export type Effect = 'StepChanged' | 'SessionFinished' | { WorkEnded: { index: n
 
 // ---------- replies ----------
 export interface NodeState { id: string; state: 'Locked' | 'Training' | 'Mastered'; via: 'None' | 'Logs' | 'Override' | 'Implied'; available: boolean; early: boolean; percent: number; missing: string[] }
-export type Action = 'EaseOff' | 'Start' | 'Deload' | 'NextExercise' | 'AddTempo' | 'Hold' | 'AddReps'
-export type Reason = 'CheckIn' | 'NoHistory' | 'Falling' | 'SixWeeks' | 'Mastered' | 'MasteredTop' | 'FormOrEffort' | 'Sore' | 'FewSets' | 'AllSetsMet'
+export type Action = 'EasierFirst' | 'EaseOff' | 'Start' | 'Deload' | 'NextExercise' | 'AddTempo' | 'Hold' | 'AddReps'
+export type Reason = 'Locked' | 'CheckIn' | 'NoHistory' | 'Falling' | 'SixWeeks' | 'Mastered' | 'MasteredTop' | 'FormOrEffort' | 'Sore' | 'FewSets' | 'AllSetsMet'
 export interface Suggestion { action: Action; reason: Reason; exerciseId: string; sets: number; target: number; measure: Measure; tempo: Tempo | null; lastValues: number[] }
 export interface DayVolume { day: string; reps: number; seconds: number; sets: number; sessions: number }
 export interface Best { exerciseId: string; measure: Measure; value: number; day: string; weight: number }

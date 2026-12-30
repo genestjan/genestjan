@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import type { Program, SessionLog, SetLog, Suggestion } from '../../contract.ts'
 import { addDays, mondayOf } from './dates.ts'
-import { adjustDay, advice, nextDay, suggestProgram } from './plan.ts'
+import { adjustDay, advice, nextDay, openSteps, suggestProgram } from './plan.ts'
 
 const programs = JSON.parse(readFileSync(new URL('../../../content/programs.json', import.meta.url), 'utf8')) as Program[]
 
@@ -50,4 +50,15 @@ test('slow reps never go on a hold, and a pull-up still starts by going up', () 
   assert.deepEqual(fit.day.blocks[0]!.items.map(i => i.tempo), [{ ...tempo, upFirst: true }, null])
   assert.equal(fit.changes.length, 1)
   assert.equal(advice({ action: 'AddTempo', reason: 'MasteredTop', exerciseId: 'hang', sets: 3, target: 30, measure: 'Seconds', tempo: null, lastValues: [] }, 'Hang'), 'You have mastered this, so keep it up with 3 holds of 30 s.')
+})
+
+test('a locked exercise is swapped for the open step in every kind of block', () => {
+  const item = (exerciseId: string, target = 10) => ({ exerciseId, measure: 'Reps' as const, target, perSide: false, tempo: null, restSec: 60 })
+  const block = (kind: 'Straight' | 'Emom', target: number) => ({ kind, rounds: 3, durationSec: 0, workSec: 0, restSec: 0, items: [item('knee', target), item('squat')] })
+  const locked = (i: { exerciseId: string }): Suggestion | null => i.exerciseId === 'knee' ? { action: 'EasierFirst', reason: 'Locked', exerciseId: 'wall', sets: 3, target: 8, measure: 'Reps', tempo: null, lastValues: [] } : null
+  const tempo = { down: 2, pause: 0, up: 1, top: 0 }
+  const { day, changes } = openSteps({ name: 'A', blocks: [block('Straight', 10), block('Emom', 5)] }, locked, id => id, () => ({ perSide: true, tempo }))
+  assert.deepEqual(day.blocks.map(b => b.items.map(i => [i.exerciseId, i.target])), [[['wall', 8], ['squat', 10]], [['wall', 5], ['squat', 10]]])
+  assert.deepEqual([day.blocks[0]!.items[0]!.perSide, day.blocks[0]!.items[0]!.tempo, day.blocks[0]!.items[0]!.restSec], [true, tempo, 60])
+  assert.deepEqual(changes, ['wall in place of knee, which you have not unlocked yet.'])
 })

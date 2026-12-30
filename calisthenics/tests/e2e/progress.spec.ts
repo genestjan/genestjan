@@ -26,7 +26,7 @@ test('the next workout is the day after the last one, and a stopped day is offer
 test('a day is fitted to the last session, says what changed, and can be put back', async ({ page }) => {
   await openApp(page, '', { routines: [routine], sets: three(7, '2026-12-28', 'push-up', 'a'), sessions: [session('a', 'mine', 0, '2026-12-28')] })
   const next = region(page, 'Next workout')
-  await expect(next.getByText('Adjusted to your last session')).toBeVisible()
+  await expect(next.getByText('Adjusted for you')).toBeVisible()
   await expect(next.getByText('Full push-up: 10 reps to 8 reps.')).toBeVisible()
   await next.getByRole('checkbox', { name: 'Use the original plan' }).check()
   await expect(next.getByRole('listitem').filter({ hasText: /^Full push-up10 reps$/ })).toBeVisible()

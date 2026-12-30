@@ -1,6 +1,3 @@
-@font-face{font-family:Barlow;font-weight:700;src:url(fonts/barlow-700.woff2) format("woff2")}
-@font-face{font-family:Barlow;font-weight:500;src:url(fonts/barlow-500.woff2) format("woff2")}
-@font-face{font-family:Orbitron;font-weight:600;src:url(fonts/orbitron-600.woff2) format("woff2")}
 .lockup{position:relative;overflow:hidden;background:radial-gradient(90% 60% at 50% 42%,#1c1d26 0,#0b0c10 72%);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 .lockup:active{cursor:grabbing}
 .lockup canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}

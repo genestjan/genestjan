@@ -8,7 +8,7 @@ Last updated: 2026-12-30
 | 1. Discovery (benchmarks, tools, video sources) | Done; no video has been watched by a person yet |
 | 2. Spec and master plan, advisor gate 1 | Done; five gaps found and closed (ADR-005) |
 | 3. Scaffold and vertical slice | Done: `npm run verify` passes |
-| 4. Parallel implementation | Wave 1 merged; Wave 2: library, exercise pages and tree merged; builder and session, first launch and progress running |
+| 4. Parallel implementation | Wave 1 merged; Wave 2: library, exercise pages, tree, first launch, Today, Progress and More merged; builder and session running |
 | 5. QA and audits, advisor gate 3 | Not started |
 | 6. Package v1.0.0 | Not started |
 | 7. Maintenance system | Guide and draft workflows written; the drafts are not switched on |
@@ -22,7 +22,7 @@ Last updated: 2026-12-30
 
 ## Next step
 
-Merge Wave 2 one branch at a time, then the video review page and the audits.
+Merge the builder and session, apply the choices from the video review page, then the audits.
 
 ## Needs a real phone
 

@@ -18,7 +18,7 @@ and the release check lists every video still waiting for review.
 ## User data (IndexedDB database `calisthenics`)
 | Store | Key | Fields |
 |---|---|---|
-| `settings` | `main` | `theme units sound haptics autoRest restSec equipment[] onboardedAt safetyAcceptedAt` |
+| `settings` | `main` | `theme units sound haptics autoRest restSec equipment[] onboardedAt safetyAcceptedAt lastBackupAt programId programAt` |
 | `sets` | `id` | `sessionId exerciseId day atMs measure value side tempo load{kind(none/weight/band),amount} rpe(1..10) form(clean/ok/broke-down) note` |
 | `sessions` | `id` | `programId dayIndex day startedAtMs endedAtMs status note` |
 | `live` | `main` | the running session, rewritten after each event |

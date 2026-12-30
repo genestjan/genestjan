@@ -32,6 +32,9 @@ pub struct Settings {
     onboardedAt: u64
     safetyAcceptedAt: u64
     lastBackupAt: u64 = 0
+    // the program picked by hand, and when; empty when none was
+    programId: str = ""
+    programAt: u64 = 0
 }
 
 @derive(std.Json)
@@ -200,6 +203,7 @@ priv fn check_data(data: BackupData) fails { Fault } {
         check_number(data.settings[i].onboardedAt, "$at.onboardedAt")?
         check_number(data.settings[i].safetyAcceptedAt, "$at.safetyAcceptedAt")?
         check_number(data.settings[i].lastBackupAt, "$at.lastBackupAt")?
+        check_number(data.settings[i].programAt, "$at.programAt")?
     }
     seen.clear()
     for i in 0..data.sets.len() {

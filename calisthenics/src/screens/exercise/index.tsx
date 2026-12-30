@@ -33,7 +33,7 @@ function slowed(e: Exercise, s: Suggestion, use: boolean): Tempo | null {
 
 /** Today's sets, target and tempo: the engine's suggestion. When it points to another exercise, this one stays at its full standard. */
 function planFor(e: Exercise, s: Suggestion): { sets: number; item: Item } {
-  const use = s.exerciseId === e.id && s.action !== 'NextExercise'
+  const use = s.exerciseId === e.id
   return { sets: use ? s.sets : e.mastery.sets, item: { exerciseId: e.id, measure: e.measure, target: use ? s.target : e.mastery.target, perSide: e.perSide, tempo: slowed(e, s, use), restSec: state.settings.restSec } }
 }
 const block = (p: { sets: number; item: Item }) => ({ kind: 'Straight' as const, rounds: p.sets, durationSec: 0, workSec: 0, restSec: 0, items: [p.item] })
@@ -128,7 +128,7 @@ export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
         <section class="panel next" aria-label="Next step">
           <h2>Next step</h2>
           <p>{reasonSentence(next, e.mastery.target, e.mastery.sets, slowed(e, next, true))}</p>
-          {next.action === 'NextExercise' && <a class="btn" href={href('exercise', next.exerciseId)}>{nameOf(next.exerciseId)}<Icon name="next" /></a>}
+          {next.exerciseId !== e.id && <a class="btn" href={href('exercise', next.exerciseId)}>{nameOf(next.exerciseId)}<Icon name="next" /></a>}
         </section>
         <History e={e} past={past} percent={s.percent} />
         <section class="panel"><h2>Muscles and equipment</h2>

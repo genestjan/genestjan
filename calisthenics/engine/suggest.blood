@@ -3,10 +3,10 @@ namespace engine
 // The next step for one exercise. Rules: docs/TRAINING_RULES.md, section 5. The order of the checks matters.
 
 @derive(Copy, std.Json, Eq)
-pub enum Action { EaseOff, Start, Deload, NextExercise, AddTempo, Hold, AddReps }
+pub enum Action { EasierFirst, EaseOff, Start, Deload, NextExercise, AddTempo, Hold, AddReps }
 
 @derive(Copy, std.Json, Eq)
-pub enum Reason { CheckIn, NoHistory, Falling, SixWeeks, Mastered, MasteredTop, FormOrEffort, Sore, FewSets, AllSetsMet }
+pub enum Reason { Locked, CheckIn, NoHistory, Falling, SixWeeks, Mastered, MasteredTop, FormOrEffort, Sore, FewSets, AllSetsMet }
 
 @derive(std.Json)
 pub struct CheckIn { day: str, sleep: u64, soreness: u64, energy: u64 }
@@ -153,6 +153,30 @@ priv fn next_exercise(nodes: Vec<Node>, states: Vec<NodeState>, from: u64) -> Op
     best
 }
 
+/// The nearest step under a locked exercise that is open and that the user has the equipment for.
+priv fn open_step(node: u64, below: Vec<Vec<u64>>, states: Vec<NodeState>) -> Option<u64> {
+    let seen = Vec.filled(below.len(), false)
+    seen[node] = true
+    let queue: Vec<u64> = [node]
+    let at: u64 = 0
+    while at < queue.len() {
+        let here = queue[at]
+        at += 1
+        for k in 0..r#below[here].len() {
+            let r = below[here][k]
+            if seen[r] {
+                continue
+            }
+            seen[r] = true
+            if states[r].state != .Locked && states[r].available {
+                return .Some(r)
+            }
+            queue.push(r)
+        }
+    }
+    .None
+}
+
 /// 60% of the target, rounded up.
 priv fn low_of(target: u64) -> u64 { (target * 6 + 9) / 10 }
 
@@ -179,6 +203,17 @@ pub fn suggest(req: SuggestReq) -> Suggestion fails { Fault } {
     let target = node.mastery.target
     let full = node.mastery.sets
     let out = Suggestion { action: .EaseOff, reason: .CheckIn, exerciseId: node.id.clone(), sets: 2, target: low_of(target), measure: node.measure, tempo: .None, lastValues: last_values }
+    let found = records(req.nodes, group_sets(req.nodes, index, req.logs, days))
+    let states = states_of(req.nodes, index, found, req.overrides, req.equipment)
+    if n == 0 && states[me].state == .Locked && open_step(me, requirements(req.nodes, index), states) is .Some(i) {
+        out.action = .EasierFirst
+        out.reason = .Locked
+        out.exerciseId = req.nodes[i].id.clone()
+        out.sets = if worn_out { 2 } else { req.nodes[i].mastery.sets }
+        out.target = low_of(req.nodes[i].mastery.target)
+        out.measure = req.nodes[i].measure
+        return out
+    }
     if worn_out {
         return out
     }
@@ -204,8 +239,6 @@ pub fn suggest(req: SuggestReq) -> Suggestion fails { Fault } {
         return out
     }
     out.sets = full
-    let found = records(req.nodes, group_sets(req.nodes, index, req.logs, days))
-    let states = states_of(req.nodes, index, found, req.overrides, req.equipment)
     if states[me].state == .Mastered {
         if next_exercise(req.nodes, states, me) is .Some(i) {
             out.action = .NextExercise

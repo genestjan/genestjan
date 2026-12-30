@@ -10,7 +10,6 @@ import { DayPlan, useDayPlan } from './DayPlan.tsx'
 import { Programs } from './Programs.tsx'
 import { checkInFor, hasItems, suggestionFor, summaryFor } from './data.ts'
 import { addDays, greeting, mondayOf, showDay } from './dates.ts'
-import { picked } from './pick.ts'
 import { advice, nextDay, suggestProgram } from './plan.ts'
 import { useToday } from './useToday.ts'
 import '../onboarding/setup.css'
@@ -25,7 +24,7 @@ function Home() {
   const mastered = new Set(NODES.filter(n => treeStates().get(n.id)?.state === 'Mastered').map(n => n.id))
   const suggested = suggestProgram(PROGRAMS, app.settings.equipment, mastered)
   // A newer workout wins over an earlier choice.
-  const choice = picked && !app.sessions.some(s => s.programId && s.startedAtMs > picked!.atMs) ? programs.find(p => p.id === picked!.programId) : undefined
+  const { programId, programAt } = app.settings, choice = app.sessions.some(s => s.programId && s.startedAtMs > programAt) ? undefined : programs.find(p => p.id === programId)
   const last = nextDay(programs, app.sessions, app.sets)
   const next = choice ? { program: choice, dayIndex: last?.program.id === choice.id ? last.dayIndex : 0 } : last ?? (suggested ? { program: suggested.program, dayIndex: 0 } : null)
   const summary = summaryFor(today), checkIn = checkInFor(today)

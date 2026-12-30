@@ -107,7 +107,7 @@ test('a starting exercise opens only after everything is saved', async ({ page }
 test('a backup restored on the first screen goes straight to the app', async ({ page }) => {
   await page.goto('#/')
   await page.getByRole('button', { name: 'Get started' }).click()
-  const settings: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, equipment: ['floor', 'wall'], onboardedAt: 5, safetyAcceptedAt: 5, lastBackupAt: 0 }
+  const settings: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, equipment: ['floor', 'wall'], onboardedAt: 5, safetyAcceptedAt: 5, lastBackupAt: 0, programId: '', programAt: 0 }
   const file = { app: 'calisthenics', schemaVersion: 1, exportedAt: 1_800_000_000_000, data: { settings: [settings], sets: [aSet('push-up', 9, '2026-12-01')], sessions: [], routines: [], favourites: [], overrides: [], checkins: [] } }
   await page.getByLabel('Restore a backup').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) })
   await expect(page.getByRole('button', { name: 'Save current data first' })).toHaveCount(0)
@@ -143,4 +143,22 @@ for (const theme of ['dark', 'light'] as const) test(`every first-launch screen 
   for (const name of ['Your equipment', 'What you can do now']) { await button(page, 'Next').click(); await expect(heading(page, name)).toBeVisible(); await looksRight(page) }
   for (const box of await page.getByRole('checkbox', { name: /^I don't know/ }).all()) await box.check()
   for (const name of ['How the app behaves', 'Your starting point']) { await button(page, 'Next').click(); await expect(heading(page, name)).toBeVisible(); await looksRight(page) }
+})
+
+test('a program swaps exercises that are still locked, and the plan as written is one tap away', async ({ page }) => {
+  await openApp(page)
+  const next = page.getByRole('region', { name: 'Next workout' })
+  await expect(next).toContainText('Wall push-up in place of Knee push-up, which you have not unlocked yet.')
+  await expect(next.locator('.block').getByText('Knee push-up')).toHaveCount(0)
+  await next.getByRole('checkbox', { name: 'Use the original plan' }).check()
+  await expect(next.locator('.block').getByText('Knee push-up').first()).toBeVisible()
+})
+
+test('a chosen program is still chosen after the app is closed', async ({ page }) => {
+  await openApp(page, 'today/programs')
+  await page.getByRole('button', { name: 'Choose Core and Mobility' }).click()
+  const next = page.getByRole('region', { name: 'Next workout' })
+  await expect(next).toContainText('Core and Mobility')
+  await page.reload()
+  await expect(next).toContainText('Core and Mobility')
 })

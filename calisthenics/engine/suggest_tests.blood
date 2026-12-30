@@ -16,13 +16,13 @@ test "row 1: very sore or worn out today eases off" {
         let s = ask("push-up", monday([10, 10, 10]), c, "2026-03-04")?
         assert s.action == .EaseOff && s.reason == .CheckIn && s.sets == 2 && s.target == 8
     }
-    assert ask("push-up", [], feel(1, 1, 1), "2026-03-04")?.action == .EaseOff
+    assert ask("wall-push-up", [], feel(1, 1, 1), "2026-03-04")?.action == .EaseOff
     // yesterday's check-in does not count
-    assert ask("push-up", [], feel(1, 5, 1), "2026-03-05")?.action == .Start
+    assert ask("wall-push-up", [], feel(1, 5, 1), "2026-03-05")?.action == .Start
 }
 
 test "row 2: no sets yet starts at 60% of the target, rounded up" {
-    let s = ask("push-up", [], .None, "2026-03-04")?
+    let s = ask("wall-push-up", [], .None, "2026-03-04")?
     assert s.action == .Start && s.reason == .NoHistory && s.sets == 3 && s.target == 8 && s.lastValues.len() == 0
 }
 
@@ -140,4 +140,28 @@ test "a light week keeps the same weight of work all week" {
     kit_join(mut logs, kit_sets("push-up", "light", "2026-03-03", [7, 7]))
     let s = ask("push-up", logs, .None, "2026-03-04")?
     assert s.reason == .SixWeeks && s.target == 7
+}
+
+test "row 0: a locked exercise with no sets yet points to the nearest open step below it" {
+    // nothing done yet: push-up, knee and incline are locked, wall push-up is open
+    let s = ask("push-up", [], .None, "2026-03-04")?
+    assert s.action == .EasierFirst && s.reason == .Locked && s.exerciseId == "wall-push-up" && s.sets == 3 && s.target == 8
+    // worn out today: the same step, but light
+    let light = ask("push-up", [], feel(1, 1, 1), "2026-03-04")?
+    assert light.action == .EasierFirst && light.exerciseId == "wall-push-up" && light.sets == 2
+    // one that is open starts as before
+    assert ask("wall-push-up", [], .None, "2026-03-04")?.action == .Start
+    // sets already logged with it are a choice the person made
+    assert ask("push-up", monday([10, 10, 10]), .None, "2026-03-04")?.action == .AddReps
+    // the step must be one the person has the equipment for: no low bar, so the row is passed over
+    let pull = ask("negative-pull-up", [], .None, "2026-03-04")?
+    assert pull.action == .EasierFirst && pull.exerciseId == "dead-hang" && pull.measure == .Seconds && pull.target == 18
+}
+
+test "row 0: train anyway wins, and with no open step it starts as usual" {
+    let early: Vec<Override> = [Override { exerciseId: "push-up", state: .Training, atMs: 1, reason: .User }]
+    let s = suggest(SuggestReq { nodes: kit_nodes(), logs: [], overrides: early, equipment: [], exerciseId: "push-up", checkIn: .None, today: "2026-03-04" })?
+    assert s.action == .Start && s.exerciseId == "push-up"
+    let none = suggest(SuggestReq { nodes: kit_nodes(), logs: [], overrides: [], equipment: [], exerciseId: "scapular-pull", checkIn: .None, today: "2026-03-04" })?
+    assert none.exerciseId == "scapular-pull"
 }

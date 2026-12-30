@@ -1,11 +1,10 @@
 import { PROGRAMS } from '../../content.ts'
 import { go, href } from '../../router.ts'
-import { useApp } from '../../state.ts'
+import { setSettings, useApp } from '../../state.ts'
 import { Icon } from '../../ui/kit.tsx'
 import { hasItems, minutes } from './data.ts'
 import { missingGear } from './plan.ts'
 import { gearList } from './words.ts'
-import { pick } from './pick.ts'
 
 export function Programs() {
   const app = useApp()
@@ -22,7 +21,7 @@ export function Programs() {
           <dt>Time</dt><dd>about {low === high ? low : `${low} to ${high}`} min</dd>
         </dl>
         {missing.length > 0 ? <p class="warn">You do not have: {gearList(missing)}. <a href={href('more', 'equipment')}>Change my equipment</a></p> : <p class="good"><Icon name="check" />You have what it needs</p>}
-        <button class="btn" aria-label={`Choose ${p.name}`} onClick={() => { pick(p.id); go('') }}>Choose this program</button>
+        <button class="btn" aria-label={`Choose ${p.name}`} onClick={() => void setSettings({ programId: p.id, programAt: Date.now() }).then(ok => { if (ok) go('') })}>Choose this program</button>
       </section>
     })}</div>
   </main>

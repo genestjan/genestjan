@@ -18,7 +18,9 @@ test('progress.summary adds up a day', () => {
 })
 
 test('progress.suggest follows the table', () => {
-  const ask = (logs, checkIn = null) => engine.call('progress.suggest', { nodes, logs, overrides: [], equipment: [], exerciseId: 'push-up', checkIn, today: '2026-03-04' })
+  const early = [{ exerciseId: 'push-up', state: 'Training', atMs: 1, reason: 'User' }]
+  const ask = (logs, checkIn = null, overrides = early) => engine.call('progress.suggest', { nodes, logs, overrides, equipment: [], exerciseId: 'push-up', checkIn, today: '2026-03-04' })
+  assert.deepEqual(ask([], null, []), { action: 'EasierFirst', reason: 'Locked', exerciseId: 'wall-push-up', sets: 3, target: 9, measure: 'Reps', tempo: null, lastValues: [] })
   assert.deepEqual(ask([]), { action: 'Start', reason: 'NoHistory', exerciseId: 'push-up', sets: 3, target: 8, measure: 'Reps', tempo: null, lastValues: [] })
   assert.deepEqual(ask(three({ value: 9 })), { action: 'AddReps', reason: 'AllSetsMet', exerciseId: 'push-up', sets: 3, target: 10, measure: 'Reps', tempo: null, lastValues: [9, 9, 9] })
   assert.equal(ask([], { day: '2026-03-04', sleep: 3, soreness: 5, energy: 3 }).action, 'EaseOff')

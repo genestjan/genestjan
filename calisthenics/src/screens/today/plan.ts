@@ -1,5 +1,5 @@
 /** What to show next. The training rules stay in the engine; this only arranges its answers. */
-import type { Day, Item, Measure, Program, SessionLog, SetLog, Suggestion } from '../../contract.ts'
+import type { Day, Exercise, Item, Measure, Program, SessionLog, SetLog, Suggestion } from '../../contract.ts'
 
 export const missingGear = (p: Program, owned: string[]) => p.equipment.filter(e => e !== 'floor' && e !== 'wall' && !owned.includes(e))
 
@@ -30,6 +30,20 @@ export function nextDay(programs: Program[], sessions: SessionLog[], sets: SetLo
 
 export const target = (value: number, measure: Measure) => measure === 'Reps' ? `${value} ${value === 1 ? 'rep' : 'reps'}` : `${value} s`
 
+type About = (id: string) => Pick<Exercise, 'perSide' | 'tempo'> | undefined
+/** Swaps an exercise that is still locked for the open step the engine names. The app's own programs only: a routine is the person's choice. */
+export function openSteps(day: Day, suggest: (item: Item) => Suggestion | null, nameOf: (id: string) => string, about: About): { day: Day; changes: string[] } {
+  const changes = new Set<string>()
+  const blocks = day.blocks.map(block => ({ ...block, items: block.items.map(item => {
+    const s = suggest(item), e = s?.action === 'EasierFirst' ? about(s.exerciseId) : undefined
+    if (!s || !e) return item
+    changes.add(`${nameOf(s.exerciseId)} in place of ${nameOf(item.exerciseId)}, which you have not unlocked yet.`)
+    const target = block.kind !== 'Straight' && s.measure === item.measure ? Math.min(item.target, s.target) : s.target
+    return { ...item, exerciseId: s.exerciseId, measure: s.measure, target, perSide: e.perSide, tempo: s.measure === 'Reps' ? e.tempo : null }
+  }) }))
+  return { day: { ...day, blocks }, changes: [...changes] }
+}
+
 /**
  * Fits a program day to earlier sessions. Only Straight blocks change. Sets change only when every
  * exercise of the block agrees. A different exercise is mentioned, never swapped in.
@@ -39,7 +53,7 @@ export function adjustDay(day: Day, suggest: (item: Item) => Suggestion | null, 
   const blocks = day.blocks.map(block => {
     if (block.kind !== 'Straight') return block
     const answers = block.items.map(item => suggest(item))
-    const same = answers.map((s, i) => s && s.action !== 'Start' && s.exerciseId === block.items[i]!.exerciseId && s.measure === block.items[i]!.measure ? s : null)
+    const same = answers.map((s, i) => s && s.action !== 'Start' && s.action !== 'EasierFirst' && s.exerciseId === block.items[i]!.exerciseId && s.measure === block.items[i]!.measure ? s : null)
     answers.forEach((s, i) => { if (s?.action === 'NextExercise' && s.exerciseId !== block.items[i]!.exerciseId) notes.push(`You are ready for ${nameOf(s.exerciseId)} in place of ${nameOf(block.items[i]!.exerciseId)}.`) })
     const sets = same.every(s => s && s.sets === same[0]!.sets) && same[0]!.sets > 0 ? same[0]!.sets : block.rounds
     const items = block.items.map((item, i) => {
@@ -63,6 +77,7 @@ export function adjustDay(day: Day, suggest: (item: Item) => Suggestion | null, 
 export function advice(s: Suggestion, name: string): string {
   const work = s.measure === 'Reps' ? `${s.sets} sets of ${target(s.target, s.measure)}` : `${s.sets} holds of ${s.target} s`
   const why: Record<Suggestion['reason'], string> = {
+    Locked: `This one is still locked, so start with ${name}, ${work}.`,
     CheckIn: `Your check-in says you are worn out, so take it lighter with ${work}.`,
     NoHistory: `You have no sets yet, so start with ${work}.`,
     Falling: `Your last sessions went down, so ease back to ${work}.`,

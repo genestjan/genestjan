@@ -52,6 +52,7 @@ not harder than the start and is not mastered (first in content order on a tie).
 
 | # | When | Action | Target |
 |---|---|---|---|
+| 0 | No sets yet, it is locked, and a step under it is open and its equipment owned | `EasierFirst` | the nearest such step, at its `low`; 2 sets if row 1 applies |
 | 1 | Check-in today: soreness 5, or sleep + energy at most 3 | `EaseOff` | 2 sets of `low` |
 | 2 | No sets yet | `Start` | `low` |
 | 3 | The last three sessions were all full, and their total fell twice in a row | `Deload` | 2 sets, 70% of the base, rounded down, at least 1 |

@@ -8,7 +8,6 @@ import { clearMedia } from '../../storage/cache.ts'
 import { Icon, Stepper } from '../../ui/kit.tsx'
 import { BaselineFields, GearChoice, Preferences, Result, Segments, Starts, noAnswers, placement, saveSetup, unanswered } from '../onboarding/setup.tsx'
 import { showDay, dayText } from '../today/dates.ts'
-import { clearPick } from '../today/pick.ts'
 import { canShare, saveBackup, saveCsv, shareBackup } from './files.ts'
 import { LICENCES } from './licences.ts'
 import { Restore } from './Restore.tsx'
@@ -71,7 +70,7 @@ function Erase() {
   if (app.live) return <p>Finish or end your workout first. Then you can erase your data.</p>
   async function erase() {
     if (!await eraseAll()) return setError('Nothing was erased. Try again.')
-    clearPick(); await clearMedia().catch(() => {}); go('')
+    await clearMedia().catch(() => {}); go('')
   }
   return <form class="stack" onSubmit={e => { e.preventDefault(); if (word.trim().toUpperCase() === 'ERASE') void erase() }}>
     <p>This removes every set, workout, routine, check-in and setting from this phone, and the saved clips. It cannot be undone. Backup files you saved are not touched.</p>

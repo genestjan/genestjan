@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import { build } from 'vite'
+import { KEYS, VERSION } from '../../src/storage/db.ts'
 
 // YouTube is blocked on the build machine. Every test here that touches the online player runs against a stand-in
 // for YouTube's script, so none of this shows that a real video plays.
@@ -12,8 +13,23 @@ import { build } from 'vite'
 const app = resolve(import.meta.dirname, '../..')
 
 // ---------- helpers ----------
+/** Past the first launch screens: saves a settings row on the origin that `base` names. */
+async function returning(page: Page, base = '') {
+  await page.goto(`${base}manifest.webmanifest`)
+  await page.evaluate(([version, keys]) => new Promise<void>((done, no) => {
+    const q = indexedDB.open('calisthenics', version)
+    q.onupgradeneeded = () => { for (const [s, keyPath] of Object.entries(keys)) q.result.createObjectStore(s, { keyPath }) }
+    q.onerror = () => no(q.error)
+    q.onsuccess = () => {
+      const t = q.result.transaction('settings', 'readwrite')
+      t.objectStore('settings').put({ id: 'main', onboardedAt: 1, safetyAcceptedAt: 1 })
+      t.oncomplete = () => { q.result.close(); done() }
+    }
+  }), [VERSION, KEYS] as const)
+}
 /** A running workout on any exercise: start the wall push-up one, then change the saved session. */
 async function workoutOn(page: Page, exerciseId: string) {
+  await returning(page)
   await page.goto('#/exercise/wall-push-up')
   await page.getByRole('button', { name: /^Start 3 x/ }).click()
   await expect(page.getByText('Set 1 of 3')).toBeVisible()
@@ -88,6 +104,7 @@ test.describe('our own media', () => {
   })
 
   test('every drawing and clip in the list opens in the browser', async ({ page }) => {
+    await returning(page)
     await page.goto('#/exercise/push-up')
     const media = JSON.parse(readFileSync(join(app, 'content/media.json'), 'utf8')) as { type: string; source: string }[]
     const bad = await page.evaluate(async list => {
@@ -117,6 +134,7 @@ test.describe('YouTube player', () => {
   test.use({ serviceWorkers: 'block' })
 
   async function open(page: Page) {
+    await returning(page)
     await page.goto('#/exercise/push-up')
     await page.getByRole('button', { name: 'Online video' }).click()
   }
@@ -202,6 +220,7 @@ test.describe('YouTube player', () => {
 test.describe('YouTube player without a connection', () => {
   test('losing the connection swaps in our saved clip until it is back', async ({ page, context }) => {
     await fakeYouTube(context)
+    await returning(page)
     await page.goto('#/exercise/push-up')
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
     await page.reload() // the clip is asked for again, now through the worker, and saved
@@ -248,6 +267,7 @@ test.describe('service worker', () => {
   const cachedUrls = (page: Page) => page.evaluate(async () => (await Promise.all((await caches.keys()).map(async k => (await (await caches.open(k)).keys()).map(r => r.url)))).flat())
 
   test('a clip that is playing when the worker takes over on a first visit keeps playing', async ({ page }) => {
+    await returning(page, base)
     await page.goto(`${base}#/exercise/push-up`)
     await page.getByRole('button', { name: 'Play', exact: true }).click()
     await controlled(page)
@@ -258,6 +278,7 @@ test.describe('service worker', () => {
   })
 
   test('after one visit the app and a saved clip work with no connection, ranges included', async ({ page, context }) => {
+    await returning(page, base)
     await page.goto(`${base}#/exercise/push-up`)
     await controlled(page)
     await page.reload() // the clip is asked for again, now through the worker
@@ -290,6 +311,7 @@ test.describe('service worker', () => {
       await (await caches.open('gph-test')).put('/calisthenics/index.html', new Response('theirs'))
       for (const name of ['calis-shell-older', 'calis-shell-previous']) await caches.open(name)
     })
+    await returning(page, base)
     await page.goto(`${base}#/exercise/push-up`)
     await controlled(page)
     await expect.poll(() => cacheNames(page)).not.toContain('calis-shell-older')
@@ -300,6 +322,7 @@ test.describe('service worker', () => {
   })
 
   test('a new version waits for the tap, then takes over and drops changed clips', async ({ page }) => {
+    await returning(page, base)
     await page.goto(`${base}#/exercise/push-up`)
     await controlled(page)
     await page.reload()
@@ -326,6 +349,7 @@ test.describe('service worker', () => {
 
   test('saved clips can be counted and cleared', async ({ page }) => {
     await build({ configFile: false, logLevel: 'silent', base: '/calisthenics/', root: app, publicDir: false, build: { outDir: join(dir, 'test-only'), lib: { entry: join(app, 'src/storage/cache.ts'), formats: ['es'], fileName: () => 'cache.js' } } })
+    await returning(page, base)
     await page.goto(`${base}#/`)
     await controlled(page)
     const result = await page.evaluate(async url => {
