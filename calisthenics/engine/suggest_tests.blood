@@ -225,3 +225,18 @@ test "the last session is the latest by the clock, not by the local date" {
     kit_join(mut logs, later)
     assert ask("push-up", logs, .None, "2026-03-04")?.lastValues == [8, 8, 8]
 }
+
+test "row 4: a week in which a deload was due starts the count again, whatever was done in it" {
+    let logs = six_weeks([10, 10, 10, 10, 10, 10])
+    let mondays: Vec<str> = ["2026-03-02", "2026-03-09", "2026-03-16", "2026-03-23", "2026-03-30", "2026-04-06", "2026-04-13"]
+    for w in 0..mondays.len() {
+        for n in 0..10 {
+            logs.push(kit_set("push-up", "t$w", mondays[w], 10))
+        }
+    }
+    assert ask("push-up", logs, .None, "2026-03-04")?.reason == .SixWeeks
+    for day in ["2026-03-09", "2026-03-16", "2026-04-13"] {
+        assert ask("push-up", logs, .None, day)?.reason != .SixWeeks
+    }
+    assert ask("push-up", logs, .None, "2026-04-20")?.reason == .SixWeeks
+}

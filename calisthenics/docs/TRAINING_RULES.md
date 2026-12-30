@@ -56,7 +56,7 @@ not harder than the start and is not mastered (first in content order on a tie).
 | 1 | Check-in today: soreness 5, or sleep + energy at most 3 | `EaseOff` | 2 sets of `low`, never above the last lowest set, at least 1 |
 | 2 | No sets yet | `Start` | `low` |
 | 3 | The last three sessions were all full, and their total fell twice in a row | `Deload` | 2 sets, 70% of the base, rounded down, at least 1 |
-| 4 | The six completed weeks before this one each had training, and none was light | `Deload` | same |
+| 4 | The six completed weeks before this one each had training, none was light, and no deload was due in them | `Deload` | same |
 | 5 | Mastered, and an open, available exercise needs it | `NextExercise` | that one's `low` |
 | 6 | Mastered, nothing next | `AddTempo` | `high` at 3-1-1-0 |
 | 7 | Last session had a `BrokeDown` set or average effort of 9 or more | `Hold` | last lowest set |
@@ -68,7 +68,8 @@ A full session has at least `mastery.sets` sets (on each side). The base is the 
 the last session if none was full. So a planned light session never looks like getting weaker.
 
 Weeks start on Monday. A training week has at least one set. A light week has at most 7 in 10 (about two thirds)
-of the average number of sets in the other five, so one light week starts the count of six again. "Last" means the
+of the average number of sets in the other five, so one light week starts the count of six again. So does a week in which row 4 was due, whatever was done in
+it: the next is due six completed training weeks later at the earliest. "Last" means the
 latest session with this exercise by the clock, not by the local date. A session's total counts a `Both` set of a
 one-sided exercise twice. Average effort ignores sets with no effort given.
 

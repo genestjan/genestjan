@@ -111,28 +111,48 @@ priv fn last_up_first(past: Vec<Visit>, logs: Vec<SetLog>) -> bool {
     false
 }
 
-/// The six completed weeks before this one each had training, and none was light: at most 7 in 10 (about two
-/// thirds) of the average number of sets in the other five. So one light week starts the count again.
-priv fn six_hard_weeks(days: Vec<i64>, today: i64) -> bool {
-    let sets: Vec<u64> = [0, 0, 0, 0, 0, 0]
-    let monday = monday_of(today)
-    for i in 0..days.len() {
-        let back = (monday - monday_of(days[i])) / 7
-        if back >= 1 && back <= 6 {
-            sets[(back - 1).to_u64()] += 1
-        }
-    }
+/// The six weeks from `start` each had training, and none was light: at most 7 in 10 (about two thirds) of the
+/// average number of sets in the other five.
+priv fn six_hard_from(sets: Vec<u64>, start: u64) -> bool {
     let total: u64 = 0
-    for i in 0..sets.len() {
+    for i in start..start + 6 {
         total += sets[i]
     }
-    for i in 0..sets.len() {
+    for i in start..start + 6 {
         // n <= 0.7 * others / 5, in whole numbers
         if sets[i] == 0 || 50 * sets[i] <= 7 * (total - sets[i]) {
             return false
         }
     }
     true
+}
+
+/// Whether a deload is due this week: six hard weeks before it. A week in which one was due starts the count
+/// again, whatever was done in it, so it is never due two weeks running.
+priv fn six_hard_weeks(days: Vec<i64>, today: i64) -> bool {
+    let monday = monday_of(today)
+    let first = monday
+    for i in 0..days.len() {
+        first = std.num.min(first, monday_of(days[i]))
+    }
+    let now = ((monday - first) / 7).to_u64()
+    let sets: Vec<u64> = Vec.filled(now + 1, 0)
+    for i in 0..days.len() {
+        let week = monday_of(days[i])
+        if week <= monday {
+            sets[((week - first) / 7).to_u64()] += 1
+        }
+    }
+    // the first week that still counts
+    let from: u64 = 0
+    let due = false
+    for week in 0..now + 1 {
+        due = week >= from + 6 && six_hard_from(sets, week - 6)
+        if due {
+            from = week + 1
+        }
+    }
+    due
 }
 
 /// An open exercise that needs this one: same category first, then the lowest level, then content order.
