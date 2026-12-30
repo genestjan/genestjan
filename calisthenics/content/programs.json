@@ -1,1 +1,1495 @@
-[]
+[
+  {
+    "id": "beginner-full-body",
+    "name": "Absolute Beginner Full Body",
+    "goal": "Learn the basic push, pull, leg and core movements, swapping between day A and day B.",
+    "level": 1,
+    "daysPerWeek": 3,
+    "equipment": [
+      "low-bar"
+    ],
+    "days": [
+      {
+        "name": "Day A",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 1,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 45,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "ankle-dorsiflexion",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Superset",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 90,
+            "items": [
+              {
+                "exerciseId": "wall-push-up",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 60
+              },
+              {
+                "exerciseId": "squat",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          },
+          {
+            "kind": "Superset",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 90,
+            "items": [
+              {
+                "exerciseId": "inverted-row",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 60
+              },
+              {
+                "exerciseId": "glute-bridge",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "dead-bug",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 60
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Day B",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 1,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 45,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "deep-squat-hold",
+                "measure": "Seconds",
+                "target": 20,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Superset",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 90,
+            "items": [
+              {
+                "exerciseId": "inverted-row",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 60
+              },
+              {
+                "exerciseId": "split-squat",
+                "measure": "Reps",
+                "target": 5,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          },
+          {
+            "kind": "Superset",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 90,
+            "items": [
+              {
+                "exerciseId": "wall-push-up",
+                "measure": "Reps",
+                "target": 12,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 60
+              },
+              {
+                "exerciseId": "calf-raise",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "plank",
+                "measure": "Seconds",
+                "target": 20,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 60
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "push-pull-legs",
+    "name": "Push, Pull, Legs",
+    "goal": "Build strength with one pushing day, one pulling day and one leg day each week.",
+    "level": 3,
+    "daysPerWeek": 3,
+    "equipment": [
+      "dip-bars",
+      "pull-up-bar"
+    ],
+    "days": [
+      {
+        "name": "Push",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 1,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 45,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "scapular-push-up",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "dip",
+                "measure": "Reps",
+                "target": 5,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 120
+              }
+            ]
+          },
+          {
+            "kind": "Superset",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 90,
+            "items": [
+              {
+                "exerciseId": "pike-push-up",
+                "measure": "Reps",
+                "target": 5,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 90
+              },
+              {
+                "exerciseId": "hollow-hold",
+                "measure": "Seconds",
+                "target": 20,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          },
+          {
+            "kind": "Superset",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 90,
+            "items": [
+              {
+                "exerciseId": "push-up",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 60
+              },
+              {
+                "exerciseId": "plank",
+                "measure": "Seconds",
+                "target": 30,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Pull",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 1,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 45,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "scapular-push-up",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "scapular-pull",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 60
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "pull-up",
+                "measure": "Reps",
+                "target": 5,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 120
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "chin-up",
+                "measure": "Reps",
+                "target": 4,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 120
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "negative-pull-up",
+                "measure": "Reps",
+                "target": 3,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 120
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "hanging-knee-raise",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Legs",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 1,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 45,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "ankle-dorsiflexion",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "deep-squat-hold",
+                "measure": "Seconds",
+                "target": 30,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "split-squat",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 90
+              }
+            ]
+          },
+          {
+            "kind": "Superset",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 90,
+            "items": [
+              {
+                "exerciseId": "single-leg-glute-bridge",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 60
+              },
+              {
+                "exerciseId": "calf-raise",
+                "measure": "Reps",
+                "target": 12,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "lunge",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 90
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "side-plank",
+                "measure": "Seconds",
+                "target": 20,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 60
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "minimalist-20",
+    "name": "Minimalist 20 Minutes",
+    "goal": "Train your legs, pushing muscles and core in about 20 minutes with no equipment; there is no pulling work without a bar.",
+    "level": 2,
+    "daysPerWeek": 3,
+    "equipment": [],
+    "days": [
+      {
+        "name": "Every minute",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 1,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 30,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "scapular-push-up",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "deep-squat-hold",
+                "measure": "Seconds",
+                "target": 30,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "ankle-dorsiflexion",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Emom",
+            "rounds": 1,
+            "durationSec": 960,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "squat",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "knee-push-up",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "glute-bridge",
+                "measure": "Reps",
+                "target": 12,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "plank",
+                "measure": "Seconds",
+                "target": 30,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "As many rounds as you can",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 1,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 30,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "scapular-push-up",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "deep-squat-hold",
+                "measure": "Seconds",
+                "target": 30,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "ankle-dorsiflexion",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Amrap",
+            "rounds": 1,
+            "durationSec": 960,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "squat",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "knee-push-up",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "glute-bridge",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "calf-raise",
+                "measure": "Reps",
+                "target": 12,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Short intervals",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 1,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 30,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "scapular-push-up",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "deep-squat-hold",
+                "measure": "Seconds",
+                "target": 30,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "ankle-dorsiflexion",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Tabata",
+            "rounds": 4,
+            "durationSec": 0,
+            "workSec": 20,
+            "restSec": 10,
+            "items": [
+              {
+                "exerciseId": "squat",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "knee-push-up",
+                "measure": "Reps",
+                "target": 5,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "glute-bridge",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "plank",
+                "measure": "Seconds",
+                "target": 20,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          },
+          {
+            "kind": "Tabata",
+            "rounds": 4,
+            "durationSec": 0,
+            "workSec": 20,
+            "restSec": 10,
+            "items": [
+              {
+                "exerciseId": "calf-raise",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "scapular-push-up",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "squat",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              },
+              {
+                "exerciseId": "plank",
+                "measure": "Seconds",
+                "target": 20,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "core-mobility",
+    "name": "Core and Mobility",
+    "goal": "Strengthen your trunk and move more freely with no equipment; there is no pulling work without a bar.",
+    "level": 1,
+    "daysPerWeek": 3,
+    "equipment": [],
+    "days": [
+      {
+        "name": "Front",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 1,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 45,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Circuit",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 60,
+            "items": [
+              {
+                "exerciseId": "dead-bug",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 20
+              },
+              {
+                "exerciseId": "plank",
+                "measure": "Seconds",
+                "target": 25,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 20
+              },
+              {
+                "exerciseId": "glute-bridge",
+                "measure": "Reps",
+                "target": 12,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          },
+          {
+            "kind": "Circuit",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 30,
+            "items": [
+              {
+                "exerciseId": "deep-squat-hold",
+                "measure": "Seconds",
+                "target": 30,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 20
+              },
+              {
+                "exerciseId": "ankle-dorsiflexion",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Sides",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 1,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 45,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "ankle-dorsiflexion",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Circuit",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 60,
+            "items": [
+              {
+                "exerciseId": "side-plank",
+                "measure": "Seconds",
+                "target": 15,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 20
+              },
+              {
+                "exerciseId": "dead-bug",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 20
+              },
+              {
+                "exerciseId": "single-leg-glute-bridge",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          },
+          {
+            "kind": "Circuit",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 30,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "deep-squat-hold",
+                "measure": "Seconds",
+                "target": 30,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Hollow",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 1,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 45,
+            "items": [
+              {
+                "exerciseId": "cat-cow",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Circuit",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 60,
+            "items": [
+              {
+                "exerciseId": "hollow-hold",
+                "measure": "Seconds",
+                "target": 15,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 30
+              },
+              {
+                "exerciseId": "glute-bridge",
+                "measure": "Reps",
+                "target": 12,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 20
+              },
+              {
+                "exerciseId": "scapular-push-up",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 20
+              },
+              {
+                "exerciseId": "dead-bug",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          },
+          {
+            "kind": "Circuit",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 30,
+            "items": [
+              {
+                "exerciseId": "ankle-dorsiflexion",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": true,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "deep-squat-hold",
+                "measure": "Seconds",
+                "target": 40,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 0
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "skill-prep",
+    "name": "Skill Prep",
+    "goal": "Practise the handstand, front lever and L-sit with short holds and long rests, once you can already do several pull-ups.",
+    "level": 5,
+    "daysPerWeek": 3,
+    "equipment": [
+      "band",
+      "parallettes",
+      "pull-up-bar"
+    ],
+    "days": [
+      {
+        "name": "Handstand",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 45,
+            "items": [
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "scapular-push-up",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "shoulder-dislocate",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 4,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "wall-handstand",
+                "measure": "Seconds",
+                "target": 15,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 150
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "pike-push-up",
+                "measure": "Reps",
+                "target": 5,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 120
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "hollow-hold",
+                "measure": "Seconds",
+                "target": 20,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Front lever",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 45,
+            "items": [
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "band-pull-apart",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "shoulder-dislocate",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "scapular-pull",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 90
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 4,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "tuck-front-lever",
+                "measure": "Seconds",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 150
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "pull-up",
+                "measure": "Reps",
+                "target": 3,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 150
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "hollow-hold",
+                "measure": "Seconds",
+                "target": 15,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 90
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "L-sit",
+        "blocks": [
+          {
+            "kind": "Circuit",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 45,
+            "items": [
+              {
+                "exerciseId": "wrist-prep",
+                "measure": "Reps",
+                "target": 10,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "scapular-push-up",
+                "measure": "Reps",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              },
+              {
+                "exerciseId": "deep-squat-hold",
+                "measure": "Seconds",
+                "target": 30,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 15
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 5,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "tuck-l-sit",
+                "measure": "Seconds",
+                "target": 8,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 120
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 3,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "hanging-knee-raise",
+                "measure": "Reps",
+                "target": 6,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 90
+              }
+            ]
+          },
+          {
+            "kind": "Straight",
+            "rounds": 2,
+            "durationSec": 0,
+            "workSec": 0,
+            "restSec": 0,
+            "items": [
+              {
+                "exerciseId": "plank",
+                "measure": "Seconds",
+                "target": 30,
+                "perSide": false,
+                "tempo": null,
+                "restSec": 60
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
