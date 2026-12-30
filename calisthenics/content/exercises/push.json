@@ -1,5 +1,237 @@
 [
   {
+    "id": "wall-push-up",
+    "name": "Wall push-up",
+    "category": "push",
+    "level": 1,
+    "equipment": [
+      "wall"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 15
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Chest",
+        "Triceps"
+      ],
+      "secondary": [
+        "Front shoulders",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Stand facing a clear, solid wall, a little more than an arm's length away.",
+      "Put your palms on the wall at chest height, slightly wider than your shoulders.",
+      "Walk your feet back until you lean into your hands."
+    ],
+    "steps": [
+      "Bend your elbows and bring your chest towards the wall, keeping your body straight from head to heels.",
+      "Stop when your nose is almost touching the wall.",
+      "Press through your palms until your arms are straight again."
+    ],
+    "breathing": "Take a breath in as you lean towards the wall and let it out as you press away.",
+    "tempo": {
+      "down": 2,
+      "pause": 1,
+      "up": 1,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Bottom sticks out",
+        "fix": "Tighten your glutes (the muscles you sit on) so your hips travel with your chest."
+      },
+      {
+        "fault": "Shoulders creep up to your ears",
+        "fix": "Draw them down away from your ears before each rep."
+      },
+      {
+        "fault": "Only the head moves forward",
+        "fix": "Keep your neck still and think of taking your breastbone to the wall."
+      }
+    ],
+    "safety": [
+      "Do this on a dry floor in shoes or bare feet, never in socks that can slide.",
+      "Stop if a wrist or shoulder gives a sharp pain. To get out, step one foot forward and stand up."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "cat-cow"
+    ],
+    "readyCheck": [
+      "3 sets of 15 clean reps in one session",
+      "Your hips and chest reach the wall side at the same time",
+      "You can do the last rep as smoothly as the first"
+    ],
+    "easier": [],
+    "harder": [
+      "incline-push-up"
+    ]
+  },
+  {
+    "id": "incline-push-up",
+    "name": "Incline push-up",
+    "category": "push",
+    "level": 1,
+    "equipment": [
+      "bench"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": false,
+    "requires": [
+      "wall-push-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Chest",
+        "Triceps"
+      ],
+      "secondary": [
+        "Front shoulders",
+        "Core",
+        "Abs"
+      ]
+    },
+    "setup": [
+      "Push a sturdy bench against a wall so it cannot slide away.",
+      "Grip the near edge with your hands just wider than your shoulders.",
+      "Step back until your legs, hips and back form one slope."
+    ],
+    "steps": [
+      "Lower your chest towards the edge of the bench, letting your elbows travel back and slightly out.",
+      "Pause just before you touch.",
+      "Push the bench away until your elbows are straight."
+    ],
+    "breathing": "Fill your lungs while you go down to the bench and empty them on the push.",
+    "tempo": {
+      "down": 2,
+      "pause": 1,
+      "up": 1,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Hands creep towards one corner",
+        "fix": "Set both hands the same distance from the ends before you start."
+      },
+      {
+        "fault": "Your hips reach the bench before your chest",
+        "fix": "Stop the set, tense your stomach and start again with your hips in line."
+      },
+      {
+        "fault": "Half reps",
+        "fix": "Choose a higher surface until you can bring your chest close to the edge every time."
+      }
+    ],
+    "safety": [
+      "Test the bench with your weight before the first rep. Do not use a chair with wheels or a folding seat.",
+      "Stop for sharp pain. If your arms give out, step a foot forward and drop to a knee."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "wall-push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps in one session",
+      "Your chest gets close to the bench on every rep",
+      "Your feet and the bench stay completely still"
+    ],
+    "easier": [
+      "wall-push-up"
+    ],
+    "harder": [
+      "knee-push-up"
+    ]
+  },
+  {
+    "id": "knee-push-up",
+    "name": "Knee push-up",
+    "category": "push",
+    "level": 2,
+    "equipment": [
+      "floor"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": false,
+    "requires": [
+      "incline-push-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Chest",
+        "Triceps"
+      ],
+      "secondary": [
+        "Front shoulders",
+        "Abs"
+      ]
+    },
+    "setup": [
+      "Kneel on a mat or folded towel.",
+      "Walk your hands forward until there is a straight line from your knees to your head.",
+      "Keep your hands under your chest, a bit wider than shoulder width."
+    ],
+    "steps": [
+      "Lower your chest and hips towards the floor as one piece.",
+      "Hold for a moment a few centimetres above the ground.",
+      "Drive your hands down and rise until your arms are straight."
+    ],
+    "breathing": "Inhale on the descent, then exhale while you drive up.",
+    "tempo": {
+      "down": 2,
+      "pause": 1,
+      "up": 1,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Bending at the waist",
+        "fix": "Move your hips forward so your thighs and back stay in one line."
+      },
+      {
+        "fault": "Hands too far ahead of your shoulders",
+        "fix": "Bring them back so your forearms stay close to upright at the bottom."
+      },
+      {
+        "fault": "Dropping the last part of the way",
+        "fix": "Count two slow seconds on the way down and stop while you still have control."
+      }
+    ],
+    "safety": [
+      "Pad your knees well and stop if the floor hurts them.",
+      "Sharp pain in the elbows or shoulders ends the set. Lower your hips to the floor to rest."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up",
+      "incline-push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps in one session",
+      "Your chest reaches the bottom before anything else touches",
+      "Your hips do not bend as you tire"
+    ],
+    "easier": [
+      "incline-push-up"
+    ],
+    "harder": [
+      "push-up"
+    ]
+  },
+  {
     "id": "push-up",
     "name": "Full push-up",
     "category": "push",
@@ -76,6 +308,651 @@
     "harder": [
       "diamond-push-up",
       "decline-push-up"
+    ]
+  },
+  {
+    "id": "diamond-push-up",
+    "name": "Diamond push-up",
+    "category": "push",
+    "level": 4,
+    "equipment": [
+      "floor"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [
+      "push-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Triceps",
+        "Chest"
+      ],
+      "secondary": [
+        "Front shoulders",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Start in a full push-up position with your hands under the middle of your chest.",
+      "Bring your hands together so your thumbs and first fingers make a diamond shape.",
+      "Set your feet a little apart to help you balance."
+    ],
+    "steps": [
+      "Lower until your chest is just above your hands, with your elbows staying close to your ribs.",
+      "Hold briefly without resting on your hands.",
+      "Press up to straight arms, keeping your body stiff."
+    ],
+    "breathing": "Breathe in as your chest comes to your hands and breathe out on the press.",
+    "tempo": {
+      "down": 2,
+      "pause": 1,
+      "up": 1,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Elbows swing wide",
+        "fix": "Brush your upper arms past your sides on the way down."
+      },
+      {
+        "fault": "Wrists hurt in the diamond",
+        "fix": "Slide your hands a few centimetres apart and turn your fingers slightly out."
+      },
+      {
+        "fault": "Hips rise first on the way up",
+        "fix": "Do fewer reps and lift chest and hips together."
+      }
+    ],
+    "safety": [
+      "Narrow hands put more load on wrists and elbows, so stop at any sharp pain there.",
+      "To bail out, put your knees down and then sit back."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up",
+      "push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps in one session",
+      "Your elbows stay near your sides on every rep",
+      "Your chest comes to within a few centimetres of your hands"
+    ],
+    "easier": [
+      "push-up"
+    ],
+    "harder": [
+      "archer-push-up"
+    ]
+  },
+  {
+    "id": "decline-push-up",
+    "name": "Decline push-up",
+    "category": "push",
+    "level": 4,
+    "equipment": [
+      "bench"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [
+      "push-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Chest",
+        "Front shoulders"
+      ],
+      "secondary": [
+        "Triceps",
+        "Core",
+        "Abs"
+      ]
+    },
+    "setup": [
+      "Stand a sturdy bench against a wall.",
+      "Put your hands on the floor, slightly wider than your shoulders.",
+      "Place your toes on the bench one foot at a time and straighten your body."
+    ],
+    "steps": [
+      "Bend your arms and lower your face and chest towards the floor together.",
+      "Stop just above the floor, with your forehead slightly ahead of your hands.",
+      "Push back to straight arms without letting your lower back arch."
+    ],
+    "breathing": "Draw air in while lowering and blow it out as you push the floor away.",
+    "tempo": {
+      "down": 2,
+      "pause": 1,
+      "up": 1,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Lower back arches",
+        "fix": "Tuck your hips under a little and squeeze your glutes hard."
+      },
+      {
+        "fault": "Hips pushed high to make it easier",
+        "fix": "Line your ears, shoulders, hips and ankles up before each rep."
+      },
+      {
+        "fault": "Head pokes forward to reach the floor",
+        "fix": "Keep your chin gently tucked and stop when your chest is low."
+      }
+    ],
+    "safety": [
+      "Check that the bench cannot tip or slide with your feet on it.",
+      "Come out by stepping one foot down, then the other. Do not jump off.",
+      "Stop if you feel a sharp pinch at the front of a shoulder."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up",
+      "push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps in one session",
+      "Your lower back stays flat from the first rep to the last",
+      "You can get your feet on and off the bench calmly"
+    ],
+    "easier": [
+      "push-up"
+    ],
+    "harder": [
+      "pseudo-planche-push-up"
+    ]
+  },
+  {
+    "id": "archer-push-up",
+    "name": "Archer push-up",
+    "category": "push",
+    "level": 6,
+    "equipment": [
+      "floor"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 6
+    },
+    "perSide": true,
+    "requires": [
+      "diamond-push-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Chest",
+        "Triceps"
+      ],
+      "secondary": [
+        "Front shoulders",
+        "Core",
+        "Side abs"
+      ]
+    },
+    "setup": [
+      "Start in a push-up with your hands about twice shoulder width apart, fingers turned slightly out.",
+      "Set your feet apart for a steady base.",
+      "The side you are training is the arm that bends. Do all its reps before you switch."
+    ],
+    "steps": [
+      "Shift your chest over your working hand and bend that elbow.",
+      "Keep the other arm straight, sliding its hand out a little if you need to.",
+      "Lower until your chest is just above the working hand.",
+      "Press with the working arm and come back to the middle."
+    ],
+    "breathing": "Breathe in as you shift and lower, then out as you press back to the centre.",
+    "tempo": {
+      "down": 3,
+      "pause": 1,
+      "up": 2,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Straight arm bends",
+        "fix": "Turn that hand further out and use it only as a light prop."
+      },
+      {
+        "fault": "Hips twist open",
+        "fix": "Keep both hip bones facing the floor and widen your feet."
+      },
+      {
+        "fault": "Dropping onto the working shoulder",
+        "fix": "Take three slow seconds down and go only as low as you can hold."
+      }
+    ],
+    "safety": [
+      "The wide position stresses the shoulders and the straight elbow. Stop at sharp pain in either.",
+      "If you cannot press up, lower your knees to the floor and walk your hands in."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up",
+      "diamond-push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 6 clean reps each side in one session",
+      "Left and right look the same, with the free arm straight",
+      "Your shoulders stay level as you move across"
+    ],
+    "easier": [
+      "diamond-push-up"
+    ],
+    "harder": [
+      "one-arm-push-up"
+    ]
+  },
+  {
+    "id": "pseudo-planche-push-up",
+    "name": "Pseudo-planche push-up",
+    "category": "push",
+    "level": 6,
+    "equipment": [
+      "floor"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 8
+    },
+    "perSide": false,
+    "requires": [
+      "decline-push-up",
+      "wrist-prep"
+    ],
+    "muscles": {
+      "primary": [
+        "Front shoulders",
+        "Chest"
+      ],
+      "secondary": [
+        "Triceps",
+        "Forearms and grip",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Get into a push-up with your hands beside your lower ribs or waist, fingers turned out to the sides.",
+      "Lean forward on your toes until your shoulders are well ahead of your wrists.",
+      "Round your upper back a little and tuck your hips under."
+    ],
+    "steps": [
+      "Keeping the forward lean, bend your elbows close to your body.",
+      "Lower until your chest is a few centimetres from the floor.",
+      "Press up and finish with your shoulders still in front of your hands."
+    ],
+    "breathing": "Breathe in while you sink under the lean and out as you press.",
+    "tempo": {
+      "down": 3,
+      "pause": 1,
+      "up": 2,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "The lean disappears at the bottom",
+        "fix": "Move your hands back only as far as you can stay forward, and hold that spot."
+      },
+      {
+        "fault": "Banana shaped back",
+        "fix": "Brace as if someone is about to poke your stomach and squeeze your glutes."
+      },
+      {
+        "fault": "Too much lean too soon",
+        "fix": "Start with your shoulders just past your wrists and add a little over weeks."
+      }
+    ],
+    "safety": [
+      "Warm your wrists fully and increase the lean slowly. Stop at any sharp wrist or elbow pain.",
+      "To bail out, shift your weight back and put your knees down."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up",
+      "decline-push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 8 clean reps in one session",
+      "Your shoulders stay ahead of your wrists for every rep",
+      "You can finish each rep with your upper back rounded"
+    ],
+    "easier": [
+      "decline-push-up"
+    ],
+    "harder": [
+      "tuck-planche"
+    ]
+  },
+  {
+    "id": "one-arm-push-up",
+    "name": "One-arm push-up",
+    "category": "push",
+    "level": 8,
+    "equipment": [
+      "floor"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 3
+    },
+    "perSide": true,
+    "requires": [
+      "archer-push-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Chest",
+        "Triceps",
+        "Side abs"
+      ],
+      "secondary": [
+        "Front shoulders",
+        "Core",
+        "Glutes"
+      ]
+    },
+    "setup": [
+      "Set your feet wide, wider than your hips.",
+      "Put one hand on the floor under your chest and rest the other on your lower back.",
+      "The side is your pushing arm. Finish its reps, then change over."
+    ],
+    "steps": [
+      "Tighten your whole body before your free hand leaves the floor.",
+      "Lower with your elbow close to your side, turning your body as little as you can.",
+      "Stop just above the floor.",
+      "Push straight up to a locked arm."
+    ],
+    "breathing": "Take a breath and brace at the top, then let it out slowly as you push.",
+    "tempo": {
+      "down": 3,
+      "pause": 1,
+      "up": 2,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Body corkscrews open",
+        "fix": "Widen your feet further and press the opposite foot firmly into the floor."
+      },
+      {
+        "fault": "Elbow flies out",
+        "fix": "Point the elbow back towards your feet all the way down."
+      },
+      {
+        "fault": "Cutting the depth short",
+        "fix": "Practise slow lowering with your hand on a raised surface until you reach the bottom in control."
+      }
+    ],
+    "safety": [
+      "A slip here lands on your face or shoulder, so use a floor with good grip and put your second hand down the moment you lose control.",
+      "Stop for sharp pain in the wrist, elbow or shoulder of the working arm."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up",
+      "archer-push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 3 clean reps each side in one session",
+      "Your hips and shoulders stay close to level on both sides",
+      "The free hand never touches down during a set"
+    ],
+    "easier": [
+      "archer-push-up"
+    ],
+    "harder": []
+  },
+  {
+    "id": "pike-push-up",
+    "name": "Pike push-up",
+    "category": "push",
+    "level": 4,
+    "equipment": [
+      "floor"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 8
+    },
+    "perSide": false,
+    "requires": [
+      "push-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Front shoulders",
+        "Triceps"
+      ],
+      "secondary": [
+        "Side shoulders",
+        "Upper back",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Start on hands and toes, then walk your feet in and lift your hips high.",
+      "Your body makes an upside down V, with straight arms in line with your back.",
+      "Spread your fingers, hands shoulder width apart."
+    ],
+    "steps": [
+      "Bend your elbows and take the top of your head towards a spot just in front of your hands.",
+      "Stop when your head is a little above the floor.",
+      "Press back and up until your arms are straight and your head is between your arms again."
+    ],
+    "breathing": "Inhale as your head travels down and forward, exhale as you press back.",
+    "tempo": {
+      "down": 2,
+      "pause": 1,
+      "up": 1,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Head drops straight between the hands",
+        "fix": "Aim ahead so your hands and head make a triangle."
+      },
+      {
+        "fault": "Turns into a flat push-up",
+        "fix": "Walk your feet closer and keep your hips stacked high."
+      },
+      {
+        "fault": "Elbows wing out",
+        "fix": "Direct them back at an angle, not out to the walls."
+      }
+    ],
+    "safety": [
+      "Put a folded mat where your head will go and never drop onto it.",
+      "Stop for sharp shoulder or neck pain. Lower your knees to get out."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up",
+      "push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 8 clean reps in one session",
+      "Your hips stay high for every rep",
+      "Your head moves forward and back along the same slanted path"
+    ],
+    "easier": [
+      "push-up"
+    ],
+    "harder": [
+      "wall-handstand",
+      "wall-handstand-push-up"
+    ]
+  },
+  {
+    "id": "wall-handstand-push-up",
+    "name": "Wall handstand push-up",
+    "category": "push",
+    "level": 8,
+    "equipment": [
+      "wall"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 5
+    },
+    "perSide": false,
+    "requires": [
+      "pike-push-up",
+      "wall-handstand"
+    ],
+    "muscles": {
+      "primary": [
+        "Front shoulders",
+        "Triceps"
+      ],
+      "secondary": [
+        "Side shoulders",
+        "Upper back",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Put a firm folded mat on the floor against a clear, solid wall.",
+      "Place your hands just in front of the mat, fingers towards the wall and slightly wider than your shoulders, leaving room for your head between hands and wall.",
+      "Kick up with your back to the wall until your heels rest on it and your arms are straight."
+    ],
+    "steps": [
+      "Squeeze your legs together and brace your stomach.",
+      "Bend your elbows and lower slowly, letting your head travel a little towards the wall so hands and head form a triangle.",
+      "Touch the mat lightly with the top of your head without putting your weight on it.",
+      "Press up until your arms are straight."
+    ],
+    "breathing": "Breathe in and brace before lowering, then breathe out through the hardest part of the press.",
+    "tempo": {
+      "down": 3,
+      "pause": 1,
+      "up": 2,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Body bends like a bow",
+        "fix": "Pull your ribs in and think about reaching your toes to the ceiling."
+      },
+      {
+        "fault": "Elbows flare wide",
+        "fix": "Keep them angled forward of your sides, about halfway between out and in."
+      },
+      {
+        "fault": "Crashing onto the head",
+        "fix": "Only go as deep as you can lower slowly, using a taller pile of mats to start."
+      }
+    ],
+    "safety": [
+      "Practise getting down before you need it, either feet back the way you came or a quarter turn to one side.",
+      "Come down early, while you still have a rep left. Stop at once for neck or sharp shoulder pain.",
+      "Clear the space around you and check that the mat cannot slide."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "pike-push-up",
+      "wall-handstand"
+    ],
+    "readyCheck": [
+      "3 sets of 5 clean reps in one session",
+      "Your head only brushes the mat on every rep",
+      "You can come down from the wall safely after the last set"
+    ],
+    "easier": [
+      "pike-push-up",
+      "wall-handstand"
+    ],
+    "harder": []
+  },
+  {
+    "id": "dip",
+    "name": "Dip",
+    "category": "push",
+    "level": 5,
+    "equipment": [
+      "dip-bars"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 8
+    },
+    "perSide": false,
+    "requires": [
+      "push-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Triceps",
+        "Chest"
+      ],
+      "secondary": [
+        "Front shoulders",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Stand between two solid dip bars and grip them with straight wrists.",
+      "Jump or step up until your arms are straight and your shoulders are pushed down.",
+      "Lean your chest slightly forward and keep your legs still."
+    ],
+    "steps": [
+      "Bend your elbows to lower yourself under control, keeping them pointing back.",
+      "Stop when your upper arms are about level with the floor, or higher if your shoulders complain.",
+      "Press down on the bars until your arms are straight."
+    ],
+    "breathing": "Breathe in on the way down between the bars and breathe out as you press up.",
+    "tempo": {
+      "down": 2,
+      "pause": 1,
+      "up": 1,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Shrugged shoulders",
+        "fix": "Push the bars down and make your neck long before you bend."
+      },
+      {
+        "fault": "Sinking too deep",
+        "fix": "Stop with shoulders roughly level with elbows."
+      },
+      {
+        "fault": "Kicking the legs to get up",
+        "fix": "Cross your ankles, hold them still and end the set sooner."
+      }
+    ],
+    "safety": [
+      "Check the bars are stable and will not tip or spread apart.",
+      "To get out, bend your knees and step or drop gently to your feet. Keep the floor below clear.",
+      "Stop for sharp pain at the front of the shoulder or in the chest."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "scapular-push-up",
+      "push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 8 clean reps in one session",
+      "Every rep starts and ends with straight arms",
+      "Your shoulders stay down and you do not swing"
+    ],
+    "easier": [
+      "push-up"
+    ],
+    "harder": [
+      "muscle-up"
     ]
   }
 ]

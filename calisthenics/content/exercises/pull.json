@@ -1,0 +1,716 @@
+[
+  {
+    "id": "dead-hang",
+    "name": "Dead hang",
+    "category": "pull",
+    "level": 1,
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 30
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Forearms and grip"
+      ],
+      "secondary": [
+        "Lats",
+        "Upper back",
+        "Abs"
+      ]
+    },
+    "setup": [
+      "Choose a fixed bar you can reach from the floor or a box.",
+      "Grip it with palms facing away, hands about shoulder width apart, thumbs wrapped round."
+    ],
+    "steps": [
+      "Step off and let your feet leave the floor.",
+      "Hang with straight arms and let your body settle without swinging.",
+      "Keep a gentle tension in your shoulders and stomach, then step back down before your grip fails."
+    ],
+    "breathing": "Keep breathing slowly through the whole hang.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Holding your breath",
+        "fix": "Count your breaths out loud or in your head."
+      },
+      {
+        "fault": "Swinging",
+        "fix": "Squeeze your legs together and bring your feet slightly in front of you."
+      },
+      {
+        "fault": "Fingers only on the bar",
+        "fix": "Set the bar across the base of your fingers and close your whole hand."
+      }
+    ],
+    "safety": [
+      "Make sure the bar is firmly fixed and dry before you trust your weight to it.",
+      "Step down, do not drop. Stop for sharp shoulder pain or tingling in your hands."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "cat-cow"
+    ],
+    "readyCheck": [
+      "3 sets of 30 seconds in one session",
+      "You hang still with straight arms",
+      "You step down with some grip left"
+    ],
+    "easier": [],
+    "harder": [
+      "scapular-pull",
+      "hanging-knee-raise"
+    ]
+  },
+  {
+    "id": "scapular-pull",
+    "name": "Scapular pull",
+    "category": "pull",
+    "level": 2,
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [
+      "dead-hang"
+    ],
+    "muscles": {
+      "primary": [
+        "Upper back",
+        "Lats"
+      ],
+      "secondary": [
+        "Forearms and grip"
+      ]
+    },
+    "setup": [
+      "Hang from the bar with an overhand grip, just wider than your shoulders.",
+      "Start with straight arms and relaxed shoulders near your ears."
+    ],
+    "steps": [
+      "Without bending your elbows, pull your shoulder blades (the flat bones on your upper back) down.",
+      "Your body rises a few centimetres. Hold it there.",
+      "Let your shoulders rise slowly back towards your ears."
+    ],
+    "breathing": "Exhale as you draw your shoulders down and inhale as you let them rise.",
+    "tempo": {
+      "down": 2,
+      "pause": 1,
+      "up": 1,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Elbows bend",
+        "fix": "Lock them softly and imagine your arms are ropes."
+      },
+      {
+        "fault": "Rocking to get height",
+        "fix": "Pause at the bottom until you stop moving."
+      },
+      {
+        "fault": "Shrugging only halfway",
+        "fix": "Aim to make the longest neck you can at the top of each rep."
+      }
+    ],
+    "safety": [
+      "Use a box so you can step up and down without jumping.",
+      "End the set if your grip is slipping or a shoulder hurts sharply."
+    ],
+    "warmUp": [
+      "dead-hang",
+      "cat-cow",
+      "scapular-push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps in one session",
+      "You see your head rise clearly on each rep",
+      "Your arms stay straight the whole set"
+    ],
+    "easier": [
+      "dead-hang"
+    ],
+    "harder": [
+      "negative-pull-up",
+      "band-assisted-pull-up"
+    ]
+  },
+  {
+    "id": "inverted-row",
+    "name": "Inverted row",
+    "category": "pull",
+    "level": 2,
+    "equipment": [
+      "low-bar"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Upper back",
+        "Lats"
+      ],
+      "secondary": [
+        "Biceps",
+        "Rear shoulders",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Set a low bar at about hip height and check it cannot roll or lift out.",
+      "Lie underneath it and grip it overhand, just wider than your shoulders.",
+      "Straighten your body with your heels on the floor and arms straight."
+    ],
+    "steps": [
+      "Pull your chest to the bar, driving your elbows back.",
+      "Squeeze your shoulder blades together at the top.",
+      "Lower until your arms are straight again, keeping your hips up."
+    ],
+    "breathing": "Breathe out as you row yourself up and in as you lower away.",
+    "tempo": {
+      "down": 2,
+      "pause": 0,
+      "up": 1,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Hips sag towards the floor",
+        "fix": "Lift them with your glutes before the first pull."
+      },
+      {
+        "fault": "Chin reaches but chest does not",
+        "fix": "Aim the lower part of your chest at the bar."
+      },
+      {
+        "fault": "Too hard to finish reps",
+        "fix": "Bend your knees and put your feet flat, or raise the bar."
+      }
+    ],
+    "safety": [
+      "Never use a table, towel rail or anything not built to hold you.",
+      "If your grip goes, bend your knees and sit down under the bar. Do not let go at the top."
+    ],
+    "warmUp": [
+      "cat-cow",
+      "scapular-push-up"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps in one session",
+      "Your chest reaches the bar on every rep",
+      "Your body stays straight with your legs extended"
+    ],
+    "easier": [],
+    "harder": [
+      "negative-pull-up",
+      "band-assisted-pull-up"
+    ]
+  },
+  {
+    "id": "band-assisted-pull-up",
+    "name": "Band-assisted pull-up",
+    "category": "pull",
+    "level": 3,
+    "equipment": [
+      "pull-up-bar",
+      "band"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 8
+    },
+    "perSide": false,
+    "requires": [
+      "scapular-pull",
+      "inverted-row"
+    ],
+    "muscles": {
+      "primary": [
+        "Lats",
+        "Upper back"
+      ],
+      "secondary": [
+        "Biceps",
+        "Forearms and grip",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Loop a long resistance band over the bar and pull one end through the other so it locks.",
+      "Stand on a box, hold the bar, and place one foot in the hanging loop.",
+      "Take an overhand grip and ease off the box into a straight arm hang."
+    ],
+    "steps": [
+      "Draw your shoulders down, then pull your elbows towards your ribs.",
+      "Rise until your chin clears the bar.",
+      "Lower all the way to straight arms, resisting the band's bounce."
+    ],
+    "breathing": "Blow out as you pull to the bar and breathe in on the slow return.",
+    "tempo": {
+      "down": 3,
+      "pause": 1,
+      "up": 1,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Bouncing out of the bottom",
+        "fix": "Stop still in the hang before you pull again."
+      },
+      {
+        "fault": "Leg kicks against the band",
+        "fix": "Keep the leg in the loop straight and quiet."
+      },
+      {
+        "fault": "Stuck on the same band for weeks",
+        "fix": "Try a thinner band for your first set once you move well."
+      }
+    ],
+    "safety": [
+      "Check the band for nicks and tears every time and do not use a damaged one.",
+      "Get out by putting your free foot on the box first, then guide the band off with care, because it can spring up.",
+      "Stop for sharp pain or if the band starts to slip off your foot."
+    ],
+    "warmUp": [
+      "dead-hang",
+      "scapular-pull",
+      "inverted-row"
+    ],
+    "readyCheck": [
+      "3 sets of 8 clean reps in one session",
+      "Your chin clears the bar without a kick",
+      "The band helps you move but you control the way down"
+    ],
+    "easier": [
+      "inverted-row",
+      "scapular-pull"
+    ],
+    "harder": [
+      "negative-pull-up"
+    ]
+  },
+  {
+    "id": "negative-pull-up",
+    "name": "Negative pull-up",
+    "category": "pull",
+    "level": 4,
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 5
+    },
+    "perSide": false,
+    "requires": [
+      "scapular-pull",
+      "inverted-row"
+    ],
+    "muscles": {
+      "primary": [
+        "Lats",
+        "Upper back"
+      ],
+      "secondary": [
+        "Biceps",
+        "Forearms and grip",
+        "Abs"
+      ]
+    },
+    "setup": [
+      "Put a stable box under the bar, high enough to start with your chin over it.",
+      "Grip overhand at about shoulder width."
+    ],
+    "steps": [
+      "Step or hop gently from the box so your chin is above the bar and your elbows are bent.",
+      "Lift your feet and lower yourself as slowly and evenly as you can.",
+      "Finish with your arms straight.",
+      "Put your feet back on the box and climb to the top again instead of pulling up."
+    ],
+    "breathing": "Take a breath at the top and let it out gradually all the way down.",
+    "tempo": {
+      "down": 5,
+      "pause": 2,
+      "up": 3,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Dropping through the middle",
+        "fix": "Pick a speed you can keep, even if that is shorter than five seconds at first."
+      },
+      {
+        "fault": "Shoulders slide up to the ears early",
+        "fix": "Keep pulling your shoulder blades down until your elbows are nearly straight."
+      },
+      {
+        "fault": "Jumping high and crashing onto the bar",
+        "fix": "Use a taller box so only a tiny push is needed."
+      }
+    ],
+    "safety": [
+      "Lowering work makes muscles very sore at first, so keep to the planned sets.",
+      "Stop and step back onto the box if you can no longer slow the fall. Sharp elbow or shoulder pain ends the session's pulling.",
+      "Check the box will not wobble when you land on it."
+    ],
+    "warmUp": [
+      "dead-hang",
+      "scapular-pull",
+      "inverted-row"
+    ],
+    "readyCheck": [
+      "3 sets of 5 clean reps in one session",
+      "Each lowering is smooth from top to straight arms",
+      "You never have to drop off the bar"
+    ],
+    "easier": [
+      "inverted-row",
+      "scapular-pull"
+    ],
+    "harder": [
+      "chin-up"
+    ]
+  },
+  {
+    "id": "chin-up",
+    "name": "Chin-up",
+    "category": "pull",
+    "level": 5,
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 5
+    },
+    "perSide": false,
+    "requires": [
+      "negative-pull-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Lats",
+        "Biceps"
+      ],
+      "secondary": [
+        "Upper back",
+        "Forearms and grip",
+        "Abs"
+      ]
+    },
+    "setup": [
+      "Grip the bar with your palms facing you, hands about shoulder width apart.",
+      "Hang with straight arms and your legs slightly in front of you."
+    ],
+    "steps": [
+      "Pull your shoulders down first.",
+      "Bend your arms and bring your chest towards the bar until your chin is over it.",
+      "Lower steadily until your elbows are straight."
+    ],
+    "breathing": "Exhale on the way up to the bar and inhale as you return to the hang.",
+    "tempo": {
+      "down": 2,
+      "pause": 1,
+      "up": 1,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Craning the chin to get over",
+        "fix": "Keep your neck neutral and pull your whole body higher."
+      },
+      {
+        "fault": "Stopping short at the bottom",
+        "fix": "Straighten your arms fully before the next rep."
+      },
+      {
+        "fault": "Elbows or wrists feel strained",
+        "fix": "Shift your hands a little wider or narrower until both joints feel comfortable."
+      }
+    ],
+    "safety": [
+      "Stop if you get sharp pain at the inner elbow or front of the shoulder.",
+      "If you cannot finish a rep, lower slowly and step down."
+    ],
+    "warmUp": [
+      "dead-hang",
+      "scapular-pull",
+      "inverted-row"
+    ],
+    "readyCheck": [
+      "3 sets of 5 clean reps in one session",
+      "Your chin passes the bar with palms towards you",
+      "You reach straight arms between reps without swinging"
+    ],
+    "easier": [
+      "negative-pull-up"
+    ],
+    "harder": [
+      "pull-up"
+    ]
+  },
+  {
+    "id": "pull-up",
+    "name": "Pull-up",
+    "category": "pull",
+    "level": 5,
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 8
+    },
+    "perSide": false,
+    "requires": [
+      "chin-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Lats",
+        "Upper back"
+      ],
+      "secondary": [
+        "Biceps",
+        "Forearms and grip",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Hold the bar with palms facing away, a little wider than your shoulders.",
+      "Hang with arms straight, legs together and ribs pulled in."
+    ],
+    "steps": [
+      "Start by drawing your shoulder blades down.",
+      "Drive your elbows towards your sides until your chin is above the bar.",
+      "Pause, then lower under control to a full hang."
+    ],
+    "breathing": "Breathe in while hanging low and breathe out as you pull.",
+    "tempo": {
+      "down": 2,
+      "pause": 0,
+      "up": 1,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Kicking or swinging",
+        "fix": "Cross your ankles and reset to a still hang between reps."
+      },
+      {
+        "fault": "Very wide grip",
+        "fix": "Bring your hands in until your forearms are close to upright."
+      },
+      {
+        "fault": "Shortening the last reps",
+        "fix": "End the set when your chin no longer clears the bar."
+      }
+    ],
+    "safety": [
+      "Give yourself clear space below and behind the bar.",
+      "Come down by lowering, then step onto a box. Do not let go from the top.",
+      "Stop for sharp pain in a shoulder or elbow."
+    ],
+    "warmUp": [
+      "dead-hang",
+      "scapular-pull",
+      "chin-up"
+    ],
+    "readyCheck": [
+      "3 sets of 8 clean reps in one session",
+      "Chin over the bar and arms straight at the bottom every time",
+      "No swinging or leg drive to finish a rep"
+    ],
+    "easier": [
+      "chin-up"
+    ],
+    "harder": [
+      "archer-pull-up",
+      "muscle-up"
+    ]
+  },
+  {
+    "id": "archer-pull-up",
+    "name": "Archer pull-up",
+    "category": "pull",
+    "level": 7,
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 5
+    },
+    "perSide": true,
+    "requires": [
+      "pull-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Lats",
+        "Biceps"
+      ],
+      "secondary": [
+        "Upper back",
+        "Forearms and grip",
+        "Side abs"
+      ]
+    },
+    "setup": [
+      "Take a wide overhand grip, well outside your shoulders.",
+      "The side you train is the arm you pull towards. Complete all its reps before swapping."
+    ],
+    "steps": [
+      "Pull towards your working hand, bending that elbow.",
+      "Let the other arm stay nearly straight with its hand resting over the bar.",
+      "Rise until your chin is over the working hand.",
+      "Lower back to a centred hang."
+    ],
+    "breathing": "Exhale as you travel up and across, inhale on the way back.",
+    "tempo": {
+      "down": 3,
+      "pause": 1,
+      "up": 2,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Both arms pull the same",
+        "fix": "Open the helping hand so only the palm and fingers rest on the bar."
+      },
+      {
+        "fault": "Body twists",
+        "fix": "Point your toes forward and tense your stomach."
+      },
+      {
+        "fault": "Falling out of the top",
+        "fix": "Lower more slowly and do fewer reps before the set breaks."
+      }
+    ],
+    "safety": [
+      "Check the bar is wide enough for this grip and firmly fixed.",
+      "The straight arm's elbow takes a lot of load. Stop if it hurts sharply.",
+      "If you get stuck, use both arms to lower to a straight hang, then step onto a box."
+    ],
+    "warmUp": [
+      "dead-hang",
+      "scapular-pull",
+      "pull-up"
+    ],
+    "readyCheck": [
+      "3 sets of 5 clean reps each side in one session",
+      "Both sides reach the same height",
+      "Your helping arm stays close to straight"
+    ],
+    "easier": [
+      "pull-up"
+    ],
+    "harder": []
+  },
+  {
+    "id": "muscle-up",
+    "name": "Muscle-up",
+    "category": "pull",
+    "level": 8,
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 3
+    },
+    "perSide": false,
+    "requires": [
+      "pull-up",
+      "dip"
+    ],
+    "muscles": {
+      "primary": [
+        "Lats",
+        "Triceps",
+        "Chest"
+      ],
+      "secondary": [
+        "Upper back",
+        "Front shoulders",
+        "Forearms and grip",
+        "Abs"
+      ]
+    },
+    "setup": [
+      "Use a solid high bar with plenty of room above and in front of it.",
+      "Hang with an overhand grip at about shoulder width.",
+      "You should already be strong at pull-ups and dips before trying this."
+    ],
+    "steps": [
+      "Make a small, controlled swing from a slightly arched to a slightly hollow shape.",
+      "As you swing back, pull hard and bring the bar down towards your lower ribs.",
+      "Quickly move your chest over the bar, turning your wrists on top of it.",
+      "Press until your arms are straight above the bar.",
+      "Lower with control, chest first over the bar, back to the hang."
+    ],
+    "breathing": "Fill up with air during the swing and let it out as you press out on top.",
+    "tempo": {
+      "down": 2,
+      "pause": 1,
+      "up": 1,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "One elbow gets over before the other",
+        "fix": "Go back to high pull-ups and get both elbows over together."
+      },
+      {
+        "fault": "Pulling straight up and hitting the bar",
+        "fix": "Pull in a curve, back and up, so there is room to move over it."
+      },
+      {
+        "fault": "Huge swinging",
+        "fix": "Keep your legs together and the swing small enough to stop whenever you like."
+      }
+    ],
+    "safety": [
+      "The bar must be rated for swinging. Never try this on a door frame bar.",
+      "If the transition fails, stay close to the bar, lower to a hang before stepping down.",
+      "Stop for sharp pain in the wrists, elbows or shoulders."
+    ],
+    "warmUp": [
+      "dead-hang",
+      "scapular-pull",
+      "pull-up"
+    ],
+    "readyCheck": [
+      "3 sets of 3 clean reps in one session",
+      "Both elbows pass over the bar at the same moment",
+      "You can lower back to the hang under control"
+    ],
+    "easier": [
+      "pull-up",
+      "dip"
+    ],
+    "harder": []
+  }
+]

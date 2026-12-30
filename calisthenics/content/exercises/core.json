@@ -1,0 +1,763 @@
+[
+  {
+    "id": "dead-bug",
+    "name": "Dead bug",
+    "category": "core",
+    "level": 1,
+    "equipment": [
+      "floor"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": true,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Abs"
+      ],
+      "secondary": [
+        "Hip flexors",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Lie on your back with your arms pointing to the ceiling.",
+      "Lift your knees above your hips, bent to a right angle.",
+      "On the Left side you move your left leg and right arm. On the Right side you move your right leg and left arm."
+    ],
+    "steps": [
+      "Press your lower back gently into the floor.",
+      "Slowly reach the chosen arm back and the opposite leg forward, just above the ground.",
+      "Bring both back to the start.",
+      "Do every rep on that pairing before changing to the other."
+    ],
+    "breathing": "Breathe out as the limbs reach away and in as they come home.",
+    "tempo": {
+      "down": 3,
+      "pause": 1,
+      "up": 2,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Lower back lifts off the floor",
+        "fix": "Stop the leg higher up, where your back still stays down."
+      },
+      {
+        "fault": "Rushing",
+        "fix": "Move as if your arm and leg are in thick mud."
+      },
+      {
+        "fault": "Resting limbs drift",
+        "fix": "Hold the still arm and knee exactly over your body."
+      }
+    ],
+    "safety": [
+      "Stop if your lower back hurts, and bring your knees to your chest to rest.",
+      "Make sure there is room behind your head for your arm."
+    ],
+    "warmUp": [
+      "cat-cow"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps each side in one session",
+      "Your lower back touches the floor throughout",
+      "The arm and leg that wait stay still"
+    ],
+    "easier": [],
+    "harder": [
+      "plank"
+    ]
+  },
+  {
+    "id": "plank",
+    "name": "Plank",
+    "category": "core",
+    "level": 1,
+    "equipment": [
+      "floor"
+    ],
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 45
+    },
+    "perSide": false,
+    "requires": [
+      "dead-bug"
+    ],
+    "muscles": {
+      "primary": [
+        "Abs",
+        "Core"
+      ],
+      "secondary": [
+        "Front shoulders",
+        "Glutes",
+        "Quads"
+      ]
+    },
+    "setup": [
+      "Rest your forearms on the floor with elbows under your shoulders.",
+      "Stretch your legs back and tuck your toes under, feet about hip width apart."
+    ],
+    "steps": [
+      "Lift your hips until your body is a straight line.",
+      "Squeeze your glutes and straighten your knees.",
+      "Push the floor away with your forearms and hold still."
+    ],
+    "breathing": "Take small steady breaths while staying braced.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Hips sinking",
+        "fix": "Tilt your hips as if tucking in a tail and pull your ribs down."
+      },
+      {
+        "fault": "Bottom in the air",
+        "fix": "Ask someone to check, or look in a mirror, and lower until flat."
+      },
+      {
+        "fault": "Neck hanging",
+        "fix": "Fix your eyes on the floor between your hands."
+      }
+    ],
+    "safety": [
+      "End the hold when your lower back starts to ache or dip.",
+      "Lower your knees to come out. A mat makes it kinder on elbows."
+    ],
+    "warmUp": [
+      "cat-cow",
+      "dead-bug"
+    ],
+    "readyCheck": [
+      "3 sets of 45 seconds in one session",
+      "You keep one line until the final second",
+      "You can breathe normally while holding"
+    ],
+    "easier": [
+      "dead-bug"
+    ],
+    "harder": [
+      "side-plank",
+      "hollow-hold"
+    ]
+  },
+  {
+    "id": "side-plank",
+    "name": "Side plank",
+    "category": "core",
+    "level": 2,
+    "equipment": [
+      "floor"
+    ],
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 30
+    },
+    "perSide": true,
+    "requires": [
+      "plank"
+    ],
+    "muscles": {
+      "primary": [
+        "Side abs"
+      ],
+      "secondary": [
+        "Abs",
+        "Glutes",
+        "Side shoulders"
+      ]
+    },
+    "setup": [
+      "Lie on your side with your elbow under your shoulder and forearm on the floor.",
+      "Stack your feet, or put the top foot just in front for balance.",
+      "The side named is the arm on the floor: Left means your left forearm is down."
+    ],
+    "steps": [
+      "Lift your hips until head, hips and feet line up.",
+      "Reach your top hand up or rest it on your hip.",
+      "Hold without rolling, then lower and switch when that side is done."
+    ],
+    "breathing": "Breathe calmly into your ribs for the whole hold.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Hips drop",
+        "fix": "Push them up towards the ceiling and hold a shorter time if needed."
+      },
+      {
+        "fault": "Chest turns to the floor",
+        "fix": "Imagine your back is flat against a wall."
+      },
+      {
+        "fault": "Sinking into the shoulder",
+        "fix": "Press your elbow down so your shoulder moves away from your ear."
+      }
+    ],
+    "safety": [
+      "Stop for sharp shoulder pain. Put your hip down to come out.",
+      "Bend your knees and rest on them if the full shape is too hard today."
+    ],
+    "warmUp": [
+      "cat-cow",
+      "plank"
+    ],
+    "readyCheck": [
+      "3 sets of 30 seconds each side in one session",
+      "Left and right each stay lifted for the full time",
+      "Your hips do not sag or roll"
+    ],
+    "easier": [
+      "plank"
+    ],
+    "harder": [
+      "hollow-hold",
+      "tuck-human-flag"
+    ]
+  },
+  {
+    "id": "hollow-hold",
+    "name": "Hollow hold",
+    "category": "core",
+    "level": 3,
+    "equipment": [
+      "floor"
+    ],
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 30
+    },
+    "perSide": false,
+    "requires": [
+      "plank"
+    ],
+    "muscles": {
+      "primary": [
+        "Abs"
+      ],
+      "secondary": [
+        "Hip flexors",
+        "Core",
+        "Quads"
+      ]
+    },
+    "setup": [
+      "Lie on your back on a mat with legs together.",
+      "Press your lower back into the floor before anything lifts."
+    ],
+    "steps": [
+      "Lift your shoulders just off the floor.",
+      "Raise your straight legs a little way.",
+      "Reach your arms past your ears, or keep them by your sides to make it easier.",
+      "Hold the dish shape."
+    ],
+    "breathing": "Use short, controlled breaths and keep your stomach tight.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "A gap under your back",
+        "fix": "Raise your legs higher or bend your knees until it closes."
+      },
+      {
+        "fault": "Chin jammed on chest",
+        "fix": "Leave a fist sized space under your chin and look at your feet."
+      },
+      {
+        "fault": "Feet floating apart",
+        "fix": "Squeeze your ankles together and point your toes."
+      }
+    ],
+    "safety": [
+      "Stop when your lower back lifts or hurts.",
+      "To come out, bend your knees to your chest and roll to one side."
+    ],
+    "warmUp": [
+      "cat-cow",
+      "dead-bug",
+      "plank"
+    ],
+    "readyCheck": [
+      "3 sets of 30 seconds in one session",
+      "Your lower back stays on the floor the entire hold",
+      "You can hold the shape without shaking apart"
+    ],
+    "easier": [
+      "plank"
+    ],
+    "harder": [
+      "tuck-l-sit",
+      "dragon-flag"
+    ]
+  },
+  {
+    "id": "hanging-knee-raise",
+    "name": "Hanging knee raise",
+    "category": "core",
+    "level": 3,
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": false,
+    "requires": [
+      "dead-hang",
+      "plank"
+    ],
+    "muscles": {
+      "primary": [
+        "Abs",
+        "Hip flexors"
+      ],
+      "secondary": [
+        "Forearms and grip",
+        "Lats"
+      ]
+    },
+    "setup": [
+      "Hang from a pull-up bar with a firm overhand grip.",
+      "Let your legs hang together and draw your shoulders slightly down."
+    ],
+    "steps": [
+      "Curl your hips forward and up as your knees come towards your chest.",
+      "Stop when your thighs are at least level with your hips.",
+      "Lower your legs slowly until they are straight below you."
+    ],
+    "breathing": "Exhale as your knees rise and inhale as your feet go back down.",
+    "tempo": {
+      "down": 2,
+      "pause": 0,
+      "up": 1,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Swinging backwards and forwards",
+        "fix": "Stop at the bottom of each rep and wait until you are still."
+      },
+      {
+        "fault": "Only the hips bend",
+        "fix": "Think of lifting your bottom forward, not just your knees."
+      },
+      {
+        "fault": "Legs drop",
+        "fix": "Count two on the way down."
+      }
+    ],
+    "safety": [
+      "Step down before your hands tire out.",
+      "Stop for sharp pain in your shoulders or lower back."
+    ],
+    "warmUp": [
+      "dead-hang",
+      "cat-cow",
+      "plank"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps in one session",
+      "Your knees reach hip height without a swing",
+      "You control both directions"
+    ],
+    "easier": [
+      "dead-hang",
+      "plank"
+    ],
+    "harder": [
+      "hanging-leg-raise"
+    ]
+  },
+  {
+    "id": "hanging-leg-raise",
+    "name": "Hanging leg raise",
+    "category": "core",
+    "level": 5,
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [
+      "hanging-knee-raise"
+    ],
+    "muscles": {
+      "primary": [
+        "Abs",
+        "Hip flexors"
+      ],
+      "secondary": [
+        "Forearms and grip",
+        "Lats",
+        "Quads"
+      ]
+    },
+    "setup": [
+      "Take an overhand grip at shoulder width and hang tall.",
+      "Straighten your knees and hold your ankles together."
+    ],
+    "steps": [
+      "Brace and press gently down on the bar with straight arms.",
+      "Raise your straight legs until they are at least level with your hips.",
+      "Lower them slowly to hang below you."
+    ],
+    "breathing": "Blow out while your legs lift and take a breath as they return.",
+    "tempo": {
+      "down": 3,
+      "pause": 0,
+      "up": 2,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Leaning back and throwing the legs",
+        "fix": "Use a smaller range until you can lift without momentum."
+      },
+      {
+        "fault": "Knees bend halfway up",
+        "fix": "Tighten your thighs, or go back to knee raises if they still give way."
+      },
+      {
+        "fault": "Arms start pulling",
+        "fix": "Keep your elbows straight so your stomach does the work."
+      }
+    ],
+    "safety": [
+      "Check nothing is in the path of your legs.",
+      "If your hands begin to open, lower your legs and step off. Stop for sharp back or hip pain."
+    ],
+    "warmUp": [
+      "dead-hang",
+      "hollow-hold",
+      "hanging-knee-raise"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps in one session",
+      "Straight legs reach level on every rep",
+      "You begin each rep from a still hang"
+    ],
+    "easier": [
+      "hanging-knee-raise"
+    ],
+    "harder": [
+      "toes-to-bar",
+      "dragon-flag"
+    ]
+  },
+  {
+    "id": "toes-to-bar",
+    "name": "Toes-to-bar",
+    "category": "core",
+    "level": 6,
+    "equipment": [
+      "pull-up-bar"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 8
+    },
+    "perSide": false,
+    "requires": [
+      "hanging-leg-raise"
+    ],
+    "muscles": {
+      "primary": [
+        "Abs",
+        "Hip flexors"
+      ],
+      "secondary": [
+        "Lats",
+        "Forearms and grip",
+        "Quads"
+      ]
+    },
+    "setup": [
+      "Hang with an overhand grip, hands about shoulder width apart.",
+      "Check that there is space in front of and behind you."
+    ],
+    "steps": [
+      "Push down on the bar with straight arms so your body tips back slightly.",
+      "Lift your legs and curl your hips up until your toes touch the bar.",
+      "Lower slowly the same way, without letting the swing build."
+    ],
+    "breathing": "Breathe out hard as your toes travel to the bar and in as you unroll.",
+    "tempo": {
+      "down": 3,
+      "pause": 0,
+      "up": 2,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Relying on a big swing",
+        "fix": "Settle to a dead stop before the next rep."
+      },
+      {
+        "fault": "Toes stop short",
+        "fix": "Build more height with leg raises, or bend your knees slightly near the top."
+      },
+      {
+        "fault": "Flopping down",
+        "fix": "Unroll from your upper back first and keep your legs under control."
+      }
+    ],
+    "safety": [
+      "A tired grip at the top is risky, so finish the set while your hold is still strong.",
+      "Stop for sharp pain in the shoulders, back or backs of the legs."
+    ],
+    "warmUp": [
+      "dead-hang",
+      "hollow-hold",
+      "hanging-leg-raise"
+    ],
+    "readyCheck": [
+      "3 sets of 8 clean reps in one session",
+      "Both feet touch the bar together",
+      "You lower without swinging past the start"
+    ],
+    "easier": [
+      "hanging-leg-raise"
+    ],
+    "harder": []
+  },
+  {
+    "id": "tuck-l-sit",
+    "name": "Tuck L-sit",
+    "category": "core",
+    "level": 4,
+    "equipment": [
+      "parallettes"
+    ],
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 15
+    },
+    "perSide": false,
+    "requires": [
+      "hollow-hold"
+    ],
+    "muscles": {
+      "primary": [
+        "Abs",
+        "Hip flexors"
+      ],
+      "secondary": [
+        "Triceps",
+        "Front shoulders",
+        "Forearms and grip"
+      ]
+    },
+    "setup": [
+      "Place two parallettes (short floor bars) level and shoulder width apart.",
+      "Sit between them, grip the middle of each and keep your wrists straight."
+    ],
+    "steps": [
+      "Press down until your arms are straight and your shoulders are away from your ears.",
+      "Lift your bottom and pull your knees up towards your chest.",
+      "Raise your feet off the floor and hold still."
+    ],
+    "breathing": "Keep air moving in small breaths without letting your shoulders rise.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Shoulders shrugging",
+        "fix": "Push the handles into the floor as if you want to get taller."
+      },
+      {
+        "fault": "Feet tapping down",
+        "fix": "Start with one foot lifted, then swap, until you can lift both."
+      },
+      {
+        "fault": "Bent elbows",
+        "fix": "Turn the inside of your elbows forward and lock your arms."
+      }
+    ],
+    "safety": [
+      "Make sure the parallettes cannot rock or slide.",
+      "To come down, put your feet on the floor first. Stop for sharp wrist or shoulder pain."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "plank",
+      "hollow-hold"
+    ],
+    "readyCheck": [
+      "3 sets of 15 seconds in one session",
+      "Both feet stay off the floor with straight arms",
+      "Your shoulders stay pushed down to the end"
+    ],
+    "easier": [
+      "hollow-hold"
+    ],
+    "harder": [
+      "l-sit"
+    ]
+  },
+  {
+    "id": "l-sit",
+    "name": "L-sit",
+    "category": "core",
+    "level": 6,
+    "equipment": [
+      "parallettes"
+    ],
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [
+      "tuck-l-sit"
+    ],
+    "muscles": {
+      "primary": [
+        "Abs",
+        "Hip flexors",
+        "Quads"
+      ],
+      "secondary": [
+        "Triceps",
+        "Front shoulders",
+        "Forearms and grip"
+      ]
+    },
+    "setup": [
+      "Set the parallettes steady and parallel to each other.",
+      "Sit between them with your knees bent and hands beside your hips."
+    ],
+    "steps": [
+      "Push down, lock your elbows and lift your hips off the floor.",
+      "Straighten your legs in front of you until they are level with your hips.",
+      "Point your toes and hold the L shape."
+    ],
+    "breathing": "Breathe in short sips and keep your ribs pulled down.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Heels scraping the floor",
+        "fix": "Lift one leg at a time, keeping the other tucked, until you can hold both."
+      },
+      {
+        "fault": "Knees bending",
+        "fix": "Squeeze the front of your thighs hard."
+      },
+      {
+        "fault": "Hips sliding behind your hands",
+        "fix": "Keep your shoulders over your hands and push down."
+      }
+    ],
+    "safety": [
+      "Leg cramps at the front of the hip are common. Put your feet down and rest if one starts.",
+      "Lower your feet to get out. Stop for sharp wrist, elbow or shoulder pain."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "hollow-hold",
+      "tuck-l-sit"
+    ],
+    "readyCheck": [
+      "3 sets of 10 seconds in one session",
+      "Your legs are straight and clear of the floor for the whole time",
+      "Your elbows stay locked"
+    ],
+    "easier": [
+      "tuck-l-sit"
+    ],
+    "harder": []
+  },
+  {
+    "id": "dragon-flag",
+    "name": "Dragon flag",
+    "category": "core",
+    "level": 8,
+    "equipment": [
+      "bench"
+    ],
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 5
+    },
+    "perSide": false,
+    "requires": [
+      "hanging-leg-raise",
+      "hollow-hold"
+    ],
+    "muscles": {
+      "primary": [
+        "Abs",
+        "Core"
+      ],
+      "secondary": [
+        "Lats",
+        "Glutes",
+        "Hip flexors"
+      ]
+    },
+    "setup": [
+      "Lie on a heavy, stable bench with your head near one end.",
+      "Reach back and grip the bench firmly beside or behind your head."
+    ],
+    "steps": [
+      "Bring your knees up, then raise your legs and hips so your weight rests on your upper back.",
+      "Straighten your body into one line from shoulders to toes.",
+      "Lower slowly without bending at the hips.",
+      "Stop before your back touches the bench, then lift again or reset."
+    ],
+    "breathing": "Brace with a breath at the top and let it out little by little as you lower.",
+    "tempo": {
+      "down": 4,
+      "pause": 0,
+      "up": 2,
+      "top": 1
+    },
+    "mistakes": [
+      {
+        "fault": "Folding at the hips",
+        "fix": "Bend both knees to shorten your body until you can keep it straight."
+      },
+      {
+        "fault": "Weight on the neck",
+        "fix": "Keep your weight across your shoulders and upper back, never on your neck."
+      },
+      {
+        "fault": "Dropping at the bottom",
+        "fix": "Lower only as far as you can stop and hold."
+      }
+    ],
+    "safety": [
+      "Test that the bench will not tip when you pull on its end.",
+      "If you cannot hold the line, bend your knees and roll down gently.",
+      "Stop for sharp pain in the neck or lower back."
+    ],
+    "warmUp": [
+      "hollow-hold",
+      "plank",
+      "hanging-leg-raise"
+    ],
+    "readyCheck": [
+      "3 sets of 5 clean reps in one session",
+      "Your body stays straight from shoulders to feet on each lowering",
+      "Your neck stays relaxed and off the load"
+    ],
+    "easier": [
+      "hanging-leg-raise",
+      "hollow-hold"
+    ],
+    "harder": []
+  }
+]
