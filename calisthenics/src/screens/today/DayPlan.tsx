@@ -30,7 +30,7 @@ export function DayPlan({ program, plan }: { program: Program; plan: ReturnType<
       {fit.changes.length > 0 && <>
         <p><b>{original ? 'Using the original numbers' : 'Adjusted to your last session'}</b></p>
         <ul class={original ? 'off' : undefined}>{fit.changes.map(c => <li>{c}</li>)}</ul>
-        <label class="tick"><input type="checkbox" checked={original} onChange={e => setOriginal(e.currentTarget.checked)} /><span>Use the original plan</span></label>
+        <label class="tickbox"><input type="checkbox" checked={original} onChange={e => setOriginal(e.currentTarget.checked)} /><span>Use the original plan</span></label>
       </>}
       {fit.notes.map(n => <p>{n}</p>)}
     </div>}

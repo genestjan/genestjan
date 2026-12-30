@@ -1,7 +1,7 @@
-.progress .cols,.progress .col{display:grid;gap:18px;align-content:start}
+.stats-page .cols,.stats-page .pcol{display:grid;gap:18px;align-content:start}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stats p{display:grid;gap:2px}.stats small{color:var(--soft);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.06em}.stats b{font:600 34px/1.1 Orbitron,sans-serif}.stats p:first-child b{color:var(--red-ink)}
 .xp{height:12px;border-radius:99px;background:var(--panel2);overflow:hidden}.xp i{display:block;height:100%;background:linear-gradient(90deg,var(--deep),var(--red))}
-.level{border-color:var(--red)}
+.lvl{border-color:var(--red)}
 .month{display:flex;align-items:center;justify-content:space-between}
 .grid-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.grid-days>span{font-size:13px;color:var(--soft);font-weight:700}
 .calendar{padding-inline:8px}
@@ -17,6 +17,6 @@
 .chart .mark{fill:var(--red);opacity:.65}.chart .mark.on{opacity:1}.chart .line{fill:none;stroke:var(--red);stroke-width:2;stroke-linejoin:round}.chart .dot{fill:var(--red);stroke:var(--panel);stroke-width:2}.chart .hit{fill:transparent}
 .chart summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-size:15px;font-weight:700;color:var(--soft)}
 .chart table{width:100%;border-collapse:collapse;font-size:15px}.chart th,.chart td{padding:4px;border-bottom:1px solid var(--line);text-align:left}.chart td,.chart thead th+th{text-align:right}
-@media(min-width:768px){.progress .cols{grid-template-columns:1fr 1fr}.progress .cols>.col:only-child{grid-column:1/-1}}
+@media(min-width:768px){.stats-page .cols{grid-template-columns:1fr 1fr}.stats-page .cols>.pcol:only-child{grid-column:1/-1}}
 /* Room for the floating button back to a running workout. */
-#app:has(>.resume) .progress{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+#app:has(>.resume) .stats-page{padding-bottom:calc(170px + env(safe-area-inset-bottom))}

@@ -25,18 +25,18 @@ function Home() {
   const mastered = new Set(NODES.filter(n => treeStates().get(n.id)?.state === 'Mastered').map(n => n.id))
   const suggested = suggestProgram(PROGRAMS, app.settings.equipment, mastered)
   // A newer workout wins over an earlier choice.
-  const choice = picked && !app.sessions.some(s => s.startedAtMs > picked!.atMs) ? programs.find(p => p.id === picked!.programId) : undefined
+  const choice = picked && !app.sessions.some(s => s.programId && s.startedAtMs > picked!.atMs) ? programs.find(p => p.id === picked!.programId) : undefined
   const last = nextDay(programs, app.sessions, app.sets)
   const next = choice ? { program: choice, dayIndex: last?.program.id === choice.id ? last.dayIndex : 0 } : last ?? (suggested ? { program: suggested.program, dayIndex: 0 } : null)
   const summary = summaryFor(today), checkIn = checkInFor(today)
   return <main class="page wide today">
     <header><div><h1>{greeting(new Date().getHours())}</h1><p class="soft">{showDay(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div><Badge size={52} /></header>
     <div class="cols">
-      <div class="col">
+      <div class="tcol">
         {next && <NextWorkout key={`${next.program.id}/${next.dayIndex}/${today}`} program={next.program} dayIndex={next.dayIndex} today={today} reason={!choice && !last ? suggested?.reason : undefined} />}
         <MyWorkouts chosen={next?.program} today={today} />
       </div>
-      <div class="col">
+      <div class="tcol">
         <Week summary={summary} today={today} />
         <CheckInCard key={today} today={today} saved={checkIn} />
         <NextStep today={today} />
@@ -49,7 +49,7 @@ function Home() {
 function NextWorkout({ program, dayIndex, today, reason }: { program: Program; dayIndex: number; today: string; reason?: string }) {
   const plan = useDayPlan(program, dayIndex, today), name = plan.day.name
   return <>
-    <section class="panel next" aria-label="Next workout">
+    <section class="panel upnext" aria-label="Next workout">
       <p class="eyebrow">{reason ? 'Suggested for you' : 'Next workout'}</p>
       <h2>{program.name}: {name}</h2>
       {reason && <p>{reason}</p>}

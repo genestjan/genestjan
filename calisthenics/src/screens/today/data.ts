@@ -1,6 +1,6 @@
 /** Engine answers shared by Today and Progress. */
 import type { CheckIn, Day, Item, Suggestion, Summary } from '../../contract.ts'
-import { NODES, node, nameOf } from '../../content.ts'
+import { NODES, exercise, node, nameOf } from '../../content.ts'
 import { ask, cached, state } from '../../state.ts'
 import { adjustDay } from './plan.ts'
 
@@ -11,7 +11,7 @@ export const suggestionFor = (exerciseId: string, today: string): Suggestion => 
 /** Only exercises with logged sets are adjusted. */
 export function fitted(day: Day, today: string) {
   const suggest = (item: Item) => node(item.exerciseId) && state.sets.some(s => s.exerciseId === item.exerciseId) ? suggestionFor(item.exerciseId, today) : null
-  return adjustDay(day, suggest, nameOf)
+  return adjustDay(day, suggest, nameOf, id => !!exercise(id)?.tempo?.upFirst)
 }
 export const minutes = (day: Day) => cached(`minutes:${JSON.stringify(day)}`, () => Math.max(1, Math.round(ask('session.plan', { day }).estimateSec / 60)))
 export const hasItems = (day: Day) => day.blocks.some(b => b.items.length > 0)

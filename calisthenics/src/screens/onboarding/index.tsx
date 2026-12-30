@@ -53,13 +53,13 @@ export default function Onboarding() {
     <form noValidate onSubmit={e => { e.preventDefault(); if (step === last) void finish(); else next() }}>
       {step === 1 && <>
         <section class="panel"><SafetyText /></section>
-        <label class="tick accept"><input type="checkbox" checked={accepted > 0} onChange={e => { setAccepted(e.currentTarget.checked ? Date.now() : 0); setError('') }} /><span>I have read this and I accept it</span></label>
+        <label class="tickbox accept"><input type="checkbox" checked={accepted > 0} onChange={e => { setAccepted(e.currentTarget.checked ? Date.now() : 0); setError('') }} /><span>I have read this and I accept it</span></label>
       </>}
       {step === 2 && <><p class="soft">We only suggest what you can do with what you have. The floor and a wall are always counted.</p><GearChoice value={prefs.equipment} onChange={equipment => setPrefs({ ...prefs, equipment })} /></>}
       {step === 3 && <><p class="soft">An honest guess is enough. This only sets where you begin.</p><BaselineFields value={answers} equipment={prefs.equipment} onChange={setAnswers} /></>}
       {step === 4 && <Preferences value={prefs} onChange={p => setPrefs({ ...prefs, ...p })} />}
       {place && <><Starts starts={place.starts} onOpen={id => void finish(id)} /><Result equipment={prefs.equipment} mastered={place.mastered} /></>}
-      {error && <p class="error" role="alert">{error}</p>}
+      {error && <p class="form-error" role="alert">{error}</p>}
       <div class="nav">
         <button type="button" class="btn" onClick={() => { setError(''); setStep(step - 1) }}><Icon name="back" />Back</button>
         <button type="submit" class="btn main" disabled={busy}>{step === last ? 'Start training' : 'Next'}</button>

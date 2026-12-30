@@ -8,6 +8,7 @@ import { clearMedia } from '../../storage/cache.ts'
 import { Icon, Stepper } from '../../ui/kit.tsx'
 import { BaselineFields, GearChoice, Preferences, Result, Segments, Starts, noAnswers, placement, saveSetup, unanswered } from '../onboarding/setup.tsx'
 import { showDay, dayText } from '../today/dates.ts'
+import { clearPick } from '../today/pick.ts'
 import { canShare, saveBackup, saveCsv, shareBackup } from './files.ts'
 import { LICENCES } from './licences.ts'
 import { Restore } from './Restore.tsx'
@@ -48,7 +49,7 @@ function Baseline() {
   }}>
     <p class="soft">Your logged sets and the skills you marked yourself stay as they are. Only the marks from your earlier check are replaced.</p>
     <BaselineFields value={answers} equipment={equipment} onChange={setAnswers} />
-    {error && <p class="error" role="alert">{error}</p>}
+    {error && <p class="form-error" role="alert">{error}</p>}
     <button type="submit" class="btn main big">See my starting point</button>
   </form>
 }
@@ -70,13 +71,13 @@ function Erase() {
   if (app.live) return <p>Finish or end your workout first. Then you can erase your data.</p>
   async function erase() {
     if (!await eraseAll()) return setError('Nothing was erased. Try again.')
-    await clearMedia().catch(() => {}); go('')
+    clearPick(); await clearMedia().catch(() => {}); go('')
   }
   return <form class="stack" onSubmit={e => { e.preventDefault(); if (word.trim().toUpperCase() === 'ERASE') void erase() }}>
     <p>This removes every set, workout, routine, check-in and setting from this phone, and the saved clips. It cannot be undone. Backup files you saved are not touched.</p>
     <a class="btn" href={href('more', 'backup')}>Save a backup first</a>
     <label class="field">Type ERASE to confirm<input value={word} onInput={e => setWord(e.currentTarget.value)} autocomplete="off" autocapitalize="characters" /></label>
-    {error && <p class="error" role="alert">{error}</p>}
+    {error && <p class="form-error" role="alert">{error}</p>}
     <button type="submit" class="btn main big" disabled={word.trim().toUpperCase() !== 'ERASE'}>Erase everything</button>
   </form>
 }

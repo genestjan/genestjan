@@ -11,7 +11,7 @@ export function Programs() {
   const app = useApp()
   return <main class="page wide programs">
     <div class="top"><a class="btn plain" href={href('')} aria-label="Back to Today"><Icon name="back" /></a><h1>Choose a program</h1></div>
-    <div class="cards">{PROGRAMS.map(p => {
+    <div class="program-list">{PROGRAMS.map(p => {
       const missing = missingGear(p, app.settings.equipment), times = p.days.filter(hasItems).map(minutes), low = Math.min(...times), high = Math.max(...times)
       return <section class="panel" aria-label={p.name}>
         <h2>{p.name}</h2><p>{p.goal}</p>

@@ -21,12 +21,12 @@ export default function Progress() {
   const [month, setMonth] = useState(today.slice(0, 7)), [day, setDay] = useState(today), [removing, setRemoving] = useState<SetLog | null>(null), [shown, setShown] = useState(10)
   const ofDay = sessions.filter(s => s.sets.some(x => x.day === day))
   const look = (d: string) => { setDay(d); setMonth(d.slice(0, 7)); document.getElementById('day')?.scrollIntoView({ block: 'nearest' }) }
-  return <main class="page wide progress">
+  return <main class="page wide stats-page">
     <h1>Progress</h1>
     <Level summary={summary} />
     {!app.sets.length && <section class="panel empty"><h2>Your story starts with one set</h2><p>Log a set and your calendar, streak, bests and charts appear here.</p><a class="btn main" href={href('')}>Go to Today</a></section>}
     <div class="cols">
-      {app.sets.length > 0 && <div class="col">
+      {app.sets.length > 0 && <div class="pcol">
         <Calendar month={month} days={summary.days} today={today} selected={day} onMonth={setMonth} onSelect={setDay} />
         <section class="panel" id="day" aria-label="Chosen day" aria-live="polite">
           <h2>{showDay(day, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
@@ -36,7 +36,7 @@ export default function Progress() {
         <Volume today={today} />
         <BestLine />
       </div>}
-      <div class="col">
+      <div class="pcol">
         {app.sets.length > 0 && <Bests />}
         <Readiness />
         <Trophies />
@@ -57,7 +57,7 @@ export default function Progress() {
 
 function Level({ summary }: { summary: ReturnType<typeof summaryFor> }) {
   const into = summary.xp - summary.levelXp, span = summary.nextLevelXp - summary.levelXp
-  return <section class="panel level" aria-label="Level and streak">
+  return <section class="panel lvl" aria-label="Level and streak">
     <div class="stats">
       <p><small>Level</small><b class="num">{summary.level}</b></p>
       <p><small>Streak</small><b class="num">{summary.streak}</b></p>

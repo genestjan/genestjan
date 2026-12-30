@@ -34,7 +34,7 @@ export const target = (value: number, measure: Measure) => measure === 'Reps' ? 
  * Fits a program day to earlier sessions. Only Straight blocks change. Sets change only when every
  * exercise of the block agrees. A different exercise is mentioned, never swapped in.
  */
-export function adjustDay(day: Day, suggest: (item: Item) => Suggestion | null, nameOf: (id: string) => string): { day: Day; changes: string[]; notes: string[] } {
+export function adjustDay(day: Day, suggest: (item: Item) => Suggestion | null, nameOf: (id: string) => string, upFirst: (id: string) => boolean = () => false): { day: Day; changes: string[]; notes: string[] } {
   const changes: string[] = [], notes: string[] = []
   const blocks = day.blocks.map(block => {
     if (block.kind !== 'Straight') return block
@@ -44,7 +44,9 @@ export function adjustDay(day: Day, suggest: (item: Item) => Suggestion | null, 
     const sets = same.every(s => s && s.sets === same[0]!.sets) && same[0]!.sets > 0 ? same[0]!.sets : block.rounds
     const items = block.items.map((item, i) => {
       const s = same[i]; if (!s) return item
-      const next = { ...item, target: s.target, tempo: s.action === 'AddTempo' ? s.tempo : item.tempo }
+      // A hold has no tempo, and a pull-up still starts by going up.
+      const slow = s.action === 'AddTempo' && item.measure === 'Reps' && s.tempo
+      const next = { ...item, target: s.target, tempo: slow ? { ...slow, upFirst: item.tempo?.upFirst ?? upFirst(item.exerciseId) } : item.tempo }
       const what: string[] = []
       if (sets !== block.rounds) what.push(`${block.rounds} to ${sets} sets`)
       if (next.target !== item.target) what.push(`${target(item.target, item.measure)} to ${target(next.target, item.measure)}`)
@@ -66,7 +68,7 @@ export function advice(s: Suggestion, name: string): string {
     Falling: `Your last sessions went down, so ease back to ${work}.`,
     SixWeeks: `You have trained six weeks in a row, so have a light week with ${work}.`,
     Mastered: `You have mastered the step before, so try ${name} with ${work}.`,
-    MasteredTop: `You have mastered this, so make it harder with slow reps, ${work}.`,
+    MasteredTop: s.measure === 'Reps' ? `You have mastered this, so make it harder with slow reps, ${work}.` : `You have mastered this, so keep it up with ${work}.`,
     FormOrEffort: `Last time form broke down or it felt very hard, so repeat ${work}.`,
     Sore: `You are sore today, so stay at ${work}.`,
     FewSets: `Last time you did not finish every set, so aim for ${work}.`,

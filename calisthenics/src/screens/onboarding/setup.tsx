@@ -19,8 +19,8 @@ export const SETS: [string, string, string[]][] = [
 export function GearChoice({ value, onChange }: { value: string[]; onChange(v: string[]): void }) {
   const own = value.filter(e => !ALWAYS.includes(e))
   return <>
-    <div class="choices" role="group" aria-label="Common sets">{SETS.map(([name, note, list]) => <button type="button" class="btn choice" aria-pressed={own.length === list.length && list.every(e => own.includes(e))} onClick={() => onChange([...ALWAYS, ...list])}><b>{name}</b><small>{note}</small></button>)}</div>
-    <fieldset class="ticks"><legend>Or tick what you have</legend>{EQUIPMENT.map(e => <label class="tick"><input type="checkbox" checked={own.includes(e)} onChange={x => onChange(x.currentTarget.checked ? [...value, e] : value.filter(v => v !== e))} /><span>{gearName(e)}</span></label>)}</fieldset>
+    <div class="gear-sets" role="group" aria-label="Common sets">{SETS.map(([name, note, list]) => <button type="button" class="btn gear-set" aria-pressed={own.length === list.length && list.every(e => own.includes(e))} onClick={() => onChange([...ALWAYS, ...list])}><b>{name}</b><small>{note}</small></button>)}</div>
+    <fieldset class="ticks"><legend>Or tick what you have</legend>{EQUIPMENT.map(e => <label class="tickbox"><input type="checkbox" checked={own.includes(e)} onChange={x => onChange(x.currentTarget.checked ? [...value, e] : value.filter(v => v !== e))} /><span>{gearName(e)}</span></label>)}</fieldset>
   </>
 }
 
@@ -37,7 +37,7 @@ export const unanswered = (a: Answers, equipment: string[]) => askedOf(equipment
 export function BaselineFields({ value, equipment, onChange }: { value: Answers; equipment: string[]; onChange(v: Answers): void }) {
   return <>{askedOf(equipment).map(([k, label]) => <div class="answer">
     <label class="field">{label}<input type="number" inputMode="numeric" min="0" step="1" disabled={value[k].unknown} value={value[k].unknown ? '' : value[k].text} onInput={e => onChange({ ...value, [k]: { text: e.currentTarget.value, unknown: false } })} /></label>
-    <label class="tick"><input type="checkbox" aria-label={`I don't know: ${label}`} checked={value[k].unknown} onChange={e => onChange({ ...value, [k]: { ...value[k], unknown: e.currentTarget.checked } })} /><span>I don't know</span></label>
+    <label class="tickbox"><input type="checkbox" aria-label={`I don't know: ${label}`} checked={value[k].unknown} onChange={e => onChange({ ...value, [k]: { ...value[k], unknown: e.currentTarget.checked } })} /><span>I don't know</span></label>
   </div>)}</>
 }
 

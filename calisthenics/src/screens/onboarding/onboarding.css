@@ -5,6 +5,5 @@
 .steps progress::-webkit-progress-bar{background:var(--panel2)}.steps progress::-webkit-progress-value{background:var(--red)}.steps progress::-moz-progress-bar{background:var(--red)}
 .steps h1:focus:not(:focus-visible){outline:none}
 .accept{font-weight:700}
-.error{color:var(--red-ink);font-weight:700}
 .nav{display:grid;grid-template-columns:1fr 2fr;gap:10px;position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:2}.nav .btn{min-height:56px}
 .links{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.links a{display:inline-block;padding:14px 8px}

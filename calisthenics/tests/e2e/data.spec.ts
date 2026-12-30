@@ -189,8 +189,9 @@ test('a running workout blocks erase, restore and a new starting point', async (
   await expect(page.getByRole('alert')).toContainText('Finish or end your workout first')
   expect(await saved(page, 'live')).toHaveLength(1)
   // The floating way back never covers the last thing on a page.
-  for (const tab of ['#/', '#/progress', '#/more']) {
+  for (const [tab, title] of [['#/', /^Good /], ['#/progress', 'Progress'], ['#/more', 'More']] as const) {
     await page.goto(tab)
+    await expect(page.getByRole('heading', { name: title, level: 1, exact: true })).toBeVisible()
     const back = page.getByRole('button', { name: 'Return to your workout' })
     await expect(back).toBeVisible()
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
