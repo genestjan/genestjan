@@ -198,3 +198,23 @@ test('starting over a running workout asks, and the old one is kept as stopped',
   await expect.poll(() => saved(page, 'sessions')).toMatchObject([{ id: old!.sessionId, status: 'Stopped', programId: 'r1' }])
   expect((await saved<{ sessionId: string }>(page, 'live'))[0]!.sessionId).not.toBe(old!.sessionId)
 })
+
+test('a routine stops at the 200 blocks a restore accepts, for copies and for saving', async ({ page }) => {
+  const block = { kind: 'Straight' as const, rounds: 1, durationSec: 0, workSec: 0, restSec: 0, items: [{ exerciseId: 'push-up', measure: 'Reps' as const, target: 5, perSide: false, tempo: null, restSec: 0 }] }
+  const long = (id: string, rest: number) => ({ id, name: id, goal: '', level: 1, daysPerWeek: 2, equipment: [], days: [{ name: 'One', blocks: [block] }, { name: 'Two', blocks: Array.from({ length: rest }, () => block) }] })
+  const message = page.getByRole('alert').filter({ hasText: 'at most 200 blocks' })
+  await openApp(page, 'builder/full', { routines: [long('full', 199), long('over', 200)] })
+  await page.getByRole('button', { name: 'Copy block 1' }).click()
+  await expect(message).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy block 2' })).toHaveCount(0)
+  await page.getByLabel('Routine name').fill('full!')
+  await expect(message).toHaveCount(0)
+  await page.getByRole('button', { name: 'Copy day' }).click()
+  await expect(message).toBeVisible()
+  await expect(page.getByRole('button', { name: 'One copy' })).toHaveCount(0)
+  await page.goto('#/builder/over')
+  await page.getByLabel('Routine name').fill('longer')
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(message).toBeVisible()
+  expect((await saved(page, 'routines')).map(r => r.name)).toEqual(['full', 'over'])
+})

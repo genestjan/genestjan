@@ -38,6 +38,8 @@ function check(day: DDay): { faults: Record<string, Fault>; minutes: number; set
   return { faults, minutes: plan.estimateSec ? Math.max(1, Math.round(plan.estimateSec / 60)) : 0, sets: plan.workSets }
 }
 const bad = (day: DDay) => Object.keys(check(day).faults).length > 0
+/** A backup with a longer routine cannot be restored (the engine's limit). */
+const MAX_BLOCKS = 200, TOO_LONG = `A routine can have at most ${MAX_BLOCKS} blocks. Delete some first.`
 
 export default function BuilderScreen({ id }: { id?: string }) {
   const app = useApp()
@@ -64,9 +66,11 @@ export default function BuilderScreen({ id }: { id?: string }) {
   const without = (list: DBlock[]) => ({ ...draft, days: draft.days.with(dayAt, { ...day, blocks: list }) })
   const setBlocks = (list: DBlock[]) => change(without(list))
 
+  /** Whether this many more blocks fit; says so when they do not. */
+  const room = (more: number) => { if (blocks + more <= MAX_BLOCKS) return true; setProblem(TOO_LONG); return false }
   async function save(): Promise<boolean> {
     const broken = draft!.days.findIndex(bad)
-    const fault = !draft!.name.trim() ? 'Give the routine a name.' : broken >= 0 ? `Fix the marked blocks in ${draft!.days[broken]!.name || `day ${broken + 1}`}.` : ''
+    const fault = blocks > MAX_BLOCKS ? TOO_LONG : !draft!.name.trim() ? 'Give the routine a name.' : broken >= 0 ? `Fix the marked blocks in ${draft!.days[broken]!.name || `day ${broken + 1}`}.` : ''
     if (fault) { setProblem(fault); return false }
     const row = toProgram(draft!)
     if (!await saveRoutine(row)) return false
@@ -100,7 +104,7 @@ export default function BuilderScreen({ id }: { id?: string }) {
           <label class="field">Day name<input type="text" maxLength={40} value={day.name} onInput={e => setDay({ ...day, name: e.currentTarget.value })} autocomplete="off" /></label>
           <RowTools name="day" id={day.key} first={dayAt === 0} last={dayAt === draft.days.length - 1}
             onMove={by => { change({ ...draft, days: moved(draft.days, dayAt, by) }); setAt(dayAt + by); refocus.current = `${day.key}:${by}`; setSaid(`Day moved to place ${dayAt + by + 1} of ${draft.days.length}.`) }}
-            onCopy={() => { change({ ...draft, daysPerWeek: 0, days: draft.days.toSpliced(dayAt + 1, 0, { key: key(), name: `${day.name} copy`, blocks: day.blocks.map(copyBlock) }) }); setAt(dayAt + 1) }}
+            onCopy={() => { if (!room(day.blocks.length)) return; change({ ...draft, daysPerWeek: 0, days: draft.days.toSpliced(dayAt + 1, 0, { key: key(), name: `${day.name} copy`, blocks: day.blocks.map(copyBlock) }) }); setAt(dayAt + 1) }}
             onDelete={() => removed({ ...draft, daysPerWeek: 0, days: draft.days.length > 1 ? draft.days.toSpliced(dayAt, 1) : [newDay(1)] }, day.name || 'Day', Math.max(0, dayAt - 1))} />
           <p class="estimate">{Object.keys(checked.faults).length ? 'Fix the marked blocks to see the time.' : checked.sets ? <>About <b class="num">{checked.minutes} min</b>, <b class="num">{checked.sets}</b> {checked.sets === 1 ? 'set' : 'sets'}</> : 'Add a block and an exercise to begin.'}</p>
           <button class="btn main big" disabled={!checked.sets} onClick={() => void start()}>Start {day.name || 'this day'}</button>
@@ -110,14 +114,14 @@ export default function BuilderScreen({ id }: { id?: string }) {
         <ol class="blocks">{day.blocks.map((b, i) => <BlockCard key={b.key} block={b} index={i} count={day.blocks.length} fault={checked.faults[b.key]} edit={{
           set: next => setBlocks(day.blocks.with(i, next)),
           move: by => { setBlocks(moved(day.blocks, i, by)); refocus.current = `${b.key}:${by}`; setSaid(`Block moved to place ${i + by + 1} of ${day.blocks.length}.`) },
-          copy: () => setBlocks(day.blocks.toSpliced(i + 1, 0, copyBlock(b))),
+          copy: () => { if (room(1)) setBlocks(day.blocks.toSpliced(i + 1, 0, copyBlock(b))) },
           remove: () => removed(without(day.blocks.toSpliced(i, 1)), `Block ${i + 1}`),
           removed: (next, what) => removed(without(day.blocks.with(i, next)), what),
           add: () => setAdding(b.key), said: setSaid, focus: f => { refocus.current = f },
         }} />)}</ol>
         <section class="panel" aria-label="Add a block">
           <h2>Add a block</h2>
-          <div class="kinds">{KINDS.map(([kind, label]) => <button class="btn" disabled={blocks >= 200} onClick={() => { setBlocks([...day.blocks, newBlock(kind, app.settings.restSec)]); setSaid(`${label} block added.`) }}><Icon name="plus" />{label}</button>)}</div>
+          <div class="kinds">{KINDS.map(([kind, label]) => <button class="btn" disabled={blocks >= MAX_BLOCKS} onClick={() => { setBlocks([...day.blocks, newBlock(kind, app.settings.restSec)]); setSaid(`${label} block added.`) }}><Icon name="plus" />{label}</button>)}</div>
         </section>
       </div>
     </div>
