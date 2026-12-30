@@ -2,8 +2,15 @@
 import type { Cue, Load, SetLog, Session, Step, Tempo } from '../../contract.ts'
 
 export const KG_PER_LB = 0.45359237
-/** One step writes one set id, so a replay, a reload or Back then Done replaces the set instead of adding one. */
-export const setId = (sessionId: string, { uid }: Pick<Step, 'uid'>, round?: number, item?: number) => (round == null ? `${sessionId}:${uid}` : `${sessionId}:${uid}:${round}:${item}`)
+export const stepId = (sessionId: string, { uid }: Pick<Step, 'uid'>) => `${sessionId}:${uid}`
+/**
+ * One step writes one set id for each exercise, so a replay, a reload or Back then Done replaces the set instead of
+ * adding one, and a swapped exercise never writes over what was done. A set saved before ids named the exercise keeps its id.
+ */
+export function setId(sets: SetLog[], sessionId: string, p: Pick<Step, 'uid' | 'exerciseId'>): string {
+  const old = stepId(sessionId, p)
+  return sets.some(x => x.id === old && x.exerciseId === p.exerciseId) ? old : `${old}:${p.exerciseId}`
+}
 
 /** When step `index` ended, if the clock ran on from the step the session was on. */
 export const endedAt = (s: Session, index: number) => s.steps.slice(s.index + 1, index + 1).reduce((ms, p) => ms + p.durationMs, s.endsAtMs)
@@ -47,13 +54,15 @@ export const workFrom = (s: Session, index: number): Step | undefined => s.steps
 /** A new exercise starts at 60% of its mastery target. */
 export const startTarget = (mastery: number) => Math.max(1, Math.ceil(mastery * 6 / 10))
 
-export function totals(sets: SetLog[]) {
+/** A `Both` set of a one-sided exercise was done on each side, so it counts twice, as it does in Progress. */
+export function totals(sets: SetLog[], perSide: (exerciseId: string) => boolean = () => false) {
   const per = new Map<string, { sets: number; reps: number; seconds: number }>()
   let reps = 0, seconds = 0
   for (const x of sets) {
     const row = per.get(x.exerciseId) ?? { sets: 0, reps: 0, seconds: 0 }
+    const value = x.side === 'Both' && perSide(x.exerciseId) ? x.value * 2 : x.value
     row.sets++
-    if (x.measure === 'Reps') { row.reps += x.value; reps += x.value } else { row.seconds += x.value; seconds += x.value }
+    if (x.measure === 'Reps') { row.reps += value; reps += value } else { row.seconds += value; seconds += value }
     per.set(x.exerciseId, row)
   }
   return { sets: sets.length, reps, seconds, per: [...per] }
