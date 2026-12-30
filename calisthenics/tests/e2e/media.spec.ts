@@ -8,7 +8,7 @@ import { build } from 'vite'
 import { KEYS, VERSION } from '../../src/storage/db.ts'
 
 // YouTube is blocked on the build machine. Every test here that touches the online player runs against a stand-in
-// for YouTube's script, so none of this shows that a real video plays.
+// for YouTube's player page, so none of this shows that a real video plays.
 
 const app = resolve(import.meta.dirname, '../..')
 
@@ -48,30 +48,30 @@ async function workoutOn(page: Page, exerciseId: string) {
   await page.getByRole('button', { name: 'Video', exact: true }).click()
 }
 
-const FAKE_API = `
-  const fake = window.fake ??= { calls: [], players: [], time: 0 }
-  window.YT = { Player: function (el, options) {
-    const frame = document.createElement('iframe'); frame.src = options.host + '/embed/' + options.videoId; frame.width = '100%'; frame.height = '100%'; el.replaceWith(frame)
-    let muted = false
-    fake.players.push(options)
-    fake.error = code => options.events.onError({ data: code })
-    Object.assign(this, {
-      getIframe: () => frame, playVideo: () => fake.calls.push('play'), destroy: () => { fake.calls.push('destroy'); frame.remove() },
-      getCurrentTime: () => fake.time, seekTo: t => { fake.calls.push('seek ' + t); fake.time = t },
-      getAvailablePlaybackRates: () => [0.25, 0.5, 1, 1.5, 2], setPlaybackRate: r => { fake.calls.push('rate ' + r); options.events.onPlaybackRateChange({ data: r }) },
-      isMuted: () => muted, mute: () => { muted = true; fake.calls.push('mute') }, unMute: () => { muted = false; fake.calls.push('unmute') },
-    })
-    setTimeout(() => options.events.onReady({ target: this }), 20)
-  } }
-  window.onYouTubeIframeAPIReady()
-`
-async function fakeYouTube(context: BrowserContext) {
-  await context.route('https://www.youtube.com/iframe_api', r => r.fulfill({ contentType: 'text/javascript', body: FAKE_API }))
-  await context.route('https://www.youtube-nocookie.com/**', r => r.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>stand-in</title>' }))
+/** A stand-in for YouTube's embed page. It answers only when asked, with the messages the app reads. */
+const FAKE_PLAYER = `<!DOCTYPE html><title>stand-in</title><script>
+  window.heard = []
+  window.say = (event, info) => parent.postMessage(JSON.stringify({ event, info, id: 1, channel: 'widget' }), '*')
+  addEventListener('message', e => {
+    const m = JSON.parse(e.data)
+    if (m.event === 'listening') { say('initialDelivery', { currentTime: 0, muted: false, playbackRate: 1, availablePlaybackRates: [0.25, 0.5, 1, 1.5, 2] }); say('onReady', null); return }
+    heard.push([m.func, ...m.args].join(' '))
+    if (m.func === 'seekTo') say('infoDelivery', { currentTime: m.args[0] })
+    if (m.func === 'setPlaybackRate') say('infoDelivery', { playbackRate: m.args[0] })
+  })
+</script>`
+const EMBED = 'https://www.youtube-nocookie.com/**'
+async function fakeYouTube(context: BrowserContext, body = FAKE_PLAYER) {
+  await context.route(EMBED, r => r.fulfill({ contentType: 'text/html', body }))
 }
-type Fake = { calls: string[]; players: { host: string; videoId: string; playerVars: Record<string, unknown> }[]; time: number; error(code: number): void }
-const fake = <T>(page: Page, read: (f: Fake) => T) => page.evaluate(`(${read})(window.fake)`) as Promise<T>
-const calls = (page: Page) => fake(page, f => f.calls)
+const inside = (page: Page) => page.frames().find(f => f.url().startsWith('https://www.youtube-nocookie.com/'))!
+const calls = (page: Page) => inside(page).evaluate(() => (window as unknown as { heard: string[] }).heard)
+/** The player says something, and the app is given a moment to hear it. */
+async function say(page: Page, event: string, info: unknown) {
+  await inside(page).evaluate(([e, i]) => (window as unknown as { say(e: unknown, i: unknown): void }).say(e, i), [event, info] as const)
+  await page.waitForTimeout(100)
+}
+const play = (page: Page) => page.getByRole('button', { name: /^Play video: / }).click()
 
 // ---------- our own clips and drawings ----------
 test.describe('our own media', () => {
@@ -144,19 +144,28 @@ test.describe('YouTube player', () => {
     const outside: string[] = []
     page.on('request', r => { if (!r.url().startsWith('http://localhost')) outside.push(r.url()) })
     await open(page)
-    await expect(page.getByText('Tapping play contacts YouTube.')).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Channel: Calisthenicmovement' })).toHaveAttribute('href', 'https://www.youtube.com/@calimove')
-    await expect(page.getByRole('link', { name: 'Watch on YouTube' })).toHaveAttribute('href', 'https://www.youtube.com/watch?v=IODxDxX7oi4')
+    await expect(page.getByText('Playing contacts YouTube.')).toBeVisible()
+    await expect(page.getByText('Video by Calisthenicmovement, on YouTube')).toBeVisible()
+    // Our own picture is on the tile, with its credit, and the whole tile is the button.
+    const tile = page.getByRole('button', { name: 'Play video: The Perfect Push Up | Do it right!' })
+    await expect(tile.locator('img')).toHaveAttribute('src', '/calisthenics/media/push-up.jpg')
+    await expect(page.getByText('Exercise Animations')).toBeVisible()
     await page.waitForTimeout(300)
     expect(outside).toEqual([])
 
-    await page.getByRole('button', { name: 'Play video' }).click()
+    await tile.locator('img').click({ position: { x: 5, y: 5 } })
     await expect(page.getByRole('button', { name: 'Back 5 s' })).toBeVisible()
-    expect(await fake(page, f => f.players[0])).toMatchObject({ host: 'https://www.youtube-nocookie.com', videoId: 'IODxDxX7oi4', playerVars: { playsinline: 1 } })
-    expect(await calls(page)).toContain('play')
+    const frame = page.locator('.yt-frame iframe')
+    const src = new URL((await frame.getAttribute('src'))!)
+    expect(src.origin + src.pathname).toBe('https://www.youtube-nocookie.com/embed/IODxDxX7oi4')
+    expect(Object.fromEntries(src.searchParams)).toEqual({ enablejsapi: '1', playsinline: '1', rel: '0', autoplay: '1', origin: new URL(page.url()).origin })
+    await expect(frame).toHaveAttribute('allow', 'autoplay; encrypted-media; fullscreen; picture-in-picture')
+    await expect(frame).toHaveAttribute('allowfullscreen', /.*/)
+    await expect(frame).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
+    await expect(frame).toHaveAttribute('title', 'The Perfect Push Up | Do it right!')
+    expect(await frame.getAttribute('sandbox')).toBeNull()
 
     // At least 200 x 200, 16:9, and nothing of ours on top of it.
-    const frame = page.locator('.yt-frame iframe')
     await frame.scrollIntoViewIfNeeded()
     const box = (await frame.boundingBox())!
     expect(box.width).toBeGreaterThanOrEqual(200); expect(box.height).toBeGreaterThanOrEqual(200)
@@ -167,35 +176,35 @@ test.describe('YouTube player', () => {
     await expect(page.getByRole('group', { name: 'Speed' }).getByRole('button')).toHaveText(['0.25x', '0.5x', '1x'])
     await page.getByRole('button', { name: '0.25x' }).click()
     await expect(page.getByRole('button', { name: '0.25x' })).toHaveAttribute('aria-pressed', 'true')
+    expect(await calls(page)).toEqual(expect.arrayContaining(['addEventListener onError', 'setPlaybackRate 0.25']))
 
-    await fake(page, f => { f.time = 12 }); await page.getByRole('button', { name: 'Back 5 s' }).click()
-    await expect.poll(() => calls(page)).toContain('seek 7')
-    await fake(page, f => { f.time = 3 }); await page.getByRole('button', { name: 'Set A' }).click()
-    await fake(page, f => { f.time = 6 }); await page.getByRole('button', { name: 'Set B' }).click()
-    await fake(page, f => { f.time = 6.4 })
-    await expect.poll(() => calls(page)).toContain('seek 3')
+    await say(page, 'infoDelivery', { currentTime: 12 }); await page.getByRole('button', { name: 'Back 5 s' }).click()
+    await expect.poll(() => calls(page)).toContain('seekTo 7 true')
+    await say(page, 'infoDelivery', { currentTime: 3 }); await page.getByRole('button', { name: 'Set A' }).click()
+    await say(page, 'infoDelivery', { currentTime: 6 }); await page.getByRole('button', { name: 'Set B' }).click()
+    await say(page, 'infoDelivery', { currentTime: 6.4 })
+    await expect.poll(() => calls(page)).toContain('seekTo 3 true')
 
     await page.getByRole('button', { name: 'Sound off' }).click(); await page.getByRole('button', { name: 'Sound on' }).click()
-    expect((await calls(page)).filter(c => c.endsWith('mute'))).toEqual(['mute', 'unmute'])
+    await expect.poll(async () => (await calls(page)).filter(c => /mute$/i.test(c))).toEqual(['mute', 'unMute'])
 
-    for (const target of await page.locator('.media button, .media .player-links a').all()) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(48)
+    for (const target of await page.locator('.media button').all()) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(48)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-    expect(outside.every(u => u.startsWith('https://www.youtube.com/iframe_api') || u.startsWith('https://www.youtube-nocookie.com/'))).toBe(true)
+    expect(outside.every(u => u.startsWith('https://www.youtube-nocookie.com/'))).toBe(true)
 
     // Leaving the video takes the player down.
     await page.getByRole('button', { name: 'Offline clip' }).click()
-    await expect.poll(() => calls(page)).toContain('destroy')
     await expect(page.locator('iframe')).toHaveCount(0)
   })
 
   test('each player error shows the clip, says why, and can be tried again', async ({ page, context }) => {
     await fakeYouTube(context)
     await open(page)
-    await page.getByRole('button', { name: 'Play video' }).click()
+    await play(page)
     const why = { 2: 'address of this video is wrong', 5: 'cannot play in this browser', 100: 'removed or made private', 101: 'does not allow', 150: 'does not allow', 153: 'which app is asking' }
     for (const [code, text] of Object.entries(why)) {
       await expect(page.getByRole('button', { name: 'Back 5 s' })).toBeVisible()
-      await page.evaluate(c => (window as unknown as { fake: Fake }).fake.error(c), Number(code))
+      await say(page, 'onError', Number(code))
       await expect(page.getByRole('alert')).toContainText(text)
       await expect(page.locator('.media video')).toBeVisible()
       await expect(page.locator('iframe')).toHaveCount(0)
@@ -204,15 +213,47 @@ test.describe('YouTube player', () => {
     await expect(page.getByRole('button', { name: 'Back 5 s' })).toBeVisible()
   })
 
-  test('if the script cannot load, a second try can work', async ({ page, context }) => {
-    await context.route('https://www.youtube.com/iframe_api', r => r.abort())
+  test('a frame that never answers is left playing, with our clip and another try below', async ({ page, context }) => {
+    await fakeYouTube(context, '<!DOCTYPE html><title>silent</title>')
     await open(page)
-    await page.getByRole('button', { name: 'Play video' }).click()
-    await expect(page.getByRole('alert')).toContainText('YouTube did not load')
+    await play(page)
+    const frame = page.locator('.yt-frame iframe')
+    await expect(frame).toBeVisible()
+    // Words from anywhere but our own frame are not believed.
+    await page.evaluate(() => postMessage(JSON.stringify({ event: 'onError', info: 150 }), '*'))
+    await expect(page.getByRole('status')).toContainText('If the video does not play, try again.', { timeout: 15_000 })
+    await expect(frame).toBeVisible()
     await expect(page.locator('.media video')).toBeVisible()
-    await context.unroute('https://www.youtube.com/iframe_api'); await fakeYouTube(context)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Back 5 s' })).toHaveCount(0)
+    await context.unroute(EMBED); await fakeYouTube(context)
     await page.getByRole('button', { name: 'Try again' }).click()
     await expect(page.getByRole('button', { name: 'Back 5 s' })).toBeVisible()
+    await expect(page.getByRole('status')).toHaveCount(0)
+  })
+
+  test('nothing on an exercise page leads out to YouTube', async ({ page, context }) => {
+    await fakeYouTube(context)
+    await page.addInitScript(() => { const w = window as unknown as { opened: unknown[] }; w.opened = []; window.open = (...a) => { w.opened.push(a); return null } })
+    let popups = 0
+    context.on('page', () => popups++)
+    const stayed = async () => {
+      await expect(page.locator('a[href*="youtube" i], a[href*="youtu.be" i]')).toHaveCount(0)
+      expect(await page.evaluate(() => (window as unknown as { opened: unknown[] }).opened)).toEqual([])
+      expect(popups).toBe(0)
+    }
+    await open(page)
+    popups = 0
+    await stayed()
+    await play(page)
+    await expect(page.getByRole('button', { name: 'Back 5 s' })).toBeVisible()
+    await stayed()
+    await say(page, 'onError', 150)
+    await expect(page.getByRole('alert')).toBeVisible()
+    await stayed()
+    await context.setOffline(true)
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await stayed()
   })
 })
 
@@ -226,7 +267,7 @@ test.describe('YouTube player without a connection', () => {
     await page.reload() // the clip is asked for again, now through the worker, and saved
     await expect.poll(() => page.evaluate(async () => !!(await caches.match('media/push-up.mp4')))).toBe(true)
     await page.getByRole('button', { name: 'Online video' }).click()
-    await page.getByRole('button', { name: 'Play video' }).click()
+    await play(page)
     await expect(page.getByRole('button', { name: 'Back 5 s' })).toBeVisible()
     await context.setOffline(true)
     await expect(page.getByRole('alert')).toContainText('You are offline')
@@ -347,8 +388,28 @@ test.describe('service worker', () => {
     await expect(update).toHaveCount(0)
   })
 
-  test('saved clips can be counted and cleared', async ({ page }) => {
-    await build({ configFile: false, logLevel: 'silent', base: '/calisthenics/', root: app, publicDir: false, build: { outDir: join(dir, 'test-only'), lib: { entry: join(app, 'src/storage/cache.ts'), formats: ['es'], fileName: () => 'cache.js' } } })
+  /** src/storage/cache.ts on its own, served beside the app. */
+  const buildStore = () => build({ configFile: false, logLevel: 'silent', base: '/calisthenics/', root: app, publicDir: false, build: { outDir: join(dir, 'test-only'), lib: { entry: join(app, 'src/storage/cache.ts'), formats: ['es'], fileName: () => 'cache.js' } } })
+
+  test('a clip that does not match the build is passed on but never saved', async ({ page }) => {
+    const file = join(dir, 'media/push-up.mp4'), old = Buffer.concat([readFileSync(file), Buffer.from('old')])
+    writeFileSync(file, old)
+    await buildStore()
+    await returning(page, base)
+    await page.goto(`${base}#/`)
+    await controlled(page)
+    const result = await page.evaluate(async url => {
+      const store = await import(url)
+      const length = (await (await fetch('media/push-up.mp4')).arrayBuffer()).byteLength
+      return { length, saved: await store.saveMedia(['push-up']) }
+    }, `${base}test-only/cache.js`)
+    expect(result).toEqual({ length: old.length, saved: { saved: 1, failed: ['media/push-up.mp4'] } })
+    expect(await cachedUrls(page)).toContain(`${base}media/push-up.jpg`)
+    expect(await cachedUrls(page)).not.toContain(`${base}media/push-up.mp4`)
+  })
+
+  test('saved clips can be counted, cleared and saved again', async ({ page }) => {
+    await buildStore()
     await returning(page, base)
     await page.goto(`${base}#/`)
     await controlled(page)
@@ -357,7 +418,8 @@ test.describe('service worker', () => {
       const saved = await store.saveMedia(['push-up', 'wall-push-up', 'split-squat'], (done: number, total: number) => steps.push(`${done}/${total}`))
       const have = await store.savedMedia(), before = await store.usage()
       await store.clearMedia()
-      return { saved, steps, have, before, after: await store.usage(), left: await store.savedMedia(), kept: typeof await store.keepStorage() }
+      const after = await store.usage(), left = await store.savedMedia(), again = await store.saveMedia(['push-up'])
+      return { saved, steps, have, before, after, left, again, kept: typeof await store.keepStorage() }
     }, `${base}test-only/cache.js`)
     const bytes = (f: string) => readFileSync(join(app, 'public', f)).length
     expect(result.saved).toEqual({ saved: 3, failed: [] })
@@ -369,6 +431,7 @@ test.describe('service worker', () => {
     expect(result.before.app).toBeGreaterThan(50_000)
     expect(result.before.estimate.quota).toBeGreaterThan(0)
     expect([result.after.clips, result.after.drawings, result.left]).toEqual([0, 0, []])
+    expect(result.again).toEqual({ saved: 2, failed: [] })
     expect(result.kept).toBe('boolean')
   })
 })

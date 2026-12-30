@@ -13,6 +13,10 @@
 /* YouTube's frame: 16:9, never under 200 px, square corners so nothing of it is cut off. */
 .player.yt{border-radius:0;overflow:visible}
 .yt-frame{width:100%;aspect-ratio:16/9;min-width:200px;min-height:200px;background:#000}.yt-frame iframe{display:block;width:100%;height:100%;border:0}
-.yt-tile{gap:10px}.yt-wait{padding:0 12px}
+.yt-tile{display:grid;gap:10px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer}
+.yt-pic{display:grid;aspect-ratio:16/9;min-height:200px;background:#eef0f3}.yt-pic>*{grid-area:1/1;min-width:0;min-height:0}
+.yt-pic img{width:100%;height:100%;object-fit:contain}.media.compact .yt-pic{aspect-ratio:auto;height:220px}
+.yt-play{place-self:center;display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--red);color:var(--on-red)}
+.yt-tile b{padding:0 12px}.yt-note{margin:0;text-align:center}
+.yt-silent{display:grid;gap:8px}
 .yt-bar{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;padding:0 12px}.yt-bar .btn{padding:8px;gap:6px}
-.player-links{display:flex;flex-wrap:wrap;gap:8px}.player-links .btn{flex:1 1 100%;overflow-wrap:anywhere}

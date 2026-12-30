@@ -3,7 +3,7 @@ import type { Checkpoint, Media } from '../contract.ts'
 import { Icon } from '../ui/kit.tsx'
 
 export const RATES = [.25, .5, .75, 1]
-const url = (path: string) => `${import.meta.env.BASE_URL}${path}`
+export const url = (path: string) => `${import.meta.env.BASE_URL}${path}`
 
 /** Loop player for clips we may store: speed, mirror, A to B loop, full screen. */
 export function LoopPlayer({ media }: { media: Media }) {

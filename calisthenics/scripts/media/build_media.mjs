@@ -167,7 +167,7 @@ Each one needs a human look (form, length, camera angle, age and region limits) 
 
 Checked ${CHECKED} with YouTube's oEmbed address, which shows that a video exists and may be embedded, nothing more.
 Run it again with \`node scripts/media/check_media_health.mjs\`. No video has been played on the build machine,
-where YouTube's pages are blocked: the player is tested against a stand-in for YouTube's script.
+where YouTube's pages are blocked: the player is tested against a stand-in for YouTube's player page.
 
 Online playback is \`embed-iframe\` only, under the standard YouTube licence, owned by the channel. Nothing from YouTube is stored.
 Titles and channel names are as recorded, with long dashes written as hyphens.
@@ -183,11 +183,12 @@ Sources: [required minimum functionality](https://developers.google.com/youtube/
 | Offline playback or caching | None: not allowed without YouTube's written approval |
 | Captions or cues drawn over the video | None: everything sits beside or below the player |
 | Mirror / flip | None: treated as not allowed ("modify, build upon, or block any portion"), our reading |
-| Speed, loop a section, jump back, sound | The player's own API, with our buttons outside the player |
+| Speed, loop a section, jump back, sound | Messages to the player (\`postMessage\`), with our buttons outside it, once it answers |
 | Autoplay | Only after the user taps play |
 | Size | 16:9, never under 200 x 200 px |
 | Referer header | Sent (\`strict-origin-when-cross-origin\`) |
-| Contacting YouTube | Nothing before the tap: no script, frame or thumbnail |
+| Contacting YouTube | Nothing before the tap: no frame or thumbnail. No YouTube script at all |
+| Leaving the app | No link to a video or channel; YouTube's own title and logo inside the player remain |
 
 Mirror and offline playback exist only for our own or openly licensed clips.
 

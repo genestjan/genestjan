@@ -13,7 +13,12 @@ const INDEX = at('index.html'), SEEN = at('media/.versions'), SHELL_URLS = new S
 const NAVIGATE_MS = 3000
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(SHELL_CACHE).then(cache => cache.addAll(SHELL.map(path => new Request(at(path), { cache: 'reload' })))))
+  event.waitUntil((async () => {
+    await (await caches.open(SHELL_CACHE)).addAll(SHELL.map(path => new Request(at(path), { cache: 'reload' })))
+    // On a first install the list of clips is written at once, so that the app can check what it saves (src/storage/cache.ts).
+    const media = await caches.open(MEDIA_CACHE)
+    if (!(await media.match(SEEN))) await remember(media)
+  })())
 })
 // A new version waits until the app asks for it, so a running workout is never changed under the user.
 self.addEventListener('message', event => { if (event.data === 'calis-skip-waiting') self.skipWaiting() })
@@ -25,10 +30,12 @@ self.addEventListener('activate', event => {
     await Promise.all(older.slice(0, -1).map(k => caches.delete(k)))
     const media = await caches.open(MEDIA_CACHE), seen = await media.match(SEEN), before = seen ? await seen.json() : {}
     await Promise.all(Object.keys(before).filter(path => before[path] !== MEDIA[path]).map(path => media.delete(at(path), { ignoreVary: true })))
-    await media.put(SEEN, new Response(JSON.stringify(MEDIA), { headers: { 'Content-Type': 'application/json' } }))
+    await remember(media)
     await self.clients.claim()
   })())
 })
+
+const remember = cache => cache.put(SEEN, new Response(JSON.stringify(MEDIA), { headers: { 'Content-Type': 'application/json' } }))
 
 self.addEventListener('fetch', event => {
   const request = event.request, url = new URL(request.url)
@@ -36,7 +43,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return
   const path = url.pathname.slice(SCOPE.pathname.length)
   if (request.mode === 'navigate') event.respondWith(page(request))
-  else if (path.startsWith('media/')) event.respondWith(media(request, url.origin + url.pathname))
+  else if (path.startsWith('media/')) event.respondWith(media(request, url.origin + url.pathname, path))
   // Hashed files never change. Others, such as engine.wasm, are taken fresh when there is a connection, to match the page.
   else if (path.startsWith('assets/')) event.respondWith(fromShell(url.href).then(hit => hit ?? fetch(request)))
   else if (SHELL_URLS.has(url.origin + url.pathname)) event.respondWith(fresh(request, url.origin + url.pathname))
@@ -74,19 +81,24 @@ async function fresh(request, href) {
   }
 }
 /** Clips and drawings are saved whole the first time, then answered from the saved copy, in parts when a player asks. */
-async function media(request, href) {
+async function media(request, href, path) {
   const cache = await caches.open(MEDIA_CACHE), range = request.headers.get('range')
   let whole = await cache.match(href, { ignoreVary: true })
   if (!whole) {
     try {
-      const reply = await fetch(href)
+      const reply = await fetch(href, { cache: 'no-cache' })
       if (reply.status !== 200) return reply
-      // A full disk must not stop the clip from playing.
-      await cache.put(href, reply.clone()).catch(() => {})
+      // Only the file this version was built with is kept. A full disk must not stop the clip from playing.
+      if (await hashOf(reply.clone()) === MEDIA[path]) await cache.put(href, reply.clone()).catch(() => {})
       whole = reply
     } catch { return Response.error() }
   }
   return range ? part(whole, range) : whole
+}
+/** The same short sha256 as vite.config.ts writes into MEDIA. */
+async function hashOf(reply) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', await reply.arrayBuffer()))
+  return [...bytes].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12)
 }
 async function part(whole, range) {
   const bytes = await whole.arrayBuffer(), size = bytes.byteLength, type = whole.headers.get('Content-Type') ?? 'application/octet-stream'

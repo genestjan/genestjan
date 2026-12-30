@@ -21,7 +21,7 @@ function Choice({ exerciseId, compact }: { exerciseId: string; compact?: boolean
       <button class="btn" aria-pressed={useOwn} onClick={() => setUseOwn(true)}>{own.type === 'drawing' ? 'Offline drawing' : 'Offline clip'}</button>
     </div>}
     {useOwn && own ? <Own media={own} />
-      : online ? <YouTubePlayer media={online} fallback={own && <Own media={own} />} />
+      : online ? <YouTubePlayer media={online} own={own} fallback={own && <Own media={own} />} />
         : <div class="player"><div class="player-msg"><p>There is no video or drawing for this exercise yet. Only the written steps are available.</p></div></div>}
   </div>
 }

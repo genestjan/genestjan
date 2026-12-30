@@ -12,7 +12,7 @@ Licence files read on 2026-12-30. "Planned" means nothing has been copied in yet
 | Preact 11.3.0 | MIT | In use, in the built app | MIT notice on the licence screen |
 | Vite, TypeScript, Playwright, axe | MIT, Apache-2.0, MPL-2.0 | Development only, not shipped | None |
 | Icons in `public/icons/` | Ours | In use: app icons and the mark | None: made for this app from the owner's logo design |
-| YouTube videos in `VIDEO_SOURCES_MANIFEST.md` | Owned by each channel | Shown only in YouTube's own player, after a tap; nothing stored | Channel name and link by the player |
+| YouTube videos in `VIDEO_SOURCES_MANIFEST.md` | Owned by each channel | Shown only in YouTube's own player, after a tap; nothing stored | Channel name in plain text under the player, no link |
 | [wod-timer](https://github.com/gaoryan86/wod-timer) | MIT | Reference for timer modes; no code copied | None unless code is copied |
 | [Kalimory](https://github.com/wildebeast2521/Kalimory), openGym, LiftLog, Feeel, wger | GPL or AGPL | Ideas only; no code, text or tables | None needed |
 

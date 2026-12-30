@@ -54,10 +54,14 @@ the app says so when the lock is refused.
 - The largest backup the app accepts is set from a test with 20,000 sets, and the app never writes a file it would refuse to read.
 
 ## Video
-`embed-iframe` uses the YouTube IFrame API loaded only when the user taps play, with controls,
-loop and jump buttons outside the frame, at least 200 x 200 px, and a visible channel link.
-`local-loop` is a normal `<video>` with mirror and captions. `steps` is the offline fallback.
-A failed or offline embed shows the drawing if there is one, the steps, a retry button and a link.
+`embed-iframe` is a plain iframe from `youtube-nocookie.com`, created only when the user taps play, at least
+200 x 200 px, with nothing drawn over it. Before the tap the tile shows our own drawing or still.
+No script from YouTube is loaded: the app sends and reads JSON with `postMessage` (ADR-007), and shows its
+loop, jump, sound and speed buttons only once the frame has answered. The maker is credited in plain text,
+with no link. `local-loop` is a normal `<video>` with mirror and captions. `steps` is the offline fallback.
+A failed or offline embed shows our drawing or clip if there is one, the steps and a retry button.
+A frame that does not answer is left in place, as the video may be playing.
+Saved clips and drawings are fetched with `cache: 'no-cache'` and kept only if their hash matches the build's list.
 
 ## Hosting
 - Served at `/calisthenics/` on the same site as Jan's other apps. Vite `base` is `/calisthenics/`; every asset path is relative to it.
@@ -69,8 +73,8 @@ A failed or offline embed shows the drawing if there is one, the steps, a retry 
 - Adding the app to the live site is one block in `pages.yml`, done only after Jan says yes.
 
 ## Security and privacy
-- Content policy: own origin for everything, `'wasm-unsafe-eval'` for the engine, YouTube script and
-  frame hosts only. GitHub Pages cannot send headers, so it is set in a `<meta>` tag.
+- Content policy: own origin for everything, `'wasm-unsafe-eval'` for the engine, and one frame host,
+  `www.youtube-nocookie.com`. No script from another site. GitHub Pages cannot send headers, so it is set in a `<meta>` tag.
 - Referrer policy `strict-origin-when-cross-origin`, which YouTube needs.
 - Notes and imported text are drawn as text, never as HTML. CSV cells starting with `= + - @`, tab
   or return are prefixed with an apostrophe.
