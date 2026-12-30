@@ -361,7 +361,8 @@
       "down": 3,
       "pause": 1,
       "up": 3,
-      "top": 1
+      "top": 1,
+      "upFirst": true
     },
     "mistakes": [
       {
