@@ -25,7 +25,7 @@ const suggestion = (id: string): Suggestion => cached(`suggest:${id}:${dayOf()}`
 }))
 const bestOf = (id: string) => cached(`summary:${dayOf()}`, () => ask('progress.summary', { nodes: NODES, logs: state.sets, today: dayOf() })).bests.find(b => b.exerciseId === id)
 
-/** The suggested seconds, in the exercise's own order: a pull-up still starts by going up. A hold has no tempo, and an exercise written without one gets none. */
+/** The suggested seconds, in the exercise's own order: a bridge still starts by going up. A hold has no tempo, and an exercise written without one gets none. */
 function slowed(e: Exercise, s: Suggestion, use: boolean): Tempo | null {
   if (e.measure === 'Seconds' || !e.tempo) return null
   return use && s.tempo ? { ...s.tempo, upFirst: !!e.tempo.upFirst } : e.tempo

@@ -4,8 +4,8 @@ The engine computes exactly this. Each example is a test. Targets are our own co
 qualified coach's review before public launch, and are not medical advice.
 
 ## 1. A set that counts
-Form is `Clean` or `Ok`, effort (RPE) is not given or at most 9, and there is no band help, unless the
-exercise itself lists `band` as equipment. Extra weight is fine.
+Form is `Clean` or `Ok`, effort (RPE) is not given or at most 9, and there is no band help. Every exercise
+is done with the body alone, so the screens never add weight or a band.
 
 ## 2. Mastered
 In **one session**, at least `mastery.sets` counting sets each reach `mastery.target`. For one-sided
@@ -23,48 +23,37 @@ down. One-sided: the weaker side.
 ## 3. Tree states
 1. **Mastered:** by logs, by an override of `Mastered`, or because a harder exercise that needs it is mastered.
 2. **Training:** every requirement is satisfied, or the user chose "train anyway" (`early: true`).
-3. **Locked:** otherwise. `missing` lists unmet requirements, seen through any waived ones.
-
-A requirement is satisfied when mastered, or when the user lacks its equipment **and** its own requirements
-are satisfied. So nobody is stuck behind equipment they do not own. `floor` and `wall` are always owned.
-
-This waiver only opens exercises **below level 6**. From level 6 up, every direct requirement must be truly
-mastered (by logs, override or implied), whatever equipment the user owns, and `missing` lists those
-requirements themselves. "Train anyway" still works, after its confirmation.
-`available` says whether the user owns everything the exercise itself needs.
+3. **Locked:** otherwise. `missing` lists the direct requirements not yet mastered.
 
 | Case | Result |
 |---|---|
-| Only a pull-up bar; scapular pull mastered; negative pull-up needs scapular pull and inverted row (low bar) | Training |
-| Floor only, wall push-up mastered; knee push-up needs incline push-up (bench) | Training |
-| Rings only; dead bug and plank mastered | Skin the cat (level 6) Locked |
-| Pull-up bar but no dip bars; pull-up mastered | Muscle-up (level 8) Locked, missing dip |
-| Vertical pole only, nothing mastered | Tuck human flag (level 8) Locked |
-| Pull-up mastered, nothing else logged | Chin-up, negative, scapular pull, dead hang, inverted row all Mastered (`Implied`) |
+| Nothing logged; push-up needs knee push-up | Locked, missing knee push-up |
+| Full bridge mastered, nothing else logged | Reverse plank, reverse tabletop and wall angel are Mastered (`Implied`) |
 
 ## 4. Baseline placement
-| Path | Answer | Start | Marked mastered |
-|---|---|---|---|
-| Push, full push-ups | 0 / 1 to 4 / 5 to 11 / 12+ | wall push-up / knee push-up / push-up / diamond push-up | none / incline / knee / push-up |
-| Pull, pull-ups | 1 to 4 / 5 to 7 / 8+ | chin-up / pull-up / archer pull-up | negative / chin-up / pull-up |
-| Pull, no pull-ups, hang seconds | under 30 / 30+ | dead hang / scapular pull | none / dead hang |
-| Core, plank seconds | under 20 / 20 to 44 / 45+ | dead bug / plank / hollow hold | none / dead bug / plank |
-| Legs, squats | under 15 / 15 to 29 / 30+ | squat / split squat / Bulgarian split squat | none / squat / split squat |
+Three answers: push-ups in a row, seconds of plank, squats in a row. They give a start in all seven categories.
 
-If the start needs equipment the user lacks, use the hardest exercise in that category which is open to them, is
-not harder than the start and is not mastered (first in content order on a tie). If none, that path is left out.
+| Category | Answer | Start | Marked mastered |
+|---|---|---|---|
+| Push, full push-ups | 0 / 1 to 4 / 5 to 11 / 12+ | wall push-up / knee push-up / push-up / diamond push-up | none / wall / knee / push-up |
+| Core, plank seconds | under 20 / 20 to 44 / 45+ | dead bug / plank / hollow hold | none / dead bug / plank |
+| Legs, squats | under 15 / 15 to 29 / 30+ | squat / split squat / shrimp squat | none / squat / split squat |
+| Skills, plank seconds | under 45 / 45+ | wrist prep / crow stand | none / wrist prep |
+| Back, mobility, fight | not measured | superman hold / cat-cow / jab and cross | none |
+
+No skill is open to a beginner, because every one needs a plank and warm wrists, so that path starts with the wrists.
 
 ## 5. Next step for one exercise
 `high` = mastery target. `low` = 60% of it, rounded up. Sets = `mastery.sets`. Check in this order:
 
 | # | When | Action | Target |
 |---|---|---|---|
-| 0 | Its equipment is not owned, or no sets yet and it is locked; and a step under it is in Training (never a mastered one) with its equipment owned | `EasierFirst` | the nearest such step, at its `low`; 2 sets if row 1 applies |
+| 0 | No sets yet and it is locked; and a step under it is in Training (never a mastered one) | `EasierFirst` | the nearest such step, at its `low`; 2 sets if row 1 applies |
 | 1 | Check-in today: soreness 5, or sleep + energy at most 3 | `EaseOff` | 2 sets of `low`, never above the last lowest set, at least 1 |
 | 2 | No sets yet | `Start` | `low` |
 | 3 | The last three sessions were all full, and their total fell twice in a row | `Deload` | 2 sets, 70% of the base, rounded down, at least 1 |
 | 4 | The six completed weeks before this one each had training, none was light, and no deload was due in them | `Deload` | same |
-| 5 | Mastered, and an open, available exercise needs it | `NextExercise` | that one's `low` |
+| 5 | Mastered, and an open exercise needs it | `NextExercise` | that one's `low` |
 | 6 | Mastered, nothing next | `AddTempo` | `high` at 3-1-1-0 |
 | 7 | Last session had a `BrokeDown` set or average effort of 9 or more | `Hold` | last lowest set |
 | 8 | Soreness 4 today | `Hold` | last lowest set |
@@ -81,22 +70,20 @@ latest session with this exercise by the clock, not by the local date. A session
 one-sided exercise twice. Average effort ignores sets with no effort given.
 
 ### A day of a ready-made programme
-The person's own routines are never changed. An exercise is swapped for the step of row 0 when its equipment is
-not owned, or when it is locked and has no sets yet. Without the equipment and with no such step it is left out.
-A swap never repeats a movement already in the day: it is left out instead. If something is missing and fewer
-than 2 different exercises remain, the day cannot be started and the screen names the equipment.
+The person's own routines are never changed. An exercise is swapped for the step of row 0 when it is locked and
+has no sets yet. A swap never repeats a movement already in the day: it is left out instead.
 
 ## 6. Progress
 - **Streak:** training days in a chain with at most **two days off** between them. It is alive until three full
   days off. Rest is part of training, so rest never costs a streak early. Mon, Tue, Fri, Sat = 4. Mon, Fri = 1.
   Days after today are left out.
 - **Volume:** total reps and total hold seconds, kept apart, never added together. Each side counts.
-- **Bests:** highest counting value per exercise with its day; the earliest day wins a tie. Heaviest weight apart.
+- **Bests:** highest counting value per exercise with its day; the earliest day wins a tie.
 - **XP:** 10 per set, 5 more if `Clean`, 100 per exercise mastered by logs. Set XP stops at 300 a day so extra
   junk sets earn nothing. **Level** = 1 + whole part of the square root of XP / 100.
 - **Challenges:** today, one mobility set; this week, three training days.
-- **Trophies:** first session, 10 and 50 sessions, 7 and 30 day streak, Iron Grip (dead hang mastered), First
-  Pull-up (one counting pull-up), Levitator (L-sit mastered), Upside Down (wall handstand mastered).
+- **Trophies:** first session, 10 and 50 sessions, 7 and 30 day streak, Iron Table (reverse tabletop mastered), First
+  Bridge (one counting full bridge), Levitator (L-sit mastered), Upside Down (wall handstand mastered).
 
 ## 7. Session steps
 | Block | Steps |

@@ -1,15 +1,18 @@
 # Changelog
 
 ## Unreleased
+- No tools, ever: 72 exercises done with a floor and a wall. Everything that needed equipment is gone, and so are the equipment questions and the weight and band inputs.
+- New Fight category (punches, dodges, kicks and clasped-hand chops and slashes) and a Fight Camp programme. Pull is now called Back.
+- Three starting questions give a start in all seven categories. A video is optional.
 - First working slice: Blood session engine, one full exercise with video, sets, rest timer and saving.
 - Blood engine: skill tree, starting level, next-step advice, streaks, trophies, backup check and CSV export.
-- Coaching pages for all 60 exercises and five programs.
+- Coaching pages for every exercise and five programs.
 - Library with instant search, filters and favourites; full coaching page for every exercise; Skill Forge tree as a map and a list.
-- Online video for every exercise in YouTube's own player, and an offline picture or loop for 52 of 60.
-- First launch: safety notes, starting level, equipment and preferences.
+- Online video in YouTube's own player where there is a vetted one, and some offline pictures and loops.
+- First launch: safety notes, starting level and preferences.
 - Today: the next workout fitted to the last one, with moves that are still locked swapped for an open step; check-in, streak and challenges.
 - Progress: calendar, charts, personal bests and trophies. More: settings, backup and restore, CSV export, storage, privacy and credits.
-- Live workout: straight sets, supersets, circuits, EMOM, AMRAP and Tabata with beeps, tempo, automatic rest, video, swaps, effort, form, weight and notes.
+- Live workout: straight sets, supersets, circuits, EMOM, AMRAP and Tabata with beeps, tempo, automatic rest, video, swaps, effort, form and notes.
 - Routine builder with undo; unsaved edits survive another page or a reload.
 - Works offline after the first visit; updates wait for a tap.
 - Animated 3D logo and app icons.

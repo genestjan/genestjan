@@ -1,99 +1,116 @@
 # Exercise taxonomy
 
-60 exercises, one for each embed-checked video. Source of truth: `content/progressions.json`.
+72 exercises, all done with a floor and a wall and nothing else. A video is optional. Source of truth: `content/progressions.json`.
 A script confirmed there are no cycles, no missing ids and no step that needs a harder one first.
 
-Levels run from 1 (first day) to 9 (advanced skill). "Mastered at" means controlled reps or a steady hold on
+Levels run from 1 (first day) to 8 (advanced skill). "Mastered at" means controlled reps or a steady hold on
 all sets. These targets are our own coaching defaults, not medical advice or a published standard,
 and need a review by a qualified coach before a public launch. Locked exercises can still be opened
 and read; training one early asks for confirmation.
 
-## Push (12)
+## Push (11)
 
-| Exercise | Level | Equipment | Mastered at | Needs first |
-|---|---|---|---|---|
-| Wall push-up | 1 | wall | 3 x 15 | nothing |
-| Incline push-up | 1 | bench | 3 x 12 | Wall push-up |
-| Knee push-up | 2 | floor | 3 x 12 | Incline push-up |
-| Full push-up | 3 | floor | 3 x 12 | Knee push-up |
-| Diamond push-up | 4 | floor | 3 x 10 | Full push-up |
-| Decline push-up | 4 | bench | 3 x 10 | Full push-up |
-| Archer push-up | 6 | floor | 3 x 6 each side | Diamond push-up |
-| Pseudo-planche push-up | 6 | floor | 3 x 8 | Decline push-up, Wrist prep |
-| One-arm push-up | 8 | floor | 3 x 3 each side | Archer push-up |
-| Pike push-up | 4 | floor | 3 x 8 | Full push-up |
-| Wall handstand push-up | 8 | wall | 3 x 5 | Pike push-up, Wall handstand |
-| Dip | 5 | dip-bars | 3 x 8 | Full push-up |
+| Exercise | Level | Mastered at | Needs first |
+|---|---|---|---|
+| Wall push-up | 1 | 3 x 15 | nothing |
+| Knee push-up | 2 | 3 x 12 | Wall push-up |
+| Full push-up | 3 | 3 x 12 | Knee push-up |
+| Diamond push-up | 4 | 3 x 10 | Full push-up |
+| Archer push-up | 6 | 3 x 6 each side | Diamond push-up |
+| Pseudo-planche push-up | 6 | 3 x 8 | Diamond push-up, Wrist prep |
+| One-arm push-up | 8 | 3 x 3 each side | Archer push-up |
+| Pike push-up | 4 | 3 x 8 | Full push-up |
+| Wall handstand push-up | 8 | 3 x 5 | Pike push-up, Wall handstand |
+| Crab dip | 2 | 3 x 12 | Reverse tabletop |
+| Dive bomber push-up | 4 | 3 x 8 | Full push-up, Pike push-up |
 
-## Pull (9)
+## Back (8)
 
-| Exercise | Level | Equipment | Mastered at | Needs first |
-|---|---|---|---|---|
-| Dead hang | 1 | pull-up-bar | 3 x 30 s | nothing |
-| Scapular pull | 2 | pull-up-bar | 3 x 10 | Dead hang |
-| Inverted row | 2 | low-bar | 3 x 10 | nothing |
-| Band-assisted pull-up | 3 | pull-up-bar, band | 3 x 8 | Scapular pull, Inverted row |
-| Negative pull-up | 4 | pull-up-bar | 3 x 5 | Scapular pull, Inverted row |
-| Chin-up | 5 | pull-up-bar | 3 x 5 | Negative pull-up |
-| Pull-up | 5 | pull-up-bar | 3 x 8 | Chin-up |
-| Archer pull-up | 7 | pull-up-bar | 3 x 5 each side | Pull-up |
-| Muscle-up | 8 | pull-up-bar | 3 x 3 | Pull-up, Dip |
+| Exercise | Level | Mastered at | Needs first |
+|---|---|---|---|
+| Superman hold | 1 | 3 x 20 s | nothing |
+| Prone Y raise | 1 | 3 x 12 | nothing |
+| Reverse tabletop | 1 | 3 x 30 s | nothing |
+| Superman pull | 2 | 3 x 12 | Superman hold, Prone Y raise |
+| Lying elbow press | 2 | 3 x 12 | Superman hold |
+| Reverse snow angel | 3 | 3 x 12 | Superman pull |
+| Reverse plank | 3 | 3 x 30 s | Reverse tabletop |
+| Full bridge | 5 | 3 x 15 s | Reverse plank, Wall angel |
 
-## Core (10)
+## Core (11)
 
-| Exercise | Level | Equipment | Mastered at | Needs first |
-|---|---|---|---|---|
-| Dead bug | 1 | floor | 3 x 10 each side | nothing |
-| Plank | 1 | floor | 3 x 45 s | Dead bug |
-| Side plank | 2 | floor | 3 x 30 s each side | Plank |
-| Hollow hold | 3 | floor | 3 x 30 s | Plank |
-| Hanging knee raise | 3 | pull-up-bar | 3 x 12 | Dead hang, Plank |
-| Hanging leg raise | 5 | pull-up-bar | 3 x 10 | Hanging knee raise |
-| Toes-to-bar | 6 | pull-up-bar | 3 x 8 | Hanging leg raise |
-| Tuck L-sit | 4 | parallettes | 3 x 15 s | Hollow hold |
-| L-sit | 6 | parallettes | 3 x 10 s | Tuck L-sit |
-| Dragon flag | 8 | bench | 3 x 5 | Hanging leg raise, Hollow hold |
+| Exercise | Level | Mastered at | Needs first |
+|---|---|---|---|
+| Dead bug | 1 | 3 x 10 each side | nothing |
+| Bird dog | 1 | 3 x 10 each side | nothing |
+| Plank | 1 | 3 x 45 s | Dead bug |
+| Mountain climber | 2 | 3 x 20 | Plank |
+| Side plank | 2 | 3 x 30 s each side | Plank |
+| Lying leg raise | 2 | 3 x 12 | Dead bug |
+| Hollow hold | 3 | 3 x 30 s | Plank |
+| Hollow rock | 3 | 3 x 15 | Hollow hold |
+| V-up | 4 | 3 x 12 | Hollow rock, Lying leg raise |
+| Tuck L-sit | 3 | 3 x 15 s | Lying leg raise |
+| L-sit | 5 | 3 x 15 s | Tuck L-sit |
 
-## Legs (11)
+## Legs (16)
 
-| Exercise | Level | Equipment | Mastered at | Needs first |
-|---|---|---|---|---|
-| Bodyweight squat | 1 | floor | 3 x 15 | nothing |
-| Lunge | 2 | floor | 3 x 10 each side | Bodyweight squat |
-| Split squat | 2 | floor | 3 x 10 each side | Bodyweight squat |
-| Step-up | 2 | bench | 3 x 10 each side | Bodyweight squat |
-| Bulgarian split squat | 4 | bench | 3 x 10 each side | Split squat |
-| Assisted pistol squat | 5 | support | 3 x 8 each side | Bulgarian split squat, Knee-to-wall ankle drill |
-| Pistol squat | 7 | floor | 3 x 5 each side | Assisted pistol squat |
-| Glute bridge | 1 | floor | 3 x 15 | nothing |
-| Single-leg glute bridge | 3 | floor | 3 x 10 each side | Glute bridge |
-| Nordic curl | 7 | anchor | 3 x 5 | Single-leg glute bridge |
-| Calf raise | 1 | floor | 3 x 15 | nothing |
+| Exercise | Level | Mastered at | Needs first |
+|---|---|---|---|
+| Bodyweight squat | 1 | 3 x 15 | nothing |
+| Glute bridge | 1 | 3 x 15 | nothing |
+| Calf raise | 1 | 3 x 15 | nothing |
+| Wall sit | 1 | 3 x 45 s | nothing |
+| Lunge | 2 | 3 x 10 each side | Bodyweight squat |
+| Split squat | 2 | 3 x 10 each side | Bodyweight squat |
+| Squat jump | 2 | 3 x 12 | Bodyweight squat |
+| Hamstring walkout | 2 | 3 x 10 | Glute bridge |
+| Single-leg deadlift | 2 | 3 x 10 each side | Glute bridge |
+| Single-leg glute bridge | 3 | 3 x 10 each side | Glute bridge |
+| Reverse Nordic lean | 3 | 3 x 10 | Bodyweight squat |
+| Cossack squat | 3 | 3 x 8 each side | Lunge, Deep squat hold |
+| Burpee | 3 | 3 x 12 | Squat jump, Knee push-up |
+| Assisted pistol squat | 4 | 3 x 6 each side | Split squat, Knee-to-wall ankle drill |
+| Shrimp squat | 4 | 3 x 6 each side | Split squat |
+| Pistol squat | 7 | 3 x 5 each side | Assisted pistol squat |
 
-## Skill (10)
+## Skills (7)
 
-| Exercise | Level | Equipment | Mastered at | Needs first |
-|---|---|---|---|---|
-| Wall handstand | 5 | wall | 3 x 30 s | Pike push-up, Plank, Wrist prep |
-| Crow / frog stand | 4 | floor | 3 x 20 s | Plank, Wrist prep |
-| Tuck front lever | 6 | pull-up-bar | 3 x 15 s | Pull-up, Hollow hold |
-| Advanced tuck front lever | 7 | pull-up-bar | 3 x 12 s | Tuck front lever |
-| Skin the cat | 6 | rings | 3 x 5 | Pull-up, Hanging leg raise, Shoulder pass-through |
-| Tuck back lever | 7 | rings | 3 x 12 s | Skin the cat, Dip |
-| Back lever | 8 | rings | 3 x 10 s | Tuck back lever |
-| Tuck planche | 8 | parallettes | 3 x 10 s | Pseudo-planche push-up, Crow / frog stand |
-| Tuck human flag | 8 | vertical-pole | 3 x 8 s each side | Pull-up, Side plank, Pike push-up |
-| Human flag | 9 | vertical-pole | 3 x 5 s each side | Tuck human flag |
+| Exercise | Level | Mastered at | Needs first |
+|---|---|---|---|
+| Crow / frog stand | 4 | 3 x 20 s | Plank, Wrist prep |
+| Wall walk | 4 | 3 x 5 | Plank, Pike push-up |
+| Wall handstand | 5 | 3 x 30 s | Pike push-up, Plank, Wrist prep |
+| Elbow lever | 5 | 3 x 10 s | Crow / frog stand |
+| Handstand shoulder tap | 6 | 3 x 10 | Wall handstand |
+| Free handstand | 7 | 3 x 20 s | Handstand shoulder tap |
+| Tuck planche | 7 | 3 x 10 s | Crow / frog stand, Pseudo-planche push-up |
 
-## Mobility (8)
+## Mobility (7)
 
-| Exercise | Level | Equipment | Mastered at | Needs first |
-|---|---|---|---|---|
-| Wrist prep | 1 | floor | 3 x 10 | nothing |
-| Wrist extensor lowering | 1 | light-weight | 3 x 12 each side | nothing |
-| Scapular push-up | 2 | floor | 3 x 12 | nothing |
-| Band pull-apart | 1 | band | 3 x 15 | nothing |
-| Cat-cow | 1 | floor | 3 x 10 | nothing |
-| Deep squat hold | 1 | floor | 3 x 45 s | nothing |
-| Shoulder pass-through | 2 | band | 3 x 10 | nothing |
-| Knee-to-wall ankle drill | 1 | wall | 3 x 12 each side | nothing |
+| Exercise | Level | Mastered at | Needs first |
+|---|---|---|---|
+| Wrist prep | 1 | 3 x 10 | nothing |
+| Cat-cow | 1 | 3 x 10 | nothing |
+| Deep squat hold | 1 | 3 x 45 s | nothing |
+| Knee-to-wall ankle drill | 1 | 3 x 12 each side | nothing |
+| Wall angel | 1 | 3 x 10 | nothing |
+| Lunge with twist | 1 | 3 x 6 each side | nothing |
+| Scapular push-up | 2 | 3 x 12 | nothing |
+
+## Fight (12)
+
+| Exercise | Level | Mastered at | Needs first |
+|---|---|---|---|
+| Jab and cross | 1 | 3 x 20 | nothing |
+| Slip | 1 | 3 x 20 | nothing |
+| Knee strike | 1 | 3 x 12 each side | nothing |
+| Overhead chop | 1 | 3 x 12 | nothing |
+| Hook | 2 | 3 x 20 | Jab and cross |
+| Uppercut | 2 | 3 x 20 | Jab and cross |
+| Duck under | 2 | 3 x 12 | Bodyweight squat, Slip |
+| Front kick | 2 | 3 x 10 each side | Knee strike |
+| Blade slash | 2 | 3 x 10 each side | Overhead chop |
+| Sprawl | 3 | 3 x 10 | Bodyweight squat, Plank |
+| Side kick | 3 | 3 x 8 each side | Front kick |
+| Roundhouse kick | 4 | 3 x 8 each side | Side kick |

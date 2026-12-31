@@ -66,7 +66,7 @@ export function adjustDay(day: Day, suggest: (item: Item) => Suggestion | null, 
     const sets = same.every(s => s && s.sets === same[0]!.sets) && same[0]!.sets > 0 ? same[0]!.sets : block.rounds
     const items = block.items.map((item, i) => {
       const s = same[i]; if (!s) return item
-      // A hold has no tempo, and a pull-up still starts by going up.
+      // A hold has no tempo, and a bridge still starts by going up.
       const slow = s.action === 'AddTempo' && item.measure === 'Reps' && s.tempo
       const next = { ...item, target: s.target, tempo: slow ? { ...slow, upFirst: item.tempo?.upFirst ?? upFirst(item.exerciseId) } : item.tempo }
       const what: string[] = []

@@ -1,6 +1,7 @@
 # Blood Calisthenics
 
-Bodyweight training app: 60 exercises, a skill tree, guided workouts and progress that stays on your phone.
+Bodyweight training app: 72 exercises, punches and kicks included, a skill tree, guided workouts and progress that stays on your phone.
+You need no tools: only a floor and a wall.
 The training rules are written in [Blood](https://github.com/anomalyco/blood); the screens are TypeScript and Preact.
 
 ## Run it

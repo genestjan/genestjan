@@ -41,14 +41,14 @@ test('only Straight blocks are adjusted, and another exercise is only mentioned'
   assert.deepEqual([next.day, next.notes.length], [day, 1])
 })
 
-test('slow reps never go on a hold, and a pull-up still starts by going up', () => {
+test('slow reps never go on a hold, and a raise still starts by going up', () => {
   const tempo = { down: 3, pause: 1, up: 1, top: 0 }
   const item = (exerciseId: string, measure: 'Reps' | 'Seconds') => ({ exerciseId, measure, target: 8, perSide: false, tempo: null, restSec: 60 })
-  const day = { name: 'A', blocks: [{ kind: 'Straight' as const, rounds: 3, durationSec: 0, workSec: 0, restSec: 0, items: [item('pull-up', 'Reps'), item('hang', 'Seconds')] }] }
-  const fit = adjustDay(day, i => ({ action: 'AddTempo', reason: 'MasteredTop', exerciseId: i.exerciseId, sets: 3, target: 8, measure: i.measure, tempo, lastValues: [] }), id => id, id => id === 'pull-up')
+  const day = { name: 'A', blocks: [{ kind: 'Straight' as const, rounds: 3, durationSec: 0, workSec: 0, restSec: 0, items: [item('prone-y-raise', 'Reps'), item('plank', 'Seconds')] }] }
+  const fit = adjustDay(day, i => ({ action: 'AddTempo', reason: 'MasteredTop', exerciseId: i.exerciseId, sets: 3, target: 8, measure: i.measure, tempo, lastValues: [] }), id => id, id => id === 'prone-y-raise')
   assert.deepEqual(fit.day.blocks[0]!.items.map(i => i.tempo), [{ ...tempo, upFirst: true }, null])
   assert.equal(fit.changes.length, 1)
-  assert.equal(advice({ action: 'AddTempo', reason: 'MasteredTop', exerciseId: 'hang', sets: 3, target: 30, measure: 'Seconds', tempo: null, lastValues: [] }, 'Hang'), 'You have mastered this, so keep it up with 3 holds of 30 s.')
+  assert.equal(advice({ action: 'AddTempo', reason: 'MasteredTop', exerciseId: 'plank', sets: 3, target: 30, measure: 'Seconds', tempo: null, lastValues: [] }, 'Plank'), 'You have mastered this, so keep it up with 3 holds of 30 s.')
 })
 
 test('a locked exercise is swapped for the open step in every kind of block', () => {

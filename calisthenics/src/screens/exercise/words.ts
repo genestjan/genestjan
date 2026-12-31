@@ -3,7 +3,7 @@ import type { Measure, SetLog, Suggestion, Tempo } from '../../contract.ts'
 import { nameOf } from '../../content.ts'
 import { amount } from '../../ui/kit.tsx'
 
-/** The phases in the order they happen: a pull-up or a bridge starts with the way up. */
+/** The phases in the order they happen: a bridge starts with the way up. */
 export function tempoWords(t: Tempo): string {
   const say = (sec: number, what: string) => (sec > 0 ? `${sec} s ${what}` : '')
   const down = [say(t.down, 'down'), say(t.pause, 'hold at the bottom')], up = [say(t.up, 'up'), say(t.top, 'hold at the top')]
