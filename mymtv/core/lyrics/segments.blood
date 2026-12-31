@@ -1,0 +1,166 @@
+namespace mmlyrics
+
+// SponsorBlock's "music_offtopic" parts of a video (talk, intros, endings): where they
+// are, and how lyric time (which knows nothing of them) moves to video time.
+// Data: https://sponsor.ajay.app, CC BY-NC-SA 4.0. All times are milliseconds.
+
+/// One part without music, in video time.
+@derive(Copy)
+pub struct Span { from: u64, to: u64 }
+
+/// What SponsorBlock is asked with: the first 4 hex digits of the id's SHA-256, never the id.
+pub fn hash_prefix(id: str) -> str {
+    let digest = std.crypto.sha256(std.bytes.of_str(id))
+    let hex = "0123456789abcdef"
+    let out = ""
+    for i in 0..2 {
+        let b = digest[i].to_u64()
+        out.push(hex[(b / 16)..(b / 16 + 1)])
+        out.push(hex[(b % 16)..(b % 16 + 1)])
+    }
+    out
+}
+
+// Seconds from the answer as milliseconds; nonsense is 0.
+priv fn part_ms(seconds: f64) -> u64 {
+    if seconds > 0.0 && seconds < 86400.0 { (seconds * 1000.0).to_u64() } else { 0 }
+}
+
+priv fn number(c: std.json.Cursor) -> f64 {
+    let v = c.as_f64() catch { std.json.Bad { .. } => -1.0 }
+    v
+}
+
+// One entry of "segments" that may be used for a video `video_ms` long.
+priv fn span_of(e: std.json.Cursor, video_ms: u64) -> Option<Span> {
+    if text_field(e, "category") != "music_offtopic" {
+        return .None
+    }
+    let action = text_field(e, "actionType")
+    if action != "" && action != "skip" {
+        return .None
+    }
+    // 0 means SponsorBlock does not know the length it was marked on.
+    let marked = duration_of_key(e, "videoDuration")
+    if marked > 0 && dist(marked, video_ms) > 2000 {
+        return .None
+    }
+    let ends: Vec<f64> = []
+    try {
+        let pair = e.field("segment")?
+        loop {
+            let .Some(n) = pair.next_elem()? else { break }
+            ends.push(number(n))
+        }
+    } catch {
+        std.json.Bad { .. } => return .None,
+    }
+    if ends.len() != 2 || ends[0] < 0.0 {
+        return .None
+    }
+    let from = std.num.min(part_ms(ends[0]), video_ms)
+    let to = std.num.min(part_ms(ends[1]), video_ms)
+    if to > from { .Some(Span { from, to }) } else { .None }
+}
+
+// In order, with overlapping and touching parts made one.
+priv fn merged(mut all: Vec<Span>) -> Vec<Span> {
+    for i in 1..all.len() {
+        let k = i
+        while k > 0 && all[k].from < all[k - 1].from {
+            let a = all[k]
+            all[k] = all[k - 1]
+            all[k - 1] = a
+            k -= 1
+        }
+    }
+    let out: Vec<Span> = []
+    for x in all {
+        let n = out.len()
+        if n > 0 && x.from <= out[n - 1].to {
+            out[n - 1].to = std.num.max(out[n - 1].to, x.to)
+        } else {
+            out.push(x)
+        }
+    }
+    out
+}
+
+/// The parts without music of video `id`, from an `/api/skipSegments/<hash prefix>`
+/// answer, which also lists other videos. Anything unreadable gives nothing.
+pub fn segments(body: str, id: str, video_ms: u64) -> Vec<Span> {
+    let out: Vec<Span> = []
+    if video_ms == 0 {
+        return out
+    }
+    let c = std.json.Cursor.new(std.bytes.of_str(body))
+    try {
+        loop {
+            let .Some(video) = c.next_elem()? else { break }
+            if text_field(video, "videoID") != id {
+                continue
+            }
+            let list = video.field("segments")?
+            loop {
+                let .Some(e) = list.next_elem()? else { break }
+                if span_of(e, video_ms) is .Some(x) {
+                    out.push(x)
+                }
+            }
+        }
+    } catch {
+        std.json.Bad { .. } => return [],
+    }
+    merged(mut out)
+}
+
+/// How long the music is: the video without the other parts. `spans` as `segments` gives them.
+pub fn music_ms(spans: Vec<Span>, video_ms: u64) -> u64 {
+    let off: u64 = 0
+    for x in spans {
+        off += x.to - x.from
+    }
+    video_ms.saturating_sub(off)
+}
+
+/// The music played before video time `ms`.
+pub fn music_at(spans: Vec<Span>, ms: u64) -> u64 {
+    let off: u64 = 0
+    for x in spans {
+        if ms <= x.from {
+            break
+        }
+        off += std.num.min(ms, x.to) - x.from
+    }
+    ms - off
+}
+
+// Music time to video time. At a break, a start comes after it and an end stays before it.
+priv fn video_time(spans: Vec<Span>, music: u64, end: bool) -> u64 {
+    let t = music
+    for x in spans {
+        if t > x.from || (!end && t == x.from) {
+            t += x.to - x.from
+        } else {
+            break
+        }
+    }
+    t
+}
+
+/// Lyrics timed for the music alone, moved onto a video that has `spans` in it.
+pub fn on_video(mut l: Lyrics, spans: Vec<Span>) {
+    if !l.synced {
+        return
+    }
+    for i in 0..l.lines.len() {
+        let at = video_time(spans, l.lines[i].at_ms, false)
+        l.lines[i].end_ms = std.num.max(at, video_time(spans, l.lines[i].end_ms, true))
+        l.lines[i].at_ms = at
+        for k in 0..l.lines[i].words.len() {
+            let from = video_time(spans, l.lines[i].words[k].at_ms, false)
+            l.lines[i].words[k].end_ms = std.num.max(from, video_time(spans, l.lines[i].words[k].end_ms, true))
+            l.lines[i].words[k].at_ms = from
+        }
+    }
+}

@@ -56,7 +56,7 @@ test "inline word stamps become word times" {
 
 test "current line and next change" {
     let lines = parse_lrc("[00:10.00] a\n[00:20.00] b\n[00:30.00] c")
-    let l = Lyrics { synced: true, word_synced: false, lines: lines, offset_ms: 0 }
+    let l = Lyrics { synced: true, word_synced: false, lines: lines, offset_ms: 0, dur_ms: 0 }
     assert line_at(l, 0) == -1
     assert line_at(l, 10000) == 0
     assert line_at(l, 29999) == 1

@@ -390,10 +390,56 @@ test "a seek inside one line moves the words too" {
     let s = with_lyrics(SONG)
     s.on_event("state\tplaying")
     s.on_event("time\t10200\t200000")
-    s.on_event("act\tseekto\t60")
-    // YouTube may still report the old place once.
-    s.on_event("time\t10400\t200000")
-    assert said(mut s, "time\t12000\t200000").contains("animation-delay:-2000ms")
+    // Drawn at the new place at once, and held still.
+    let o = said(mut s, "act\tseekto\t60")
+    assert o.contains("cls\tbody\tis-seeking\t1") && o.contains("animation-delay:-2000ms")
+    // YouTube may still report the old place, or stand at the new one while it buffers.
+    assert said(mut s, "time\t10400\t200000") == ""
+    assert !said(mut s, "time\t12000\t200000").contains("html\tlyrics")
+    let p = said(mut s, "time\t12200\t200000")
+    assert p.contains("cls\tbody\tis-seeking\t0") && p.contains("animation-delay:-2200ms")
+}
+
+/// Five quick seeks, a backward one and a pause: only the last target counts.
+test "quick seeks, seeking back and seeking while paused" {
+    let s = with_lyrics(SONG)
+    s.on_event("state\tplaying")
+    s.on_event("time\t10200\t200000\t1000")
+    for to in ["60", "150", "70", "160", "65"] { s.on_event("act\tseekto\t$to") }
+    // Reports from the places passed on the way.
+    for ms in ["10400", "30100", "14800", "32100"] { assert said(mut s, "time\t$ms\t200000\t1200") == "" }
+    assert said(mut s, "time\t13100\t200000\t1400").contains("animation-delay:-100ms")
+    let back = said(mut s, "act\tseekby\t-2000")
+    assert back.contains("seek\t11\n") && back.contains("animation-delay:-1000ms")
+    s.on_event("state\tpaused")
+    let p = said(mut s, "act\tseekto\t80")
+    assert p.contains("seek\t16\n") && p.contains("cls\tbody\tis-seeking\t1")
+    s.on_event("state\tplaying")
+    assert said(mut s, "time\t16200\t200000\t9000").contains("cls\tbody\tis-seeking\t0")
+}
+
+test "a player that never arrives cannot hold the words for ever" {
+    let s = with_lyrics(SONG)
+    s.on_event("state\tplaying")
+    s.on_event("time\t10200\t200000\t1000")
+    s.on_event("act\tseekto\t250")
+    for k in 0..24 { assert said(mut s, "time\t10400\t200000\t2000") == "" }
+    assert said(mut s, "time\t10400\t200000\t2000").contains("cls\tbody\tis-seeking\t0")
+}
+
+test "words that run away from the player are drawn again, without flying in" {
+    let s = with_lyrics(SONG)
+    s.on_event("state\tplaying")
+    s.on_event("time\t10000\t200000\t1000")
+    assert !said(mut s, "time\t10200\t200000\t1200").contains("html\tlyrics")
+    // The player stands still while the clock runs on.
+    assert !said(mut s, "time\t10200\t200000\t1600").contains("html\tlyrics")
+    let o = said(mut s, "time\t10200\t200000\t1800")
+    assert o.contains("cls\tbody\tis-resync\t1") && o.contains("animation-delay:-200ms")
+    // Small differences are left alone.
+    assert !said(mut s, "time\t10400\t200000\t2150").contains("html\tlyrics")
+    assert said(mut s, "resync\t") == ""
+    assert said(mut s, "time\t10600\t200000\t2350").contains("html\tlyrics")
 }
 
 test "the decades come first on the dial" {
@@ -614,4 +660,204 @@ test "Back from the songs of what is on returns to the picture" {
     s.on_event("act\topenlist\tyear:1985")
     assert said(mut s, "act\tback\t").contains("scroll\tguide\tback")
     assert s.guide && s.open_kind == ""
+}
+
+/// SponsorBlock's answer for the video that is on: the given parts have no music.
+fn marked(s: Session, parts: str, length: str) -> str {
+    let .Some(v) = s.current() else { return "[]" }
+    let all: Vec<str> = []
+    for p in parts.split(" ") {
+        let at = p.split("-")
+        all.push("{\"category\":\"music_offtopic\",\"actionType\":\"skip\",\"segment\":[${at[0]},${at[1]}],\"videoDuration\":$length}")
+    }
+    "[{\"videoID\":\"otherotherx\",\"segments\":[{\"category\":\"music_offtopic\",\"segment\":[0,99],\"videoDuration\":0}]},{\"videoID\":\"${v.id}\",\"segments\":[${std.text.join(all, ",")}]}]"
+}
+
+/// A video `ms` long showing the lyrics of a 200 s recording; SponsorBlock not yet answered.
+fn long_video(saved: str, ms: str) -> Session {
+    let s = started(CAR, "drive=video\n$saved")
+    s.on_event("state\tplaying")
+    let body = answer(s, SONG)
+    s.on_event("fetched\t${s.lyr_req}\t200\t$body")
+    s.on_event("time\t0\t$ms")
+    s
+}
+
+test "SponsorBlock is asked by hash, never by id, and only with auto sync on" {
+    let s = started(CAR, "drive=video")
+    let .Some(v) = s.current() else { assert false
+        return }
+    assert s.out.contains("fetch\ts${s.seg_req}\thttps://sponsor.ajay.app/api/skipSegments/${mmlyrics.hash_prefix(v.id)}?categories=%5B%22music_offtopic%22%5D\n")
+    assert !s.out.contains("skipSegments/${v.id}")
+    let off = started(CAR, "drive=video\nautosync=0")
+    assert off.out.contains("lrclib.net") && !off.out.contains("sponsor")
+    let o = said(mut off, "act\tautosync\t1")
+    assert o.contains("save\tautosync\t1") && o.contains("sponsor.ajay.app")
+}
+
+test "a late answer moves the words past the intro, and the off switch puts them back" {
+    let s = long_video("", "220000")
+    assert s.lyr_state == "synced" && !s.lyr_auto
+    s.on_event("time\t10500\t220000")
+    let parts = marked(s, "0-20", "220")
+    s.on_event("time\t30500\t220000")
+    let o = said(mut s, "fetched\ts${s.seg_req}\t200\t$parts")
+    assert s.lyr_auto && o.contains("first") && o.contains("animation-delay:-500ms")
+    assert !o.contains("save\toffsets")
+    let off = said(mut s, "act\tautosync\t0")
+    assert !s.lyr_auto && off.contains("save\tautosync\t0")
+}
+
+test "a break in the middle holds back only what comes after it" {
+    let s = long_video("", "230000")
+    let parts = marked(s, "0-20 34-44", "230")
+    s.on_event("fetched\ts${s.seg_req}\t200\t$parts")
+    let .Some(l) = s.lyr else { assert false
+        return }
+    assert l.lines[0].at_ms == 30000 && l.lines[1].at_ms == 33000 && l.lines[3].at_ms == 60000
+}
+
+test "the length of the music chooses the recording" {
+    let s = started(CAR, "drive=video")
+    s.on_event("state\tplaying")
+    let .Some(v) = s.current() else { assert false
+        return }
+    let t = shown_title(v)
+    let row = "{\"trackName\":\"${t.track}\",\"artistName\":\"${t.artist}\",\"instrumental\":false,\"syncedLyrics\":\"[00:10.00] "
+    let body = "[${row}long one\",\"duration\":262},${row}right one\",\"duration\":200}]"
+    s.on_event("fetched\t${s.lyr_req}\t200\t$body")
+    let o = said(mut s, "time\t0\t260000")
+    assert !s.lyr_auto && s.lyr is .Some(_)
+    let parts = marked(s, "0-60", "260")
+    let p = said(mut s, "fetched\ts${s.seg_req}\t200\t$parts")
+    assert o.contains("captions") && s.lyr_auto && p.contains("html\tlyrics")
+    let .Some(l) = s.lyr else { assert false
+        return }
+    assert l.dur_ms == 200000 && l.lines[0].at_ms == 70000
+}
+
+test "bad answers, other lengths, a poor fit and old songs change nothing" {
+    let s = long_video("", "220000")
+    let req = s.seg_req
+    for bad in ["200\t[{", "200\t", "404\tNot Found", "0\t", "500\toops"] {
+        s.seg_asked = true
+        assert said(mut s, "fetched\ts$req\t$bad").contains("is-seeking") == false && !s.lyr_auto
+    }
+    s.seg_asked = true
+    let other = marked(s, "0-20", "250")
+    s.on_event("fetched\ts$req\t200\t$other")
+    assert !s.lyr_auto
+    // Music of 170 s: the 200 s recording fits the video no better, but not the music either.
+    s.seg_asked = true
+    let poor = marked(s, "0-50", "220")
+    s.on_event("fetched\ts$req\t200\t$poor")
+    assert !s.lyr_auto
+    s.seg_asked = true
+    let late = marked(s, "0-20", "220")
+    s.on_event("act\tnext\t")
+    assert said(mut s, "fetched\ts$req\t200\t$late") == "" && s.seg_body == ""
+}
+
+test "Sync now moves the coming line to this moment, and one tap undoes it" {
+    let s = with_lyrics(SONG)
+    s.on_event("time\t4000\t200000")
+    let sheet = said(mut s, "act\tsheet\t1")
+    assert sheet.contains("Tap when you hear") && sheet.contains("sync-line\">first line here") && sheet.contains("Timing in use: None")
+    // The line waited for stays put while the song runs on.
+    s.on_event("time\t17000\t200000")
+    let o = said(mut s, "act\tsyncnow\t")
+    let .Some(v) = s.current() else { assert false
+        return }
+    assert o.contains("save\toffsets\t${v.id}:7000\n") && o.contains("Timing in use: Yours") && o.contains("animation-delay:0ms")
+    let u = said(mut s, "act\tsyncundo\t")
+    assert u.contains("save\toffsets\t\n") && u.contains("Timing in use: None")
+    assert said(mut s, "act\tsyncundo\t") == ""
+    s.on_event("act\tsyncline\t1")
+    let next = said(mut s, "act\tsyncline\t1")
+    assert next.contains("sync-line\">after the break")
+}
+
+test "your own timing sits on top of the automatic one, and reset goes back to it" {
+    let s = long_video("", "220000")
+    let parts = marked(s, "0-20", "220")
+    s.on_event("fetched\ts${s.seg_req}\t200\t$parts")
+    s.on_event("time\t31000\t220000")
+    let o = said(mut s, "act\tsync\t500")
+    let .Some(v) = s.current() else { assert false
+        return }
+    assert s.lyr_auto && o.contains("save\toffsets\t${v.id}:500:a\n") && o.contains("animation-delay:-500ms")
+    let r = said(mut s, "act\tsync\t0")
+    assert s.lyr_auto && r.contains("save\toffsets\t\n") && r.contains("animation-delay:-1000ms")
+}
+
+test "a timing saved before automatic sync is not shifted twice" {
+    let first = started(CAR, "drive=video\nlast=channel:80s")
+    let .Some(v) = first.current() else { assert false
+        return }
+    let s = long_video("last=channel:80s\noffsets=abcdefghij0:20000,abcdefghij1:20000,abcdefghij2:20000,abcdefghij3:20000", "220000")
+    let parts = marked(s, "0-20", "220")
+    s.on_event("fetched\ts${s.seg_req}\t200\t$parts")
+    assert !s.lyr_auto
+    let kept = long_video("last=channel:80s\noffsets=abcdefghij0:500:a,abcdefghij1:500:a,abcdefghij2:500:a,abcdefghij3:500:a", "220000")
+    let again = marked(kept, "0-20", "220")
+    kept.on_event("fetched\ts${kept.seg_req}\t200\t$again")
+    assert kept.lyr_auto
+}
+
+test "plain lyrics jump to the right share of the song after a seek" {
+    let s = started(CAR, "drive=video")
+    s.on_event("state\tplaying")
+    let .Some(v) = s.current() else { assert false
+        return }
+    let t = shown_title(v)
+    let body = "[{\"trackName\":\"${t.track}\",\"artistName\":\"${t.artist}\",\"instrumental\":false,\"duration\":200,\"plainLyrics\":\"l0\\nl1\\nl2\\nl3\\nl4\\nl5\\nl6\\nl7\\nl8\\nl9\"}]"
+    s.on_event("fetched\t${s.lyr_req}\t200\t$body")
+    s.on_event("time\t0\t200000")
+    let o = said(mut s, "act\tseekto\t700")
+    assert o.contains("lp-mid\">l7<")
+    assert said(mut s, "act\tsheet\t1").contains("so the place is a guess")
+}
+
+test "nudging back to nothing before SponsorBlock answers leaves automatic sync on" {
+    let s = long_video("", "220000")
+    s.on_event("act\tsync\t500")
+    s.on_event("act\tsync\t-500")
+    let parts = marked(s, "0-20", "220")
+    s.on_event("fetched\ts${s.seg_req}\t200\t$parts")
+    assert s.lyr_auto
+    let late = long_video("", "220000")
+    late.on_event("act\tsync\t500")
+    let again = marked(late, "0-20", "220")
+    late.on_event("fetched\ts${late.seg_req}\t200\t$again")
+    assert !late.lyr_auto
+    late.on_event("act\tsync\t-500")
+    assert late.lyr_auto
+}
+
+test "a seek moves the line Sync now waits for" {
+    let s = with_lyrics(SONG)
+    s.on_event("time\t4000\t200000")
+    assert said(mut s, "act\tsheet\t1").contains("sync-line\">first line here")
+    assert said(mut s, "act\tseekto\t60").contains("sync-line\">second line here")
+}
+
+test "another playback speed draws the words again" {
+    let s = with_lyrics(SONG)
+    s.on_event("state\tplaying")
+    s.on_event("time\t10000\t200000\t1000")
+    let all = ""
+    for k in 1..10 { all.push(said(mut s, "time\t${10000 + k * 250}\t200000\t${1000 + k * 200}")) }
+    assert all.contains("html\tlyrics")
+}
+
+test "a seek with a saved timing lights the same place as playing there" {
+    let saved = "last=channel:80s\noffsets=abcdefghij0:700,abcdefghij1:700,abcdefghij2:700,abcdefghij3:700"
+    let played = started(CAR, "drive=video\n$saved")
+    played.on_event("state\tplaying")
+    let body = answer(played, SONG)
+    played.on_event("fetched\t${played.lyr_req}\t200\t$body")
+    let a = said(mut played, "time\t12000\t200000")
+    assert a.contains("animation-delay:-1300ms")
+    played.on_event("time\t0\t200000")
+    assert said(mut played, "act\tseekto\t60").contains("animation-delay:-1300ms")
 }

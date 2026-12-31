@@ -357,6 +357,21 @@ describe('fetch', () => {
     assert.deepStrictEqual(seen, ['MyMTV (https://genestjanramirez.com/mymtv/)']);
   });
 
+  it('asks SponsorBlock with no cookies, referrer or name, and the page policy allows it', async () => {
+    const page = await boot();
+    const seen = [];
+    await page.context().addCookies([{ name: 'a', value: 'b', domain: 'sponsor.ajay.app', path: '/', secure: true, sameSite: 'None' }]);
+    await page.route('https://sponsor.ajay.app/**', (route) => {
+      seen.push(route.request().headers());
+      route.fulfill({ status: 200, body: '[]', headers: { 'access-control-allow-origin': '*' } });
+    });
+    await commands(page, 'fetch\ts1\thttps://sponsor.ajay.app/api/skipSegments/abcd\nfetch\ts2\thttps://sponsor.ajay.app.evil.example/');
+    await saw(page, 'fetched\ts1\t200\t[]');
+    await saw(page, 'fetched\ts2\t0\t');
+    assert.strictEqual(seen.length, 1);
+    for (const h of ['cookie', 'referer', 'lrclib-client']) assert.strictEqual(seen[0][h], undefined, h);
+  });
+
   it('gives up after 10 seconds', async () => {
     const page = await boot({ clock: true });
     await page.route('https://lrclib.net/**', () => {});
@@ -904,4 +919,164 @@ describe('service worker', () => {
       assert.notStrictEqual(stamped(), a);
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   });
+});
+
+// The real core and style sheet, with a YouTube player that is slow to get anywhere after a seek.
+describe('with the real core', () => {
+  // It keeps reporting the old place for 400 ms, then stands still for 3 s while it buffers.
+  const LAGGING = `
+    window.T = { at: 0, t0: 0, on: false, want: false, turn: 0, states: true, resumed: 0 };
+    T.now = function () { return T.on ? T.at + (performance.now() - T.t0) / 1000 : T.at; };
+    T.go = function (s) { T.at = s; T.t0 = performance.now(); T.on = true; };
+    window.YT = { Player: function (id, o) {
+      var p = this, old = document.getElementById(id), frame = document.createElement('div');
+      frame.id = id; old.parentNode.replaceChild(frame, old);
+      function say(c) { setTimeout(function () { o.events.onStateChange({ data: c }); }, 20); }
+      p.loadVideoById = function () { T.want = true; T.go(0); say(1); };
+      p.cueVideoById = function () {};
+      p.playVideo = function () { T.want = true; T.go(T.now()); T.resumed = performance.now(); say(1); };
+      p.pauseVideo = function () { T.want = false; T.at = T.now(); T.on = false; say(2); };
+      p.seekTo = function (s) {
+        var turn = ++T.turn;
+        setTimeout(function () {
+          if (turn !== T.turn) return;
+          T.at = s; T.on = false;
+          if (!T.want) return;
+          if (T.states) say(3);
+          setTimeout(function () { if (turn === T.turn && T.want) { T.go(s); T.resumed = performance.now(); say(1); } }, 3000);
+        }, 400);
+      };
+      p.getCurrentTime = T.now;
+      p.getDuration = function () { return 220; };
+      p.getVideoUrl = function () { return ''; };
+      p.unloadModule = p.destroy = function () {};
+      setTimeout(function () { o.events.onReady({ target: p }); }, 0);
+    } };
+    window.onYouTubeIframeAPIReady();
+  `;
+  const CATALOGUE = 'MYMTV1\t2026-12-31\t1\t1\nS\tshows\tShows\nV\tabcdefghij0\tRed Kites\tSolar Song\t1985\nC\t80s\tshows\tThe 80s\t\t\t0\n';
+  // Invented lines, one every 4 s; the fifth word is the line's number.
+  const LRC = Array.from({ length: 50 }, (_, i) => `[0${Math.floor((2 + i * 4) / 60)}:${String((2 + i * 4) % 60).padStart(2, '0')}.00]made up line number ${i + 1} for testing`).join('\n');
+  const INTRO = 20; // seconds without music, so the 200 s recording fits this 220 s video
+
+  async function watch(viewport, o = {}) {
+    const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
+    open.push(context);
+    const page = await context.newPage();
+    const open_ = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    await page.route('https://**', (route) => route.abort());
+    await page.route('https://www.youtube.com/iframe_api', (route) => route.fulfill({ contentType: 'text/javascript', body: LAGGING }));
+    await page.route('https://lrclib.net/**', (route) => route.fulfill({ headers: open_, contentType: 'application/json',
+      body: JSON.stringify([{ trackName: 'Solar Song', artistName: 'Red Kites', duration: 200, instrumental: false, syncedLyrics: LRC }]) }));
+    await page.route('https://sponsor.ajay.app/**', (route) => route.fulfill({ headers: open_, status: o.intro ? 200 : 404,
+      body: JSON.stringify([{ videoID: 'abcdefghij0', segments: [{ category: 'music_offtopic', segment: [0, INTRO], videoDuration: 220 }] }]) }));
+    await page.route('**/mymtv.wasm', (route) => route.fulfill({ contentType: 'application/wasm', body: fs.readFileSync(path.join(WEB, 'mymtv.wasm')) }));
+    await page.route('**/style.css', (route) => route.fulfill({ contentType: 'text/css', body: fs.readFileSync(path.join(WEB, 'style.css')) }));
+    await page.route('**/catalog.gz', (route) => route.fulfill({ body: zlib.gzipSync(CATALOGUE) }));
+    await page.goto(base);
+    page.act = (a, v) => page.evaluate(([act, arg]) => {
+      const b = document.createElement('button');
+      b.setAttribute('data-act', act); b.setAttribute('data-arg', arg);
+      document.body.appendChild(b); b.click(); b.remove();
+    }, [a, v || '']);
+    await page.click('#boot [data-act="power"]');
+    await page.waitForSelector('#lyrics .w', { state: 'attached' });
+    return page;
+  }
+
+  // How long the words on screen have really been moving, so that the lit place is known.
+  const meter = (page) => page.evaluate(() => {
+    let ran = 0, last = performance.now(), still = false;
+    const box = document.getElementById('lyrics');
+    const paused = () => { const w = box.querySelector('.w'); return !!w && getComputedStyle(w).animationPlayState === 'paused'; };
+    const step = () => { const n = performance.now(); if (!still) ran += n - last; last = n; still = paused(); };
+    new MutationObserver(() => { ran = 0; last = performance.now(); still = paused(); }).observe(box, { childList: true });
+    new MutationObserver(step).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    window.lit = () => {
+      step();
+      const line = box.querySelector('.kl-now'), w = line && line.querySelector('.w');
+      return w ? 2 + (line.querySelectorAll('.wb')[4].textContent - 1) * 4 + (ran - parseFloat(w.style.animationDelay)) / 1000 : null;
+    };
+  });
+
+  // The largest gap between the lit place and the music in the second after playback resumes.
+  async function worst(page, shift, what) {
+    await page.evaluate(() => { T.go(60); T.resumed = 0; });
+    await page.waitForTimeout(700);
+    await page.evaluate(() => { T.resumed = 0; });
+    await what();
+    await page.waitForFunction(() => T.resumed && T.on, null, { timeout: 8000 });
+    return page.evaluate((off) => new Promise((done) => {
+      let max = 0;
+      const t = setInterval(() => {
+        const at = lit();
+        if (performance.now() - T.resumed > 60 && at !== null) max = Math.max(max, Math.abs(at - (T.now() - off)));
+        if (performance.now() - T.resumed > 1000) { clearInterval(t); done(max); }
+      }, 30);
+    }), shift);
+  }
+
+  for (const intro of [false, true]) {
+    it(`keeps the words with the player through seeks${intro ? ', with the intro SponsorBlock marks' : ''}`, async () => {
+      const page = await watch({ width: 832, height: 384 }, { intro });
+      await meter(page);
+      const shift = intro ? INTRO : 0;
+      const tries = {
+        forward: () => page.act('seekto', '600'),
+        back: () => page.act('seekby', '-15000'),
+        'five quick seeks': async () => { for (const v of ['300', '700', '200', '800', '510']) { await page.act('seekto', v); await page.waitForTimeout(60); } },
+        'pause, seek, play': async () => { await page.act('toggle'); await page.waitForTimeout(200); await page.act('seekto', '650'); await page.waitForTimeout(900); await page.act('toggle'); },
+        'no state events': async () => { await page.evaluate(() => { T.states = false; }); await page.act('seekto', '700'); },
+        'a stall with no seek': () => page.evaluate(() => { const at = T.now(); T.at = at; T.on = false; setTimeout(() => { T.go(at); T.resumed = performance.now(); }, 2000); }),
+      };
+      for (const [name, what] of Object.entries(tries)) {
+        const off = await worst(page, shift, what);
+        assert.ok(off < 0.4, `${name}: ${off.toFixed(2)} s apart`);
+      }
+    });
+  }
+
+  for (const viewport of [{ width: 640, height: 360 }, { width: 832, height: 384 }, { width: 1920, height: 1080 }]) {
+    it(`has a seek bar in full screen at ${viewport.width}x${viewport.height}`, async () => {
+      const page = await watch(viewport);
+      const bar = page.locator('#osd input.seek');
+      const line = () => page.evaluate(() => getComputedStyle(document.getElementById('stage'), '::after').height);
+      await bar.waitFor(); // shown at the start of each song
+      await bar.waitFor({ state: 'hidden', timeout: 12000 });
+      assert.strictEqual(await line(), '4px');
+      for (const state of ['is-pip', 'is-driving']) {
+        await page.evaluate((c) => document.body.classList.add(c), state);
+        assert.notStrictEqual(await line(), '4px', state);
+        await page.evaluate((c) => document.body.classList.remove(c), state);
+      }
+      await page.mouse.click(viewport.width / 2, viewport.height - 20);
+      await bar.waitFor();
+      const box = await bar.boundingBox();
+      assert.ok(box.height >= 44 && box.y + box.height <= viewport.height, JSON.stringify(box));
+    });
+  }
+
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
+    it(`reaches Sync now with arrows at ${viewport.width}x${viewport.height}`, async () => {
+      const page = await watch(viewport);
+      await page.act('sheet', '1');
+      // Every place arrows can go from every button they have got to.
+      const items = () => page.evaluate(() => document.querySelectorAll('#sheet button').length);
+      const reached = new Set([0]);
+      const todo = [0];
+      const count = await items();
+      while (todo.length) {
+        const from = todo.pop();
+        for (const key of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) {
+          await page.evaluate((i) => document.querySelectorAll('#sheet button')[i].focus(), from);
+          await page.keyboard.press(key);
+          const to = await page.evaluate(() => [...document.querySelectorAll('#sheet button')].indexOf(document.activeElement));
+          if (to >= 0 && !reached.has(to)) { reached.add(to); todo.push(to); }
+        }
+      }
+      const missed = await page.evaluate((got) => [...document.querySelectorAll('#sheet button')].filter((b, i) => !got.includes(i))
+        .map((b) => b.getAttribute('data-act') + ':' + b.getAttribute('data-arg')), [...reached]);
+      assert.deepStrictEqual(missed, [], `${reached.size} of ${count} buttons`);
+    });
+  }
 });

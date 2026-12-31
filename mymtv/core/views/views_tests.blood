@@ -16,7 +16,7 @@ fn kline(plain: str, a: str, b: str) -> KLine {
 }
 
 fn panel(to: str) -> LyricPanel {
-    LyricPanel { style: LyricStyle { font: "vhs", size: 125, from: "white", to: to.clone(), edge: "box", fx: "line" }, mode: "over", state: "synced", sync_ms: -500, sample: kline("la la", "la", "la") }
+    LyricPanel { style: LyricStyle { font: "vhs", size: 125, from: "white", to: to.clone(), edge: "box", fx: "line" }, mode: "over", state: "synced", sync_ms: -500, auto_on: true, in_use: "Yours", sync_line: "la la", undo: false, sample: kline("la la", "la", "la") }
 }
 
 fn settings_view(app: bool) -> SettingsView {

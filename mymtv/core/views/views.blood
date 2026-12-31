@@ -99,6 +99,12 @@ pub struct LyricPanel {
     pub mode: str,
     pub state: str,
     pub sync_ms: i64,
+    pub auto_on: bool,
+    /// Which timing the words are on: "Automatic", "Yours" or "None".
+    pub in_use: str,
+    /// The line "Sync now" waits for; empty = no timed lyrics to sync.
+    pub sync_line: str,
+    pub undo: bool,
     pub sample: KLine,
 }
 
@@ -244,7 +250,7 @@ fn lyrics_note(state: str) -> str {
         "loading" => "Looking for lyrics",
         "none" => "No lyrics for this one",
         "unreached" => "Lyrics could not be reached",
-        "plain" => "Lyrics without timing",
+        "plain" => "Lyrics without timing, so the place is a guess",
         _ => "",
     }.clone()
 }
@@ -979,6 +985,27 @@ fn group(mut s: str, title: str) {
     s.push("<div class=\"ly-group\"><h3>$title</h3><div class=\"choices\">")
 }
 
+/// "Sync now" and which timing is in use. Near the top: it is used while the song plays.
+fn sync_group(mut s: str, line: str, undo: bool, in_use: str, auto_on: bool) {
+    group(mut s, "Sync to the song")
+    if line.len() > 0 {
+        s.push("<p class=\"sync-hint\">Tap when you hear the highlighted line</p>")
+        s.push(tag("p", "sync-line", line))
+        s.push(button("btn-text", "syncline", "-1", "", "Earlier line", "Wait for the line before"))
+        s.push(button("btn-main btn-syncnow", "syncnow", "", "", "Sync now", "Sync now: this line starts here"))
+        s.push(button("btn-text", "syncline", "1", "", "Later line", "Wait for the line after"))
+        // Always there, so that a remote control keeps its place.
+        s.push(button(if undo { "btn-text btn-undo" } else { "btn-text btn-undo is-off" }, "syncundo", "", "replay", "Undo", "Undo Sync now"))
+    } else {
+        s.push("<p class=\"sync-hint\">Sync now works when a song has timed lyrics.</p>")
+    }
+    s.push(tag("p", "sync-use", "Timing in use: $in_use"))
+    s.push("<span class=\"sync-label\">Auto sync</span>")
+    choice(mut s, "autosync", "1", "On", auto_on)
+    choice(mut s, "autosync", "0", "Off", !auto_on)
+    s.push("</div></div>")
+}
+
 pub fn lyric_panel(p: LyricPanel) -> str {
     let font = p.style.font.clone()
     let edge = p.style.edge.clone()
@@ -987,6 +1014,7 @@ pub fn lyric_panel(p: LyricPanel) -> str {
     let s: str = "<div class=\"ly-panel\"><header class=\"ly-head\"><h2>Lyrics</h2>"
     s.push(button("btn-round sheet-close", "sheet", "0", "close", "", "Close"))
     s.push("</header>")
+    sync_group(mut s, p.sync_line, p.undo, p.in_use, p.auto_on)
     let tint: str = if to == "neon" { "lt-neon" } else { "lt-flat" }
     let size = "${p.style.size / 100}.${two(p.style.size % 100)}"
     let from_hex = hex(p.style.from)
@@ -1076,12 +1104,14 @@ pub fn settings(v: SettingsView) -> str {
         s.push(esc(v.built))
         s.push(".")
     }
-    s.push("</p><p class=\"credits\">Videos play from YouTube. Channels and video list: MTV Rewind (wantmymtv.org), MIT licence. Support them at buymeacoffee.com/flexasaurusrex. Lyrics: LRCLIB. MyMTV is a personal, independent app and is not affiliated with MTV, Paramount or YouTube.</p>")
+    s.push("</p><p class=\"credits\">Videos play from YouTube. Channels and video list: MTV Rewind (wantmymtv.org), MIT licence. Support them at buymeacoffee.com/flexasaurusrex. Lyrics: LRCLIB. Automatic lyrics timing: SponsorBlock (sponsor.ajay.app), data licensed CC BY-NC-SA 4.0. MyMTV is a personal, independent app and is not affiliated with MTV, Paramount or YouTube.</p>")
     if !v.app {
         s.push("<p class=\"links\">")
         s.push(link("https://wantmymtv.org", "MTV Rewind"))
         s.push(link("https://buymeacoffee.com/flexasaurusrex", "Support MTV Rewind"))
         s.push(link("https://lrclib.net", "LRCLIB"))
+        s.push(link("https://sponsor.ajay.app", "SponsorBlock"))
+        s.push(link("https://creativecommons.org/licenses/by-nc-sa/4.0/", "CC BY-NC-SA 4.0"))
         s.push(link("licences.txt", "Licences"))
         s.push("</p>")
     }

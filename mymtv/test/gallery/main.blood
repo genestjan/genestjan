@@ -51,7 +51,7 @@ fn kara(mut out: str, name: str, text: str, sep: str, at: i64, count_in: i64) {
 }
 
 fn panel(font: str, size: u64, to: str, edge: str, fx: str) -> mmviews.LyricPanel {
-    mmviews.LyricPanel { style: mmviews.LyricStyle { font: font.clone(), size: size, from: "white", to: to.clone(), edge: edge.clone(), fx: fx.clone() }, mode: "over", state: "synced", sync_ms: -500, sample: line("Paper moon mañana", " ", 750) }
+    mmviews.LyricPanel { style: mmviews.LyricStyle { font: font.clone(), size: size, from: "white", to: to.clone(), edge: edge.clone(), fx: fx.clone() }, mode: "over", state: "synced", sync_ms: -500, auto_on: true, in_use: "Yours", sync_line: "Paper moon", undo: true, sample: line("Paper moon mañana", " ", 750) }
 }
 
 fn settings_view(app: bool) -> mmviews.SettingsView {

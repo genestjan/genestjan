@@ -17,6 +17,16 @@ const COUNT_IN_MS: i64 = 3000
 const CONTROLS_TICKS: u64 = 30
 const MAX_ERRORS_IN_A_ROW: u64 = 12
 const MAX_SUSPECTS: u64 = 3
+/// The words are drawn again when they and the player have come this far apart: at once
+/// past the second figure, after two reports in a row past the first.
+const DRIFT_MS: i64 = 250
+const DRIFT_NOW_MS: i64 = 600
+/// Reports after a seek that may still be about the old place (about 5 s of them).
+const SEEK_PATIENCE: u64 = 25
+/// The furthest a saved timing may move the words.
+const MOST_SHIFT_MS: i64 = 180_000
+/// SponsorBlock: automatic timing is used when the recording is this close to the music.
+const AUTO_FIT_MS: u64 = 4000
 
 pub struct Session {
     today: str
@@ -81,6 +91,9 @@ pub struct Session {
     /// connection or a YouTube hiccup never hides good videos.
     suspects: Vec<str> = []
     offsets: Map<str, i64> = Map.new()
+    /// The videos whose saved timing was made on top of the automatic one.
+    on_auto: Vec<str> = []
+    auto_on: bool = true
     mode: str = "over"
     skip: bool = true
     /// "" = not asked yet, "video" = keep the picture while moving, "sound" = hide it.
@@ -93,14 +106,42 @@ pub struct Session {
     lyr_req: u64 = 0
     lyr_urls: Vec<str> = []
     lyr_next: u64 = 0
-    lyr_body: str = ""
+    /// Every LRCLIB answer for this video, and whether the newest still needs the length.
+    lyr_bodies: Vec<str> = []
+    lyr_waiting: bool = false
+    /// The words on screen carry the automatic timing: the parts without music, and the music's length.
+    lyr_auto: bool = false
+    spans: Vec<mmlyrics.Span> = []
+    music: i64 = 0
+    seg_req: u64 = 0
+    seg_asked: bool = false
+    seg_body: str = ""
+    /// The line "Sync now" is waiting for, -1 = the next one coming.
+    sync_line: i64 = -1
+    undo: Option<Undo> = .None
     lyr_key: i64 = NO_KEY
     /// The lyrics site did not answer for this song.
     lyr_unreached: bool = false
     lyr_drawn: i64 = -1
+    /// The host's clock at the last `time`, -1 before the first one.
+    clock: i64 = -1
+    /// Video time and clock of the last drawing: from these the running words are known.
+    drawn_ms: i64 = 0
+    drawn_clock: i64 = -1
+    drifted: u64 = 0
+    /// The words were drawn again, so the line must not fly in a second time.
+    resync: bool = false
+    /// After a seek: reports left to wait for the player to get there (0 = not waiting).
+    seeking: u64 = 0
+    seek_at: i64 = 0
+    /// The last report near the new place, -1 if none.
+    seek_seen: i64 = -1
 }
 
 const NO_KEY: i64 = -1_000_000
+
+/// The saved timing as it was before "Sync now" (0 = there was none).
+struct Undo { ms: i64, on_auto: bool }
 
 /// A channel with its number on the dial.
 struct Chan { key: str, name: str, section: str, blurb: str, thumb: str, number: u64, count: u64 }
@@ -153,18 +194,22 @@ pub fn Session.on_event(mut s: Session, event: str) {
         "state" => s.on_state(rest),
         "time" => {
             let t = rest.split("\t")
-            s.on_time(int(field(t, 0), 0), int(field(t, 1), 0))
+            s.on_time(int(field(t, 0), 0), int(field(t, 1), 0), int(field(t, 2), -1))
         }
         "yterror" => s.on_error(std.num.parse_i64(rest) ?? 0),
         "blocked" => s.on_blocked(),
         "fetched" => {
             let p = std.text.splitn(rest, "\t", 3)
-            s.on_fetched(std.num.parse_u64(field(p, 0)) ?? 0, field(p, 1), field(p, 2))
+            let id = field(p, 0)
+            if id.starts_with("s") { s.on_segments(std.num.parse_u64(id[1..]) ?? 0, field(p, 1), field(p, 2)) }
+            else { s.on_fetched(std.num.parse_u64(id) ?? 0, field(p, 1), field(p, 2)) }
         }
         "media" => s.on_media(rest),
         "motion" => s.on_motion(rest == "1"),
         "online" => s.on_online(rest == "1"),
         "pip" => s.on_pip(rest == "1"),
+        // The page was hidden: whatever the words did meanwhile, draw them again.
+        "resync" => s.lyr_key = NO_KEY,
         _ => {}
     }
 }
@@ -185,7 +230,8 @@ fn Session.on_boot(mut s: Session, saved: str) {
             "lists" => s.mixes = read_mixes(v),
             "lyric" => s.look = Look.read(v),
             "hidden" => s.hidden = ids(v),
-            "offsets" => s.offsets = read_offsets(v),
+            "offsets" => { s.offsets = read_offsets(v); s.on_auto = read_on_auto(v) }
+            "autosync" => s.auto_on = v != "0",
             "mode" => if v == "over" || v == "under" || v == "off" { s.mode = v.clone() },
             "skip" => s.skip = v != "0",
             "drive" => if v == "video" || v == "sound" { s.drive = v.clone() },
@@ -225,8 +271,18 @@ fn read_offsets(v: str) -> Map<str, i64> {
         let kv = item.split(":")
         if field(kv, 0).len() == 11 {
             let ms = std.num.parse_i64(field(kv, 1)) ?? 0
-            if ms != 0 && ms > -60_001 && ms < 60_001 { out.insert(field(kv, 0), ms) }
+            if ms != 0 && ms >= -MOST_SHIFT_MS && ms <= MOST_SHIFT_MS { out.insert(field(kv, 0), ms) }
         }
+    }
+    out
+}
+
+/// The third field of a saved offset: "a" = made on top of the automatic timing.
+fn read_on_auto(v: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for item in v.split(",") {
+        let kv = item.split(":")
+        if field(kv, 2) == "a" { out.push(field(kv, 0)) }
     }
     out
 }
@@ -236,6 +292,7 @@ fn Session.save_offsets(mut s: Session) {
     for id in s.offsets.keys() {
         if v.len() > 0 { v.push(",") }
         v.push("$id:${s.offsets.lookup(id) ?? 0}")
+        if s.on_auto.contains(id) { v.push(":a") }
     }
     s.cmd2("save", "offsets", v)
 }
@@ -311,6 +368,10 @@ fn Session.on_act(mut s: Session, act: str, arg: str) {
             s.set_mode(m)
         }
         "sync" => s.nudge(int(arg, 0)),
+        "syncnow" => s.sync_now(),
+        "syncline" => s.sync_step(int(arg, 1)),
+        "syncundo" => s.sync_undo(),
+        "autosync" => s.set_auto(arg != "0"),
         "skipmissing" => {
             s.skip = arg != "0"
             s.cmd2("save", "skip", if s.skip { "1" } else { "0" })
@@ -468,6 +529,7 @@ fn Session.load(mut s: Session) {
     s.loading = true
     s.fresh = true
     s.shown_second = -1
+    s.arrived()
     s.cls("is-buffering", false)
     s.cls("is-blocked", false)
     s.cls("is-paused", false)
@@ -476,6 +538,7 @@ fn Session.load(mut s: Session) {
     s.draw_progress()
     s.start_lyrics(v)
     s.draw_now()
+    s.draw_look()
     if s.guide { s.draw_browse_marks() }
     s.show_controls(true)
     s.announce()
@@ -552,11 +615,24 @@ fn Session.on_state(mut s: Session, st: str) {
     }
 }
 
-fn Session.on_time(mut s: Session, ms: i64, dur: i64) {
+fn Session.on_time(mut s: Session, ms: i64, dur: i64, clock: i64) {
     if s.dur_ms == 0 && dur > 0 {
         s.dur_ms = dur
         s.try_pick()
     }
+    s.clock = clock
+    if s.seeking > 0 {
+        // Until the player really plays at the new place, its reports are about the old
+        // one, or stand still while it buffers: the words wait at the target.
+        let near = ms >= s.seek_at - 1000 && ms <= s.seek_at + 1500
+        let moved = near && (ms > s.seek_at + 50 || (s.seek_seen >= 0 && ms > s.seek_seen))
+        s.seek_seen = if near { ms } else { -1 }
+        s.seeking -= 1
+        if !moved && s.seeking > 0 { return }
+        s.arrived()
+        s.lyr_key = NO_KEY
+    }
+    s.check_drift(ms)
     let jump = ms - s.now_ms
     if jump < -400 || jump > 1500 { s.lyr_key = NO_KEY }
     s.now_ms = ms
@@ -668,6 +744,7 @@ fn Session.on_pip(mut s: Session, small: bool) {
         s.show_controls(false)
     }
     s.cls("is-pip", small)
+    s.lyr_key = NO_KEY
 }
 
 fn Session.on_online(mut s: Session, online: bool) {
@@ -677,7 +754,7 @@ fn Session.on_online(mut s: Session, online: bool) {
         let .Some(v) = s.current() else { return }
         s.start_lyrics(v)
         s.draw_now()
-    }
+    } else if s.lyr_urls.len() > 0 { s.ask_segments() }
     if s.on && s.stopped { s.toggle() }
 }
 
@@ -736,6 +813,7 @@ fn Session.show_sheet(mut s: Session, on: bool) {
     s.sheet = on
     s.cls("is-sheet", on)
     if on {
+        s.sync_line = -1
         s.show_controls(false)
         s.draw_sheet()
     } else {
@@ -775,6 +853,7 @@ fn Session.back_a_page(mut s: Session) {
 fn Session.open_tab(mut s: Session, tab: str) {
     let was_open = s.guide
     s.tab = tab.clone()
+    s.sync_line = -1
     s.from_tv = false
     s.open_kind = ""
     s.browse = []
@@ -974,6 +1053,7 @@ fn Session.draw_dial(mut s: Session) {
 }
 
 fn Session.draw_settings(mut s: Session) {
+    s.aim()
     let v = mmviews.SettingsView {
         lyrics_mode: s.mode.clone(), skip_missing: s.skip, app: s.app, drive_rule: if s.drive == "sound" { "sound" } else { "video" }, built: "", videos: 0, channels: 0
         hidden: s.hidden.len(), lyric: s.look_panel()
@@ -1177,13 +1257,42 @@ fn Session.seek_ms(mut s: Session, ms: i64) {
     // Not onto the very end: that would skip to the next video.
     let last = s.dur_ms - 1000
     let to = if ms > last { last } else { ms }
-    s.now_ms = if to < 0 { 0 } else { to }
+    // Whole seconds: the words must be drawn for the very place the player is sent to.
+    s.now_ms = if to < 0 { 0 } else { to / 1000 * 1000 }
     s.cmd("seek", "${s.now_ms / 1000}")
+    s.seeking = SEEK_PATIENCE
+    s.seek_at = s.now_ms
+    s.seek_seen = -1
+    s.cls("is-seeking", true)
     s.shown_second = -1
     s.draw_progress()
     s.controls_ticks = 0
     s.lyr_key = NO_KEY
-    if !s.playing { s.draw_lyrics() }
+    // Drawn at once, and held still (is-seeking) until the player is there.
+    s.draw_lyrics()
+    // "Sync now" waits for the line that comes after the new place.
+    s.sync_line = -1
+    s.draw_look()
+}
+
+fn Session.arrived(mut s: Session) {
+    if s.seeking == 0 && s.seek_at < 0 { return }
+    s.seeking = 0
+    s.seek_at = -1
+    s.cls("is-seeking", false)
+}
+
+/// The words run on their own clock once drawn. A stall, an advert or another playback
+/// speed moves the player away from it.
+fn Session.check_drift(mut s: Session, ms: i64) {
+    if !s.playing || s.lyr_key == NO_KEY || s.drawn_clock < 0 || s.clock < 0 { s.drifted = 0; return }
+    let apart = (ms - s.drawn_ms) - (s.clock - s.drawn_clock)
+    let far = if apart < 0 { 0 - apart } else { apart }
+    s.drifted = if far > DRIFT_MS { s.drifted + 1 } else { 0 }
+    if s.drifted >= 2 || far > DRIFT_NOW_MS {
+        s.drifted = 0
+        s.lyr_key = NO_KEY
+    }
 }
 
 fn Session.up_next(s: Session) -> Vec<mmviews.Row> {
@@ -1300,9 +1409,18 @@ fn Session.drop_lyrics(mut s: Session) {
     s.lyr = .None
     s.lyr_urls = []
     s.lyr_next = 0
-    s.lyr_body = ""
+    s.lyr_bodies = []
+    s.lyr_waiting = false
+    s.lyr_auto = false
+    s.spans = []
+    s.seg_req += 1
+    s.seg_asked = false
+    s.seg_body = ""
+    s.sync_line = -1
+    s.undo = .None
     s.lyr_state = "none"
     s.lyr_key = NO_KEY
+    s.lyr_drawn = -1
     s.lyr_req += 1
     s.html("lyrics", "")
     s.cls("no-lyrics", true)
@@ -1314,13 +1432,34 @@ fn Session.start_lyrics(mut s: Session, v: mmcatalog.Video) {
     s.lyr_next = 0
     s.lyr_unreached = false
     s.lyr_state = "loading"
+    s.lyr_bodies = []
     s.ask_lyrics()
+    s.ask_segments()
+}
+
+/// Where this video has no music, from SponsorBlock: only the start of its hash is sent.
+fn Session.ask_segments(mut s: Session) {
+    if !s.auto_on || s.seg_asked { return }
+    let .Some(v) = s.current() else { return }
+    s.seg_asked = true
+    s.seg_req += 1
+    s.cmd2("fetch", "s${s.seg_req}", "https://sponsor.ajay.app/api/skipSegments/${mmlyrics.hash_prefix(v.id)}?categories=%5B%22music_offtopic%22%5D")
+}
+
+fn Session.on_segments(mut s: Session, req: u64, status: str, body: str) {
+    // A late answer about an earlier video, or one that nobody waits for.
+    if req != s.seg_req || !s.seg_asked { return }
+    // 404: nothing is marked for any video with this hash. Anything else may work later.
+    if status != "200" { s.seg_asked = status == "404"; return }
+    s.seg_body = body.clone()
+    let _ = s.settle()
 }
 
 fn Session.ask_lyrics(mut s: Session) {
     if s.lyr_next >= s.lyr_urls.len() {
         s.lyr_state = if s.lyr_unreached { "unreached" } else { "none" }
         s.draw_now()
+        s.draw_look()
         return
     }
     let url = s.lyr_urls[s.lyr_next].clone()
@@ -1337,39 +1476,183 @@ fn Session.on_fetched(mut s: Session, req: u64, status: str, body: str) {
         s.ask_lyrics()
         return
     }
-    s.lyr_body = body.clone()
+    s.lyr_bodies.push(body.clone())
+    s.lyr_waiting = true
     s.try_pick()
 }
 
 /// Needs both the answer and the video's length: the length tells which version fits.
 fn Session.try_pick(mut s: Session) {
-    if s.lyr_body.len() == 0 || s.dur_ms == 0 || s.lyr_state != "loading" { return }
-    let .Some(v) = s.current() else { return }
-    let body = std.mem.take(mut s.lyr_body)
-    let got = mmlyrics.pick(body, v.artist, v.song, s.dur_ms.to_u64())
-    if got is .Some(l) {
-        s.lyr_state = if l.synced { "synced" } else { "plain" }
-        s.lyr = got
-        s.lyr_key = NO_KEY
-        if s.mode != "off" { s.cmd("captions", "0") }
-        s.cls("no-lyrics", false)
-        s.draw_now()
-        s.draw_lyrics()
-        return
+    if !s.lyr_waiting || s.dur_ms == 0 || s.lyr_state != "loading" { return }
+    s.lyr_waiting = false
+    if !s.settle() { s.ask_lyrics() }
+}
+
+/// What one LRCLIB answer offers, and whether it is on the automatic timing: the version
+/// made for the music alone, if it fits that better than any fits the whole video.
+fn Session.choose(s: Session, body: str, v: mmcatalog.Video, spans: Vec<mmlyrics.Span>) -> Option<(mmlyrics.Lyrics, bool)> {
+    let video = s.dur_ms.to_u64()
+    let plain = mmlyrics.pick(body, v.artist, v.song, video)
+    if spans.len() > 0 {
+        let music = mmlyrics.music_ms(spans, video)
+        if mmlyrics.pick(body, v.artist, v.song, music) is .Some(l) {
+            let off = apart(l.dur_ms, music)
+            let better = if plain is .Some(p) { p.dur_ms == 0 || off < apart(p.dur_ms, video) } else { true }
+            if l.dur_ms > 0 && off <= AUTO_FIT_MS && better {
+                mmlyrics.on_video(mut l, spans)
+                return .Some((move l, true))
+            }
+        }
     }
-    s.ask_lyrics()
+    if plain is .Some(p) { return .Some((move p, false)) }
+    .None
+}
+
+fn apart(a: u64, b: u64) -> u64 { if a > b { a - b } else { b - a } }
+
+/// Chooses the words again from everything known by now: the answers, the video's length,
+/// SponsorBlock's parts and the settings. True when there is something to show.
+fn Session.settle(mut s: Session) -> bool {
+    if s.dur_ms == 0 || s.lyr_bodies.len() == 0 { return false }
+    let .Some(v) = s.current() else { return false }
+    // A timing saved without the automatic one is measured from the plain lyrics.
+    let auto = s.auto_on && (s.offsets.lookup(v.id).is_none() || s.on_auto.contains(v.id))
+    let spans: Vec<mmlyrics.Span> = if auto { mmlyrics.segments(s.seg_body, v.id, s.dur_ms.to_u64()) } else { [] }
+    for i in 0..s.lyr_bodies.len() {
+        if s.choose(s.lyr_bodies[i], v, spans) is .Some(found) {
+            let (l, on_auto) = found
+            s.music = mmlyrics.music_ms(spans, s.dur_ms.to_u64()).to_i64()
+            s.spans = move spans
+            s.lyr_auto = on_auto
+            s.lyr_state = if l.synced { "synced" } else { "plain" }
+            s.lyr = .Some(move l)
+            s.lyr_key = NO_KEY
+            s.sync_line = -1
+            if s.mode != "off" { s.cmd("captions", "0") }
+            s.cls("no-lyrics", false)
+            s.draw_now()
+            s.draw_lyrics()
+            s.draw_look()
+            return true
+        }
+    }
+    // The only version that fitted needed the automatic timing, which is off now.
+    if s.lyr.is_some() {
+        s.lyr = .None
+        s.lyr_auto = false
+        s.lyr_state = "none"
+        s.html("lyrics", "")
+        s.cls("no-lyrics", true)
+        s.draw_now()
+        s.draw_look()
+    }
+    false
+}
+
+fn Session.set_auto(mut s: Session, on: bool) {
+    s.auto_on = on
+    s.cmd2("save", "autosync", if on { "1" } else { "0" })
+    if on && s.lyr_urls.len() > 0 { s.ask_segments() }
+    let _ = s.settle()
+    s.draw_look()
+}
+
+/// The saved timing of the video that is on: 0 = none.
+fn Session.set_shift(mut s: Session, ms: i64, on_auto: bool) {
+    let .Some(v) = s.current() else { return }
+    s.on_auto = s.on_auto.clone().filter { x => x != v.id }
+    if ms == 0 {
+        s.offsets.remove(v.id)
+    } else {
+        s.offsets.insert(v.id.clone(), ms)
+        if on_auto { s.on_auto.push(v.id.clone()) }
+    }
+    s.save_offsets()
+}
+
+/// Draws everything that shows the timing again.
+fn Session.retimed(mut s: Session) {
+    s.lyr_key = NO_KEY
+    s.draw_now()
+    s.draw_lyrics()
+    if s.sheet || s.guide { s.draw_look() } else { s.show_controls(true) }
+}
+
+/// The line with words at or after `from`, going `by` (1 or -1), -1 if there is none.
+fn worded(l: mmlyrics.Lyrics, from: i64, by: i64) -> i64 {
+    let i = from
+    while i >= 0 && i < l.lines.len().to_i64() {
+        if l.lines[i.to_u64()].text.len() > 0 { return i }
+        i += by
+    }
+    -1
+}
+
+/// Picks the line "Sync now" asks for. It then stays, however wrong the timing is.
+fn Session.aim(mut s: Session) {
+    if s.sync_line >= 0 { return }
+    let .Some(v) = s.current() else { return }
+    let t = s.now_ms - (s.offsets.lookup(v.id) ?? 0)
+    if s.lyr is .Some(l) {
+        if !l.synced { return }
+        let next: i64 = 0
+        while next < l.lines.len().to_i64() && l.lines[next.to_u64()].at_ms.to_i64() <= t { next += 1 }
+        let i = worded(l, next, 1)
+        s.sync_line = if i >= 0 { i } else { worded(l, l.lines.len().to_i64() - 1, -1) }
+    }
+}
+
+fn Session.sync_step(mut s: Session, by: i64) {
+    let way: i64 = if by < 0 { -1 } else { 1 }
+    s.aim()
+    if s.sync_line < 0 { return }
+    if s.lyr is .Some(l) {
+        let i = worded(l, s.sync_line + way, way)
+        if i >= 0 { s.sync_line = i }
+    }
+    s.draw_look()
+}
+
+/// The waited-for line is being sung now.
+fn Session.sync_now(mut s: Session) {
+    s.aim()
+    let .Some(v) = s.current() else { return }
+    let at: i64 = -1
+    if s.lyr is .Some(l) {
+        if l.synced && s.sync_line >= 0 && s.sync_line < l.lines.len().to_i64() { at = l.lines[s.sync_line.to_u64()].at_ms.to_i64() }
+    }
+    if at < 0 { return }
+    // 0 would mean "nothing saved".
+    let ms = if s.now_ms == at { 1 } else { s.now_ms - at }
+    if ms > MOST_SHIFT_MS || ms < -MOST_SHIFT_MS { s.toast("That line is too far away"); return }
+    s.undo = .Some(Undo { ms: s.offsets.lookup(v.id) ?? 0, on_auto: s.on_auto.contains(v.id) })
+    s.set_shift(ms, s.lyr_auto)
+    s.sync_line = -1
+    s.toast("Lyrics timing saved for this video")
+    s.retimed()
+}
+
+fn Session.sync_undo(mut s: Session) {
+    let .Some(u) = s.undo else { return }
+    let (ms, on_auto) = (u.ms, u.on_auto)
+    s.undo = .None
+    s.set_shift(ms, on_auto)
+    s.sync_line = -1
+    let _ = s.settle()
+    s.toast("Timing put back")
+    s.retimed()
 }
 
 fn Session.nudge(mut s: Session, by: i64) {
     let .Some(v) = s.current() else { return }
-    let to = if by == 0 { 0 } else { (s.offsets.lookup(v.id) ?? 0) + by }
-    if to > 60_000 || to < -60_000 { return }
-    if to == 0 { s.offsets.remove(v.id) } else { s.offsets.insert(v.id.clone(), to) }
-    s.save_offsets()
-    s.lyr_key = NO_KEY
-    s.draw_now()
-    s.draw_lyrics()
-    if s.sheet { s.draw_look() } else { s.show_controls(true) }
+    let had = s.offsets.lookup(v.id)
+    let to = if by == 0 { 0 } else { (had ?? 0) + by }
+    if to > MOST_SHIFT_MS || to < -MOST_SHIFT_MS { return }
+    s.set_shift(to, if had.is_some() { s.on_auto.contains(v.id) } else { s.lyr_auto })
+    if by == 0 { s.undo = .None }
+    // Nothing of yours left: back to automatic.
+    if to == 0 { let _ = s.settle() }
+    s.retimed()
 }
 
 /// Draws the videoke lines, only when the line or its phase changed.
@@ -1385,9 +1668,13 @@ fn Session.draw_lyrics(mut s: Session) {
         if !l.synced {
             let lines: Vec<str> = []
             for x in l.lines { if x.text.trim().len() > 0 { lines.push(x.text.clone()) } }
-            let at = plain_at(lines.len(), t, s.dur_ms)
+            // With the automatic timing the words move only while there is music.
+            let at = if s.lyr_auto {
+                plain_at(lines.len(), mmlyrics.music_at(s.spans, s.now_ms.to_u64()).to_i64() - shift, s.music)
+            } else { plain_at(lines.len(), t, s.dur_ms) }
             if at == s.lyr_key { return }
             s.lyr_key = at
+            s.drew(at)
             s.html("lyrics", plain_window(lines, at.to_u64()))
             return
         }
@@ -1400,8 +1687,18 @@ fn Session.draw_lyrics(mut s: Session) {
         line = p.line
     } else { return }
     s.lyr_key = key
-    s.lyr_drawn = line
+    s.drew(line)
     s.html("lyrics", h)
+}
+
+/// Remembers when and where the words were drawn, and whether this line was up already.
+fn Session.drew(mut s: Session, line: i64) {
+    let again = line == s.lyr_drawn
+    if again != s.resync { s.resync = again; s.cls("is-resync", again) }
+    s.lyr_drawn = line
+    s.drawn_ms = s.now_ms
+    s.drawn_clock = s.clock
+    s.drifted = 0
 }
 
 /// Lyrics without times move along evenly with the song: a guess, never lit up as sung.
@@ -1767,6 +2064,10 @@ fn Session.apply_look(mut s: Session, old: Look, l: Look, all: bool) {
 }
 
 fn Session.look_panel(s: Session) -> mmviews.LyricPanel {
+    let line = ""
+    if s.lyr is .Some(l) {
+        if l.synced && s.sync_line >= 0 && s.sync_line < l.lines.len().to_i64() { line = l.lines[s.sync_line.to_u64()].text.clone() }
+    }
     let words: Vec<mmviews.KWord> = []
     let at: i64 = 500
     let plain = "This is how your words light up"
@@ -1781,12 +2082,15 @@ fn Session.look_panel(s: Session) -> mmviews.LyricPanel {
             edge: s.look.edge.clone(), fx: s.look.fx.clone()
         }
         mode: s.mode.clone(), state: s.lyr_state.clone(), sync_ms: s.offsets.lookup(id) ?? 0
+        auto_on: s.auto_on, in_use: if s.offsets.lookup(id).is_some() { "Yours" } else if s.lyr_auto { "Automatic" } else { "None" }
+        sync_line: move line, undo: s.undo.is_some()
         sample: mmviews.KLine { words: move words, plain }
     }
 }
 
 /// The style controls, wherever they are open.
 fn Session.draw_look(mut s: Session) {
+    if s.sheet && s.adding.len() == 0 { s.aim() }
     if s.sheet && s.adding.len() == 0 { s.html("sheet", mmviews.lyric_panel(s.look_panel())) }
     if s.guide && s.tab == "settings" { s.draw_settings() }
 }

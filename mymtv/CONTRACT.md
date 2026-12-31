@@ -69,10 +69,11 @@ Only the LAST field may contain TAB or newlines.
 | `act <action> <arg>` | a tap on an element with `data-act` / `data-arg` |
 | `search <text>` | search box input (debounced 150 ms) |
 | `state <playing\|paused\|ended\|buffering\|cued>` | YouTube player state |
-| `time <ms> <durationMs>` | every 200 ms while playing |
+| `time <ms> <durationMs> <clockMs>` | every 200 ms while playing; `clockMs` is the host's `performance.now()` |
+| `resync` | the page is visible again: draw the words from the next `time` |
 | `yterror <code>` | YouTube error code |
 | `blocked` | the browser refused autoplay |
-| `fetched <reqId> <httpStatus> <body>` | answer to `fetch`; status 0 = network failure |
+| `fetched <reqId> <httpStatus> <body>` | answer to `fetch`; status 0 = network failure. `reqId` is a number for LRCLIB, `s<number>` for SponsorBlock |
 | `media <next\|prev\|play\|pause>` | steering wheel or hardware keys |
 | `motion <0\|1>` | the car started or stopped moving |
 | `online <0\|1>` | network changed |
@@ -92,7 +93,7 @@ In every field `\` is written `\\`, newline `\n`, TAB `\t`. The host unescapes a
 | `load <videoId> <startSeconds>` | load and play a video |
 | `play` / `pause` | |
 | `seek <seconds>` | |
-| `fetch <reqId> <url>` | GET; answer comes back as `fetched` |
+| `fetch <reqId> <url>` | GET; answer comes back as `fetched`. The host only goes to `https://lrclib.net` and `https://sponsor.ajay.app` (also the page's `connect-src`); SponsorBlock gets no cookies, referrer or client name |
 | `save <key> <value>` | localStorage `mymtv.<key>` |
 | `captions 0` | our lyrics are showing: switch YouTube's own captions off for this video |
 | `media <title> <artist> <playing 0\|1>` | tell Android's media session; 1 also while loading or buffering (the intent to play) |
@@ -105,7 +106,8 @@ In every field `\` is written `\\`, newline `\n`, TAB `\t`. The host unescapes a
 `body` classes set by the core: `is-tv` (Live: the picture is the main thing), `is-guide` (a page is
 open, the picture is small), `is-audio` (cassette screen), `is-sheet` (lyrics panel open over the
 picture), `is-paused`, `is-buffering` (freeze the words, nothing else), `is-controls` (controls visible in Live), `is-driving`, `is-pip` (floating
-window: picture and lyrics only), `is-offline`, `lyrics-over`, `lyrics-under`, `lyrics-off`,
+window: picture and lyrics only), `is-offline`, `is-seeking` (words held until the player reaches the place sought), `is-resync` (the line
+was drawn again: no entrance animation), `lyrics-over`, `lyrics-under`, `lyrics-off`,
 `no-lyrics`, and for the lyric style `lf-<font>`, `le-<edge>`, `lx-<effect>`.
 
 | id | Content |
@@ -129,6 +131,10 @@ The host fills these wherever they appear, after every `html`:
 - `.t-now`, `.t-dur`: from `progress`.
 - `img[data-src]`: loaded when near the screen; class `is-missing` on the image when YouTube has none.
 
+In wide windows (landscape, 560 px or more) Live is the full picture; while the controls are hidden
+`#stage::after` is a 4 px progress line from `--p`, and a touch anywhere on the picture (`#shield`) brings up
+the controls with the seek bar. The line is absent in `is-pip`, `is-driving` and `is-sheet`.
+
 ## Actions (`data-act`, `data-arg`)
 
 Playback: `power`, `stage`, `next`, `prev`, `toggle`, `seekto <0..1000>`, `seekby <ms>` (-15000),
@@ -145,7 +151,7 @@ playlist), `plliked <n>` (add every liked video), `plrename <n> TAB <name>`, `pl
 A `<form data-act data-arg>` with one text input sends its action on submit: `act <data-act> [<data-arg> TAB] <text>`.
 Settings: `lyrics <over|under|off>`, `sync <-500|500|0>`, `sheet <0|1>`, `lfont <key>`, `lsize <percent>`,
 `lfrom <colour>`, `lto <colour>`, `ledge <key>`, `lfx <key>`, `lpreview` (play the sample line again),
-`lreset`, `skipmissing <0|1>`, `driving <video|sound>`.
+`lreset`, `skipmissing <0|1>`, `driving <video|sound>`, `autosync <0|1>`, `syncnow`, `syncline <-1|1>`, `syncundo`.
 
 ## Screens (`mmviews`), frozen
 
@@ -156,6 +162,8 @@ are `https://i.ytimg.com/vi/<id>/mqdefault.jpg` through `img[data-src]`.
 Row        { index: u64, id, title, artist, year: str, now, fav, broken: bool }
 Now        { id, title, artist, year: str, channel: str, position: u64, total: u64, playing, fav: bool,
              lyrics_mode, lyrics_state: str, sync_ms: i64, driving, audio: bool }
+LyricPanel { style, mode, state: str, sync_ms: i64, auto_on: bool, in_use: "Automatic"|"Yours"|"None",
+             sync_line: str (empty = no timed lyrics), undo: bool, sample }
 Card       { key: str, number: u64, name, thumb: str, count: u64, on: bool }
 CardGroup  { key, title: str, cards: Vec<Card> }
 Banner     { kicker, title, sub, thumb: str, act, arg, button: str, act2, arg2, button2: str }
@@ -209,6 +217,39 @@ The core re-renders `#lyrics` at each line change, after a seek and after a sync
 `time` event. Words carry their own delay and duration (CSS animations); `is-paused` freezes them.
 Word times come from LRCLIB's word-synced data when it exists and are estimated otherwise.
 
+## Seeking and drift
+
+`seek` is in whole seconds and the words are drawn for that very second, held by `is-seeking`. Reports from
+the old place, and a player standing still while it buffers, are ignored until it really plays at the new
+place (at most 25 reports, about 5 s). From then on each `time` is compared with the video time and clock of
+the last drawing; more than 250 ms twice running (or 600 ms once) draws the words again.
+Plain lyrics have no times: they move in proportion to the song and are labelled as a guess.
+
+## Automatic timing (SponsorBlock)
+
+Data from https://sponsor.ajay.app, CC BY-NC-SA 4.0 (credited in Settings and `licences.txt`; the app is free
+and non-commercial). `GET /api/skipSegments/<first 4 hex of sha256(videoId)>?categories=["music_offtopic"]`:
+the full id is never sent. Asked once per video, after the LRCLIB query, only with auto sync on; the words
+never wait for it, and a failure changes nothing. Nothing from it is stored.
+
+- Only the exact `videoID`, `actionType` skip (or none), and `videoDuration` 0 or within 2 s of the player's.
+  Parts are clamped to the video and merged.
+- Music length = video length minus those parts. The LRCLIB version picked for the music length is used,
+  with every line and word moved past the parts before it, only if its duration is within 4 s of the music
+  and closer to it than the normal choice is to the whole video. Otherwise timing is as without SponsorBlock.
+
+The viewer's own timing is separate and adds on top. "Sync now" saves `now - start of the shown line`;
+the line stays until another is chosen. Reset (`sync 0`) returns to automatic.
+
+## Saved keys
+
+`favs`, `recent`, `hidden`, `lists`, `lyric`, `mode`, `skip`, `drive`, `last`, plus:
+
+| Key | Value |
+|---|---|
+| `offsets` | `id:ms` or `id:ms:a`, joined with `,`; up to 180000 ms either way. `a` = made on top of the automatic timing. A value without it was measured from the plain lyrics, so automatic timing is not applied to that video until Reset |
+| `autosync` | `0` off, anything else on (default) |
+
 ## Driving
 
 The owner's choice, asked once on the first start in the car (`driving video|sound`, saved as `drive`):
@@ -228,4 +269,4 @@ YouTube's rules require a visible player.
 
 No calls to wantmymtv.org from the app: the catalogue is a snapshot taken when the website is built.
 Never use their Firebase, counters, chat or live channel. Credit MTV Rewind and link its support page.
-Lyrics are fetched when needed and never bundled.
+Lyrics are fetched when needed and never bundled. SponsorBlock data is not put in the catalogue.

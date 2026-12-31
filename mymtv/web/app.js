@@ -300,7 +300,9 @@
   window.addEventListener('blur', release);
 
   doc.addEventListener('input', function (e) {
-    if (isSeekBar(e.target)) doc.documentElement.style.setProperty('--p', e.target.value / 1000);
+    if (!isSeekBar(e.target)) return;
+    doc.documentElement.style.setProperty('--p', e.target.value / 1000);
+    if (held === e.target) send('act\twake\t'); // the controls must not go away in the middle of a long drag
   });
   doc.addEventListener('change', function (e) {
     if (!isSeekBar(e.target)) return;
@@ -517,7 +519,8 @@
     pollTimer = setInterval(function () {
       if (stale()) return;
       var at = player.getCurrentTime(), length = player.getDuration();
-      if (isFinite(at)) send('time\t' + Math.round(at * 1000) + '\t' + Math.round((length || 0) * 1000));
+      // the clock lets the core notice words that have run away from the player
+      if (isFinite(at)) send('time\t' + Math.round(at * 1000) + '\t' + Math.round((length || 0) * 1000) + '\t' + Math.round(performance.now()));
     }, 200);
   }
 
@@ -530,12 +533,15 @@
 
   function getUrl(id, url) {
     function reply(status, body) { send('fetched\t' + id + '\t' + status + '\t' + body); }
-    var allowed = false;
-    try { allowed = new URL(url).origin === 'https://lrclib.net'; } catch (e) { /* not a URL */ }
-    if (!allowed) { setTimeout(reply, 0, 0, ''); return; }
+    var origin = '';
+    try { origin = new URL(url).origin; } catch (e) { /* not a URL */ }
+    if (origin !== 'https://lrclib.net' && origin !== 'https://sponsor.ajay.app') { setTimeout(reply, 0, 0, ''); return; }
     var abort = new AbortController();
     var timer = setTimeout(function () { abort.abort(); }, 10000);
-    fetch(url, { signal: abort.signal, credentials: 'omit', headers: { 'Lrclib-Client': LRCLIB_CLIENT } }).then(function (r) {
+    // SponsorBlock gets no cookies, no referrer and no name of ours.
+    var options = { signal: abort.signal, credentials: 'omit', referrerPolicy: 'no-referrer' };
+    if (origin === 'https://lrclib.net') options = { signal: abort.signal, credentials: 'omit', headers: { 'Lrclib-Client': LRCLIB_CLIENT } };
+    fetch(url, options).then(function (r) {
       return r.text().then(function (body) { return [r.status, body]; });
     }).then(function (r) {
       clearTimeout(timer);
@@ -592,6 +598,7 @@
     if (pollTimer) keepAwake();
     release();
     tick(); // timers sleep in the background
+    if (doc.visibilityState === 'visible') send('resync\t');
   });
 
   // ---------------------------------------------------------------- input

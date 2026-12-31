@@ -265,7 +265,11 @@ priv fn present(e: std.json.Cursor, key: str) -> bool {
 }
 
 priv fn duration_of(e: std.json.Cursor) -> u64 {
-    let v = e.opt_f64("duration") catch { std.json.Bad { .. } => .None }
+    duration_of_key(e, "duration")
+}
+
+priv fn duration_of_key(e: std.json.Cursor, key: str) -> u64 {
+    let v = e.opt_f64(key) catch { std.json.Bad { .. } => .None }
     let d = v ?? 0.0
     if d > 0.0 && d < 86400.0 { (d * 1000.0).to_u64() } else { 0 }
 }
@@ -438,7 +442,7 @@ priv fn decode_lyrics(e: std.json.Cursor, k: Cand) -> Option<Lyrics> {
     if k.kind == 3 {
         if read_lyricsfile(text_field(e, "lyricsfile")) is .Some(lines) {
             if any_words(lines) {
-                return .Some(Lyrics { synced: true, word_synced: true, lines: lines, offset_ms: 0 })
+                return .Some(Lyrics { synced: true, word_synced: true, lines: lines, offset_ms: 0, dur_ms: k.dur_ms })
             }
         }
     }
@@ -446,7 +450,7 @@ priv fn decode_lyrics(e: std.json.Cursor, k: Cand) -> Option<Lyrics> {
     if k.kind >= 2 {
         let (lines, real) = read_lrc(lrc)
         if any_words(lines) {
-            return .Some(Lyrics { synced: true, word_synced: real, lines: lines, offset_ms: 0 })
+            return .Some(Lyrics { synced: true, word_synced: real, lines: lines, offset_ms: 0, dur_ms: k.dur_ms })
         }
     }
     let text = text_field(e, "plainLyrics")
@@ -461,7 +465,7 @@ priv fn decode_lyrics(e: std.json.Cursor, k: Cand) -> Option<Lyrics> {
     if !any_words(lines) {
         return .None
     }
-    .Some(Lyrics { synced: false, word_synced: false, lines: lines, offset_ms: 0 })
+    .Some(Lyrics { synced: false, word_synced: false, lines: lines, offset_ms: 0, dur_ms: k.dur_ms })
 }
 
 /// The best lyrics in an `/api/search` answer. `duration_ms` 0 means unknown.
