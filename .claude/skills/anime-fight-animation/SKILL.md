@@ -23,7 +23,7 @@ When two sources disagree: recordings decide how the **body** moves, the studied
 | | TEACH: exercise demos, form cues | FIGHT: story, finishing blow, Keepers |
 | --- | --- | --- |
 | Goal | a person at home can copy it safely | the blow is felt |
-| Body | the recording, unchanged | the recording, pushed further along the same line |
+| Body | the recording, unchanged but for one thing: the resting fist is lifted to the jaw (rule 5) | the recording, pushed further along the same line |
 | Hand size | true size, always | 1.15 side on, 1.45 toward the camera, only for the travel and the contact |
 | Smear | none | one drawing |
 | Hold on contact | 150 ms, so the eye can read it | see Timing |
@@ -48,9 +48,9 @@ Do guard, jab, cross and one kick through the whole gate before converting any o
 
 1. A blow starts at the floor: foot, knee, hip, chest, shoulder, elbow, fist. Hips turn first, the fist arrives last. READ, MEASURED
 2. The fist lands as the front foot lands, not before and not after. READ
-3. On rear-hand punches the back foot turns 20 to 40 degrees toward the target, its heel lifts 4 to 7 cm, and the back knee opens from about 145 to about 160 degrees. MEASURED. FIGHT may lift the heel further
+3. On rear-hand punches the back foot turns 20 to 40 degrees toward the target, its heel lifts 3 to 6 cm, the ball of the foot stays put, and the back knee opens from about 145 to about 160 degrees. In a jab the front foot steps 14 to 18 cm. MEASURED. FIGHT may lift the heel further
 4. The back stays straight in a punch. From the back heel to the shoulder it is one line. A rounded back looks weak. SEEN
-5. The other hand has a job. For jab, cross, hook, uppercut and kicks one fist stays at the cheek or jaw with that elbow on the ribs. It goes to the hip only for the finishing blow's wind-up and for punches from horse stance. SEEN
+5. The other hand has a job. For jab, cross, hook, uppercut and kicks one fist stays at the cheek or jaw with that elbow on the ribs. It goes to the hip only for the finishing blow's wind-up and for punches from horse stance. SEEN in lessons and in the studied fight. **On purpose, against the recording:** the recorded man lets that fist sink to 10 to 30 cm below his chin, and in kicks both arms swing 15 to 60 cm below it. We teach the guarded version. In a kick the arm on the kicking side may swing down, the other stays up
 6. Arms are never mirror images. Differ in height, bend and depth. SEEN
 7. Shoulders and hips never face the same way in action, and they tilt against each other. SEEN
 8. Kick: knee up first, then the shin, then the knee folds back **before** the foot goes down. READ, MEASURED
@@ -66,13 +66,14 @@ In milliseconds. The app draws at 30 frames a second, so use steps of 33.
 | --- | --- | --- |
 | Stillness before | 0 to 130 | 400 to 1000 |
 | Wind-up | 100 to 250 | 400 to 500, slowing down at the end |
-| Travel | 100 to 230 (MEASURED for every punch) | 160 to 250, at most two drawings |
+| Travel in TEACH | the recording's own time, 100 to 230 for a punch (MEASURED), a new drawing every 33 | same |
+| Travel in FIGHT | 67: two drawings of 33, the first may be a smear | same |
 | Freeze on contact | 100 | 250 |
 | Sink: the pose goes on by a few centimetres, slower and slower | 200 to 400 | 1000 |
 | Recovery | 200 to 400 after a jab, 600 to 1000 after anything bigger (MEASURED) | 400 to 700 |
 
 - Each key has its **own** holding time. One drawing rate for a whole move looks cheap. READ
-- Base rate: a new drawing every 67 ms. Travel and contact: every 33. Slow settle: 100, then 133, then 200. SEEN
+- Base rate: a new drawing every 67 ms. Travel: every 33. Slow settle: 100, then 133, then 200. SEEN
 - 12 drawings a second does not divide into 30: it makes an accidental 2, 3, 2, 3 stutter. Use 15 or 10.
 - Even spacing between drawings looks weightless, however many there are. READ
 - Body first, then arms, then hair and cloth. After a sudden stop arms settle 80 to 170 ms late, hair and cloth later still. READ
@@ -95,6 +96,8 @@ The Virtua Fighter series freezes the picture on a strong move, shows its name a
 
 ## The gate
 
+The limits for the wrist, elbow, knee, balance and hip turn were tried on 23 recorded moves with `scripts/measure_gate.py`, at guard and at contact: a trained fighter passes them all. The foot and resting-fist lines are stricter than the recording on purpose. Forearm twist, fingers and contact cannot be tested that way (no such data). If you change a limit, run it again.
+
 Nobody sees a move until every line passes. A "nearly" is a fail.
 
 **Measured on every drawn frame** (print the table):
@@ -103,13 +106,13 @@ Nobody sees a move until every line passes. A "nearly" is a fail.
 | --- | --- |
 | Wrist bend with a closed fist | 8 degrees or less at contact, 15 or less elsewhere |
 | Forearm twist from its rest | within 85 degrees either way |
-| Elbow | bends one way only, never past straight, at most 150 degrees of fold |
-| Knee | points within 25 degrees of its toes, never past straight |
-| Planted foot | moves less than 1 cm, sole on the floor, toes not through it |
-| Balance | the middle of the body is over the feet unless stepping, falling or dashing |
-| Idle fist | not lower than 10 cm below the chin |
+| Elbow | bends one way only, never past straight, at most 150 degrees of fold (recorded: up to 136) |
+| Knee | when bent, points within 25 degrees of its toes (recorded: up to 21), never past straight |
+| Foot that carries weight | the **ball** of the foot moves less than 2 cm (recorded: 0 to 4 when not stepping, about 10 while turning through a roundhouse, which is allowed there). It may turn on the ball and lift its heel. Nothing goes through the floor. A foot that steps leaves the floor, it does not slide |
+| Balance | the middle of the body is over the feet (recorded: always, spinning kick 2 cm out) unless falling or dashing |
+| Resting fist in a punch, far fist in a kick | its middle not lower than 10 cm below the chin. **On purpose:** stricter than the recording |
 | Hands | no fingertip inside the palm by more than 3 mm, no hand inside a body part |
-| Hip turn from guard to contact | jab 8 or more, cross 40 or more, hook 25 or more |
+| Hip turn from guard to contact | jabs 10 or more (recorded 19, 21), front-hand hooks and uppercuts 20 (25 to 39), every back-hand punch 40 (46 to 56) |
 | Contact | the fist or foot touches the target: gap under 2 cm |
 
 **Looked at up close** (make the pictures, then look at each one):

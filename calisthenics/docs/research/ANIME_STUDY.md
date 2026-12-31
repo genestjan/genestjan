@@ -4,7 +4,7 @@
 
 ## In short
 
-- **Body movement** comes from recordings of a real martial artist, not from reading. 22 moves measured and looked at.
+- **Body movement** comes from recordings of a real martial artist, not from reading. 23 moves measured and looked at.
 - **Style, timing and hands** come from one professional fight (see FIGHT_STUDY.md), looked at drawing by drawing, plus lesson drawings.
 - **The three classic series and Virtua Fighter** could mostly be read about, not watched. That is not the same as having studied their fights, and this page does not pretend it is.
 
@@ -55,12 +55,16 @@ YouTube asks this machine to sign in to prove it is not a robot, so no video cou
 
 | Question | Decision |
 | --- | --- |
-| Where is the other fist? One punch in the clip pulls it to the hip; lessons and recordings keep it at the jaw | Jaw. Hip only for the finishing blow's wind-up and punches from horse stance |
+| Where is the other fist? One punch in the clip pulls it to the hip, lessons keep it at the jaw, and the recorded man lets it sink 10 to 30 cm below his chin | Jaw, on purpose, because it is the safer habit to teach. Hip only for the finishing blow's wind-up and punches from horse stance |
 | How big is a fist? 1.9 wrists wide in lessons and at rest, 2.4 in one close-up | 1.9. Larger is the camera |
 | Is the wrist tilted? Some lessons tilt it | Straight, always: people copy the demo |
-| How fast is a punch? A drawing tutorial says 1 to 2 frames, the recording says 100 to 230 ms | The recording for TEACH, at most two drawings for FIGHT |
+| How fast is a punch? A drawing tutorial says 1 to 2 frames, the recording says 100 to 230 ms | The recording for TEACH, two drawings of 33 ms for FIGHT |
 | Is uneven timing a mistake? | On purpose, no. By accident (12 drawings a second on 30), yes |
 | Flicker on impact: real shows do it many times a second | Never. One a second at most, for people's safety |
+
+## The pass marks were tested too
+
+The parts of our checklist that need only joint positions were run over the 23 recorded moves, at guard and at contact. Four of its limits would have failed a trained fighter: the planted foot, the resting fist, the hip turn of a front-hand hook, and the back heel. They were corrected, or marked as a choice of ours. The script is `scripts/measure_gate.py` in the skill.
 
 ## Not settled
 
