@@ -20,7 +20,7 @@ function open(id?: string): { draft: Draft; saved: string; back?: boolean } | nu
   const program = PROGRAMS.find(p => p.id === id)
   if (program) return { draft: toDraft({ ...program, id: crypto.randomUUID(), name: `${program.name} (my copy)` }), saved: '' }
   if (id) return null
-  const draft: Draft = { id: crypto.randomUUID(), name: '', goal: '', level: 1, daysPerWeek: 0, equipment: [], days: [newDay(1)] }
+  const draft: Draft = { id: crypto.randomUUID(), name: '', goal: '', level: 1, daysPerWeek: 0, days: [newDay(1)] }
   return { draft, saved: JSON.stringify(toProgram(draft)) }
 }
 

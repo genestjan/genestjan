@@ -7,10 +7,10 @@ import { Lockup } from '../../ui/Brand.tsx'
 import { Icon, Sheet } from '../../ui/kit.tsx'
 import { Restore } from '../more/Restore.tsx'
 import { Out, PrivacyText, SafetyText, TERMS } from '../more/text.tsx'
-import { BaselineFields, GearChoice, Preferences, Result, Starts, noAnswers, placement, saveSetup, unanswered } from './setup.tsx'
+import { BaselineFields, Preferences, Result, Starts, noAnswers, placement, saveSetup, unanswered } from './setup.tsx'
 import './onboarding.css'
 
-const STEPS = ['Safety', 'Your equipment', 'What you can do now', 'How the app behaves', 'Your starting point']
+const STEPS = ['Safety', 'What you can do now', 'How the app behaves', 'Your starting point']
 
 /** First launch. Nothing is saved until the last step, so going back is always safe. */
 export default function Onboarding() {
@@ -30,17 +30,17 @@ export default function Onboarding() {
   const last = STEPS.length
   const next = () => {
     if (step === 1 && !accepted) return setError('Tick the box to say you have read the safety note.')
-    const missing = step === 3 ? unanswered(answers, prefs.equipment) : []
+    const missing = step === 2 ? unanswered(answers) : []
     if (missing.length) return setError(`Give a number or tick "I don't know" for: ${missing.join(', ')}.`)
     setError(''); unlockSound(); setStep(step + 1)
   }
-  const place = step === last ? placement(answers, prefs.equipment) : null
+  const place = step === last ? placement(answers) : null
   /** `to` opens an exercise once everything is saved. */
   const finish = async (to?: string) => {
     if (busy || !place) return
     setBusy(true)
-    const { theme, units, sound, haptics, equipment } = prefs
-    const ok = await saveSetup({ theme, units, sound, haptics, equipment, safetyAcceptedAt: accepted, onboardedAt: Date.now() }, place.mastered)
+    const { theme, units, sound, haptics } = prefs
+    const ok = await saveSetup({ theme, units, sound, haptics, safetyAcceptedAt: accepted, onboardedAt: Date.now() }, place.mastered)
     setBusy(false)
     if (ok) go(to ? 'exercise' : '', to)
   }
@@ -55,10 +55,9 @@ export default function Onboarding() {
         <section class="panel"><SafetyText /></section>
         <label class="tickbox accept"><input type="checkbox" checked={accepted > 0} onChange={e => { setAccepted(e.currentTarget.checked ? Date.now() : 0); setError('') }} /><span>I have read this and I accept it</span></label>
       </>}
-      {step === 2 && <><p class="soft">We only suggest what you can do with what you have. The floor and a wall are always counted.</p><GearChoice value={prefs.equipment} onChange={equipment => setPrefs({ ...prefs, equipment })} /></>}
-      {step === 3 && <><p class="soft">An honest guess is enough. This only sets where you begin.</p><BaselineFields value={answers} equipment={prefs.equipment} onChange={setAnswers} /></>}
-      {step === 4 && <Preferences value={prefs} onChange={p => setPrefs({ ...prefs, ...p })} />}
-      {place && <><Starts starts={place.starts} onOpen={id => void finish(id)} /><Result equipment={prefs.equipment} mastered={place.mastered} /></>}
+      {step === 2 && <><p class="soft">An honest guess is enough. This only sets where you begin. You need no equipment, only a floor and a wall.</p><BaselineFields value={answers} onChange={setAnswers} /></>}
+      {step === 3 && <Preferences value={prefs} onChange={p => setPrefs({ ...prefs, ...p })} />}
+      {place && <><Starts starts={place.starts} onOpen={id => void finish(id)} /><Result mastered={place.mastered} /></>}
       {error && <p class="form-error" role="alert">{error}</p>}
       <div class="nav">
         <button type="button" class="btn" onClick={() => { setError(''); setStep(step - 1) }}><Icon name="back" />Back</button>

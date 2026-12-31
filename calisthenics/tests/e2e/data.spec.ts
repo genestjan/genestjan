@@ -13,7 +13,7 @@ const data = (): Omit<BackupData, 'settings'> => ({
     aSet('plank', 30, '2026-12-29', { id: 'two', measure: 'Seconds', note: 'Zoë 💪, "good"' }),
   ],
   sessions: [{ id: 's-2026-12-29', programId: 'mine', dayIndex: 0, day: '2026-12-29', startedAtMs: 1, endedAtMs: 2, status: 'Done', note: 'fine' }],
-  routines: [{ id: 'mine', name: 'My push', goal: '', level: 1, daysPerWeek: 1, equipment: [], days: [{ name: 'Press', blocks: [{ kind: 'Straight', rounds: 3, durationSec: 0, workSec: 0, restSec: 0, items: [{ exerciseId: 'push-up', measure: 'Reps', target: 10, perSide: false, tempo: null, restSec: 60 }] }] }] }],
+  routines: [{ id: 'mine', name: 'My push', goal: '', level: 1, daysPerWeek: 1, days: [{ name: 'Press', blocks: [{ kind: 'Straight', rounds: 3, durationSec: 0, workSec: 0, restSec: 0, items: [{ exerciseId: 'push-up', measure: 'Reps', target: 10, perSide: false, tempo: null, restSec: 60 }] }] }] }],
   favourites: [{ id: 'push-up', atMs: 5 }],
   overrides: [{ exerciseId: 'squat', state: 'Mastered', atMs: 6, reason: 'User' }],
   checkins: [{ day: '2026-12-29', sleep: 4, soreness: 2, energy: 3, ill: false }],
@@ -111,13 +111,15 @@ test('the spreadsheet cannot start a formula from a note', async ({ page }) => {
 
 test('sharing counts as a backup only when it goes through', async ({ page }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as { cancel: boolean; shared: string[] }
-    w.cancel = true; w.shared = []
+    const w = window as unknown as { cancel: boolean; asked: number; shared: string[] }
+    w.cancel = true; w.asked = 0; w.shared = []
     navigator.canShare = () => true
-    navigator.share = async d => { if (w.cancel) throw new DOMException('no', 'AbortError'); w.shared.push(d!.files![0]!.name) }
+    navigator.share = async d => { w.asked++; if (w.cancel) throw new DOMException('no', 'AbortError'); w.shared.push(d!.files![0]!.name) }
   })
   await openApp(page, 'more/backup', data())
   await page.getByRole('button', { name: 'Share backup' }).click()
+  // the file is read first, so wait for the phone to be asked before changing its mind
+  await expect.poll(() => page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(1)
   await page.evaluate(() => { (window as unknown as { cancel: boolean }).cancel = false })
   expect((await saved<Settings>(page, 'settings'))[0]!.lastBackupAt).toBe(0)
   await page.getByRole('button', { name: 'Share backup' }).click()
@@ -139,16 +141,12 @@ test('the backup reminder needs an old backup and ten newer sets', async ({ page
   await expect(page.getByRole('region', { name: 'Backup reminder' })).toHaveCount(0)
 })
 
-test('settings and equipment are saved', async ({ page }) => {
+test('settings are saved', async ({ page }) => {
   await openApp(page, 'more/settings')
-  await page.getByRole('button', { name: 'lb', exact: true }).click()
   await page.getByRole('button', { name: 'Light' }).click()
   await page.getByRole('group', { name: 'Automatic rest' }).getByRole('button', { name: 'Off' }).click()
   await page.getByRole('button', { name: 'Rest seconds: more' }).click()
-  await expect.poll(() => saved<Settings>(page, 'settings')).toMatchObject([{ units: 'lb', theme: 'light', autoRest: false, restSec: 105 }])
-  await page.goto('#/more/equipment')
-  await page.getByRole('checkbox', { name: 'Gym rings' }).check()
-  await expect.poll(async () => (await saved<Settings>(page, 'settings'))[0]!.equipment).toEqual(['floor', 'wall', 'rings'])
+  await expect.poll(() => saved<Settings>(page, 'settings')).toMatchObject([{ theme: 'light', autoRest: false, restSec: 105 }])
 })
 
 test('clips can be saved for a program and cleared, and YouTube is said to be left out', async ({ page }) => {
@@ -207,7 +205,7 @@ test('a running workout blocks erase, restore and a new starting point', async (
 for (const theme of ['dark', 'light'] as const) test(`every More page is readable and reachable, ${theme}`, async ({ page }) => {
   await openApp(page, 'more', { ...data(), settings: { theme } })
   await expect(page.getByRole('heading', { name: 'More' })).toBeVisible(); await looksRight(page)
-  for (const [name, title] of [['settings', 'Settings'], ['equipment', 'My equipment'], ['baseline', 'Check my starting point again'], ['backup', 'Backup and export'], ['storage', 'Storage and offline'], ['privacy', 'Privacy'], ['safety', 'Safety'], ['about', 'About'], ['erase', 'Erase everything']] as const) {
+  for (const [name, title] of [['settings', 'Settings'], ['baseline', 'Check my starting point again'], ['backup', 'Backup and export'], ['storage', 'Storage and offline'], ['privacy', 'Privacy'], ['safety', 'Safety'], ['about', 'About'], ['erase', 'Erase everything']] as const) {
     await page.goto(`#/more/${name}`); await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible(); await looksRight(page)
   }
 })

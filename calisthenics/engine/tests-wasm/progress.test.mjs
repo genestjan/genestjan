@@ -19,7 +19,7 @@ test('progress.summary adds up a day', () => {
 
 test('progress.suggest follows the table', () => {
   const early = [{ exerciseId: 'push-up', state: 'Training', atMs: 1, reason: 'User' }]
-  const ask = (logs, checkIn = null, overrides = early) => engine.call('progress.suggest', { nodes, logs, overrides, equipment: [], exerciseId: 'push-up', checkIn, today: '2026-03-04' })
+  const ask = (logs, checkIn = null, overrides = early) => engine.call('progress.suggest', { nodes, logs, overrides, exerciseId: 'push-up', checkIn, today: '2026-03-04' })
   assert.deepEqual(ask([], null, []), { action: 'EasierFirst', reason: 'Locked', exerciseId: 'wall-push-up', sets: 3, target: 9, measure: 'Reps', tempo: null, lastValues: [] })
   assert.deepEqual(ask([]), { action: 'Start', reason: 'NoHistory', exerciseId: 'push-up', sets: 3, target: 8, measure: 'Reps', tempo: null, lastValues: [] })
   assert.deepEqual(ask(three({ value: 9 })), { action: 'AddReps', reason: 'AllSetsMet', exerciseId: 'push-up', sets: 3, target: 10, measure: 'Reps', tempo: null, lastValues: [9, 9, 9] })
@@ -29,13 +29,13 @@ test('progress.suggest follows the table', () => {
 
 test('a tempo that starts with the way up survives planning, stepping, swapping and a backup', () => {
   const tempo = { down: 3, pause: 1, up: 2, top: 0, upFirst: true }
-  const item = { exerciseId: 'pull-up', measure: 'Reps', target: 5, perSide: false, tempo, restSec: 0 }
-  const day = { name: 'Pull', blocks: [{ kind: 'Straight', rounds: 2, durationSec: 0, workSec: 0, restSec: 0, items: [item] }] }
+  const item = { exerciseId: 'superman-pull', measure: 'Reps', target: 5, perSide: false, tempo, restSec: 0 }
+  const day = { name: 'Back', blocks: [{ kind: 'Straight', rounds: 2, durationSec: 0, workSec: 0, restSec: 0, items: [item] }] }
   let { session } = engine.call('session.plan', { day })
   assert.deepEqual(session.steps[0].tempo, tempo)
   assert.equal(session.steps[0].repMs, 6000)
   assert.deepEqual(session.steps[0].cues, [{ atMs: 0, sound: 'Up' }, { atMs: 2000, sound: 'Down' }, { atMs: 5000, sound: 'Pause' }])
-  for (const event of ['Start', { Swap: { exerciseId: 'chin-up', measure: 'Reps', target: 4, perSide: false, tempo } }]) session = engine.call('session.step', { session, event, nowMs: 1000 }).session
+  for (const event of ['Start', { Swap: { exerciseId: 'superman-hold', measure: 'Reps', target: 4, perSide: false, tempo } }]) session = engine.call('session.step', { session, event, nowMs: 1000 }).session
   assert.deepEqual(session.steps[0].tempo, tempo)
   assert.equal(session.steps[0].cues[0].sound, 'Up')
 
@@ -44,13 +44,13 @@ test('a tempo that starts with the way up survives planning, stepping, swapping 
   const old = engine.call('session.step', { session, event: 'Done', nowMs: 2000 }).session
   assert.equal(old.steps[0].tempo.upFirst, false)
 
-  const routine = { id: 'r', name: 'R', goal: '', level: 1, daysPerWeek: 1, equipment: [], days: [day] }
+  const routine = { id: 'r', name: 'R', goal: '', level: 1, daysPerWeek: 1, days: [day] }
   const file = { app: 'calisthenics', schemaVersion: 1, exportedAt: 1, data: { settings: [], sets: [set({ tempo })], sessions: [], routines: [routine], favourites: [], overrides: [], checkins: [] } }
   const { backup } = engine.call('backup.check', { text: JSON.stringify(file) })
   assert.deepEqual(backup.data.sets[0].tempo, tempo)
   assert.deepEqual(backup.data.routines[0].days[0].blocks[0].items[0].tempo, tempo)
 
-  const next = engine.call('progress.suggest', { nodes, logs: three({ exerciseId: 'diamond-push-up', tempo }), overrides: nodes.filter(n => n.requires.includes('diamond-push-up')).map(n => ({ exerciseId: n.id, state: 'Mastered', atMs: 1, reason: 'User' })), equipment: [], exerciseId: 'diamond-push-up', checkIn: null, today: '2026-03-04' })
+  const next = engine.call('progress.suggest', { nodes, logs: three({ exerciseId: 'diamond-push-up', tempo }), overrides: nodes.filter(n => n.requires.includes('diamond-push-up')).map(n => ({ exerciseId: n.id, state: 'Mastered', atMs: 1, reason: 'User' })), exerciseId: 'diamond-push-up', checkIn: null, today: '2026-03-04' })
   assert.deepEqual([next.action, next.tempo], ['AddTempo', { down: 3, pause: 1, up: 1, top: 0, upFirst: true }])
 })
 
@@ -58,7 +58,7 @@ const dayAfter = n => new Date(Date.UTC(2026, 0, 5) + n * 86_400_000).toISOStrin
 
 test('following the advice for 14 weeks gives one deload, six normal weeks, then the next one', () => {
   const overrides = [{ exerciseId: 'push-up', state: 'Training', atMs: 1, reason: 'Baseline' }]
-  const ask = (logs, exerciseId, today) => engine.call('progress.suggest', { nodes, logs, overrides, equipment: [], exerciseId, checkIn: null, today })
+  const ask = (logs, exerciseId, today) => engine.call('progress.suggest', { nodes, logs, overrides, exerciseId, checkIn: null, today })
   const logs = [], deloads = []
   let current = 'push-up'
   for (let week = 1; week <= 14; week++) for (const offset of [0, 2, 4]) {
@@ -72,15 +72,14 @@ test('following the advice for 14 weeks gives one deload, six normal weeks, then
 })
 
 test('the easier step is never one already mastered, whatever is mastered below a locked exercise', () => {
-  const equipment = [...new Set(nodes.flatMap(n => n.equipment))]
   let asked = 0
-  for (const x of nodes) for (let mask = 0; mask < 2 ** x.requires.length; mask++) for (const gear of [equipment, []]) {
+  for (const x of nodes) for (let mask = 0; mask < 2 ** x.requires.length; mask++) {
     const overrides = x.requires.filter((_, i) => mask & (1 << i)).map(exerciseId => ({ exerciseId, state: 'Mastered', atMs: 1, reason: 'User' }))
-    const s = engine.call('progress.suggest', { nodes, logs: [], overrides, equipment: gear, exerciseId: x.id, checkIn: null, today: '2026-03-02' })
+    const s = engine.call('progress.suggest', { nodes, logs: [], overrides, exerciseId: x.id, checkIn: null, today: '2026-03-02' })
     if (s.action !== 'EasierFirst') continue
     asked++
-    const step = engine.call('tree.states', { nodes, logs: [], overrides, equipment: gear }).states.find(q => q.id === s.exerciseId)
-    assert.deepEqual([step.state, step.available], ['Training', true], `${x.id} with ${overrides.map(o => o.exerciseId)} names ${s.exerciseId}`)
+    const step = engine.call('tree.states', { nodes, logs: [], overrides }).states.find(q => q.id === s.exerciseId)
+    assert.equal(step.state, 'Training', `${x.id} with ${overrides.map(o => o.exerciseId)} names ${s.exerciseId}`)
   }
   assert.ok(asked > 50)
 })

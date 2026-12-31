@@ -61,7 +61,7 @@ export function toProgram(d: Draft): Program {
   const days = d.days.map(toDay), nodes = days.flatMap(x => x.blocks.flatMap(b => b.items.map(i => node(i.exerciseId))))
   return {
     id: d.id, name: d.name.trim(), goal: d.goal, level: Math.max(1, ...nodes.map(n => n?.level ?? 1)), daysPerWeek: d.daysPerWeek || Math.min(7, days.length),
-    equipment: [...new Set(nodes.flatMap(n => n?.equipment ?? []))].filter(e => e !== 'floor' && e !== 'wall'), days,
+    days,
   }
 }
 export const moved = <T>(list: T[], i: number, by: number) => { const j = i + by; if (j < 0 || j >= list.length) return list; const next = list.slice(); [next[i], next[j]] = [next[j]!, next[i]!]; return next }

@@ -5,7 +5,7 @@ namespace engine
 const MAX_PROBLEMS: u64 = 200
 
 @derive(std.Json)
-pub struct Program { id: str, name: str, goal: str, level: u64, daysPerWeek: u64, equipment: Vec<str>, days: Vec<Day> }
+pub struct Program { id: str, name: str, goal: str, level: u64, daysPerWeek: u64, days: Vec<Day> }
 
 @derive(std.Json)
 pub struct ContentReq { exercises: Vec<Node>, programs: Vec<Program> }

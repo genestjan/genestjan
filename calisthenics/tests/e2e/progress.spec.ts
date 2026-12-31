@@ -8,19 +8,19 @@ const session = (id: string, programId: string, dayIndex: number, day: string, s
   ({ id, programId, dayIndex, day, startedAtMs: Date.parse(`${day}T09:00:00`), endedAtMs: Date.parse(`${day}T09:30:00`), status, note: '' })
 /** Three sets of one exercise in one session. */
 const three = (value: number, day: string, exerciseId = 'push-up', sessionId = `s-${day}`): SetLog[] => [0, 1, 2].map(i => aSet(exerciseId, value, day, { sessionId, atMs: Date.parse(`${day}T09:0${i}:00`) }))
-const routine: Program = { id: 'mine', name: 'My push', goal: '', level: 1, daysPerWeek: 1, equipment: [], days: [{ name: 'Press', blocks: [{ kind: 'Straight', rounds: 3, durationSec: 0, workSec: 0, restSec: 0, items: [{ exerciseId: 'push-up', measure: 'Reps', target: 10, perSide: false, tempo: null, restSec: 60 }] }] }] }
+const routine: Program = { id: 'mine', name: 'My push', goal: '', level: 1, daysPerWeek: 1, days: [{ name: 'Press', blocks: [{ kind: 'Straight', rounds: 3, durationSec: 0, workSec: 0, restSec: 0, items: [{ exerciseId: 'push-up', measure: 'Reps', target: 10, perSide: false, tempo: null, restSec: 60 }] }] }] }
 
 test.beforeEach(async ({ page }) => { await page.clock.install({ time: now }) })
 
 test('the next workout is the day after the last one, and a stopped day is offered again', async ({ page }) => {
-  await openApp(page, '', { sets: three(5, '2026-12-28', 'dip', 'a'), sessions: [session('a', 'push-pull-legs', 0, '2026-12-28')], settings: { equipment: ['floor', 'wall', 'pull-up-bar', 'dip-bars'] } })
+  await openApp(page, '', { sets: three(5, '2026-12-28', 'crab-dip', 'a'), sessions: [session('a', 'push-pull-legs', 0, '2026-12-28')] })
   await expect(page.getByRole('heading', { name: 'Good morning' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Push, Pull, Legs: Pull' })).toBeVisible()
-  const start = page.getByRole('button', { name: 'Start Pull', exact: true })
+  await expect(page.getByRole('heading', { name: 'Push, Back, Legs: Back' })).toBeVisible()
+  const start = page.getByRole('button', { name: 'Start Back', exact: true })
   expect((await start.boundingBox())!.y).toBeGreaterThan(844 * 2 / 3)
 
-  await openApp(page, '', { sets: three(5, '2026-12-29', 'dip', 'b'), sessions: [session('b', 'push-pull-legs', 2, '2026-12-29', 'Stopped')] })
-  await expect(page.getByRole('heading', { name: 'Push, Pull, Legs: Legs' })).toBeVisible()
+  await openApp(page, '', { sets: three(5, '2026-12-29', 'crab-dip', 'b'), sessions: [session('b', 'push-pull-legs', 2, '2026-12-29', 'Stopped')] })
+  await expect(page.getByRole('heading', { name: 'Push, Back, Legs: Legs' })).toBeVisible()
 })
 
 test('a day is fitted to the last session, says what changed, and can be put back', async ({ page }) => {
@@ -41,13 +41,12 @@ test('a day is fitted to the last session, says what changed, and can be put bac
   expect(await saved(page, 'routines')).toEqual([routine])
 })
 
-test('choosing a program shows what it needs and puts it next', async ({ page }) => {
+test('choosing a program shows its details and puts it next', async ({ page }) => {
   await openApp(page, '')
-  await expect(page.getByRole('heading', { name: 'Minimalist 20 Minutes: Every minute' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Absolute Beginner Full Body: Day A' })).toBeVisible()
   await page.getByRole('link', { name: 'Choose a programme' }).click()
-  await expect(page.getByRole('button', { name: /^Choose / })).toHaveCount(5)
-  const ppl = region(page, 'Push, Pull, Legs')
-  await expect(ppl).toContainText('You do not have: dip bars, pull-up bar.')
+  await expect(page.getByRole('button', { name: /^Choose / })).toHaveCount(6)
+  const ppl = region(page, 'Push, Back, Legs')
   await expect(ppl).toContainText(/about \d+( to \d+)? min/)
   await looksRight(page)
   await page.getByRole('button', { name: 'Choose Core and Mobility' }).click()

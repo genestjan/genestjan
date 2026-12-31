@@ -25,12 +25,12 @@ Never edit `content/media.json` or `docs/VIDEO_SOURCES_MANIFEST.md` by hand: the
 
 ## Add an exercise
 
-1. Add its row to `content/progressions.json`: id, name, category, level, equipment, measure, mastery target, what it needs first.
+1. Add its row to `content/progressions.json`: id, name, category, level, measure, mastery target, what it needs first. It must work with a floor and a wall and nothing else.
 2. Add its coaching page to the matching file in `content/exercises/`. The shared fields must be identical to step 1; the check compares them.
-3. Set `upFirst` in its tempo if the movement starts by going up, such as a pull-up.
-4. Add an online video and, if there is an open one, a drawing (steps above).
+3. Set `upFirst` in its tempo if the movement starts by going up, such as a bridge.
+4. A video and a drawing are optional. Add one only if it is real and shows no tools (steps above); never invent a video id.
 5. Add new sources to `LICENSES_AND_ATTRIBUTIONS.md`.
-6. `npm run test:content`. It catches unknown ids, loops in the tree, missing pages and missing videos.
+6. `npm run test:content`. It catches unknown ids, loops in the tree and missing pages.
 7. Look at it in the library, on its own page and in the tree at phone size.
 8. Hard skills need a qualified coach's look before release.
 

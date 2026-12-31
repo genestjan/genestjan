@@ -56,7 +56,7 @@ const GAME: Record<Quest['id'], (q: Quest) => string> = {
   'eight-sets': q => `Finish ${q.goal} sets`, 'weak-link': q => `Weak link: ${q.goal} ${CATEGORY[q.category ?? 'push'].toLowerCase()} sets`, effort: q => `Rate how hard ${q.goal} sets felt`,
   'three-days': q => `Train on ${q.goal} days`, 'all-round': () => 'Train every part of your body', record: () => 'Beat one of your records', volume: q => `Do ${q.goal} reps`, hold: q => `Hold for ${q.goal} seconds`,
 }
-export const CATEGORY: Record<Category, string> = { push: 'Push', pull: 'Pull', legs: 'Legs', core: 'Core', skill: 'Skill', mobility: 'Mobility' }
+export const CATEGORY: Record<Category, string> = { push: 'Push', pull: 'Back', legs: 'Legs', core: 'Core', skill: 'Skill', mobility: 'Mobility', fight: 'Fight' }
 export const questText = (q: Quest) => GAME[q.id](q)
 /** One quest. With an address it is a link to the place where it can be done. */
 export function QuestRow({ q, to }: { q: Quest; to?: string }) {
@@ -68,8 +68,8 @@ export function Art({ id, class: name = 'art' }: { id: string; class?: string })
   const m = offlineClip(id), src = m?.poster ?? (m?.type === 'drawing' ? m.source : null)
   return src ? <img class={name} src={`${import.meta.env.BASE_URL}${src}`} alt="" decoding="async" /> : null
 }
-const POINTS: [Category, number, number][] = (['push', 'pull', 'core', 'mobility', 'legs', 'skill'] as const).map((c, i) => { const a = -Math.PI / 2 + i * Math.PI / 3; return [c, Math.cos(a), Math.sin(a)] })
-/** Six stats as a hexagon. The words beside the corners carry the numbers. */
+const POINTS: [Category, number, number][] = (['push', 'pull', 'core', 'mobility', 'legs', 'skill', 'fight'] as const).map((c, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 7; return [c, Math.cos(a), Math.sin(a)] })
+/** Seven stats as a heptagon. The words beside the corners carry the numbers. */
 export function StatHex({ stats }: { stats: Record<Category, number> }) {
   const top = Math.max(10, ...Object.values(stats)), web = (k: number) => POINTS.map(([, x, y]) => `${100 + x * 62 * k},${80 + y * 62 * k}`).join(' ')
   return <svg class="stats6" viewBox="0 0 200 160" role="img" aria-label={`Stats: ${POINTS.map(([c]) => `${CATEGORY[c]} ${stats[c]}`).join(', ')}`}>

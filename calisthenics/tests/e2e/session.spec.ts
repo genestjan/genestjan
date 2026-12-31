@@ -42,28 +42,26 @@ const tall = async (page: Page) => expect(await page.evaluate(() => [...document
 /** Lets the clock jump, as when a phone was asleep. */
 const jump = (page: Page, sec: number) => page.clock.fastForward(sec * 1000)
 
-test('pounds are converted exactly, the load carries on, and a set can be edited and deleted', async ({ page }) => {
-  await live(page, [block('Straight', [reps('push-up', 8, { restSec: 90 })], { rounds: 3 })], { settings: { units: 'lb' } })
+test('a set can be edited and deleted', async ({ page }) => {
+  await live(page, [block('Straight', [reps('push-up', 8, { restSec: 90 })], { rounds: 3 })])
   await tap(page, 'Complete set')
   await button(page, 'Edit last set').click()
   const sheet = page.getByRole('dialog')
-  await sheet.getByRole('button', { name: 'Weight', exact: true }).click()
-  await sheet.getByLabel('Added weight in lb').fill('25')
   await sheet.getByRole('button', { name: '3', exact: true }).click()
   await sheet.getByRole('button', { name: 'Broke down' }).click()
   await sheet.getByRole('button', { name: 'Reps saved: less' }).click()
   await sheet.getByLabel('Down').fill('3')
   await sheet.getByLabel('Note').fill('Left elbow <b>tight</b>')
   await expect(sheet.getByLabel('Note')).toHaveAttribute('maxlength', '500')
+  // every set is body weight: nothing asks for a weight or a band
+  await expect(sheet.getByRole('button', { name: /Weight|Band/ })).toHaveCount(0)
   await looksRight(page)
   await sheet.getByRole('button', { name: 'Close' }).click()
-  await expect.poll(async () => (await sets(page))[0]).toMatchObject({ id: 'sess:0:push-up', value: 7, rpe: 3, form: 'BrokeDown', note: 'Left elbow <b>tight</b>', load: { kind: 'Weight', amount: 25 * 0.45359237 }, tempo: { down: 3, pause: 0, up: 0, top: 0 } })
+  await expect.poll(async () => (await sets(page))[0]).toMatchObject({ id: 'sess:0:push-up', value: 7, rpe: 3, form: 'BrokeDown', note: 'Left elbow <b>tight</b>', load: { kind: 'None', amount: 0 }, tempo: { down: 3, pause: 0, up: 0, top: 0 } })
   await tap(page, 'Skip')
-  await expect(page.getByText('With 25 lb added weight')).toBeVisible()
   await tap(page, 'Complete set')
-  await expect.poll(async () => (await sets(page))[1]?.load).toEqual({ kind: 'Weight', amount: 25 * 0.45359237 })
+  await expect.poll(async () => (await sets(page))[1]?.load).toEqual({ kind: 'None', amount: 0 })
   await button(page, 'Edit last set').click()
-  await expect(sheet.getByLabel('Added weight in lb')).toHaveValue('25')
   await sheet.getByRole('button', { name: 'Delete set' }).click()
   await expect.poll(async () => (await sets(page)).length).toBe(1)
 })
@@ -85,15 +83,15 @@ test('a double tap logs one set and does not skip the rest, and going back never
 })
 
 test('supersets and circuits show the round and what comes next', async ({ page }) => {
-  await live(page, [block('Superset', [reps('push-up'), reps('inverted-row')], { restSec: 60 }), block('Circuit', [reps('squat'), reps('push-up')], { restSec: 30 })])
+  await live(page, [block('Superset', [reps('push-up'), reps('prone-y-raise')], { restSec: 60 }), block('Circuit', [reps('squat'), reps('push-up')], { restSec: 30 })])
   await expect(page.getByText('Round 1 of 2')).toBeVisible()
-  await expect(page.getByText('Then Inverted row')).toBeVisible()
-  await tap(page, 'Complete set'); await expect(heading(page, 'Inverted row')).toBeVisible()
+  await expect(page.getByText('Then Prone Y raise')).toBeVisible()
+  await tap(page, 'Complete set'); await expect(heading(page, 'Prone Y raise')).toBeVisible()
   await tap(page, 'Complete set'); await expect(heading(page, 'Rest')).toBeVisible()
   await expect(page.getByText('Round 2 of 2. Next: Full push-up, 8 reps')).toBeVisible()
   await page.reload(); await expect(timer(page)).toBeVisible()
   await jump(page, 61); await expect(page.getByText('Round 2 of 2')).toBeVisible()
-  expect(await values(page)).toEqual(['push-up 8', 'inverted-row 8'])
+  expect(await values(page)).toEqual(['push-up 8', 'prone-y-raise 8'])
 })
 
 test('an EMOM keeps its minute after Done, logs reps, and a missed minute logs nothing', async ({ page }) => {
@@ -230,8 +228,8 @@ test('with automatic rest off, a hold waits to be started instead of logging its
   await expect.poll(() => values(page)).toEqual(['plank 20', 'plank 20'])
 })
 
-test('a tempo added to a pull-up set keeps the way up first', async ({ page }) => {
-  await live(page, [block('Straight', [reps('pull-up', 5, { restSec: 90 })])])
+test('a tempo added to a set that starts by going up keeps the way up first', async ({ page }) => {
+  await live(page, [block('Straight', [reps('prone-y-raise', 5, { restSec: 90 })])])
   await tap(page, 'Complete set')
   await button(page, 'Edit last set').click()
   await page.getByRole('dialog').getByLabel('Up').fill('2')
@@ -322,7 +320,7 @@ test('the tempo line follows the rep and one region announces steps and ten seco
 })
 
 test('a rep that starts by going up is shown that way round', async ({ page }) => {
-  await live(page, [block('Straight', [reps('pull-up', 5, { tempo: { down: 2, pause: 0, up: 1, top: 1, upFirst: true } })])])
+  await live(page, [block('Straight', [reps('prone-y-raise', 5, { tempo: { down: 2, pause: 0, up: 1, top: 1, upFirst: true } })])])
   await expect(page.getByRole('group', { name: 'Tempo' }).locator('span')).toHaveText([/Up/, /Top/, /Down/])
 })
 
@@ -477,7 +475,7 @@ test('a set that cannot be saved keeps the workout on its step', async ({ page }
   await expect.poll(() => values(page)).toEqual(['push-up 8'])
 })
 
-const morning: Program = { id: 'r1', name: 'Mornings', goal: '', level: 1, daysPerWeek: 1, equipment: [], days: [{ name: 'Day 1', blocks: [block('Straight', [reps('squat')])] }] }
+const morning: Program = { id: 'r1', name: 'Mornings', goal: '', level: 1, daysPerWeek: 1, days: [{ name: 'Day 1', blocks: [block('Straight', [reps('squat')])] }] }
 /** A second tab on the same workout. `deaf` takes away the message between tabs, leaving only the check made on saving. */
 async function secondTab(page: Page, hash: string) {
   const other = await page.context().newPage()
@@ -523,11 +521,11 @@ for (const deaf of [false, true]) test(`after erasing in one tab, another cannot
   await openApp(page, 'more/erase', { sets: [aSet('push-up', 8, '2026-12-29')] })
   const other = await context.newPage()
   await other.goto('#/more/settings')
-  await expect(other.getByRole('button', { name: 'lb', exact: true })).toBeVisible()
+  await expect(other.getByRole('button', { name: 'Light', exact: true })).toBeVisible()
   await page.getByLabel('Type ERASE to confirm').fill('ERASE')
   await button(page, 'Erase everything').click()
   await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible()
-  if (deaf) await button(other, 'lb').click()
+  if (deaf) await button(other, 'Light').click()
   await expect(other.getByRole('button', { name: 'Get started' })).toBeVisible()
   expect(await saved(page, 'settings')).toEqual([])
   expect(await saved(page, 'sets')).toEqual([])
@@ -535,9 +533,9 @@ for (const deaf of [false, true]) test(`after erasing in one tab, another cannot
 
 test('two quick setting changes both stick', async ({ page }) => {
   await openApp(page, 'more/settings')
-  await expect(button(page, 'lb')).toBeVisible()
-  await page.evaluate(() => { for (const [group, label] of [['Weight units', 'lb'], ['Automatic rest', 'Off']]) [...document.querySelectorAll('fieldset')].find(f => f.querySelector('legend')!.textContent === group)!.querySelectorAll('button').forEach(b => { if (b.textContent === label) b.click() }) })
-  await expect.poll(async () => (await saved<Settings>(page, 'settings'))[0]).toMatchObject({ units: 'lb', autoRest: false })
+  await expect(button(page, 'Light')).toBeVisible()
+  await page.evaluate(() => { for (const [group, label] of [['Theme', 'Light'], ['Automatic rest', 'Off']]) [...document.querySelectorAll('fieldset')].find(f => f.querySelector('legend')!.textContent === group)!.querySelectorAll('button').forEach(b => { if (b.textContent === label) b.click() }) })
+  await expect.poll(async () => (await saved<Settings>(page, 'settings'))[0]).toMatchObject({ theme: 'light', autoRest: false })
 })
 
 test('a restore does not delete a workout running in another tab', async ({ page, context }) => {

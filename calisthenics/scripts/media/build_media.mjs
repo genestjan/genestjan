@@ -12,13 +12,16 @@ const nodes = JSON.parse(readFileSync(join(root, 'content/progressions.json'), '
 const videos = JSON.parse(readFileSync(join(root, 'docs/research/youtube_verified.json'), 'utf8')).exercises
 
 // ---------- online videos: the name used in the research file, and which candidate (0 = first) ----------
-const RENAMED = { 'push-up': 'full push-up', dip: 'dips', 'scapular-pull': 'scapular pull', 'hanging-knee-raise': 'knee raise', 'hanging-leg-raise': 'leg raise', 'l-sit': 'full L-sit', squat: 'squat', 'pistol-squat': 'full pistol squat', 'single-leg-glute-bridge': 'single-leg bridge', 'frog-stand': 'crow / frog stand', 'shoulder-dislocate': 'shoulder dislocates', 'ankle-dorsiflexion': 'ankle dorsiflexion' }
+const RENAMED = { 'push-up': 'full push-up', 'l-sit': 'full L-sit', squat: 'squat', 'pistol-squat': 'full pistol squat', 'single-leg-glute-bridge': 'single-leg bridge', 'frog-stand': 'crow / frog stand', 'ankle-dorsiflexion': 'ankle dorsiflexion' }
 /** Where a later candidate is about exactly this exercise, or is the shorter clip, going by its title. */
-const PICK = { 'archer-pull-up': 1, 'hollow-hold': 1, 'pistol-squat': 1, 'nordic-curl': 1, 'wall-handstand': 1, 'frog-stand': 1, 'back-lever': 1, 'tuck-planche': 1, 'human-flag': 1, 'skin-the-cat': 1 }
+const PICK = { 'hollow-hold': 1, 'pistol-squat': 1, 'wall-handstand': 1, 'frog-stand': 1 }
+/** Their researched videos were chosen for a version that used equipment, so they are not used. */
+const NO_VIDEO = ['tuck-l-sit', 'tuck-planche', 'assisted-pistol-squat']
 const plain = s => s.replace(/[\u2013\u2014]/g, '-')
 function youtube(n) {
   const name = RENAMED[n.id] ?? n.name, found = videos.find(v => v.exercise.toLowerCase() === name.toLowerCase())
-  if (!found) throw new Error(`no video list for ${n.id}`)
+  // a real video is optional: most moves have none
+  if (!found || NO_VIDEO.includes(n.id)) return null
   const c = found.candidates[PICK[n.id] ?? 0]
   // The research file has no channel for this one; this is what oEmbed answered on 2026-12-30.
   const channelUrl = c.videoId === 'foJ5wVhF7hc' ? 'https://www.youtube.com/@Calixpert' : c.channelUrl
@@ -29,40 +32,26 @@ function youtube(n) {
 // ---------- offline: clips (CC BY 4.0) ----------
 const CC_BY = { author: 'Robin Jüngerich', authorUrl: 'https://github.com/RobinJue/free-exercise-animations', licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/', attribution: '© 2026 Robin Jüngerich · Exercise Animations · CC BY 4.0', changes: 'Converted from GIF to MP4' }
 const LOOPS = {
-  'push-up': 'chest/chest_push-up_body-weight', 'hanging-leg-raise': 'core/core_hanging-leg-raise_body-weight',
-  'glute-bridge': 'legs/legs_glute-bridge_body-weight', 'single-leg-glute-bridge': 'legs/legs_single-leg-bridge-with-outstretched-leg_body-weight',
+  'push-up': 'chest/chest_push-up_body-weight', 'glute-bridge': 'legs/legs_glute-bridge_body-weight', 'single-leg-glute-bridge': 'legs/legs_single-leg-bridge-with-outstretched-leg_body-weight',
 }
 
 // ---------- offline: drawings (CC BY-SA 4.0) ----------
 // Workout Guide: folder and the frames to show, in the order of the movement. One number = a hold.
 const WG = {
-  'wall-push-up': [1, 3], 'incline-push-up': [1, 3], 'knee-push-up': [3, 1], 'diamond-push-up': [3, 1], 'decline-push-up': [3, 1], 'pike-push-up': [3, 1], 'wall-handstand-push-up': [3, 1],
-  'dead-hang': [1], 'negative-pull-up': [3, 1], 'chin-up': [3, 1], 'pull-up': [3, 1], plank: [1], 'hollow-hold': [1, 0, 'hollow-body-hold'], 'dead-bug': [3, 1], 'hanging-knee-raise': [3, 1],
-  'l-sit': [1, 0, 'l-sit-hold'], 'dragon-flag': [3, 1], squat: [3, 1, 'bodyweight-squat'], lunge: [3, 1, 'forward-lunge'], 'assisted-pistol-squat': [3, 1], 'pistol-squat': [3, 1], 'calf-raise': [3, 1],
-  'scapular-push-up': [1, 2], 'band-pull-apart': [3, 1], 'cat-cow': [1, 3, 'cat-cow-stretch'],
+  'wall-push-up': [1, 3], 'knee-push-up': [3, 1], 'diamond-push-up': [3, 1], 'pike-push-up': [3, 1], 'wall-handstand-push-up': [3, 1],
+  plank: [1], 'hollow-hold': [1, 0, 'hollow-body-hold'], 'dead-bug': [3, 1], squat: [3, 1, 'bodyweight-squat'], lunge: [3, 1, 'forward-lunge'], 'pistol-squat': [3, 1],
+  'scapular-push-up': [1, 2], 'cat-cow': [1, 3, 'cat-cow-stretch'],
 }
 // Open Exercise Art: drawing names, and a title where the drawing shows only part of the movement.
 // No frog stand: both drawings in the collection have straight arms, and our steps say to bend them.
 const OEA = {
-  'archer-push-up': ['archer-push-up'], 'one-arm-push-up': ['one-arm-push-up'], dip: ['dip'], 'scapular-pull': ['scapular-pull', 'the straight-arm hang'], 'inverted-row': ['inverted-row'],
-  'archer-pull-up': ['archer-pull-up'], 'muscle-up': ['muscle-up', 'the finishing position'], 'side-plank': ['side-plank'], 'toes-to-bar': ['toes-to-bar'], 'tuck-l-sit': ['tuck-l-sit'],
-  'bulgarian-split-squat': ['bulgarian-split-squat'], 'nordic-curl': [['nordic-curl', 'nordic-negative']], 'wall-handstand': ['wall-handstand'],
-  'tuck-front-lever': ['tuck-front-lever'], 'skin-the-cat': ['skin-the-cat', 'one point of the turn'], 'tuck-back-lever': ['tuck-back-lever'], 'back-lever': ['back-lever'],
-  'tuck-human-flag': ['tuck-human-flag'], 'human-flag': ['human-flag'], 'wrist-prep': ['wrist-prep', 'one kneeling wrist stretch'], 'wrist-extensor-lowering': ['wrist-extension', 'the seated position'],
-  'deep-squat-hold': ['deep-squat-hold'], 'ankle-dorsiflexion': ['knee-to-wall-dorsiflexion'],
+  'archer-push-up': ['archer-push-up'], 'one-arm-push-up': ['one-arm-push-up'], 'side-plank': ['side-plank'], 'wall-handstand': ['wall-handstand'],
+  'wrist-prep': ['wrist-prep', 'one kneeling wrist stretch'], 'deep-squat-hold': ['deep-squat-hold'], 'ankle-dorsiflexion': ['knee-to-wall-dorsiflexion'],
 }
 /** Shown under a picture that differs from the written steps. */
-const RINGS = 'The picture shows a straight bar. Do this on rings, as the steps say.'
 const NOTES = {
-  'skin-the-cat': RINGS,
-  'tuck-back-lever': RINGS,
-  'back-lever': RINGS,
-  'dragon-flag': 'The picture shows a stand. Lie on a bench and hold it behind your head, as the steps say.',
-  'nordic-curl': 'The picture starts with the arms crossed. Keep your hands free and in front of your chest, ready to catch yourself.',
-  'tuck-front-lever': 'In the picture the thighs point up, away from the chest. Hold your knees close to your chest, as the steps say.',
-  'wrist-extensor-lowering': 'The picture shows two dumbbells. Use one weight, and help it up with your other hand.',
   'cat-cow': 'The picture shows the cat first, then the cow. The steps start with the cow.',
-  'wall-handstand-push-up': 'The picture is drawn from behind and has no mat. Face the wall, chest towards it, and use a mat, as the steps say.',
+  'wall-handstand-push-up': 'The picture is drawn from behind. Face the wall, chest towards it, as the steps say.',
 }
 const INK = '#14161d' // drawn dark on the light tile, in both themes
 function shapes(file) {
@@ -155,11 +144,14 @@ ${readFileSync(join(art, 'Open-Exercise-Art/LICENSE-ARTWORK.md'), 'utf8').replac
 const cell = t => t.replaceAll('|', '\\|').replaceAll('[', '\\[').replaceAll(']', '\\]')
 const rows = nodes.map(n => {
   const v = media.find(m => m.exerciseId === n.id && m.type === 'embed-iframe'), o = media.find(m => m.exerciseId === n.id && m.type !== 'embed-iframe')
-  return `| ${n.name} | [${cell(v.title)}](https://www.youtube.com/watch?v=${v.source}) | [${cell(v.author)}](${v.authorUrl}) | ${o ? (o.type === 'drawing' ? `drawing (${o.author.startsWith('Alex') ? 'Open Exercise Art' : 'Workout Guide'})` : 'loop (Exercise Animations)') : 'none: written steps'} |`
+  const video = v ? `[${cell(v.title)}](https://www.youtube.com/watch?v=${v.source}) | [${cell(v.author)}](${v.authorUrl})` : 'none | '
+  return `| ${n.name} | ${video} | ${o ? (o.type === 'drawing' ? `drawing (${o.author.startsWith('Alex') ? 'Open Exercise Art' : 'Workout Guide'})` : 'loop (Exercise Animations)') : 'none: written steps'} |`
 })
 writeFileSync(join(root, 'docs/VIDEO_SOURCES_MANIFEST.md'), `# Video and media sources
 
 Generated by \`scripts/media/build_media.mjs\` from \`content/media.json\`. Do not edit by hand.
+
+A video is optional: an exercise without one shows its drawing or only its written steps.
 
 **No person has watched any of these videos yet.** They were picked by title and channel, so the choice is provisional.
 Each one needs a human look (form, length, camera angle, age and region limits) before release; until then

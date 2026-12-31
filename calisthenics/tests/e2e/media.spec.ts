@@ -126,6 +126,19 @@ test.describe('our own media', () => {
     await expect(page.getByRole('alert')).toContainText('The written steps below still work.')
     await expect(page.locator('.media img, .media video')).toHaveCount(0)
   })
+
+  test('an exercise with no video and no drawing has no empty box, on its page or in a workout', async ({ page }) => {
+    await returning(page)
+    await page.goto('#/exercise/jab-cross')
+    await expect(page.getByRole('heading', { level: 1, name: 'Jab and cross' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Stay safe' })).toBeVisible()
+    await expect(page.locator('.media, .player')).toHaveCount(0)
+    await page.getByRole('button', { name: /^Start 3 x/ }).click()
+    await expect(page.getByText('Set 1 of 3')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Complete set' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Video', exact: true })).toHaveCount(0)
+    await expect(page.locator('.media, .player')).toHaveCount(0)
+  })
 })
 
 // ---------- the online player, against the stand-in ----------

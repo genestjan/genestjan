@@ -6,7 +6,7 @@ import * as db from './storage/db.ts'
 import { go } from './router.ts'
 import { forgetAll } from './screens/builder/keep.ts'
 
-export const defaults: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, equipment: ['floor', 'wall'], onboardedAt: 0, safetyAcceptedAt: 0, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '' }
+export const defaults: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, onboardedAt: 0, safetyAcceptedAt: 0, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '' }
 interface State extends Omit<BackupData, 'settings'> { settings: Settings; live: db.Live | null; problem: string | null; loads: number }
 export const state: State = { settings: defaults, sets: [], sessions: [], routines: [], favourites: [], overrides: [], checkins: [], live: null, problem: null, loads: 0 }
 
@@ -101,7 +101,7 @@ export async function eraseAll(): Promise<boolean> {
   return done
 }
 
-export const treeStates = (): Map<string, NodeState> => cached('tree', () => new Map(ask('tree.states', { nodes: NODES, logs: state.sets, overrides: state.overrides, equipment: state.settings.equipment }).states.map(s => [s.id, s])))
+export const treeStates = (): Map<string, NodeState> => cached('tree', () => new Map(ask('tree.states', { nodes: NODES, logs: state.sets, overrides: state.overrides }).states.map(s => [s.id, s])))
 
 // ---------- live session ----------
 /** True for the stored workout `id` if nobody else has written to it since this tab read it. */

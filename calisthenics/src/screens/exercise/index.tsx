@@ -5,10 +5,10 @@ import { NODES, exercise, nameOf, node } from '../../content.ts'
 import { unlockSound } from '../../device/index.ts'
 import { go, href } from '../../router.ts'
 import { ask, cached, dayOf, saveRoutine, startSession, state, toggleFavourite, treeStates, useApp } from '../../state.ts'
-import { CATEGORIES, StateTag, equipmentName } from '../../ui/Exercise.tsx'
+import { CATEGORIES, StateTag } from '../../ui/Exercise.tsx'
 import { Icon, Sheet, amount } from '../../ui/kit.tsx'
 import { ExerciseMedia } from '../../video/ExerciseMedia.tsx'
-import { Progress, TrainAnyway, lacking, needsKit, standard } from './shared.tsx'
+import { Progress, TrainAnyway, standard } from './shared.tsx'
 import { dayWords, reasonSentence, sessionsOf, setWords, tempoWords, type Past } from './words.ts'
 import './exercise.css'
 
@@ -21,11 +21,11 @@ function Fold({ title, open, children }: { title: string; open?: boolean; childr
 }
 
 const suggestion = (id: string): Suggestion => cached(`suggest:${id}:${dayOf()}`, () => ask('progress.suggest', {
-  nodes: NODES, logs: state.sets, overrides: state.overrides, equipment: state.settings.equipment, exerciseId: id, checkIn: state.checkins.find(c => c.day === dayOf()) ?? null, today: dayOf(),
+  nodes: NODES, logs: state.sets, overrides: state.overrides, exerciseId: id, checkIn: state.checkins.find(c => c.day === dayOf()) ?? null, today: dayOf(),
 }))
 const bestOf = (id: string) => cached(`summary:${dayOf()}`, () => ask('progress.summary', { nodes: NODES, logs: state.sets, today: dayOf() })).bests.find(b => b.exerciseId === id)
 
-/** The suggested seconds, in the exercise's own order: a pull-up still starts by going up. A hold has no tempo, and an exercise written without one gets none. */
+/** The suggested seconds, in the exercise's own order: a bridge still starts by going up. A hold has no tempo, and an exercise written without one gets none. */
 function slowed(e: Exercise, s: Suggestion, use: boolean): Tempo | null {
   if (e.measure === 'Seconds' || !e.tempo) return null
   return use && s.tempo ? { ...s.tempo, upFirst: !!e.tempo.upFirst } : e.tempo
@@ -58,7 +58,7 @@ function AddToWorkout({ e, plan, onClose }: { e: Exercise; plan: { sets: number;
 /** The session that came closest, scored by the engine one session at a time, so it agrees with the percent beside it. */
 const bestSession = (e: Exercise, past: Past[]): Past | undefined => cached(`best:${e.id}`, () => {
   const alone = { ...node(e.id)!, requires: [] }
-  const scored = past.map(p => ({ p, percent: ask('tree.states', { nodes: [alone], logs: p.sets, overrides: [], equipment: state.settings.equipment }).states[0]!.percent }))
+  const scored = past.map(p => ({ p, percent: ask('tree.states', { nodes: [alone], logs: p.sets, overrides: [] }).states[0]!.percent }))
   return scored.reduce<(typeof scored)[number] | undefined>((a, b) => (!a || b.percent > a.percent ? b : a), undefined)?.p
 })
 
@@ -75,7 +75,7 @@ function History({ e, past, percent }: { e: Exercise; past: Past[]; percent: num
     </section>
     <section class="panel" aria-label="Your history"><h2>Your history</h2>
       {!past.length ? <p class="soft">Your sets will show here after your first workout.</p> : <>
-        {best && <p class="pb"><span class="soft small">Personal best</span><b class="num">{amount(best.value, best.measure)}</b><span class="soft small">{best.weight > 0 ? `with ${best.weight} ${state.settings.units}, ` : ''}{dayWords(best.day)}</span></p>}
+        {best && <p class="pb"><span class="soft small">Personal best</span><b class="num">{amount(best.value, best.measure)}</b><span class="soft small">{dayWords(best.day)}</span></p>}
         <ul class="past">{past.slice(0, 3).map(p => <li key={p.id}><b>{dayWords(p.day)}</b><span>{p.sets.map(setWords).join(', ')}</span></li>)}</ul>
       </>}
     </section>
@@ -90,7 +90,7 @@ export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
     <p class="soft">The link may be old or mistyped. Every exercise is in the library.</p>
     <a class="btn main big" href={href('library')}>Open the library</a>
   </main>
-  const states = treeStates(), s = states.get(e.id)!, fav = app.favourites.some(f => f.id === id), kit = lacking(e)
+  const states = treeStates(), s = states.get(e.id)!, fav = app.favourites.some(f => f.id === id)
   const past = sessionsOf(app.sets, e.id), next = suggestion(e.id), plan = planFor(e, next)
   const start = () => { unlockSound(); void startSession({ name: e.name, blocks: [block(plan)] }) }
   const chips = (ids: string[], label: string) => ids.map(i => <a class="step" href={href('exercise', i)}><small class="soft">{label}</small><b>{nameOf(i)}</b><StateTag id={i} /></a>)
@@ -105,7 +105,7 @@ export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
     {s.state === 'Locked' && <section class="panel locked" aria-label="Locked">
       <h2><Icon name="lock" />Not unlocked yet</h2>
       <p>First master:</p>
-      <ul>{s.missing.map(m => <li key={m}><a href={href('exercise', m)}>{nameOf(m)}</a>: {standard(exercise(m)!)}.{needsKit(exercise(m)!) && ` It ${needsKit(exercise(m)!)}.`}</li>)}</ul>
+      <ul>{s.missing.map(m => <li key={m}><a href={href('exercise', m)}>{nameOf(m)}</a>: {standard(exercise(m)!)}.</li>)}</ul>
       <TrainAnyway id={e.id} s={s} />
     </section>}
     {s.state !== 'Locked' && <TrainAnyway id={e.id} s={s} />}
@@ -131,11 +131,9 @@ export default function ExerciseScreen({ id = 'push-up' }: { id?: string }) {
           {next.exerciseId !== e.id && <a class="btn" href={href('exercise', next.exerciseId)}>{nameOf(next.exerciseId)}<Icon name="next" /></a>}
         </section>
         <History e={e} past={past} percent={s.percent} />
-        <section class="panel"><h2>Muscles and equipment</h2>
+        <section class="panel"><h2>Muscles</h2>
           <p><b>Primary:</b> {e.muscles.primary.join(', ')}</p>
           {e.muscles.secondary.length > 0 && <p><b>Secondary:</b> {e.muscles.secondary.join(', ')}</p>}
-          <p><b>Equipment:</b> {e.equipment.map(equipmentName).join(', ')}</p>
-          {kit.length > 0 && <p class="nokit">You have not ticked {kit.join(', ')} in your equipment.</p>}
         </section>
         <section class="panel"><h2>Easier to harder</h2>
           <div class="strip">{chips(e.easier, 'Easier')}<span class="step here" aria-current="true"><small class="soft">This one</small><b>{e.name}</b><StateTag id={e.id} /></span>{chips(e.harder, 'Harder')}</div>

@@ -15,7 +15,7 @@ async function add(page: Page, n: number, exercise: string) {
   await expect(picker).toBeHidden()
 }
 const routine: Program = {
-  id: 'r1', name: 'Mornings', goal: '', level: 1, daysPerWeek: 1, equipment: [],
+  id: 'r1', name: 'Mornings', goal: '', level: 1, daysPerWeek: 1,
   days: [{ name: 'Day 1', blocks: [
     { kind: 'Straight', rounds: 2, durationSec: 0, workSec: 0, restSec: 0, items: [{ exerciseId: 'push-up', measure: 'Reps', target: 8, perSide: false, tempo: null, restSec: 60 }, { exerciseId: 'squat', measure: 'Reps', target: 10, perSide: false, tempo: null, restSec: 60 }] },
     { kind: 'Amrap', rounds: 1, durationSec: 300, workSec: 0, restSec: 0, items: [{ exerciseId: 'plank', measure: 'Seconds', target: 20, perSide: false, tempo: null, restSec: 0 }] },
@@ -25,7 +25,7 @@ const routine: Program = {
 test('a routine with every kind of block is built, saved, edited, started and deleted', async ({ page }) => {
   await openApp(page, 'builder')
   await expect(page.getByRole('heading', { name: 'New routine' })).toBeVisible()
-  const kinds: [string, string, string][] = [['Straight sets', 'Straight sets', 'Full push-up'], ['Superset', 'Superset', 'Inverted row'], ['Circuit', 'Circuit', 'Bodyweight squat'], ['EMOM', 'EMOM', 'Full push-up'], ['AMRAP', 'AMRAP', 'Bodyweight squat'], ['Tabata', 'Tabata', 'Plank']]
+  const kinds: [string, string, string][] = [['Straight sets', 'Straight sets', 'Full push-up'], ['Superset', 'Superset', 'Prone Y raise'], ['Circuit', 'Circuit', 'Bodyweight squat'], ['EMOM', 'EMOM', 'Full push-up'], ['AMRAP', 'AMRAP', 'Bodyweight squat'], ['Tabata', 'Tabata', 'Plank']]
   for (const [i, [add_, kind, ex]] of kinds.entries()) {
     await button(page, add_).click()
     await expect(block(page, i + 1, kind).getByRole('alert')).toHaveText('A block needs 1 to 30 exercises.')
@@ -168,8 +168,8 @@ test('a ready-made program is copied into a new routine', async ({ page }) => {
 test('a pulling exercise keeps its way up first in any tempo picked', async ({ page }) => {
   await openApp(page, 'builder')
   await page.getByLabel('Routine name').fill('Pulls')
-  await button(page, 'Straight sets').click(); await add(page, 1, 'Pull-up')
-  await page.getByLabel('Tempo for Pull-up').selectOption({ label: 'Slow lower 3-1-1-0' })
+  await button(page, 'Straight sets').click(); await add(page, 1, 'Prone Y raise')
+  await page.getByLabel('Tempo for Prone Y raise').selectOption({ label: 'Slow lower 3-1-1-0' })
   await expect(page.locator('.fields.four .numf > span')).toHaveText(['Up (s)', 'Top (s)', 'Down (s)', 'Pause (s)'])
   await button(page, 'Save').click()
   await expect.poll(async () => (await routines(page))[0]?.days[0]!.blocks[0]!.items[0]!.tempo).toEqual({ down: 3, pause: 1, up: 1, top: 0, upFirst: true })
@@ -201,7 +201,7 @@ test('starting over a running workout asks, and the old one is kept as stopped',
 
 test('a routine stops at the 200 blocks a restore accepts, for copies and for saving', async ({ page }) => {
   const block = { kind: 'Straight' as const, rounds: 1, durationSec: 0, workSec: 0, restSec: 0, items: [{ exerciseId: 'push-up', measure: 'Reps' as const, target: 5, perSide: false, tempo: null, restSec: 0 }] }
-  const long = (id: string, rest: number) => ({ id, name: id, goal: '', level: 1, daysPerWeek: 2, equipment: [], days: [{ name: 'One', blocks: [block] }, { name: 'Two', blocks: Array.from({ length: rest }, () => block) }] })
+  const long = (id: string, rest: number) => ({ id, name: id, goal: '', level: 1, daysPerWeek: 2, days: [{ name: 'One', blocks: [block] }, { name: 'Two', blocks: Array.from({ length: rest }, () => block) }] })
   const message = page.getByRole('alert').filter({ hasText: 'at most 200 blocks' })
   await openApp(page, 'builder/full', { routines: [long('full', 199), long('over', 200)] })
   await page.getByRole('button', { name: 'Copy block 1' }).click()

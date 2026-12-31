@@ -33,15 +33,15 @@ the streak: last training day + 3 + shields held. A mobility set is enough.
 1. `check-in`: say how you feel.
 2. `mobility`: one mobility set.
 3. On a **recovery day** `rest`: checked in, and no strength set that day. On any other day, by day number modulo 3:
-   0 `eight-sets`: 8 sets. 1 `weak-link`: 3 sets in the category trained least in the 7 days before (push, pull, legs, core;
-   only categories with an exercise the person can do with their equipment; a tie goes to the first). 2 `effort`: say how hard 4 sets felt.
+   0 `eight-sets`: 8 sets. 1 `weak-link`: 3 sets in the category trained least in the 7 days before (push, back, legs, core, fight;
+   a tie goes to the first). 2 `effort`: say how hard 4 sets felt.
 
 A day is a recovery day when both days before it were strength days, or the week already has 5 strength days before it, or that
 day's check-in has soreness 4 or 5. Doing more than the quest asks earns no more quest XP.
 
 ## 4. Weekly quests, three a week, Monday to Sunday
 1. `three-days`: 3 training days. Also earns a chest and a shield.
-2. `all-round`: at least one set in each of push, pull, legs and core that the equipment allows.
+2. `all-round`: at least one set in each of push, back, legs, core and fight.
 3. By week number modulo 3: 0 `record`: beat one personal best. 1 `volume`: reps. 2 `hold`: seconds held.
    The goal of the last two is the average of up to four earlier training weeks, to the nearest 10 reps or 30 seconds,
    and at least 30 reps or 60 seconds. It never asks for more than the person's own normal week.
@@ -62,8 +62,9 @@ Four tiers: bronze, silver, gold, blood. The day each tier was reached is kept.
 | `full-weeks` | `three-days` weeks | 2, 8, 26, 52 |
 | `all-rounder` | `all-round` weeks | 1, 8, 26, 52 |
 | `push-power` | push reps | 200, 2000, 10000, 25000 |
-| `pull-power` | pull reps | 50, 500, 2500, 7500 |
+| `back-power` | back reps | 150, 1500, 7500, 20000 |
 | `leg-power` | leg reps | 300, 3000, 12000, 30000 |
+| `fight-power` | fight reps | 300, 3000, 12000, 30000 |
 | `stone` | seconds held | 600, 3600, 14400, 36000 |
 | `supple` | mobility sets | 10, 50, 150, 400 |
 | `skill-hunter` | skills mastered by logs | 1, 5, 15, 30 |
@@ -74,12 +75,13 @@ Four tiers: bronze, silver, gold, blood. The day each tier was reached is kept.
 Secret, goal 1, named only once earned: `perfect-day` (all three daily quests), `seven-moves` (seven exercises in one day),
 `new-year` (trained on 1 January).
 
-One-off medals, goal 1: `first-pull-up`, `first-dip`, `first-muscle-up`, `one-arm` (one counting rep of pull-up, dip, muscle-up,
-one-arm push-up) and `iron-grip`, `levitator`, `upside-down`, `pistol`, `dragon`, `steel-lever`, `human-flag`, `sky-press`
-(dead hang, L-sit, wall handstand, pistol squat, dragon flag, front lever, human flag, wall handstand push-up mastered by logs).
+One-off medals, goal 1: `first-bridge`, `first-dive-bomber`, `first-planche`, `one-arm` (one counting rep of full bridge,
+dive bomber push-up, tuck planche, one-arm push-up) and `iron-table`, `levitator`, `upside-down`, `pistol`, `dragon`,
+`steel-lever`, `iron-arm`, `sky-press` (reverse tabletop, L-sit, wall handstand, pistol squat, free handstand, tuck planche,
+one-arm push-up, wall handstand push-up mastered by logs).
 
 ## 7. Trial
-The skill closest to being mastered: `Training`, available, highest percent under 100, then lowest level. With it, the locked
+The skill closest to being mastered: `Training`, highest percent under 100, then lowest level. With it, the locked
 exercises it would help to open.
 
 ## 8. What we will not do

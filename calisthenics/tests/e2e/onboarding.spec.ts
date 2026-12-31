@@ -26,40 +26,34 @@ test('the whole first launch works from the keyboard, and nothing is skipped sil
   await press(page, page.getByRole('checkbox', { name: 'I have read this and I accept it' }), 'Space')
   await press(page, button(page, 'Next'))
 
-  await expect(heading(page, 'Your equipment')).toBeFocused()
-  await press(page, button(page, /^Bar at the park/))
-  await expect(page.getByRole('checkbox', { name: 'Pull-up bar' })).toBeChecked()
-  await press(page, button(page, 'Next'))
-
   await expect(heading(page, 'What you can do now')).toBeFocused()
   await press(page, button(page, 'Next'))
-  await expect(page.getByRole('alert')).toContainText('Full push-ups in a row, Pull-ups in a row')
-  for (const [label, value] of [['Full push-ups in a row', '13'], ['Pull-ups in a row', '6'], ['Seconds you can hang from a bar', '40'], ['Squats in a row', '20']] as const) {
+  await expect(page.getByRole('alert')).toContainText('Full push-ups in a row, Seconds you can hold a plank, Squats in a row')
+  for (const [label, value] of [['Full push-ups in a row', '13'], ['Squats in a row', '20']] as const) {
     await tabTo(page, page.getByRole('spinbutton', { name: label })); await page.keyboard.type(value)
   }
   await press(page, page.getByRole('checkbox', { name: "I don't know: Seconds you can hold a plank" }), 'Space')
   await press(page, button(page, 'Next'))
 
   await expect(heading(page, 'How the app behaves')).toBeFocused()
-  await press(page, button(page, 'lb'))
   await press(page, button(page, 'Light'))
   await press(page, page.getByRole('group', { name: 'Sound' }).getByRole('button', { name: 'Off' }))
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await press(page, button(page, 'Next'))
 
   await expect(heading(page, 'Your starting point')).toBeFocused()
-  for (const name of ['Diamond push-up', 'Pull-up', 'Dead bug', 'Split squat']) await expect(page.locator('.starts').getByRole('link', { name: new RegExp(`${name}$`) })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Push, Pull, Legs' })).toBeVisible()
+  for (const name of ['Diamond push-up', 'Superman hold', 'Dead bug', 'Split squat', 'Wrist prep', 'Cat-cow', 'Jab and cross']) await expect(page.locator('.starts').getByRole('link', { name: new RegExp(`${name}$`) })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Absolute Beginner Full Body' })).toBeVisible()
   expect(await saved(page, 'settings')).toEqual([])
   await press(page, button(page, 'Start training'))
 
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Push, Pull, Legs: Push' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Absolute Beginner Full Body: Day A' })).toBeVisible()
   const [s] = await saved<Settings>(page, 'settings')
-  expect(s).toMatchObject({ theme: 'light', units: 'lb', sound: false, haptics: true, equipment: ['floor', 'wall', 'pull-up-bar', 'low-bar', 'dip-bars', 'bench'] })
+  expect(s).toMatchObject({ theme: 'light', sound: false, haptics: true })
   expect(s!.onboardedAt).toBeGreaterThan(0); expect(s!.safetyAcceptedAt).toBeGreaterThan(0)
   const marks = await saved<Override>(page, 'overrides')
-  expect(marks.map(o => o.exerciseId).sort()).toEqual(['chin-up', 'push-up', 'squat'])
+  expect(marks.map(o => o.exerciseId).sort()).toEqual(['push-up', 'squat'])
   expect(marks.every(o => o.state === 'Mastered' && o.reason === 'Baseline')).toBe(true)
 })
 
@@ -67,20 +61,19 @@ async function toResult(page: Page) {
   await page.getByRole('button', { name: 'Get started' }).click()
   await page.getByRole('checkbox', { name: /I accept it/ }).check()
   await button(page, 'Next').click()
-  await button(page, 'Next').click()
   for (const box of await page.getByRole('checkbox', { name: /^I don't know/ }).all()) await box.check()
   await button(page, 'Next').click()
   await button(page, 'Next').click()
 }
 
-test('with no bar the hanging questions are not asked, and Back keeps every answer', async ({ page }) => {
+test('three questions are asked, and Back keeps every answer', async ({ page }) => {
   await page.goto('#/')
   await toResult(page)
-  await expect(page.getByRole('heading', { name: 'Minimalist 20 Minutes' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Absolute Beginner Full Body' })).toBeVisible()
   await button(page, 'Back').click(); await button(page, 'Back').click()
   await expect(page.getByRole('spinbutton')).toHaveCount(3)
   await expect(page.getByRole('checkbox', { name: /^I don't know/ }).first()).toBeChecked()
-  await button(page, 'Back').click(); await button(page, 'Back').click()
+  await button(page, 'Back').click()
   await expect(page.getByRole('checkbox', { name: /I accept it/ })).toBeChecked()
 })
 
@@ -107,7 +100,7 @@ test('a starting exercise opens only after everything is saved', async ({ page }
 test('a backup restored on the first screen goes straight to the app', async ({ page }) => {
   await page.goto('#/')
   await page.getByRole('button', { name: 'Get started' }).click()
-  const settings: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, equipment: ['floor', 'wall'], onboardedAt: 5, safetyAcceptedAt: 5, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '' }
+  const settings: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, onboardedAt: 5, safetyAcceptedAt: 5, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '' }
   const file = { app: 'calisthenics', schemaVersion: 1, exportedAt: 1_800_000_000_000, data: { settings: [settings], sets: [aSet('push-up', 9, '2026-12-01')], sessions: [], routines: [], favourites: [], overrides: [], checkins: [] } }
   await page.getByLabel('Restore a backup').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) })
   await expect(page.getByRole('button', { name: 'Save current data first' })).toHaveCount(0)
@@ -131,7 +124,7 @@ test('checking the starting point again replaces only the earlier marks from the
   await expect(page.getByRole('status')).toContainText('saved')
   const marks = await saved<Override>(page, 'overrides')
   expect(marks.map(o => `${o.exerciseId} ${o.reason} ${o.state}`).sort()).toEqual([
-    'dead-bug Baseline Mastered', 'incline-push-up Baseline Mastered', 'l-sit User Training', 'split-squat Baseline Mastered', 'squat User Training'])
+    'dead-bug Baseline Mastered', 'l-sit User Training', 'split-squat Baseline Mastered', 'squat User Training', 'wall-push-up Baseline Mastered'])
   expect(await saved(page, 'sets')).toEqual(sets)
 })
 
@@ -140,13 +133,13 @@ for (const theme of ['dark', 'light'] as const) test(`every first-launch screen 
   await expect(button(page, 'Get started')).toBeVisible(); await looksRight(page)
   await button(page, 'Get started').click(); await expect(heading(page, 'Safety')).toBeVisible(); await looksRight(page)
   await page.getByRole('checkbox', { name: /I accept it/ }).check()
-  for (const name of ['Your equipment', 'What you can do now']) { await button(page, 'Next').click(); await expect(heading(page, name)).toBeVisible(); await looksRight(page) }
+  for (const name of ['What you can do now']) { await button(page, 'Next').click(); await expect(heading(page, name)).toBeVisible(); await looksRight(page) }
   for (const box of await page.getByRole('checkbox', { name: /^I don't know/ }).all()) await box.check()
   for (const name of ['How the app behaves', 'Your starting point']) { await button(page, 'Next').click(); await expect(heading(page, name)).toBeVisible(); await looksRight(page) }
 })
 
 test('a program swaps exercises that are still locked, and the plan as written is one tap away', async ({ page }) => {
-  await openApp(page)
+  await openApp(page, '', { settings: { programId: 'minimalist-20', programAt: 1 } })
   const next = page.getByRole('region', { name: 'Next workout' })
   await expect(next).toContainText('Wall push-up in place of Knee push-up, which you have not unlocked yet.')
   await expect(next.locator('.block').getByText('Knee push-up')).toHaveCount(0)
@@ -163,11 +156,9 @@ test('a chosen program is still chosen after the app is closed', async ({ page }
   await expect(next).toContainText('Core and Mobility')
 })
 
-test('a program leaves out what the person has no equipment for, also in the workout it starts', async ({ page }) => {
-  await openApp(page, '', { settings: { programId: 'beginner-full-body', programAt: 1 } })
-  const next = page.getByRole('region', { name: 'Next workout' })
-  await expect(next).toContainText('Inverted row is left out, as you do not have: low bar (waist height).')
-  await expect(next.locator('.block').getByText('Inverted row')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Start Day A' }).click()
-  await expect.poll(async () => (await saved<{ session: { steps: { exerciseId: string }[] } }>(page, 'live'))[0]?.session.steps.filter(s => s.exerciseId === 'inverted-row').length).toBe(0)
+test('a swap also applies to the workout the program starts', async ({ page }) => {
+  await openApp(page, '', { settings: { programId: 'minimalist-20', programAt: 1 } })
+  await page.getByRole('button', { name: 'Start Every minute' }).click()
+  await expect.poll(async () => (await saved<{ session: { steps: { exerciseId: string }[] } }>(page, 'live'))[0]?.session.steps.filter(s => s.exerciseId === 'wall-push-up').length).toBeGreaterThan(0)
+  expect((await saved<{ session: { steps: { exerciseId: string }[] } }>(page, 'live'))[0]!.session.steps.filter(s => s.exerciseId === 'knee-push-up')).toHaveLength(0)
 })

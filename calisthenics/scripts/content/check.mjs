@@ -10,7 +10,7 @@ if (clips.size !== media.length) say('media', 'an id is used twice')
 for (const n of nodes) for (const r of n.requires) if (!ids.has(r)) say(n.id, `needs unknown exercise ${r}`)
 for (const e of full) {
   const n = nodes.find(x => x.id === e.id); if (!n) { say(e.id, 'is not in progressions.json'); continue }
-  for (const k of ['name', 'category', 'level', 'equipment', 'measure', 'mastery', 'perSide', 'requires']) if (JSON.stringify(n[k]) !== JSON.stringify(e[k])) say(e.id, `${k} differs from progressions.json`)
+  for (const k of ['name', 'category', 'level', 'measure', 'mastery', 'perSide', 'requires']) if (JSON.stringify(n[k]) !== JSON.stringify(e[k])) say(e.id, `${k} differs from progressions.json`)
   for (const k of ['easier', 'harder', 'warmUp']) for (const i of e[k]) if (!ids.has(i)) say(e.id, `${k} has unknown exercise ${i}`)
   // The links must agree with the unlock rule: easier is something this one needs, harder is something that needs this one.
   for (const i of e.easier) if (!e.requires.includes(i)) say(e.id, `easier has ${i}, which it does not require`)
@@ -30,6 +30,5 @@ for (const m of JSON.stringify([nodes, media, programs, full]).matchAll(/.{0,30}
 const engine = await createEngine(readFileSync(new URL('public/engine.wasm', root)))
 for (const p of engine.call('content.check', { exercises: nodes, programs }).problems) say(p.path, p.message)
 if (process.argv.includes('--complete')) for (const n of nodes) if (!full.some(e => e.id === n.id)) say(n.id, 'has no coaching page')
-if (process.argv.includes('--complete')) for (const n of nodes) if (!media.some(m => m.exerciseId === n.id && m.type === 'embed-iframe')) say(n.id, 'has no online video')
 if (bad.length) { console.error(bad.join('\n')); process.exit(1) }
 console.log(`content: ${nodes.length} exercises in the tree, ${full.length} with coaching, ${media.length} media, ${programs.length} programs`)

@@ -11,9 +11,9 @@ pub struct Group {
     right: Vec<u64>
 }
 
-/// Form is Clean or Ok, effort at most 9, and no band help unless the exercise uses a band.
+/// Form is Clean or Ok, effort at most 9, and no band help: every exercise is done with the body alone.
 pub fn counts(log: SetLog, node: Node) -> bool {
-    log.measure == node.measure && log.form != .BrokeDown && log.rpe <= 9.0 && (log.load.kind != .Band || node.equipment.contains("band"))
+    log.measure == node.measure && log.form != .BrokeDown && log.rpe <= 9.0 && log.load.kind != .Band
 }
 
 /// Counting sets only, one group per session and exercise, in the order first seen.

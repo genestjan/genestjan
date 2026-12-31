@@ -14,7 +14,8 @@ async function train(page: Page) {
     await page.clock.runFor(450)
     if (await done.isVisible()) return
     const set = button(page, /^(Complete set|Done)$/), clock = page.getByRole('timer')
-    if (await set.isVisible() && await set.isEnabled() && !(await clock.isVisible() && await button(page, 'Complete set').isVisible())) await set.click()
+    // one look that never waits: a hold can end between two looks, and on the last step the button never comes back
+    if (await set.and(page.locator(':enabled')).isVisible() && !(await clock.isVisible() && await button(page, 'Complete set').isVisible())) await set.click({ timeout: 2000 }).catch(() => {})
     else await page.clock.fastForward(5000)
   }
   throw new Error('The workout never ended')
@@ -27,10 +28,10 @@ test('a beginner starts, trains twice, once offline, and moves to a new phone wi
   await page.clock.install({ time: new Date('2026-12-28T18:00:00') })
   await page.goto('./')
 
-  // first launch: two push-ups, no equipment, everything else unknown
+  // first launch: two push-ups, everything else unknown
   await button(page, 'Get started').click()
   await page.getByRole('checkbox', { name: /I accept it/ }).check()
-  await button(page, 'Next').click(); await button(page, 'Next').click()
+  await button(page, 'Next').click()
   await page.getByRole('spinbutton', { name: 'Full push-ups in a row' }).fill('2')
   for (const box of await page.getByRole('checkbox', { name: /^I don't know/ }).all()) if (!/push-ups/.test(await box.getAttribute('aria-label') ?? '')) await box.check()
   await button(page, 'Next').click(); await button(page, 'Next').click()
@@ -38,9 +39,9 @@ test('a beginner starts, trains twice, once offline, and moves to a new phone wi
   await button(page, 'Start training').click()
 
   // day one
-  await expect(next(page)).toContainText('Minimalist 20 Minutes')
+  await expect(next(page)).toContainText('Absolute Beginner Full Body')
   const first = (await next(page).getByRole('heading', { level: 2 }).first().textContent())!
-  await next(page).getByRole('button', { name: /^Start/ }).or(button(page, /^Start (Every|As|Short)/)).first().click()
+  await button(page, 'Start Day A').click()
   await train(page)
   const one = await saved<SetLog>(page, 'sets')
   expect(one.length).toBeGreaterThan(10); expect(new Set(one.map(s => s.day))).toEqual(new Set(['2026-12-28'])); expect(new Set(one.map(s => s.id)).size).toBe(one.length)
@@ -56,7 +57,7 @@ test('a beginner starts, trains twice, once offline, and moves to a new phone wi
   await page.clock.setSystemTime(new Date('2026-12-29T18:00:00'))
   await page.goto('#/'); await page.reload()
   await expect(page.getByText('training day in your streak')).toBeVisible()
-  await button(page, /^Start (Every|As|Short)/).first().click()
+  await button(page, 'Start Day B').click()
   await train(page)
   await button(page, 'Finish').click()
   await expect(page.getByText('training days in your streak')).toBeVisible()

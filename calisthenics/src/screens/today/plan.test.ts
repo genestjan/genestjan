@@ -22,12 +22,11 @@ test('the next day follows the last finished workout and ignores empty rows', ()
   assert.equal(nextDay(programs, [], sets), null)
 })
 
-test('the suggested program needs nothing the person lacks', () => {
-  const pick = (gear: string[], done: string[] = []) => suggestProgram(programs, gear, new Set(done))!.program.id
-  assert.equal(pick([]), 'minimalist-20')
-  assert.equal(pick(['low-bar']), 'beginner-full-body')
-  assert.equal(pick(['pull-up-bar', 'dip-bars'], ['push-up', 'pull-up']), 'push-pull-legs')
-  assert.equal(pick(['low-bar'], ['push-up', 'pull-up']), 'minimalist-20')
+test('the suggested program follows what is already mastered', () => {
+  const pick = (done: string[]) => suggestProgram(programs, new Set(done))!.program.id
+  assert.equal(pick([]), 'beginner-full-body')
+  assert.equal(pick(['push-up', 'squat']), 'beginner-full-body')
+  assert.equal(pick(['push-up', 'plank', 'squat']), 'push-pull-legs')
 })
 
 test('only Straight blocks are adjusted, and another exercise is only mentioned', () => {
@@ -42,14 +41,14 @@ test('only Straight blocks are adjusted, and another exercise is only mentioned'
   assert.deepEqual([next.day, next.notes.length], [day, 1])
 })
 
-test('slow reps never go on a hold, and a pull-up still starts by going up', () => {
+test('slow reps never go on a hold, and a raise still starts by going up', () => {
   const tempo = { down: 3, pause: 1, up: 1, top: 0 }
   const item = (exerciseId: string, measure: 'Reps' | 'Seconds') => ({ exerciseId, measure, target: 8, perSide: false, tempo: null, restSec: 60 })
-  const day = { name: 'A', blocks: [{ kind: 'Straight' as const, rounds: 3, durationSec: 0, workSec: 0, restSec: 0, items: [item('pull-up', 'Reps'), item('hang', 'Seconds')] }] }
-  const fit = adjustDay(day, i => ({ action: 'AddTempo', reason: 'MasteredTop', exerciseId: i.exerciseId, sets: 3, target: 8, measure: i.measure, tempo, lastValues: [] }), id => id, id => id === 'pull-up')
+  const day = { name: 'A', blocks: [{ kind: 'Straight' as const, rounds: 3, durationSec: 0, workSec: 0, restSec: 0, items: [item('prone-y-raise', 'Reps'), item('plank', 'Seconds')] }] }
+  const fit = adjustDay(day, i => ({ action: 'AddTempo', reason: 'MasteredTop', exerciseId: i.exerciseId, sets: 3, target: 8, measure: i.measure, tempo, lastValues: [] }), id => id, id => id === 'prone-y-raise')
   assert.deepEqual(fit.day.blocks[0]!.items.map(i => i.tempo), [{ ...tempo, upFirst: true }, null])
   assert.equal(fit.changes.length, 1)
-  assert.equal(advice({ action: 'AddTempo', reason: 'MasteredTop', exerciseId: 'hang', sets: 3, target: 30, measure: 'Seconds', tempo: null, lastValues: [] }, 'Hang'), 'You have mastered this, so keep it up with 3 holds of 30 s.')
+  assert.equal(advice({ action: 'AddTempo', reason: 'MasteredTop', exerciseId: 'plank', sets: 3, target: 30, measure: 'Seconds', tempo: null, lastValues: [] }, 'Plank'), 'You have mastered this, so keep it up with 3 holds of 30 s.')
 })
 
 test('a locked exercise is swapped for the open step in every kind of block', () => {
@@ -68,21 +67,12 @@ test('a locked exercise is swapped for the open step in every kind of block', ()
 test('a swap never repeats a movement, and a block left empty goes', () => {
   const item = (exerciseId: string) => ({ exerciseId, measure: 'Reps' as const, target: 10, perSide: false, tempo: null, restSec: 60 })
   const block = (...ids: string[]) => ({ kind: 'Straight' as const, rounds: 3, durationSec: 0, workSec: 0, restSec: 0, items: ids.map(item) })
-  const step: Record<string, string> = { knee: 'wall', incline: 'wall', dip: 'wall' }
+  const step: Record<string, string> = { knee: 'wall', diamond: 'wall' }
   const suggest = (i: { exerciseId: string }): Suggestion | null => step[i.exerciseId] ? { action: 'EasierFirst', reason: 'Locked', exerciseId: step[i.exerciseId]!, sets: 3, target: 8, measure: 'Reps', tempo: null, lastValues: [] } : null
-  const about = () => ({ perSide: false, tempo: null }), lacks = (id: string) => (id === 'dip' || id === 'row' ? ['dip-bars'] : [])
-  const ids = (r: ReturnType<typeof openSteps>) => r.day.blocks.map(b => b.items.map(i => i.exerciseId))
+  const about = () => ({ perSide: false, tempo: null })
   // the written one later in the day wins over an earlier swap
-  const twice = openSteps({ name: 'A', blocks: [block('knee'), block('wall', 'incline')] }, suggest, id => id, about)
-  assert.deepEqual(ids(twice), [['wall']])
-  assert.deepEqual(twice.changes, ['knee is left out, as wall is already in this workout.', 'incline is left out, as wall is already in this workout.'])
-  assert.equal(twice.blocked, null)
-  // no equipment: swapped or left out, whether or not locked ones are swapped, and too little left blocks the day
-  for (const swapLocked of [true, false]) {
-    const none = openSteps({ name: 'B', blocks: [block('dip', 'row')] }, suggest, id => id, about, lacks, swapLocked)
-    assert.deepEqual(ids(none), [['wall']])
-    assert.deepEqual(none.gear, ['wall in place of dip, as you do not have: dip bars.', 'row is left out, as you do not have: dip bars.'])
-    assert.deepEqual(none.blocked, ['dip-bars'])
-    assert.equal(openSteps({ name: 'C', blocks: [block('squat', 'dip')] }, suggest, id => id, about, lacks, swapLocked).blocked, null)
-  }
+  const twice = openSteps({ name: 'A', blocks: [block('knee'), block('wall', 'diamond')] }, suggest, id => id, about)
+  assert.deepEqual(twice.day.blocks.map(b => b.items.map(i => i.exerciseId)), [['wall']])
+  assert.deepEqual(twice.changes, ['knee is left out, as wall is already in this workout.', 'diamond is left out, as wall is already in this workout.'])
+  assert.deepEqual(openSteps({ name: 'B', blocks: [block('knee')] }, suggest, id => id, about, false).changes, [])
 })

@@ -3,7 +3,7 @@ import type { Measure, SetLog, Suggestion, Tempo } from '../../contract.ts'
 import { nameOf } from '../../content.ts'
 import { amount } from '../../ui/kit.tsx'
 
-/** The phases in the order they happen: a pull-up or a bridge starts with the way up. */
+/** The phases in the order they happen: a bridge starts with the way up. */
 export function tempoWords(t: Tempo): string {
   const say = (sec: number, what: string) => (sec > 0 ? `${sec} s ${what}` : '')
   const down = [say(t.down, 'down'), say(t.pause, 'hold at the bottom')], up = [say(t.up, 'up'), say(t.top, 'hold at the top')]
@@ -13,7 +13,7 @@ export function tempoWords(t: Tempo): string {
 export function reasonSentence(s: Suggestion, goal: number, setsNeeded: number, slow: Tempo | null): string {
   const each = amount(s.target, s.measure), plan = `${s.sets} sets of ${each}`
   switch (s.reason) {
-    case 'Locked': return `This one is locked or needs equipment you do not have, so start with ${nameOf(s.exerciseId)}, ${plan}.`
+    case 'Locked': return `This one is locked, so start with ${nameOf(s.exerciseId)}, ${plan}.`
     case 'CheckIn': return `Your check-in says you are worn out, so take it easy today with ${plan}.`
     case 'NoHistory': return `You have not logged this one yet, so it is fine to stop at ${each} a set and work up to ${amount(goal, s.measure)}.`
     case 'Falling': return `Your total fell twice in a row over your last three full sessions, so go lighter today with ${plan}.`

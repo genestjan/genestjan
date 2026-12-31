@@ -3,9 +3,6 @@
     "id": "squat",
     "name": "Bodyweight squat",
     "category": "legs",
-    "equipment": [
-      "floor"
-    ],
     "level": 1,
     "measure": "Reps",
     "mastery": {
@@ -59,7 +56,7 @@
     ],
     "safety": [
       "Stop if you feel sharp pain in a knee, hip or your lower back.",
-      "If you lose balance, put a chair behind you and sit on to it."
+      "If you lose balance, sit back on to the floor."
     ],
     "warmUp": [
       "ankle-dorsiflexion",
@@ -74,16 +71,218 @@
     "harder": [
       "lunge",
       "split-squat",
-      "step-up"
+      "squat-jump",
+      "reverse-nordic",
+      "duck-under"
     ]
+  },
+  {
+    "id": "glute-bridge",
+    "name": "Glute bridge",
+    "category": "legs",
+    "level": 1,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 15
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Glutes"
+      ],
+      "secondary": [
+        "Hamstrings",
+        "Core",
+        "Lower back"
+      ]
+    },
+    "setup": [
+      "Lie on your back with your knees bent and feet flat, hip width apart.",
+      "Bring your heels close enough that your fingertips can almost touch them.",
+      "Rest your arms by your sides, palms down."
+    ],
+    "steps": [
+      "Tighten your stomach so your lower back rests close to the floor.",
+      "Press through your heels and lift your hips.",
+      "Stop when your body is straight from shoulders to knees and squeeze your glutes.",
+      "Lower your hips slowly until they lightly touch the floor."
+    ],
+    "breathing": "Breathe out as your hips rise, breathe in as they come down.",
+    "tempo": {
+      "down": 2,
+      "pause": 0,
+      "up": 1,
+      "top": 1,
+      "upFirst": true
+    },
+    "mistakes": [
+      {
+        "fault": "Arching the lower back at the top",
+        "fix": "Stop lifting once your hips are level with your knees and shoulders."
+      },
+      {
+        "fault": "Cramping in the back of the thighs",
+        "fix": "Bring your feet a little closer to your hips."
+      },
+      {
+        "fault": "Knees splaying or knocking together",
+        "fix": "Keep your knees about a fist apart the whole way."
+      }
+    ],
+    "safety": [
+      "Stop if your lower back hurts sharply.",
+      "Keep your weight on your shoulders, never on your neck, and do not turn your head mid rep."
+    ],
+    "warmUp": [
+      "cat-cow"
+    ],
+    "readyCheck": [
+      "3 sets of 15 clean reps in one session",
+      "You can hold the top for a second on every rep",
+      "You feel your glutes working more than your lower back"
+    ],
+    "easier": [],
+    "harder": [
+      "hamstring-walkout",
+      "single-leg-deadlift",
+      "single-leg-glute-bridge"
+    ]
+  },
+  {
+    "id": "calf-raise",
+    "name": "Calf raise",
+    "category": "legs",
+    "level": 1,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 15
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Calves"
+      ],
+      "secondary": [
+        "Core"
+      ]
+    },
+    "setup": [
+      "Stand tall on a flat floor with your feet hip width apart.",
+      "Touch a wall with your fingertips for balance.",
+      "Point your toes straight ahead."
+    ],
+    "steps": [
+      "Press into the balls of your feet and lift your heels as high as you can.",
+      "Hold the top for a moment without rolling outwards.",
+      "Lower your heels slowly until they touch the floor."
+    ],
+    "breathing": "Breathe out on the rise, breathe in as you lower.",
+    "tempo": {
+      "down": 2,
+      "pause": 0,
+      "up": 1,
+      "top": 1,
+      "upFirst": true
+    },
+    "mistakes": [
+      {
+        "fault": "Bouncing quickly",
+        "fix": "Count the hold at the top and take two seconds to come down."
+      },
+      {
+        "fault": "Weight rolls to the little toes",
+        "fix": "Keep your big toe pressing into the floor."
+      },
+      {
+        "fault": "Knees bend to help",
+        "fix": "Keep your legs straight but not locked hard, and move only at the ankles."
+      }
+    ],
+    "safety": [
+      "Stop if you feel a sharp pain in your calf, ankle or the cord above your heel.",
+      "If your calf cramps, stand flat and rest before the next set."
+    ],
+    "warmUp": [
+      "ankle-dorsiflexion"
+    ],
+    "readyCheck": [
+      "3 sets of 15 clean reps in one session",
+      "Your heels reach the same height on the last rep",
+      "The top hold stays steady without leaning on the wall"
+    ],
+    "easier": [],
+    "harder": []
+  },
+  {
+    "id": "wall-sit",
+    "name": "Wall sit",
+    "category": "legs",
+    "level": 1,
+    "measure": "Seconds",
+    "mastery": {
+      "sets": 3,
+      "target": 45
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Quads",
+        "Glutes"
+      ],
+      "secondary": [
+        "Calves",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Stand with your back against a wall.",
+      "Walk your feet forward, about hip width apart."
+    ],
+    "steps": [
+      "Slide down until your knees are bent, up to about a right angle.",
+      "Keep your knees over your ankles and your back on the wall.",
+      "Hold still, then push up the wall to stand."
+    ],
+    "breathing": "Breathe slowly and steadily the whole time.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Holding your breath",
+        "fix": "Count out loud to keep the air moving."
+      },
+      {
+        "fault": "Knees past your toes",
+        "fix": "Walk your feet further from the wall."
+      },
+      {
+        "fault": "Hands pushing on your thighs",
+        "fix": "Let your arms hang or rest against the wall."
+      }
+    ],
+    "safety": [
+      "Stop if a knee hurts sharply. Stay higher up if a deep sit bothers you.",
+      "Check your feet will not slide before you go down."
+    ],
+    "warmUp": [
+      "squat"
+    ],
+    "readyCheck": [
+      "3 sets of 45 seconds in one session",
+      "You stay at the same height to the end",
+      "Your back stays on the wall"
+    ],
+    "easier": [],
+    "harder": []
   },
   {
     "id": "lunge",
     "name": "Lunge",
     "category": "legs",
-    "equipment": [
-      "floor"
-    ],
     "level": 2,
     "measure": "Reps",
     "mastery": {
@@ -153,15 +352,14 @@
     "easier": [
       "squat"
     ],
-    "harder": []
+    "harder": [
+      "cossack-squat"
+    ]
   },
   {
     "id": "split-squat",
     "name": "Split squat",
     "category": "legs",
-    "equipment": [
-      "floor"
-    ],
     "level": 2,
     "measure": "Reps",
     "mastery": {
@@ -217,7 +415,7 @@
     ],
     "safety": [
       "End the set on any sharp pain in your knees or hips.",
-      "Rest a hand on a wall or sturdy chair if balance is stopping you."
+      "Rest a hand on a wall if balance is stopping you."
     ],
     "warmUp": [
       "squat",
@@ -232,16 +430,150 @@
       "squat"
     ],
     "harder": [
-      "bulgarian-split-squat"
+      "assisted-pistol-squat",
+      "shrimp-squat"
     ]
   },
   {
-    "id": "step-up",
-    "name": "Step-up",
+    "id": "squat-jump",
+    "name": "Squat jump",
     "category": "legs",
-    "equipment": [
-      "bench"
+    "level": 2,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": false,
+    "requires": [
+      "squat"
     ],
+    "muscles": {
+      "primary": [
+        "Quads",
+        "Glutes"
+      ],
+      "secondary": [
+        "Calves",
+        "Hamstrings",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Stand with your feet about shoulder width apart.",
+      "Check the floor does not slip and there is room above you."
+    ],
+    "steps": [
+      "Sit down into a squat.",
+      "Jump straight up.",
+      "Land softly on the middle of your feet and bend your knees to sink into the next squat."
+    ],
+    "breathing": "Breathe in as you sink and out as you jump.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Landing with stiff legs",
+        "fix": "Bend your knees and hips as you touch down, and land quietly."
+      },
+      {
+        "fault": "Knees falling inwards",
+        "fix": "Push your knees out over your toes."
+      },
+      {
+        "fault": "Jumping before you are steady",
+        "fix": "Stand still between jumps."
+      }
+    ],
+    "safety": [
+      "Stop for knee, ankle or hip pain.",
+      "Start with very small jumps, and go back to squats if landing hurts."
+    ],
+    "warmUp": [
+      "squat",
+      "calf-raise"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps in one session",
+      "Every landing is quiet",
+      "Your knees follow your toes"
+    ],
+    "easier": [
+      "squat"
+    ],
+    "harder": [
+      "burpee"
+    ]
+  },
+  {
+    "id": "hamstring-walkout",
+    "name": "Hamstring walkout",
+    "category": "legs",
+    "level": 2,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [
+      "glute-bridge"
+    ],
+    "muscles": {
+      "primary": [
+        "Hamstrings",
+        "Glutes"
+      ],
+      "secondary": [
+        "Lower back",
+        "Core"
+      ]
+    },
+    "setup": [
+      "Lie on your back with your knees bent and feet flat.",
+      "Lift your hips into a bridge."
+    ],
+    "steps": [
+      "Take small steps with your heels away from you, one foot at a time.",
+      "Stop before your hips drop.",
+      "Walk your heels back in. That is one rep."
+    ],
+    "breathing": "Breathe steadily as you step.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Hips sag",
+        "fix": "Walk out less far."
+      },
+      {
+        "fault": "Hips rock from side to side",
+        "fix": "Take smaller steps."
+      },
+      {
+        "fault": "Steps too big",
+        "fix": "Move one heel a short way at a time."
+      }
+    ],
+    "safety": [
+      "Stop for a sharp pull behind the thigh or knee.",
+      "If a hamstring cramps, lower your hips and rest."
+    ],
+    "warmUp": [
+      "glute-bridge"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps in one session",
+      "Your hips stay up all the way out and back",
+      "No cramp on the last rep"
+    ],
+    "easier": [
+      "glute-bridge"
+    ],
+    "harder": []
+  },
+  {
+    "id": "single-leg-deadlift",
+    "name": "Single-leg deadlift",
+    "category": "legs",
     "level": 2,
     "measure": "Reps",
     "mastery": {
@@ -250,192 +582,29 @@
     },
     "perSide": true,
     "requires": [
-      "squat"
+      "glute-bridge"
     ],
     "muscles": {
       "primary": [
-        "Quads",
+        "Hamstrings",
         "Glutes"
       ],
       "secondary": [
-        "Hamstrings",
-        "Calves",
-        "Core"
-      ]
-    },
-    "setup": [
-      "Use a sturdy bench or step no higher than your knee.",
-      "Push against it first to make sure it cannot slide or tip.",
-      "Stand facing it and place one whole foot on top."
-    ],
-    "steps": [
-      "Lean slightly forward and press through the foot on the bench.",
-      "Stand up until that leg is straight, bringing the other foot to meet it.",
-      "Step back down slowly with the same trailing leg and land softly.",
-      "Complete all reps on one side before you switch."
-    ],
-    "breathing": "Breathe out as you step up, breathe in as you step down.",
-    "tempo": {
-      "down": 2,
-      "pause": 0,
-      "up": 1,
-      "top": 1,
-      "upFirst": true
-    },
-    "mistakes": [
-      {
-        "fault": "Springing off the bottom foot",
-        "fix": "Point the toes of the lower foot up so it cannot push much."
-      },
-      {
-        "fault": "Dropping down to the floor",
-        "fix": "Take two full seconds on the way down and touch the floor quietly."
-      },
-      {
-        "fault": "Only the toes on the bench",
-        "fix": "Put your whole foot, heel included, on the surface before you push."
-      }
-    ],
-    "safety": [
-      "Do not use a chair that folds, rolls or has a soft seat.",
-      "Step down at once if something feels sharp in a knee, hip or ankle."
-    ],
-    "warmUp": [
-      "squat",
-      "calf-raise"
-    ],
-    "readyCheck": [
-      "3 sets of 10 clean reps each side in one session",
-      "The lower leg gives almost no push",
-      "Each step down is quiet and controlled"
-    ],
-    "easier": [
-      "squat"
-    ],
-    "harder": []
-  },
-  {
-    "id": "bulgarian-split-squat",
-    "name": "Bulgarian split squat",
-    "category": "legs",
-    "equipment": [
-      "bench"
-    ],
-    "level": 4,
-    "measure": "Reps",
-    "mastery": {
-      "sets": 3,
-      "target": 10
-    },
-    "perSide": true,
-    "requires": [
-      "split-squat"
-    ],
-    "muscles": {
-      "primary": [
-        "Quads",
-        "Glutes"
-      ],
-      "secondary": [
-        "Hamstrings",
-        "Core",
-        "Hip flexors"
-      ]
-    },
-    "setup": [
-      "Stand about one long step in front of a sturdy bench, facing away.",
-      "Rest the top of your back foot on the bench.",
-      "Hop the front foot forward or back until you can lower straight down."
-    ],
-    "steps": [
-      "Bend your front knee and lower your hips down and slightly back.",
-      "Let your chest lean forward a little while your back stays flat.",
-      "Stop when the front thigh is about level, or higher if that is your limit.",
-      "Press through the whole front foot to stand."
-    ],
-    "breathing": "Inhale as you sink, exhale as you press up.",
-    "tempo": {
-      "down": 3,
-      "pause": 1,
-      "up": 1,
-      "top": 0
-    },
-    "mistakes": [
-      {
-        "fault": "Front foot too close to the bench",
-        "fix": "Move it forward so your front heel stays down at the bottom."
-      },
-      {
-        "fault": "Weight pushed into the back foot",
-        "fix": "Think of the rear leg as a kickstand that only helps you balance."
-      },
-      {
-        "fault": "Hips twist open",
-        "fix": "Keep both hip bones facing forward and lower more slowly."
-      }
-    ],
-    "safety": [
-      "Stop for sharp pain in the knee, hip or the front of the back ankle.",
-      "Make sure the bench does not move, and bail out by dropping your back foot to the floor."
-    ],
-    "warmUp": [
-      "split-squat",
-      "deep-squat-hold"
-    ],
-    "readyCheck": [
-      "3 sets of 10 clean reps each side in one session",
-      "You balance through a whole set without touching anything",
-      "Depth is the same on both legs"
-    ],
-    "easier": [
-      "split-squat"
-    ],
-    "harder": [
-      "assisted-pistol-squat"
-    ]
-  },
-  {
-    "id": "assisted-pistol-squat",
-    "name": "Assisted pistol squat",
-    "category": "legs",
-    "equipment": [
-      "support"
-    ],
-    "level": 5,
-    "measure": "Reps",
-    "mastery": {
-      "sets": 3,
-      "target": 8
-    },
-    "perSide": true,
-    "requires": [
-      "bulgarian-split-squat",
-      "ankle-dorsiflexion"
-    ],
-    "muscles": {
-      "primary": [
-        "Quads",
-        "Glutes"
-      ],
-      "secondary": [
-        "Hamstrings",
-        "Hip flexors",
+        "Lower back",
         "Core",
         "Calves"
       ]
     },
     "setup": [
-      "Stand facing a solid support, such as a door frame or a fixed post.",
-      "Hold it at about waist height with one or both hands.",
-      "Lift one leg and hold it straight out in front of you."
+      "Stand on one leg with that knee slightly bent.",
+      "The side named is the leg you stand on."
     ],
     "steps": [
-      "Sit your hips back and down on the standing leg, keeping that heel flat.",
-      "Use your hands only as much as you need to stay balanced and smooth.",
-      "Go as low as you can control, with the free leg off the floor.",
-      "Stand back up, then repeat all reps before changing legs."
+      "Push your hips back and tip your chest forward as the free leg reaches behind you.",
+      "Go only as far as your back stays flat.",
+      "Squeeze your glutes and stand tall again."
     ],
-    "breathing": "Breathe in going down, breathe out as you drive up.",
+    "breathing": "Breathe in as you tip and out as you stand.",
     "tempo": {
       "down": 3,
       "pause": 1,
@@ -444,201 +613,40 @@
     },
     "mistakes": [
       {
-        "fault": "Pulling yourself up with your arms",
-        "fix": "Loosen your grip to a few fingers and reduce the depth."
+        "fault": "Back rounds",
+        "fix": "Stop higher and keep your chest long."
       },
       {
-        "fault": "Standing heel peels up",
-        "fix": "Stop just above the point where it lifts and work on the ankle drill."
+        "fault": "Hips open to the side",
+        "fix": "Point the toes of the free foot at the floor."
       },
       {
-        "fault": "Dropping into the bottom",
-        "fix": "Count three seconds down and keep tension in the leg."
+        "fault": "Wobbling",
+        "fix": "Fix your eyes on one spot, or touch a wall with one finger."
       }
     ],
     "safety": [
-      "Stop if your knee, hip or ankle gives a sharp pain.",
-      "Pull hard on the support before you start, and if you get stuck put the free foot down."
+      "Stop if your lower back hurts.",
+      "If you lose balance, put the free foot down."
     ],
     "warmUp": [
-      "bulgarian-split-squat",
-      "ankle-dorsiflexion",
-      "deep-squat-hold"
+      "glute-bridge",
+      "squat"
     ],
     "readyCheck": [
-      "3 sets of 8 clean reps each side in one session",
-      "Your hands barely press on the support",
-      "The free leg never touches the floor"
+      "3 sets of 10 clean reps each side in one session",
+      "Your back stays flat on every rep",
+      "The free foot does not touch down"
     ],
     "easier": [
-      "bulgarian-split-squat"
-    ],
-    "harder": [
-      "pistol-squat"
-    ]
-  },
-  {
-    "id": "pistol-squat",
-    "name": "Pistol squat",
-    "category": "legs",
-    "equipment": [
-      "floor"
-    ],
-    "level": 7,
-    "measure": "Reps",
-    "mastery": {
-      "sets": 3,
-      "target": 5
-    },
-    "perSide": true,
-    "requires": [
-      "assisted-pistol-squat"
-    ],
-    "muscles": {
-      "primary": [
-        "Quads",
-        "Glutes"
-      ],
-      "secondary": [
-        "Hamstrings",
-        "Hip flexors",
-        "Core",
-        "Calves"
-      ]
-    },
-    "setup": [
-      "Stand on one leg with space all around you.",
-      "Reach your arms forward to balance your hips.",
-      "Hold the other leg out in front, slightly off the floor."
-    ],
-    "steps": [
-      "Start by pushing your hips back, then bend the standing knee.",
-      "Keep the whole foot down and the knee in line with your toes.",
-      "Lower under control to your deepest safe position.",
-      "Press through the middle of your foot and stand up fully."
-    ],
-    "breathing": "Fill your lungs before you go down and breathe out as you pass the hardest part.",
-    "tempo": {
-      "down": 3,
-      "pause": 1,
-      "up": 2,
-      "top": 0
-    },
-    "mistakes": [
-      {
-        "fault": "Falling backwards at the bottom",
-        "fix": "Reach your arms further forward and let your chest come over your thigh."
-      },
-      {
-        "fault": "Knee wobbles inwards",
-        "fix": "Grip the floor with your toes and steer the knee outwards."
-      },
-      {
-        "fault": "Bouncing out of the bottom",
-        "fix": "Hold still for one second before you rise."
-      }
-    ],
-    "safety": [
-      "Sharp pain in a knee or ankle is a reason to stop, not to push on.",
-      "To bail out, sit back on to the floor or a low box placed behind you."
-    ],
-    "warmUp": [
-      "assisted-pistol-squat",
-      "ankle-dorsiflexion",
-      "deep-squat-hold"
-    ],
-    "readyCheck": [
-      "3 sets of 5 clean reps each side in one session",
-      "Every rep starts and ends standing still on one foot",
-      "No touch from the free leg or your hands"
-    ],
-    "easier": [
-      "assisted-pistol-squat"
+      "glute-bridge"
     ],
     "harder": []
-  },
-  {
-    "id": "glute-bridge",
-    "name": "Glute bridge",
-    "category": "legs",
-    "equipment": [
-      "floor"
-    ],
-    "level": 1,
-    "measure": "Reps",
-    "mastery": {
-      "sets": 3,
-      "target": 15
-    },
-    "perSide": false,
-    "requires": [],
-    "muscles": {
-      "primary": [
-        "Glutes"
-      ],
-      "secondary": [
-        "Hamstrings",
-        "Core",
-        "Lower back"
-      ]
-    },
-    "setup": [
-      "Lie on your back with your knees bent and feet flat, hip width apart.",
-      "Bring your heels close enough that your fingertips can almost touch them.",
-      "Rest your arms by your sides, palms down."
-    ],
-    "steps": [
-      "Tighten your stomach so your lower back rests close to the floor.",
-      "Press through your heels and lift your hips.",
-      "Stop when your body is straight from shoulders to knees and squeeze your glutes.",
-      "Lower your hips slowly until they lightly touch the floor."
-    ],
-    "breathing": "Breathe out as your hips rise, breathe in as they come down.",
-    "tempo": {
-      "down": 2,
-      "pause": 0,
-      "up": 1,
-      "top": 1,
-      "upFirst": true
-    },
-    "mistakes": [
-      {
-        "fault": "Arching the lower back at the top",
-        "fix": "Stop lifting once your hips are level with your knees and shoulders."
-      },
-      {
-        "fault": "Cramping in the back of the thighs",
-        "fix": "Bring your feet a little closer to your hips."
-      },
-      {
-        "fault": "Knees splaying or knocking together",
-        "fix": "Imagine a ball between your knees and keep them that far apart."
-      }
-    ],
-    "safety": [
-      "Stop if your lower back hurts sharply.",
-      "Keep your weight on your shoulders, never on your neck, and do not turn your head mid rep."
-    ],
-    "warmUp": [
-      "cat-cow"
-    ],
-    "readyCheck": [
-      "3 sets of 15 clean reps in one session",
-      "You can hold the top for a second on every rep",
-      "You feel your glutes working more than your lower back"
-    ],
-    "easier": [],
-    "harder": [
-      "single-leg-glute-bridge"
-    ]
   },
   {
     "id": "single-leg-glute-bridge",
     "name": "Single-leg glute bridge",
     "category": "legs",
-    "equipment": [
-      "floor"
-    ],
     "level": 3,
     "measure": "Reps",
     "mastery": {
@@ -709,156 +717,456 @@
     "easier": [
       "glute-bridge"
     ],
+    "harder": []
+  },
+  {
+    "id": "reverse-nordic",
+    "name": "Reverse Nordic lean",
+    "category": "legs",
+    "level": 3,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [
+      "squat"
+    ],
+    "muscles": {
+      "primary": [
+        "Quads"
+      ],
+      "secondary": [
+        "Core",
+        "Glutes",
+        "Hip flexors"
+      ]
+    },
+    "setup": [
+      "Kneel tall with your knees hip width apart.",
+      "Cross your arms over your chest."
+    ],
+    "steps": [
+      "Squeeze your glutes so you are straight from knees to head.",
+      "Lean back slowly from your knees, without folding at the hips.",
+      "Stop while you still have control, then pull back up."
+    ],
+    "breathing": "Breathe in as you lean back and out as you return.",
+    "tempo": {
+      "down": 3,
+      "pause": 0,
+      "up": 2,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Folding at the hips",
+        "fix": "Keep your glutes tight and lean less far."
+      },
+      {
+        "fault": "Lower back arches",
+        "fix": "Pull your ribs down."
+      },
+      {
+        "fault": "Dropping back",
+        "fix": "Make the way down slow."
+      }
+    ],
+    "safety": [
+      "This loads the knees. Skip it if kneeling or bending your knees hurts.",
+      "Stop at once for knee pain, and go only a little way at first."
+    ],
+    "warmUp": [
+      "squat",
+      "glute-bridge"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps in one session",
+      "You stay straight from knees to head",
+      "You control both directions"
+    ],
+    "easier": [
+      "squat"
+    ],
+    "harder": []
+  },
+  {
+    "id": "cossack-squat",
+    "name": "Cossack squat",
+    "category": "legs",
+    "level": 3,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 8
+    },
+    "perSide": true,
+    "requires": [
+      "lunge",
+      "deep-squat-hold"
+    ],
+    "muscles": {
+      "primary": [
+        "Quads",
+        "Glutes"
+      ],
+      "secondary": [
+        "Hamstrings",
+        "Core",
+        "Calves"
+      ]
+    },
+    "setup": [
+      "Stand with your feet much wider than your shoulders, toes turned out a little.",
+      "The side named is the leg you bend."
+    ],
+    "steps": [
+      "Sit your hips down towards one heel, keeping the other leg straight.",
+      "Go only as low as the bent leg's heel stays down.",
+      "Push back to the middle."
+    ],
+    "breathing": "Breathe in as you go down and out as you push up.",
+    "tempo": {
+      "down": 3,
+      "pause": 1,
+      "up": 2,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Heel lifts",
+        "fix": "Stay higher."
+      },
+      {
+        "fault": "Knee falls inwards",
+        "fix": "Point it the same way as your toes."
+      },
+      {
+        "fault": "Chest drops",
+        "fix": "Reach your arms forward to balance."
+      }
+    ],
+    "safety": [
+      "Stop for pain in a knee, hip or the inside of your thigh.",
+      "Put your hands on the floor if you need help."
+    ],
+    "warmUp": [
+      "lunge",
+      "deep-squat-hold"
+    ],
+    "readyCheck": [
+      "3 sets of 8 clean reps each side in one session",
+      "The bent leg's heel stays down",
+      "You return to the middle without pushing off your hands"
+    ],
+    "easier": [
+      "lunge",
+      "deep-squat-hold"
+    ],
+    "harder": []
+  },
+  {
+    "id": "burpee",
+    "name": "Burpee",
+    "category": "legs",
+    "level": 3,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": false,
+    "requires": [
+      "squat-jump",
+      "knee-push-up"
+    ],
+    "muscles": {
+      "primary": [
+        "Quads",
+        "Glutes",
+        "Chest"
+      ],
+      "secondary": [
+        "Front shoulders",
+        "Triceps",
+        "Core",
+        "Calves"
+      ]
+    },
+    "setup": [
+      "Stand with room in front of you, behind you and above you.",
+      "Check the floor does not slip."
+    ],
+    "steps": [
+      "Squat and put your hands on the floor.",
+      "Jump or step your feet back and do one push-up, on your knees if needed.",
+      "Bring your feet back in.",
+      "Stand and jump with your arms overhead, then land softly."
+    ],
+    "breathing": "Breathe out as you push and as you jump.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Hips sagging in the push-up",
+        "fix": "Brace your stomach, or drop your knees."
+      },
+      {
+        "fault": "Stiff landing",
+        "fix": "Bend your knees as you land."
+      },
+      {
+        "fault": "Rushing until the shape goes",
+        "fix": "Slow down and keep each part clean."
+      }
+    ],
+    "safety": [
+      "Stop for pain in a wrist, shoulder or knee, or if you feel dizzy.",
+      "Step back and stand up without the jump if you need to go gently."
+    ],
+    "warmUp": [
+      "squat-jump",
+      "push-up",
+      "wrist-prep"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps in one session",
+      "Every push-up is straight from head to knees or heels",
+      "Every landing is soft"
+    ],
+    "easier": [
+      "squat-jump"
+    ],
+    "harder": []
+  },
+  {
+    "id": "assisted-pistol-squat",
+    "name": "Assisted pistol squat",
+    "category": "legs",
+    "level": 4,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 6
+    },
+    "perSide": true,
+    "requires": [
+      "split-squat",
+      "ankle-dorsiflexion"
+    ],
+    "muscles": {
+      "primary": [
+        "Quads",
+        "Glutes"
+      ],
+      "secondary": [
+        "Hamstrings",
+        "Hip flexors",
+        "Core",
+        "Calves"
+      ]
+    },
+    "setup": [
+      "Stand on one leg with a wall beside you, close enough to reach.",
+      "Put your fingertips on the wall.",
+      "Hold the other leg out in front of you."
+    ],
+    "steps": [
+      "Sit your hips back and down on the standing leg, keeping that heel flat.",
+      "Slide your fingertips down the wall and use them only to stay balanced.",
+      "Go as low as you can control, with the free leg off the floor.",
+      "Stand back up, then repeat all the reps before changing legs."
+    ],
+    "breathing": "Breathe in going down, breathe out as you drive up.",
+    "tempo": {
+      "down": 3,
+      "pause": 1,
+      "up": 2,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Leaning into the wall",
+        "fix": "Stand up over your foot and keep the wall for balance only."
+      },
+      {
+        "fault": "Standing heel peels up",
+        "fix": "Stop just above the point where it lifts and work on the ankle drill."
+      },
+      {
+        "fault": "Dropping into the bottom",
+        "fix": "Count three seconds down and keep tension in the leg."
+      }
+    ],
+    "safety": [
+      "Stop if your knee, hip or ankle gives a sharp pain.",
+      "Your fingertips cannot catch you. If you get stuck, put the free foot down."
+    ],
+    "warmUp": [
+      "split-squat",
+      "ankle-dorsiflexion",
+      "deep-squat-hold"
+    ],
+    "readyCheck": [
+      "3 sets of 6 clean reps each side in one session",
+      "Your fingertips barely press on the wall",
+      "The free leg never touches the floor"
+    ],
+    "easier": [
+      "split-squat"
+    ],
     "harder": [
-      "nordic-curl"
+      "pistol-squat"
     ]
   },
   {
-    "id": "nordic-curl",
-    "name": "Nordic curl",
+    "id": "shrimp-squat",
+    "name": "Shrimp squat",
     "category": "legs",
-    "equipment": [
-      "anchor"
+    "level": 4,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 6
+    },
+    "perSide": true,
+    "requires": [
+      "split-squat"
     ],
+    "muscles": {
+      "primary": [
+        "Quads",
+        "Glutes"
+      ],
+      "secondary": [
+        "Hamstrings",
+        "Core",
+        "Calves"
+      ]
+    },
+    "setup": [
+      "Stand on one leg with the other knee bent behind you.",
+      "Reach your arms forward. The side named is the leg you stand on."
+    ],
+    "steps": [
+      "Sit down and lean forward a little, taking the back knee towards the floor.",
+      "Touch the knee down lightly, keeping the front heel flat.",
+      "Push through the standing foot and rise."
+    ],
+    "breathing": "Breathe in going down and out coming up.",
+    "tempo": {
+      "down": 3,
+      "pause": 1,
+      "up": 2,
+      "top": 0
+    },
+    "mistakes": [
+      {
+        "fault": "Crashing on to the back knee",
+        "fix": "Lower slowly and stop higher if you need to."
+      },
+      {
+        "fault": "Heel lifts",
+        "fix": "Lean a little further forward."
+      },
+      {
+        "fault": "Knee falls inwards",
+        "fix": "Point it over your middle toes."
+      }
+    ],
+    "safety": [
+      "Stop for knee or ankle pain.",
+      "Put the back foot down if you get stuck, and keep a wall close for balance."
+    ],
+    "warmUp": [
+      "split-squat",
+      "ankle-dorsiflexion"
+    ],
+    "readyCheck": [
+      "3 sets of 6 clean reps each side in one session",
+      "The back knee only brushes the floor",
+      "The back foot stays up"
+    ],
+    "easier": [
+      "split-squat"
+    ],
+    "harder": []
+  },
+  {
+    "id": "pistol-squat",
+    "name": "Pistol squat",
+    "category": "legs",
     "level": 7,
     "measure": "Reps",
     "mastery": {
       "sets": 3,
       "target": 5
     },
-    "perSide": false,
+    "perSide": true,
     "requires": [
-      "single-leg-glute-bridge"
+      "assisted-pistol-squat"
     ],
     "muscles": {
       "primary": [
-        "Hamstrings"
+        "Quads",
+        "Glutes"
       ],
       "secondary": [
-        "Glutes",
-        "Calves",
-        "Core"
+        "Hamstrings",
+        "Hip flexors",
+        "Core",
+        "Calves"
       ]
     },
     "setup": [
-      "Kneel on a folded mat or cushion.",
-      "Fix your ankles under a very heavy, stable anchor or have a partner hold them down.",
-      "Keep your body upright from knees to head, hands ready in front of your chest."
+      "Stand on one leg with space all around you.",
+      "Reach your arms forward to balance your hips.",
+      "Hold the other leg out in front, slightly off the floor."
     ],
     "steps": [
-      "Squeeze your glutes so your hips stay straight.",
-      "Lean forward from the knees as slowly as you can. At first go only a short way, or use a band to help, and go deeper over weeks.",
-      "Catch yourself with your hands when you can no longer hold the descent.",
-      "Push off gently and pull with the back of your thighs to return upright."
+      "Start by pushing your hips back, then bend the standing knee.",
+      "Keep the whole foot down and the knee in line with your toes.",
+      "Lower under control to your deepest safe position.",
+      "Press through the middle of your foot and stand up fully."
     ],
-    "breathing": "Breathe in before you lean, then breathe out as you come back.",
+    "breathing": "Fill your lungs before you go down and breathe out as you pass the hardest part.",
     "tempo": {
-      "down": 4,
-      "pause": 0,
+      "down": 3,
+      "pause": 1,
       "up": 2,
-      "top": 1
+      "top": 0
     },
     "mistakes": [
       {
-        "fault": "Bending at the hips",
-        "fix": "Keep your ribs, hips and knees moving as one unit."
+        "fault": "Falling backwards at the bottom",
+        "fix": "Reach your arms further forward and let your chest come over your thigh."
       },
       {
-        "fault": "Falling fast from the start",
-        "fix": "Shorten the range and only go as far as you can lower slowly."
+        "fault": "Knee wobbles inwards",
+        "fix": "Grip the floor with your toes and steer the knee outwards."
       },
       {
-        "fault": "Pushing hard off the floor every time",
-        "fix": "Use just enough hand push to get going, and add range only when that feels easy."
+        "fault": "Bouncing out of the bottom",
+        "fix": "Hold still for one second before you rise."
       }
     ],
     "safety": [
-      "Test the anchor with a few small leans, as a slipping anchor will drop you on your face.",
-      "Your hands are your way out, so keep them free and soft at the elbows.",
-      "Stop for any sudden or sharp pain behind the thigh or knee."
+      "Sharp pain in a knee or ankle is a reason to stop, not to push on.",
+      "To bail out, sit back on to the floor and put your hands down behind you."
     ],
     "warmUp": [
-      "glute-bridge",
-      "single-leg-glute-bridge"
+      "assisted-pistol-squat",
+      "ankle-dorsiflexion",
+      "deep-squat-hold"
     ],
     "readyCheck": [
-      "3 sets of 5 clean reps in one session",
-      "You control the lowering almost to the floor",
-      "Your hips stay straight on every rep"
+      "3 sets of 5 clean reps each side in one session",
+      "Every rep starts and ends standing still on one foot",
+      "No touch from the free leg or your hands"
     ],
     "easier": [
-      "single-leg-glute-bridge"
+      "assisted-pistol-squat"
     ],
-    "harder": []
-  },
-  {
-    "id": "calf-raise",
-    "name": "Calf raise",
-    "category": "legs",
-    "equipment": [
-      "floor"
-    ],
-    "level": 1,
-    "measure": "Reps",
-    "mastery": {
-      "sets": 3,
-      "target": 15
-    },
-    "perSide": false,
-    "requires": [],
-    "muscles": {
-      "primary": [
-        "Calves"
-      ],
-      "secondary": [
-        "Core"
-      ]
-    },
-    "setup": [
-      "Stand tall on a flat floor with your feet hip width apart.",
-      "Touch a wall with your fingertips for balance.",
-      "Point your toes straight ahead."
-    ],
-    "steps": [
-      "Press into the balls of your feet and lift your heels as high as you can.",
-      "Hold the top for a moment without rolling outwards.",
-      "Lower your heels slowly until they touch the floor."
-    ],
-    "breathing": "Breathe out on the rise, breathe in as you lower.",
-    "tempo": {
-      "down": 2,
-      "pause": 0,
-      "up": 1,
-      "top": 1,
-      "upFirst": true
-    },
-    "mistakes": [
-      {
-        "fault": "Bouncing quickly",
-        "fix": "Count the hold at the top and take two seconds to come down."
-      },
-      {
-        "fault": "Weight rolls to the little toes",
-        "fix": "Keep your big toe pressing into the floor."
-      },
-      {
-        "fault": "Knees bend to help",
-        "fix": "Keep your legs straight but not locked hard, and move only at the ankles."
-      }
-    ],
-    "safety": [
-      "Stop if you feel a sharp pain in your calf, ankle or the cord above your heel.",
-      "If your calf cramps, stand flat and rest before the next set."
-    ],
-    "warmUp": [
-      "ankle-dorsiflexion"
-    ],
-    "readyCheck": [
-      "3 sets of 15 clean reps in one session",
-      "Your heels reach the same height on the last rep",
-      "The top hold stays steady without leaning on the wall"
-    ],
-    "easier": [],
     "harder": []
   }
 ]

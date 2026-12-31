@@ -1,19 +1,12 @@
 /** What to show next. The training rules stay in the engine; this only arranges its answers. */
 import type { Day, Exercise, Item, Measure, Program, SessionLog, SetLog, Suggestion } from '../../contract.ts'
-import { gearList } from './words.ts'
 
-export const missingGear = (p: Pick<Program, 'equipment'>, owned: string[]) => p.equipment.filter(e => e !== 'floor' && e !== 'wall' && !owned.includes(e))
-
-/** A first program to try, from the equipment and what is already mastered, with a plain reason. */
-export function suggestProgram(programs: Program[], owned: string[], mastered: ReadonlySet<string>): { program: Program; reason: string } | null {
-  const usable = (id: string) => programs.find(p => p.id === id && !missingGear(p, owned).length)
-  const strong = mastered.has('push-up') && (mastered.has('chin-up') || mastered.has('pull-up'))
-  const ppl = usable('push-pull-legs'), beginner = usable('beginner-full-body'), short = usable('minimalist-20')
-  if (strong && ppl) return { program: ppl, reason: 'You can already do push-ups and pull-ups, and you have the bars for it.' }
-  if (beginner && !strong) return { program: beginner, reason: 'It teaches the basic movements, and you have what it needs.' }
-  if (short) return { program: short, reason: 'It needs no equipment and fits into about 20 minutes.' }
-  const any = programs.find(p => !missingGear(p, owned).length)
-  return any ? { program: any, reason: 'You have everything it needs.' } : null
+/** A first program to try, from what is already mastered, with a plain reason. */
+export function suggestProgram(programs: Program[], mastered: ReadonlySet<string>): { program: Program; reason: string } | null {
+  const strong = ['push-up', 'plank', 'squat'].every(id => mastered.has(id))
+  const wanted = programs.find(p => p.id === (strong ? 'push-pull-legs' : 'beginner-full-body'))
+  if (!wanted) return programs[0] ? { program: programs[0], reason: 'It is a good place to start.' } : null
+  return { program: wanted, reason: strong ? 'You can already do full push-ups, hold a long plank and squat well.' : 'It teaches the basic movements.' }
 }
 
 /**
@@ -33,37 +26,30 @@ export const target = (value: number, measure: Measure) => measure === 'Reps' ? 
 
 type About = (id: string) => Pick<Exercise, 'perSide' | 'tempo'> | undefined
 /**
- * Puts the engine's open step in place of an exercise that is locked or needs missing equipment, and leaves
- * out what has no step or would repeat a movement. The app's own programs only: a routine is the person's choice.
- * `lacks` names the equipment an exercise needs and the person does not have. `changes` can be undone by asking
- * again with `swapLocked` off; `gear` cannot. With fewer than 2 movements left, `blocked` says what is missing.
+ * Puts the engine's open step in place of an exercise that is locked, and leaves out what would repeat a movement.
+ * The app's own programs only: a routine is the person's choice. Ask again with `swapLocked` off to undo it.
  */
-export function openSteps(day: Day, suggest: (item: Item) => Suggestion | null, nameOf: (id: string) => string, about: About, lacks: (id: string) => string[] = () => [], swapLocked = true): { day: Day; changes: string[]; gear: string[]; blocked: string[] | null } {
-  const changes = new Set<string>(), gear = new Set<string>(), missing = new Set<string>()
+export function openSteps(day: Day, suggest: (item: Item) => Suggestion | null, nameOf: (id: string) => string, about: About, swapLocked = true): { day: Day; changes: string[] } {
+  const changes = new Set<string>()
   const plans = day.blocks.map(block => ({ block, rows: block.items.map(item => {
-    const without = lacks(item.exerciseId), s = without.length || swapLocked ? suggest(item) : null
+    const s = swapLocked ? suggest(item) : null
     const e = s?.action === 'EasierFirst' ? about(s.exerciseId) : undefined
-    without.forEach(g => missing.add(g))
-    return { item, without, s: e ? s : null, e }
+    return { item, s: e ? s : null, e }
   }) }))
-  const used = new Set(plans.flatMap(p => p.rows.filter(r => !r.s && !r.without.length).map(r => r.item.exerciseId)))
-  const blocks = plans.map(({ block, rows }) => ({ ...block, items: rows.flatMap(({ item, without, s, e }) => {
-    const from = nameOf(item.exerciseId), why = without.length ? `as you do not have: ${gearList(without)}` : '', say = why ? gear : changes
-    if (!s || !e) {
-      if (!why) return [item]
-      gear.add(`${from} is left out, ${why}.`)
-      return []
-    }
+  const used = new Set(plans.flatMap(p => p.rows.filter(r => !r.s).map(r => r.item.exerciseId)))
+  const blocks = plans.map(({ block, rows }) => ({ ...block, items: rows.flatMap(({ item, s, e }) => {
+    if (!s || !e) return [item]
+    const from = nameOf(item.exerciseId)
     if (used.has(s.exerciseId)) {
-      say.add(`${from} is left out, as ${nameOf(s.exerciseId)} is already in this workout.`)
+      changes.add(`${from} is left out, as ${nameOf(s.exerciseId)} is already in this workout.`)
       return []
     }
     used.add(s.exerciseId)
-    say.add(`${nameOf(s.exerciseId)} in place of ${from}, ${why || 'which you have not unlocked yet'}.`)
+    changes.add(`${nameOf(s.exerciseId)} in place of ${from}, which you have not unlocked yet.`)
     const target = block.kind !== 'Straight' && s.measure === item.measure ? Math.min(item.target, s.target) : s.target
     return [{ ...item, exerciseId: s.exerciseId, measure: s.measure, target, perSide: e.perSide, tempo: s.measure === 'Reps' ? e.tempo : null }]
   }) })).filter(b => b.items.length)
-  return { day: { ...day, blocks }, changes: [...changes], gear: [...gear], blocked: missing.size && used.size < 2 ? [...missing] : null }
+  return { day: { ...day, blocks }, changes: [...changes] }
 }
 
 /**
@@ -80,7 +66,7 @@ export function adjustDay(day: Day, suggest: (item: Item) => Suggestion | null, 
     const sets = same.every(s => s && s.sets === same[0]!.sets) && same[0]!.sets > 0 ? same[0]!.sets : block.rounds
     const items = block.items.map((item, i) => {
       const s = same[i]; if (!s) return item
-      // A hold has no tempo, and a pull-up still starts by going up.
+      // A hold has no tempo, and a bridge still starts by going up.
       const slow = s.action === 'AddTempo' && item.measure === 'Reps' && s.tempo
       const next = { ...item, target: s.target, tempo: slow ? { ...slow, upFirst: item.tempo?.upFirst ?? upFirst(item.exerciseId) } : item.tempo }
       const what: string[] = []
@@ -99,7 +85,7 @@ export function adjustDay(day: Day, suggest: (item: Item) => Suggestion | null, 
 export function advice(s: Suggestion, name: string): string {
   const work = s.measure === 'Reps' ? `${s.sets} sets of ${target(s.target, s.measure)}` : `${s.sets} holds of ${s.target} s`
   const why: Record<Suggestion['reason'], string> = {
-    Locked: `This one is locked or needs equipment you do not have, so start with ${name}, ${work}.`,
+    Locked: `This one is locked, so start with ${name}, ${work}.`,
     CheckIn: `Your check-in says you are worn out, so take it lighter with ${work}.`,
     NoHistory: `You have no sets yet, so start with ${work}.`,
     Falling: `Your last sessions went down, so ease back to ${work}.`,

@@ -3,7 +3,7 @@ namespace engine
 // One test for each row of the table in section 5, then the order between rows.
 
 priv fn ask(id: str, logs: Vec<SetLog>, checkIn: Option<CheckIn>, today: str) -> Suggestion fails { Fault } {
-    suggest(SuggestReq { nodes: kit_nodes(), logs: logs.clone(), overrides: [], equipment: ["pull-up-bar", "bench"], exerciseId: id.clone(), checkIn: checkIn.clone(), today: today.clone() })?
+    suggest(SuggestReq { nodes: kit_nodes(), logs: logs.clone(), overrides: [], exerciseId: id.clone(), checkIn: checkIn.clone(), today: today.clone() })?
 }
 
 priv fn feel(sleep: u64, soreness: u64, energy: u64) -> Option<CheckIn> { .Some(CheckIn { day: "2026-03-04", sleep: sleep, soreness: soreness, energy: energy }) }
@@ -160,29 +160,24 @@ test "row 0: a locked exercise with no sets yet points to the nearest open step 
     assert ask("wall-push-up", [], .None, "2026-03-04")?.action == .Start
     // sets already logged with it are a choice the person made
     assert ask("push-up", monday([10, 10, 10]), .None, "2026-03-04")?.action == .AddReps
-    // the step must be one the person has the equipment for: no low bar, so the row is passed over
-    let pull = ask("negative-pull-up", [], .None, "2026-03-04")?
-    assert pull.action == .EasierFirst && pull.exerciseId == "dead-hang" && pull.measure == .Seconds && pull.target == 18
+    // the step is the first open one below, on the nearest rung
+    let pull = ask("superman-pull", [], .None, "2026-03-04")?
+    assert pull.action == .EasierFirst && pull.exerciseId == "superman-hold" && pull.measure == .Seconds && pull.target == 18
 }
 
 test "row 0: train anyway wins, and with no open step it starts as usual" {
     let early: Vec<Override> = [Override { exerciseId: "push-up", state: .Training, atMs: 1, reason: .User }]
-    let s = suggest(SuggestReq { nodes: kit_nodes(), logs: [], overrides: early, equipment: [], exerciseId: "push-up", checkIn: .None, today: "2026-03-04" })?
+    let s = suggest(SuggestReq { nodes: kit_nodes(), logs: [], overrides: early, exerciseId: "push-up", checkIn: .None, today: "2026-03-04" })?
     assert s.action == .Start && s.exerciseId == "push-up"
-    let none = suggest(SuggestReq { nodes: kit_nodes(), logs: [], overrides: [], equipment: [], exerciseId: "scapular-pull", checkIn: .None, today: "2026-03-04" })?
-    assert none.exerciseId == "scapular-pull"
+    let ring: Vec<Node> = [kit_node("a", .Push, 1, ["b"]), kit_node("b", .Push, 1, ["a"])]
+    let none = suggest(SuggestReq { nodes: ring, logs: [], overrides: [], exerciseId: "a", checkIn: .None, today: "2026-03-04" })?
+    assert none.action == .Start && none.exerciseId == "a"
 }
 
 test "row 0: the easier step is one in Training, never one already mastered" {
-    let done: Vec<Override> = [Override { exerciseId: "scapular-pull", state: .Mastered, atMs: 1, reason: .User }]
-    let s = suggest(SuggestReq { nodes: kit_nodes(), logs: [], overrides: done, equipment: ["pull-up-bar", "low-bar"], exerciseId: "negative-pull-up", checkIn: .None, today: "2026-03-04" })?
-    assert s.action == .EasierFirst && s.exerciseId == "inverted-row"
-}
-
-test "row 0: without the equipment, the step the person can do, even after sets were logged" {
-    let logs = kit_sets("incline-push-up", "a", "2026-03-02", [10, 10, 10])
-    let s = suggest(SuggestReq { nodes: kit_nodes(), logs: logs, overrides: [], equipment: [], exerciseId: "incline-push-up", checkIn: .None, today: "2026-03-04" })?
-    assert s.action == .EasierFirst && s.exerciseId == "wall-push-up"
+    let done: Vec<Override> = [Override { exerciseId: "superman-pull", state: .Mastered, atMs: 1, reason: .User }]
+    let s = suggest(SuggestReq { nodes: kit_nodes(), logs: [], overrides: done, exerciseId: "reverse-snow-angel", checkIn: .None, today: "2026-03-04" })?
+    assert s.action == .EasierFirst && s.exerciseId == "prone-y-raise"
 }
 
 test "easing off is never above the lowest set of the last visit" {
@@ -192,7 +187,7 @@ test "easing off is never above the lowest set of the last visit" {
 }
 
 test "a Both set of a one-sided exercise counts for each side in the total" {
-    let node = kit_node("lunge", .Legs, 1, ["floor"], [])
+    let node = kit_node("lunge", .Legs, 1, [])
     node.perSide = true
     let logs: Vec<SetLog> = []
     for side in [Side.Left, Side.Right] {
@@ -211,7 +206,7 @@ test "a Both set of a one-sided exercise counts for each side in the total" {
         }
     }
     kit_join(mut logs, kit_sets("lunge", "c", "2026-03-02", [10, 10, 10]))
-    let s = suggest(SuggestReq { nodes: [node.clone()], logs: logs, overrides: [], equipment: [], exerciseId: "lunge", checkIn: .None, today: "2026-03-04" })?
+    let s = suggest(SuggestReq { nodes: [node.clone()], logs: logs, overrides: [], exerciseId: "lunge", checkIn: .None, today: "2026-03-04" })?
     assert s.reason != .Falling
 }
 
@@ -228,9 +223,9 @@ test "the last session is the latest by the clock, not by the local date" {
 
 test "row 0: the step is one still to be mastered, not a requirement already done" {
     let nodes = kit_nodes()
-    nodes.push(kit_node("dip", .Push, 5, ["dip-bars"], ["push-up"]))
-    nodes.push(kit_node("muscle-up", .Pull, 8, ["pull-up-bar"], ["pull-up", "dip"]))
-    let s = suggest(SuggestReq { nodes: nodes.clone(), logs: kit_sets("pull-up", "a", "2026-03-02", [12, 12, 12]), overrides: [], equipment: ["pull-up-bar"], exerciseId: "muscle-up", checkIn: .None, today: "2026-03-04" })?
+    nodes.push(kit_node("dive-bomber-push-up", .Push, 5, ["push-up"]))
+    nodes.push(kit_node("wall-walk", .Skill, 8, ["full-bridge", "dive-bomber-push-up"]))
+    let s = suggest(SuggestReq { nodes: nodes.clone(), logs: kit_sets("full-bridge", "a", "2026-03-02", [12, 12, 12]), overrides: [], exerciseId: "wall-walk", checkIn: .None, today: "2026-03-04" })?
     assert s.action == .EasierFirst && s.exerciseId == "wall-push-up"
 }
 

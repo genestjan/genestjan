@@ -22,7 +22,7 @@ export default function Today({ id }: { id?: string }) {
 function Home() {
   const app = useApp(), today = useToday(), programs = [...PROGRAMS, ...app.routines]
   const mastered = new Set(NODES.filter(n => treeStates().get(n.id)?.state === 'Mastered').map(n => n.id))
-  const suggested = suggestProgram(PROGRAMS, app.settings.equipment, mastered)
+  const suggested = suggestProgram(PROGRAMS, mastered)
   // A newer workout wins over an earlier choice.
   const { programId, programAt } = app.settings, choice = app.sessions.some(s => s.programId && s.startedAtMs > programAt) ? undefined : programs.find(p => p.id === programId)
   const last = nextDay(programs, app.sessions, app.sets)
@@ -52,7 +52,7 @@ function NextWorkout({ program, dayIndex, today, reason }: { program: Program; d
       <p class="eyebrow">{reason ? 'Suggested for you' : 'Next workout'}</p>
       <h2>{program.name}: {name}</h2>
       {reason && <p>{reason}</p>}
-      <DayPlan program={program} plan={plan} />
+      <DayPlan plan={plan} />
       <a class="btn" href={href('today', 'programs')}>Choose a programme</a>
     </section>
     {plan.can && <div class="start-dock"><button class="btn main big" onClick={() => void plan.start()}><Icon name="play" fill />Start {name}</button></div>}
@@ -77,7 +77,7 @@ function MyWorkouts({ chosen, today }: { chosen?: Program; today: string }) {
 function StartSheet({ program, dayIndex, today }: { program: Program; dayIndex: number; today: string }) {
   const app = useApp(), plan = useDayPlan(program, dayIndex, today)
   return <>
-    <DayPlan program={program} plan={plan} />
+    <DayPlan plan={plan} />
     {app.live ? <p>You have a workout running. Finish or end it first.</p> : <button class="btn main big" disabled={!plan.can} onClick={() => void plan.start()}>Start workout</button>}
   </>
 }

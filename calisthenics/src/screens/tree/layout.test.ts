@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { layout, route, type Curve, type Item } from './layout.ts'
 
 const nodes = (JSON.parse(readFileSync(new URL('../../../content/progressions.json', import.meta.url), 'utf8')) as { exercises: Item[] }).exercises
-const LANES = ['push', 'pull', 'core', 'legs', 'skill', 'mobility'], W = 112, H = 116
+const LANES = ['push', 'pull', 'core', 'legs', 'skill', 'mobility', 'fight'], W = 112, H = 116
 
 function check(items: Item[], lanes: string[]) {
   const { at, width, height } = layout(items, lanes, 3, W, H, 16)
@@ -17,7 +17,7 @@ function check(items: Item[], lanes: string[]) {
   for (const n of items) for (const r of n.requires) if (at.has(r)) assert.ok(at.get(r)!.y < at.get(n.id)!.y, `${r} is above ${n.id}`)
 }
 
-test('all exercises fit the full graph without overlapping', () => { assert.equal(nodes.length, 60); check(nodes, LANES) })
+test('all exercises fit the full graph without overlapping', () => { assert.equal(nodes.length, 72); check(nodes, LANES) })
 test('each single path fits a phone without overlapping', () => {
   for (const c of LANES) { const list = nodes.filter(n => n.category === c); check(list, [c]); assert.ok(layout(list, [c], 3, W, H).width <= 3 * W) }
 })

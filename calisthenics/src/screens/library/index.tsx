@@ -3,7 +3,7 @@ import type { Exercise } from '../../contract.ts'
 import { EXERCISES, nameOf, offlineClip, onlineClip } from '../../content.ts'
 import { href } from '../../router.ts'
 import { toggleFavourite, treeStates, useApp } from '../../state.ts'
-import { CATEGORIES, EQUIPMENT, MUSCLES, StateTag, Thumb, equipmentName } from '../../ui/Exercise.tsx'
+import { CATEGORIES, MUSCLES, StateTag, Thumb } from '../../ui/Exercise.tsx'
 import { Icon, Sheet } from '../../ui/kit.tsx'
 import { NONE, pick, type Filters } from './filter.ts'
 import './library.css'
@@ -11,7 +11,6 @@ import './library.css'
 const KEPT = 'library', PLACE = 'library-scroll'
 const LEVELS = [...new Set(EXERCISES.map(e => e.level))].sort((a, b) => a - b)
 const GOALS = EXERCISES.filter(e => e.requires.length).map(e => ({ id: e.id, name: e.name })).sort((a, b) => a.name.localeCompare(b.name))
-const KIT = ['floor', 'wall', ...EQUIPMENT]
 const hasVideo = (id: string) => !!onlineClip(id) || offlineClip(id)?.type === 'local-loop'
 
 /** The search and filters live as long as the tab does, so Back returns to the same list. */
@@ -52,7 +51,6 @@ export default function Library() {
   const chips: [string, Partial<Filters>][] = [
     ...f.category.map(c => [CATEGORIES.find(x => x[0] === c)![1], { category: flip(f.category, c) }] as [string, Partial<Filters>]),
     ...f.muscle.map(m => [m, { muscle: flip(f.muscle, m) }] as [string, Partial<Filters>]),
-    ...f.equipment.map(x => [equipmentName(x), { equipment: flip(f.equipment, x) }] as [string, Partial<Filters>]),
   ]
   if (f.min) chips.push([`From level ${f.min}`, { min: 0 }])
   if (f.max) chips.push([`Up to level ${f.max}`, { max: 0 }])
@@ -93,13 +91,12 @@ export default function Library() {
     {open && <Sheet title="Filters" onClose={() => setOpen(false)}>
       {toggles('Category', CATEGORIES, f.category, v => change({ category: flip(f.category, v as Filters['category'][number]) }))}
       {toggles('Main muscle', MUSCLES.map(m => [m, m]), f.muscle, v => change({ muscle: flip(f.muscle, v) }))}
-      {toggles('Uses', KIT.map(x => [x, equipmentName(x)]), f.equipment, v => change({ equipment: flip(f.equipment, v) }))}
       <div class="row fill">
         <label class="field">Lowest level<select value={f.min} onChange={e => change({ min: +e.currentTarget.value })}><option value={0}>Any</option>{LEVELS.map(l => <option value={l}>{l}</option>)}</select></label>
         <label class="field">Highest level<select value={f.max} onChange={e => change({ max: +e.currentTarget.value })}><option value={0}>Any</option>{LEVELS.map(l => <option value={l}>{l}</option>)}</select></label>
       </div>
       <label class="field">Skill path to<select value={f.goal} onChange={e => change({ goal: e.currentTarget.value })}><option value="">Any skill</option>{GOALS.map(g => <option value={g.id}>{g.name}</option>)}</select></label>
-      <label class="switch"><input type="checkbox" checked={f.ready} onChange={e => change({ ready: e.currentTarget.checked })} /><span>Ready for me<small class="soft">In training, and you have the equipment</small></span></label>
+      <label class="switch"><input type="checkbox" checked={f.ready} onChange={e => change({ ready: e.currentTarget.checked })} /><span>Ready for me<small class="soft">In training now</small></span></label>
       <label class="switch"><input type="checkbox" checked={f.fav} onChange={e => change({ fav: e.currentTarget.checked })} /><span>Favourites only</span></label>
       <div class="row fill"><button class="btn" disabled={!chips.length} onClick={() => change(NONE)}>Clear all</button><button class="btn main" onClick={e => e.currentTarget.closest('dialog')!.close()}>Show {rows.length}</button></div>
     </Sheet>}

@@ -1,0 +1,826 @@
+[
+  {
+    "id": "jab-cross",
+    "name": "Jab and cross",
+    "category": "fight",
+    "level": 1,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 20
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Front shoulders",
+        "Triceps"
+      ],
+      "secondary": [
+        "Chest",
+        "Core",
+        "Side abs",
+        "Calves"
+      ]
+    },
+    "setup": [
+      "Stand with one foot a step ahead, knees soft and back heel up.",
+      "Hold loose fists by your chin."
+    ],
+    "steps": [
+      "Punch straight out with your front hand and bring it back. This is the jab.",
+      "Punch with your back hand as your back foot and hip turn. This is the cross.",
+      "Return both hands to your chin. One jab and one cross make one rep."
+    ],
+    "breathing": "Breathe out sharply with each punch.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Elbow snapping straight",
+        "fix": "Stop the punch a little early."
+      },
+      {
+        "fault": "Other hand dropping",
+        "fix": "Keep it by your chin."
+      },
+      {
+        "fault": "Cross with arm only",
+        "fix": "Turn your back foot and hip with it."
+      }
+    ],
+    "safety": [
+      "Strike the air, never a person or a wall, and clear two big steps of space around you.",
+      "Stop just short of locking your elbows.",
+      "Turn on the ball of your foot so your knee is not twisted."
+    ],
+    "warmUp": [
+      "cat-cow"
+    ],
+    "readyCheck": [
+      "3 sets of 20 clean reps in one session",
+      "Your hands come back to your chin every time",
+      "Your feet stay balanced"
+    ],
+    "easier": [],
+    "harder": [
+      "hook",
+      "uppercut"
+    ]
+  },
+  {
+    "id": "slip",
+    "name": "Slip",
+    "category": "fight",
+    "level": 1,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 20
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Core",
+        "Side abs"
+      ],
+      "secondary": [
+        "Quads",
+        "Glutes"
+      ]
+    },
+    "setup": [
+      "Stand with one foot a step ahead, knees soft, fists by your chin."
+    ],
+    "steps": [
+      "Picture a straight punch coming at your face.",
+      "Bend your knees a little and turn your shoulders so your head moves just to the left.",
+      "Come back to the middle, then slip to the right. Each slip is one rep."
+    ],
+    "breathing": "Breathe out on each slip.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Bending at the waist",
+        "fix": "Use your knees and keep your eyes forward."
+      },
+      {
+        "fault": "Moving too far",
+        "fix": "Move your head only as far as a fist width or so."
+      },
+      {
+        "fault": "Hands dropping",
+        "fix": "Keep them by your chin."
+      }
+    ],
+    "safety": [
+      "Dodge an imagined punch only, never a real one from another person. Clear two big steps of space around you.",
+      "Keep your knees and elbows soft, never locked.",
+      "Turn on the ball of your foot so your knee is not twisted."
+    ],
+    "warmUp": [
+      "cat-cow"
+    ],
+    "readyCheck": [
+      "3 sets of 20 clean reps in one session",
+      "Your eyes stay forward",
+      "You return to the middle between slips"
+    ],
+    "easier": [],
+    "harder": [
+      "duck-under"
+    ]
+  },
+  {
+    "id": "knee-strike",
+    "name": "Knee strike",
+    "category": "fight",
+    "level": 1,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": true,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Hip flexors",
+        "Abs"
+      ],
+      "secondary": [
+        "Glutes",
+        "Quads",
+        "Calves"
+      ]
+    },
+    "setup": [
+      "Stand with one foot a step ahead, hands up in front of your face.",
+      "On the Left side you strike with your left knee. On the Right side you strike with your right knee."
+    ],
+    "steps": [
+      "Rise on to the ball of your standing foot.",
+      "Drive your knee up and your hips forward.",
+      "Put the foot back where it started."
+    ],
+    "breathing": "Breathe out as the knee drives up.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Leaning far back",
+        "fix": "Stay tall and push your hips forward."
+      },
+      {
+        "fault": "Wobbling",
+        "fix": "Go lower and slower."
+      },
+      {
+        "fault": "Standing heel stuck",
+        "fix": "Lift it so the foot can turn."
+      }
+    ],
+    "safety": [
+      "Strike the air, never a person or a wall, and clear two big steps of space around you.",
+      "Keep your standing knee soft, never locked.",
+      "Turn on the ball of your foot so your knee is not twisted."
+    ],
+    "warmUp": [
+      "cat-cow"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps each side in one session",
+      "You stay balanced on every strike",
+      "The foot returns to the same place"
+    ],
+    "easier": [],
+    "harder": [
+      "front-kick"
+    ]
+  },
+  {
+    "id": "overhead-chop",
+    "name": "Overhead chop",
+    "category": "fight",
+    "level": 1,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": false,
+    "requires": [],
+    "muscles": {
+      "primary": [
+        "Front shoulders",
+        "Quads",
+        "Glutes"
+      ],
+      "secondary": [
+        "Abs",
+        "Lats",
+        "Triceps"
+      ]
+    },
+    "setup": [
+      "Stand with your feet about shoulder width apart.",
+      "Clasp your empty hands, as if round a sword hilt. Nothing is held."
+    ],
+    "steps": [
+      "Reach your clasped hands up over your head.",
+      "Chop them down in front of you as you sit into a squat.",
+      "Stand up and reach again."
+    ],
+    "breathing": "Breathe in as you reach and out as you chop.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Arching your back at the top",
+        "fix": "Pull your ribs down."
+      },
+      {
+        "fault": "Knees falling inwards",
+        "fix": "Point them over your toes."
+      },
+      {
+        "fault": "Rounding over",
+        "fix": "Keep your chest up as you chop."
+      }
+    ],
+    "safety": [
+      "Strike the air, never a person or a wall, and clear two big steps of space around you.",
+      "Stop just short of locking your elbows.",
+      "Check there is room above your head."
+    ],
+    "warmUp": [
+      "cat-cow",
+      "squat"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps in one session",
+      "Your heels stay down",
+      "Your chop stops under control"
+    ],
+    "easier": [],
+    "harder": [
+      "blade-slash"
+    ]
+  },
+  {
+    "id": "hook",
+    "name": "Hook",
+    "category": "fight",
+    "level": 2,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 20
+    },
+    "perSide": false,
+    "requires": [
+      "jab-cross"
+    ],
+    "muscles": {
+      "primary": [
+        "Side abs",
+        "Front shoulders"
+      ],
+      "secondary": [
+        "Chest",
+        "Core",
+        "Calves"
+      ]
+    },
+    "setup": [
+      "Stand with one foot a step ahead, fists by your chin."
+    ],
+    "steps": [
+      "Lift one elbow to the side, bent to about a right angle.",
+      "Turn your foot, hip and shoulders together so your fist sweeps across in a short arc.",
+      "Return to your chin and punch with the other hand. Each punch is one rep."
+    ],
+    "breathing": "Breathe out sharply with each hook.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Wide swinging arm",
+        "fix": "Keep the arc short and tight."
+      },
+      {
+        "fault": "Arm moving without the hips",
+        "fix": "Turn your whole side together."
+      },
+      {
+        "fault": "Bent wrist",
+        "fix": "Keep your fist in line with your forearm."
+      }
+    ],
+    "safety": [
+      "Strike the air, never a person or a wall, and clear two big steps of space around you.",
+      "Stop just short of locking your elbows.",
+      "Turn on the ball of your foot so your knee is not twisted."
+    ],
+    "warmUp": [
+      "cat-cow",
+      "jab-cross"
+    ],
+    "readyCheck": [
+      "3 sets of 20 clean reps in one session",
+      "Your other hand stays by your chin",
+      "Your foot turns with each hook"
+    ],
+    "easier": [
+      "jab-cross"
+    ],
+    "harder": []
+  },
+  {
+    "id": "uppercut",
+    "name": "Uppercut",
+    "category": "fight",
+    "level": 2,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 20
+    },
+    "perSide": false,
+    "requires": [
+      "jab-cross"
+    ],
+    "muscles": {
+      "primary": [
+        "Front shoulders"
+      ],
+      "secondary": [
+        "Core",
+        "Quads",
+        "Glutes",
+        "Side abs"
+      ]
+    },
+    "setup": [
+      "Stand with one foot a step ahead, knees soft, fists by your chin."
+    ],
+    "steps": [
+      "Dip a little to one side by bending your knees.",
+      "Drive up through your legs and send that fist up in front of you, palm towards you.",
+      "Return to your chin and do the other side. Each punch is one rep."
+    ],
+    "breathing": "Breathe out as the fist rises.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Dropping the hand to wind up",
+        "fix": "Start the punch from your chin, and dip with your knees."
+      },
+      {
+        "fault": "Leaning back",
+        "fix": "Stay over your feet."
+      },
+      {
+        "fault": "Reaching too high",
+        "fix": "Stop at about chin height."
+      }
+    ],
+    "safety": [
+      "Strike the air, never a person or a wall, and clear two big steps of space around you.",
+      "Stop just short of locking your elbows.",
+      "Turn on the ball of your foot so your knee is not twisted."
+    ],
+    "warmUp": [
+      "cat-cow",
+      "jab-cross"
+    ],
+    "readyCheck": [
+      "3 sets of 20 clean reps in one session",
+      "The power starts in your legs",
+      "Your guard comes back every time"
+    ],
+    "easier": [
+      "jab-cross"
+    ],
+    "harder": []
+  },
+  {
+    "id": "duck-under",
+    "name": "Duck under",
+    "category": "fight",
+    "level": 2,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 12
+    },
+    "perSide": false,
+    "requires": [
+      "squat",
+      "slip"
+    ],
+    "muscles": {
+      "primary": [
+        "Quads",
+        "Glutes"
+      ],
+      "secondary": [
+        "Core",
+        "Side abs",
+        "Calves"
+      ]
+    },
+    "setup": [
+      "Stand with your feet a bit wider than your hips, fists by your chin."
+    ],
+    "steps": [
+      "Picture a swing coming from one side at head height.",
+      "Bend your knees and drop under it, moving your head across in a U shape.",
+      "Come up on the other side. That is one rep. Go back the other way next."
+    ],
+    "breathing": "Breathe out as you duck.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Bending at the waist",
+        "fix": "Drop with your knees and look ahead."
+      },
+      {
+        "fault": "Going too low",
+        "fix": "Go only as low as you need to clear the swing."
+      },
+      {
+        "fault": "Hands falling",
+        "fix": "Keep your fists by your chin."
+      }
+    ],
+    "safety": [
+      "Duck an imagined swing only, never one from another person. Clear two big steps of space around you.",
+      "Keep your knees and elbows soft, never locked.",
+      "Turn on the ball of your foot so your knee is not twisted."
+    ],
+    "warmUp": [
+      "squat",
+      "slip"
+    ],
+    "readyCheck": [
+      "3 sets of 12 clean reps in one session",
+      "Your eyes stay forward",
+      "You come up balanced"
+    ],
+    "easier": [
+      "squat",
+      "slip"
+    ],
+    "harder": []
+  },
+  {
+    "id": "front-kick",
+    "name": "Front kick",
+    "category": "fight",
+    "level": 2,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": true,
+    "requires": [
+      "knee-strike"
+    ],
+    "muscles": {
+      "primary": [
+        "Quads",
+        "Hip flexors"
+      ],
+      "secondary": [
+        "Glutes",
+        "Abs",
+        "Calves"
+      ]
+    },
+    "setup": [
+      "Stand with one foot a step ahead, hands up.",
+      "On the Left side you kick with your left leg. On the Right side you kick with your right leg."
+    ],
+    "steps": [
+      "Lift your knee in front of you.",
+      "Push your foot forward as if to push a door with the ball of your foot.",
+      "Fold the knee back, then set the foot down."
+    ],
+    "breathing": "Breathe out as you kick.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Knee snapping straight",
+        "fix": "Stop the kick a little early."
+      },
+      {
+        "fault": "Swinging a straight leg",
+        "fix": "Lift the knee first."
+      },
+      {
+        "fault": "Dropping the foot",
+        "fix": "Fold the knee before you put it down."
+      }
+    ],
+    "safety": [
+      "Strike the air, never a person or a wall, and clear two big steps of space around you.",
+      "Stop just short of locking the kicking knee.",
+      "Turn on the ball of your foot so your knee is not twisted."
+    ],
+    "warmUp": [
+      "knee-strike"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps each side in one session",
+      "You fold the leg back before it lands",
+      "You keep your balance"
+    ],
+    "easier": [
+      "knee-strike"
+    ],
+    "harder": [
+      "side-kick"
+    ]
+  },
+  {
+    "id": "blade-slash",
+    "name": "Blade slash",
+    "category": "fight",
+    "level": 2,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": true,
+    "requires": [
+      "overhead-chop"
+    ],
+    "muscles": {
+      "primary": [
+        "Side abs",
+        "Front shoulders"
+      ],
+      "secondary": [
+        "Abs",
+        "Glutes",
+        "Quads",
+        "Lats"
+      ]
+    },
+    "setup": [
+      "Clasp your empty hands, as if round a sword hilt. Nothing is held.",
+      "On the Left side you start with your hands high by your left shoulder. On the Right side you start with your hands high by your right shoulder."
+    ],
+    "steps": [
+      "Stand with your feet a bit wider than your hips and knees soft.",
+      "Cut your hands down and across towards your opposite hip as your hips turn.",
+      "Let your back heel lift and the foot turn. Return along the same line."
+    ],
+    "breathing": "Breathe out as you cut.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Turning from the knees",
+        "fix": "Turn your foot and hip together."
+      },
+      {
+        "fault": "Arms only",
+        "fix": "Lead the cut with your hips."
+      },
+      {
+        "fault": "Back rounding",
+        "fix": "Keep your chest tall."
+      }
+    ],
+    "safety": [
+      "Strike the air, never a person or a wall, and clear two big steps of space around you.",
+      "Stop just short of locking your elbows.",
+      "Turn on the ball of your foot so your knee is not twisted."
+    ],
+    "warmUp": [
+      "cat-cow",
+      "overhead-chop"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps each side in one session",
+      "Your back foot turns on every cut",
+      "The cut stops under control"
+    ],
+    "easier": [
+      "overhead-chop"
+    ],
+    "harder": []
+  },
+  {
+    "id": "sprawl",
+    "name": "Sprawl",
+    "category": "fight",
+    "level": 3,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 10
+    },
+    "perSide": false,
+    "requires": [
+      "squat",
+      "plank"
+    ],
+    "muscles": {
+      "primary": [
+        "Quads",
+        "Core",
+        "Hip flexors"
+      ],
+      "secondary": [
+        "Front shoulders",
+        "Chest",
+        "Glutes"
+      ]
+    },
+    "setup": [
+      "Stand with room behind you, on a floor that does not slip."
+    ],
+    "steps": [
+      "Put your hands on the floor in front of you.",
+      "Shoot your feet back and let your hips drop towards the floor, chest up.",
+      "Jump or step your feet back in and stand up."
+    ],
+    "breathing": "Breathe out as your feet go back.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Knees hitting the floor",
+        "fix": "Keep your legs long as they go back."
+      },
+      {
+        "fault": "Lower back sagging hard",
+        "fix": "Brace your stomach and stop your hips higher."
+      },
+      {
+        "fault": "Arms collapsing",
+        "fix": "Keep your arms strong, with your elbows a little soft."
+      }
+    ],
+    "safety": [
+      "This is a high impact drop. Step your feet back one at a time if your back or wrists complain.",
+      "Clear two big steps of space around you, and never do it towards a person.",
+      "Keep a slight bend in your elbows, never locked."
+    ],
+    "warmUp": [
+      "wrist-prep",
+      "squat",
+      "plank"
+    ],
+    "readyCheck": [
+      "3 sets of 10 clean reps in one session",
+      "You land softly",
+      "You stand fully between reps"
+    ],
+    "easier": [
+      "plank"
+    ],
+    "harder": []
+  },
+  {
+    "id": "side-kick",
+    "name": "Side kick",
+    "category": "fight",
+    "level": 3,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 8
+    },
+    "perSide": true,
+    "requires": [
+      "front-kick"
+    ],
+    "muscles": {
+      "primary": [
+        "Side abs",
+        "Glutes",
+        "Side shoulders"
+      ],
+      "secondary": [
+        "Quads",
+        "Core",
+        "Hip flexors"
+      ]
+    },
+    "setup": [
+      "Stand side on to the direction you will kick, hands up.",
+      "On the Left side you kick with your left leg. On the Right side you kick with your right leg."
+    ],
+    "steps": [
+      "Lift the knee of the kicking leg in front of you.",
+      "Turn your standing foot so its heel points towards the target, and push your heel out to the side.",
+      "Fold the knee back, turn back and set the foot down."
+    ],
+    "breathing": "Breathe out as the heel goes out.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Standing foot stays stuck",
+        "fix": "Turn it on the ball of the foot."
+      },
+      {
+        "fault": "Kicking too high",
+        "fix": "Keep it at knee or hip height."
+      },
+      {
+        "fault": "Folding at the waist",
+        "fix": "Lean only a little away from the kick."
+      }
+    ],
+    "safety": [
+      "Strike the air, never a person or a wall, and clear two big steps of space around you.",
+      "Stop just short of locking the kicking knee.",
+      "Turn on the ball of your foot so your knee is not twisted."
+    ],
+    "warmUp": [
+      "front-kick"
+    ],
+    "readyCheck": [
+      "3 sets of 8 clean reps each side in one session",
+      "Your standing foot turns every time",
+      "You fold the leg back before it lands"
+    ],
+    "easier": [
+      "front-kick"
+    ],
+    "harder": [
+      "roundhouse-kick"
+    ]
+  },
+  {
+    "id": "roundhouse-kick",
+    "name": "Roundhouse kick",
+    "category": "fight",
+    "level": 4,
+    "measure": "Reps",
+    "mastery": {
+      "sets": 3,
+      "target": 8
+    },
+    "perSide": true,
+    "requires": [
+      "side-kick"
+    ],
+    "muscles": {
+      "primary": [
+        "Side abs",
+        "Glutes",
+        "Quads"
+      ],
+      "secondary": [
+        "Hip flexors",
+        "Core",
+        "Calves"
+      ]
+    },
+    "setup": [
+      "Stand with one foot a step ahead, hands up.",
+      "On the Left side you kick with your left leg. On the Right side you kick with your right leg."
+    ],
+    "steps": [
+      "Lift your knee out to the side.",
+      "Rise on the ball of your standing foot and turn it as your hips roll over.",
+      "Swing your shin round in an arc, fold it back and return to your stance."
+    ],
+    "breathing": "Breathe out as the leg swings round.",
+    "tempo": null,
+    "mistakes": [
+      {
+        "fault": "Flat standing foot",
+        "fix": "Get on to the ball of the foot so it can turn."
+      },
+      {
+        "fault": "Kicking high before you are ready",
+        "fix": "Kick at knee height first."
+      },
+      {
+        "fault": "Falling forward after the kick",
+        "fix": "Bring the leg back the way it came."
+      }
+    ],
+    "safety": [
+      "Strike the air, never a person or a wall, and clear two big steps of space around you.",
+      "Stop just short of locking the kicking knee.",
+      "Turn on the ball of your foot so your knee is not twisted."
+    ],
+    "warmUp": [
+      "front-kick",
+      "side-kick"
+    ],
+    "readyCheck": [
+      "3 sets of 8 clean reps each side in one session",
+      "Your standing foot turns every time",
+      "You return to your stance balanced"
+    ],
+    "easier": [
+      "side-kick"
+    ],
+    "harder": []
+  }
+]

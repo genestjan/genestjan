@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { BackupData, SetLog, Settings } from '../../src/contract.ts'
 import { DB, KEYS, VERSION } from '../../src/storage/db.ts'
 
-const settings: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: false, haptics: false, autoRest: true, restSec: 90, equipment: ['floor', 'wall'], onboardedAt: 1, safetyAcceptedAt: 1, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '' }
+const settings: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: false, haptics: false, autoRest: true, restSec: 90, onboardedAt: 1, safetyAcceptedAt: 1, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '' }
 type Seed = Partial<Omit<BackupData, 'settings'>> & { settings?: Partial<Settings> }
 
 /** Opens a page as a returning user with this saved data. Without it the first-launch screens would show. */
