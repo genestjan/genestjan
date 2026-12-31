@@ -358,7 +358,8 @@ fn Session.list_name(s: Session, kind: str) -> str {
 fn keeps_order(kind: str) -> bool {
     kind == "today" || kind == "search" || kind.starts_with("crate:") || kind.starts_with("list:") || kind.starts_with("curator:")
         || kind == "channel:founders" || kind == "channel:1stday" || kind == "channel:sixtysongs90s"
-        || kind == "channel:mamh45" || kind == "channel:liveaid"
+        || kind == "channel:mamh45" || kind == "channel:liveaid" || kind == "channel:bangladesh"
+        || kind == "channel:makingthevideo" || kind == "channel:flexlist"
 }
 
 fn Session.play_list(mut s: Session, kind: str, start: Option<u32>) {

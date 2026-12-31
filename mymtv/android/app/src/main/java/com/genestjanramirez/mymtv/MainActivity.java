@@ -118,8 +118,10 @@ public class MainActivity extends Activity {
         public void onProviderEnabled(String provider) {
         }
 
+        /** Also called at once when Location is already switched off. */
         @Override
         public void onProviderDisabled(String provider) {
+            say(R.string.location_missing);
         }
     };
 
@@ -608,8 +610,10 @@ public class MainActivity extends Activity {
 
     @SuppressLint("MissingPermission") // Checked by mayUseGps().
     private void startGps() {
-        if (locations != null && mayUseGps()
-                && locations.getAllProviders().contains(LocationManager.GPS_PROVIDER)) {
+        if (locations == null
+                || !locations.getAllProviders().contains(LocationManager.GPS_PROVIDER)) {
+            say(R.string.location_missing);
+        } else if (mayUseGps()) {
             locations.removeUpdates(speedListener);
             locations.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1_000, 0f,
                     speedListener, Looper.getMainLooper());
@@ -729,6 +733,10 @@ public class MainActivity extends Activity {
     /** Back at the top level: keep a playing video on screen in the small window if we can. */
     private void leave() {
         if (pip != null && playing && pip.enter(playing, web)) {
+            return;
+        }
+        // No small window here: step aside like Home does, so coming back carries on.
+        if (playing && moveTaskToBack(true)) {
             return;
         }
         finish();

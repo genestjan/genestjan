@@ -38,6 +38,7 @@ function fixture() {
       { id: id(2), a: '', s: '', t: 'MuchMusic – Promo', y: '1990-1991' },
       { id: id(3), a: '', s: 'kept', t: 'no separator here', y: '2011' },
       { id: id(10), a: 'Deep', s: 'Cut', t: '', y: '' },
+      { id: id(6), a: '', s: 'Song (video)', t: '', y: '' },
     ],
     timeMachine: { 1981: [id(5), id(1)] },
     thisDay: { '01-02': [{ videoId: id(6), artist: 'Day', title: 'Song' }, { artist: 'no id' }] },

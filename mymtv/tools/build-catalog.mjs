@@ -235,7 +235,8 @@ export function build(sources, builtISO) {
       else song ||= s;
     }
     song ||= clean(row?.t);
-    if (!artist && !song) [artist, song] = fallback.get(id) ?? ['', ''];
+    if (!artist && fallback.get(id)?.[0]) [artist, song] = fallback.get(id);
+    if (!artist && !song) song = fallback.get(id)?.[1] ?? '';
     if (!artist && !song) untitled.push(id);
     return `V\t${id}\t${artist}\t${song}\t${songYear(row?.y, known(id), decades(id))}`;
   });
