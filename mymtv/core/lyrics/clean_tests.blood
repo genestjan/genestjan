@@ -1,0 +1,98 @@
+namespace mmlyrics
+
+// Titles below are real catalogue rows: artist, song, wanted artist, wanted track.
+
+test "catalogue rows clean up" {
+    let table: Vec<str> = [
+        "Aankhon Ki Gustakhiyan [Full Song]\tHum Dil De Chuke Sanam | Aishwarya & Salman Khan\tAankhon Ki Gustakhiyan\tHum Dil De Chuke Sanam",
+        "I Am A Disco Dancer\" Full Song\tGolmaal 3 | Feat. Mithun Chakraborty\tI Am A Disco Dancer\tGolmaal 3",
+        "Ilahi Reprise\" Song With Lyrics\tYeh Jawaani Hai Deewani | Ranbir Kapoor, Deepika Padukone\tIlahi Reprise\tYeh Jawaani Hai Deewani",
+        "Tesla\t\"Never Alone\" - Official Music Video\tTesla\tNever Alone",
+        "Raised Fist\t\"Venomous\"\tRaised Fist\tVenomous",
+        "Yeah Yeah Yeahs\tGold Lion (E-version)\tYeah Yeah Yeahs\tGold Lion",
+        "Kikagaku Moyo\tTree Smoke (Live on KEXP)\tKikagaku Moyo\tTree Smoke",
+        "Tenille Townes\tSomebody's Daughter - 12/2/2020\tTenille Townes\tSomebody's Daughter",
+        "Judwaa (soundtrack)\tTan Tana Tan Tan Tan Tara\tJudwaa\tTan Tana Tan Tan Tan Tara",
+        "Hanz\tLeaving For Good [chill lofi beats]\tHanz\tLeaving For Good",
+        "Slushii\tNever Let You Go (feat. Sofia Reyes)\tSlushii\tNever Let You Go",
+        "'Nanga Punga Dost' FULL AUDIO Song\tPK | Aamir Khan | Anushka Sharma | T-series\tNanga Punga Dost\tPK",
+        "Semi Precious Weapons\tMagnetic Baby ft. Lady Gaga\tSemi Precious Weapons\tMagnetic Baby",
+        "cktrl\tyield | A COLORS SHOW\tcktrl\tyield",
+        "Faster Pussycat\tLive in Detroit (1990) - Upscaled to 4K UHD\tFaster Pussycat\tLive in Detroit",
+        "Cult of Luna\tThe Sacrifice (Official Audio)\tCult of Luna\tThe Sacrifice",
+        "Jessica Lea Mayfield\tDo I Have The Time - 10/15/2015 - Paste Studios, New York, NY\tJessica Lea Mayfield\tDo I Have The Time",
+        "Wham!\tClub Tropicana (Balearic Breeze Remix - Lyric Video)\tWham!\tClub Tropicana",
+        "Jason Boland & The Stragglers\tHard Times Are Relative - 1/18/2020\tJason Boland & The Stragglers\tHard Times Are Relative",
+        "FULL AUDIO:Mere Sohneya | Kabir Singh | Shahid K, Kiara A, Sandeep V | Sachet\tParampara | Irshad K\tMere Sohneya\tParampara",
+        "\tVio-Lence \"Flesh From Bone\tVio-Lence\tFlesh From Bone",
+        "Rival Sons\tAll Over the Road [Official Video]\tRival Sons\tAll Over the Road",
+        "Snoop Dogg & Wiz Khalifa\tYoung, Wild and Free ft. Bruno Mars [Official Video]\tSnoop Dogg & Wiz Khalifa\tYoung, Wild and Free",
+        "Young Buck\tBring My Bottles ft. 50 Cent, Tony Yayo\tYoung Buck\tBring My Bottles",
+        "Notebook\tSafar Full Song | Zaheer Iqbal & Pranutan Bahl | Mohit Chauhan | Vishal Mishra\tNotebook\tSafar",
+        "Massive Wagons\tFull Nelson (How do i redeem my laminate?)\tMassive Wagons\tFull Nelson (How do i redeem my laminate?)",
+        "Metallica\t...And Justice for All\tMetallica\t...And Justice for All",
+        "Badla Video Song With Lyrics\tBlackमेल | Irrfan Khan | Amit Trivedi | DIVINE | Amitabh B\tBadla\tBlackमेल",
+        "ANIMAL\tHUA MAIN (Song) | Ranbir Kapoor | Rashmika M | Sandeep V | Raghav,Manoj M | Bhus\tANIMAL\tHUA MAIN",
+        "\tBirds (Original Mix)\t\tBirds",
+        "\tDragonForce \"Highway to Oblivion\" (TEASER)\tDragonForce\tHighway to Oblivion",
+        "Manjulika Ne Toda Bhairav Kavch😲🔱\tBhool Bhulaiyaa 3 | Kartik Aaryan, Vidya Balan, Triptii\tManjulika Ne Toda Bhairav Kavch\tBhool Bhulaiyaa 3",
+    ]
+    for row in table {
+        let f = row.split("\t")
+        let c = clean(f[0], f[1])
+        assert c.artist == f[2]
+        assert c.track == f[3]
+    }
+}
+
+test "spec wording is dropped and real brackets stay" {
+    assert clean("The Rolling Stones - Topic", "(I Can't Get No) Satisfaction (Official Video) [HD]").track == "(I Can't Get No) Satisfaction"
+    assert clean("The Rolling Stones - Topic", "x").artist == "The Rolling Stones"
+    assert clean("EurythmicsVEVO", "Sweet Dreams (Are Made of This) 4K Remaster").track == "Sweet Dreams (Are Made of This)"
+    assert clean("EurythmicsVEVO", "x").artist == "Eurythmics"
+    assert clean("A", "Song  Name (1987) | Some Label #retro").track == "Song Name"
+    assert clean("A", "Song Name (Live at Wembley) Official Music Video").track == "Song Name"
+    assert clean("A", "Song Name featuring B (Lyric Video)").track == "Song Name"
+    assert clean("A", "Video Games").track == "Video Games"
+    assert clean("A", "Live Forever").track == "Live Forever"
+    assert clean("Little Feat", "Dixie Chicken").artist == "Little Feat"
+    assert clean("A", "Colpa Del Sole.avi").track == "Colpa Del Sole"
+    let j = clean("", "Green Day- St. Jimmy")
+    assert j.artist == "Green Day"
+    assert j.track == "St. Jimmy"
+}
+
+test "odd input never traps" {
+    for s in ["", ".avi", "- ", "(", ")", "[[[", "\"", "'", " - ", "|||", "feat.", "😲", "((a)", "#"] {
+        let c = clean(s, s)
+        let _ = worth_trying(c.artist, c.track)
+        assert queries(s, s).len() >= 1
+    }
+}
+
+test "videos that are not songs are skipped" {
+    assert !worth_trying("", "Capri Sun Liquid Cool Commercial")
+    assert !worth_trying("MTV Europe", "MTV UK Ad Break 2001 (9)")
+    assert !worth_trying("Sondre Lerche", "Full Session")
+    assert !worth_trying("Converge", "\"You Fail Me\" (Full Album Stream)")
+    assert !worth_trying("SPIDER-MAN: FAR FROM HOME", "Official Teaser Trailer")
+    assert !worth_trying("Dil Tu Hi Bataa Song Making", "Krrish 3 | Hrithik Roshan")
+    assert !worth_trying("Rival Sons Q&A", "Who Is Your Favourite Game Of Thrones Character? (Part 6 of 7)")
+    assert !worth_trying("A", "Studio podcast episode 4")
+    assert !worth_trying("A", "Interview 1989")
+    assert !worth_trying("A", "Making of the album")
+    assert worth_trying("Commercial Breakup", "Runaway")
+    assert worth_trying("Van Halen", "Panama")
+    assert worth_trying("The Trailer Park", "Sunday")
+}
+
+test "query urls are encoded and ordered" {
+    let q = queries("AC/DC", "Rock & Roll Train (Official Video)")
+    assert q[0] == "https://lrclib.net/api/search?artist_name=AC%2FDC&track_name=Rock%20%26%20Roll%20Train"
+    assert q[1] == "https://lrclib.net/api/search?q=AC%2FDC%20Rock%20%26%20Roll%20Train"
+    assert q.len() == 2
+    let t = queries("Jatt Da Muqabala (Remix)", "Sidhu Moosewala | Snappy | New Song | T-Series")
+    assert t.len() == 3
+    assert t[0] == "https://lrclib.net/api/search?artist_name=Sidhu%20Moosewala&track_name=Jatt%20Da%20Muqabala"
+    assert queries("", "Imuhar") == ["https://lrclib.net/api/search?q=Imuhar"]
+}

@@ -1,0 +1,132 @@
+namespace gallery
+
+// Gallery preview: prints every screen as "@@name" followed by its HTML.
+// stdin: one channel per line, "section TAB key TAB name TAB icon". All song text is invented.
+
+fn emit(mut out: str, name: str, html: str) {
+    out.push("@@$name\n")
+    out.push(html)
+    out.push("\n")
+}
+
+fn row(i: u64, title: str, artist: str, year: str) -> mmviews.Row {
+    mmviews.Row { index: i, id: "abcdefghijk", title: title.clone(), artist: artist.clone(), year: year.clone(), now: i == 1041, fav: i == 1043, broken: i == 1044 }
+}
+
+fn rows() -> Vec<mmviews.Row> {
+    let r: Vec<mmviews.Row> = []
+    r.push(row(1041, "Paper Moon Parade", "The Cardboard Lanterns", "1987"))
+    r.push(row(1042, "An Extraordinarily Long Title About Waiting For The Last Bus Home In The Rain (Extended Seven Inch Remix)", "Ottoline Marsh and the Municipal Brass Orchestra of Lower Wexley", "1989"))
+    r.push(row(1043, "काग़ज़ का चाँद और छत पर पतंग", "नीली खिड़की", "1996"))
+    r.push(row(1044, "かみのつきのうた", "よるのラジオ", "2001"))
+    r.push(row(1045, "종이 달 아래에서", "작은 안테나", "2012"))
+    r.push(row(1046, "Instrumental With No Artist", "", ""))
+    r.push(row(1047, "Zażółć gęślą jaźń <Łódź & Friends>", "Český Sbor", "1993"))
+    r
+}
+
+fn now(playing: bool, mode: str) -> mmviews.Now {
+    mmviews.Now { title: "Paper Moon Parade", artist: "The Cardboard Lanterns", year: "1987", list_name: "MTV 1st Day", position: 12, total: 208, playing: playing, fav: true, lyrics_mode: mode.clone(), lyrics_state: "synced", sync_ms: -500 }
+}
+
+fn long_now() -> mmviews.Now {
+    mmviews.Now { title: "An Extraordinarily Long Title About Waiting For The Last Bus Home In The Rain (Extended Seven Inch Remix)", artist: "Ottoline Marsh and the Municipal Brass Orchestra of Lower Wexley", year: "1989", list_name: "60 songs that explain a very long playlist name", position: 1200, total: 14000, playing: false, fav: false, lyrics_mode: "over", lyrics_state: "loading", sync_ms: 0 }
+}
+
+/// Words split on spaces, or one per "|" for scripts without spaces; 500 ms each, `at` ms into the line.
+fn line(text: str, sep: str, at: i64) -> mmviews.KLine {
+    let words: Vec<mmviews.KWord> = []
+    let start: i64 = 0 - at
+    for w in text.split(sep) {
+        words.push(mmviews.KWord { text: w.clone(), delay_ms: start, dur_ms: 500 })
+        start += 500
+    }
+    let plain: str = if sep == "|" { text.replace("|", "") } else { text.clone() }
+    mmviews.KLine { words: move words, plain: move plain }
+}
+
+fn kara(mut out: str, name: str, text: str, sep: str, at: i64, count_in: i64) {
+    emit(mut out, name, mmviews.lyrics(line(text, sep, at), "and the cardboard stars come out", "one by one by one", count_in))
+}
+
+fn screens(input: str) -> str {
+    let out: str = ""
+    emit(mut out, "boot", mmviews.boot("Every channel. Every video.", "With videoke lyrics.", "Power on"))
+    emit(mut out, "boot-error", mmviews.boot("No signal", "MyMTV could not load the videos. Check the internet connection, then try again.", ""))
+    emit(mut out, "drive-question", mmviews.drive_question())
+    emit(mut out, "nav-channels", mmviews.nav("channels"))
+    emit(mut out, "nav-years", mmviews.nav("years"))
+    emit(mut out, "nav-search", mmviews.nav("search"))
+    emit(mut out, "nav-settings", mmviews.nav("settings"))
+
+    let secs: Vec<mmviews.TileSection> = []
+    let tiles: Vec<mmviews.Tile> = []
+    let title: str = ""
+    let n: u64 = 0
+    for l in input.lines() {
+        let f = l.split("\t")
+        if f.len() < 4 { continue }
+        if f[0] != title {
+            if tiles.len() > 0 {
+                secs.push(mmviews.TileSection { title: title.clone(), tiles: std.mem.replace(mut tiles, []) })
+            }
+            title = f[0].clone()
+        }
+        n += 1
+        tiles.push(mmviews.Tile { act: "channel", arg: f[1].clone(), icon: f[3].clone(), title: f[2].clone(), sub: "Videos and idents from the archive shelf, in order.", count: 40 + n * 7, on: n == 2 })
+    }
+    secs.push(mmviews.TileSection { title: title.clone(), tiles: move tiles })
+    emit(mut out, "tiles", mmviews.tiles(secs))
+
+    emit(mut out, "list", mmviews.list("This day in music history", "31 December, 7 videos", rows(), true, true))
+    emit(mut out, "years", mmviews.years(1981, 2025, 1987, 412))
+    emit(mut out, "search", mmviews.search_page())
+    emit(mut out, "results", mmviews.list("", "", rows(), false, false))
+    emit(mut out, "settings", mmviews.settings(mmviews.SettingsView { lyrics_mode: "over", skip_missing: true, app: true, built: "30 December 2026", videos: 34120, channels: 121, hidden: 58, drive_rule: "sound" }))
+    emit(mut out, "settings-web", mmviews.settings(mmviews.SettingsView { lyrics_mode: "under", skip_missing: false, app: false, built: "30 December 2026", videos: 34120, channels: 121, hidden: 58, drive_rule: "sound" }))
+    emit(mut out, "empty", mmviews.empty("No favourites yet", "Press Save on a video you like."))
+    emit(mut out, "toast", mmviews.toast("Saved to favourites"))
+    emit(mut out, "osd", mmviews.osd(now(true, "over")))
+    emit(mut out, "osd-long", mmviews.osd(long_now()))
+    let next = rows()
+    let few: Vec<mmviews.Row> = next.slice(1, 5)
+    emit(mut out, "side", mmviews.side(now(true, "over"), few))
+    emit(mut out, "cover", mmviews.cover(now(true, "over")))
+    emit(mut out, "cover-long", mmviews.cover(long_now()))
+
+    let l = "Paper moon above the gravy boat"
+    kara(mut out, "k00", l, " ", 0, 0)
+    kara(mut out, "k35", l, " ", 1050, 0)
+    kara(mut out, "k80", l, " ", 2400, 0)
+    kara(mut out, "kdone", l, " ", 4000, 0)
+    kara(mut out, "klong", "We folded every bus ticket into quiet little jumping frogs and typography: gypsy quay", " ", 3750, 0)
+    kara(mut out, "kmid", l, " ", 2250, 0)
+    kara(mut out, "kcount", l, " ", -4000, 4000)
+    kara(mut out, "kcount2", l, " ", -1500, 1500)
+    kara(mut out, "kja", "かみの|つきが|まどの|そとで|ゆっくり|まわる|ラジオの|よる", "|", 1750, 0)
+    kara(mut out, "khi", "काग़ज़ का चाँद छत पर धीरे धीरे घूमे", " ", 1750, 0)
+    emit(mut out, "kafter", mmviews.lyrics_after("the kettle sang a tiny tune", line(l, " ", 0), "and the cardboard stars come out", "", 0))
+    let plain: Vec<str> = []
+    for i in 0..4 {
+        plain.push("The kettle sang a tiny tune")
+        plain.push("to three teaspoons and a fork")
+        plain.push("काग़ज़ का चाँद, かみのつき, 종이 달")
+        plain.push("")
+    }
+    emit(mut out, "plain", mmviews.lyrics_plain(plain))
+    out
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try {
+            let input: str = std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+            let text = screens(input)
+            std.sys.Stdio.write_out(std.bytes.of_str(text).view_of())?
+        } catch {
+            std.sys.IoError { .. } => { return 1 }
+            std.Malformed { .. } => { return 1 }
+        }
+    }
+    0
+}

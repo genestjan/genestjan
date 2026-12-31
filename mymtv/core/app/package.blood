@@ -1,0 +1,9 @@
+Package {
+    name: "mmapp"
+    src: "."
+    entry: "mmapp.root"
+    deps: [Dep { name: "mmcatalog", source: .Path { path: "../catalog" }, caps: [] }, Dep { name: "mmlyrics", source: .Path { path: "../lyrics" }, caps: [] }, Dep { name: "mmviews", source: .Path { path: "../views" }, caps: [] }]
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["mm_*"] }
+}

@@ -1,0 +1,229 @@
+namespace mmapp
+
+const CATALOGUE: str = "MYMTV1\t2026-12-31\t4\t2\nS\tshows\tShows\nV\tabcdefghij0\tRed Kites\tSolar Song (Official Video)\t1985\nV\tabcdefghij1\tBlue Door\tSoft Rain\t1985\nV\tabcdefghij2\tGreen Sofa\tSo Long\t1986\nV\tabcdefghij3\t\tSoap advert\t\nC\t80s\tshows\tThe 80s\t\tBig hair\t0-2\nC\tcommercials\tshows\tAdverts\t\t\t3\nY\t1985\t0-1\nY\t1986\t2\nD\t12-31\t1\nR\tpete\tPete's picks\tPete\t2 0\n"
+
+/// An LRCLIB answer for whatever is playing, with invented lines.
+fn answer(s: Session, lrc: str) -> str {
+    let .Some(v) = s.current() else { return "[]" }
+    let t = shown_title(v)
+    let l = lrc.replace("\n", "\\n")
+    "[{\"id\":1,\"trackName\":\"${t.track}\",\"artistName\":\"${t.artist}\",\"albumName\":\"x\",\"duration\":200.0,\"instrumental\":false,\"plainLyrics\":\"one two\\nthree\",\"syncedLyrics\":\"$l\"}]"
+}
+
+const SONG: str = "[00:10.00] first line here\n[00:13.00] second line here\n[00:15.50] \n[00:30.00] after the break\n"
+
+/// A session with the four-video test catalogue, after `boot`.
+fn started(cfg: str, saved: str) -> Session {
+    let s = Session.new(cfg)
+    s.cat = try mmcatalog.parse_text(CATALOGUE)
+    s.on_event("boot\t$saved")
+    s
+}
+
+fn said(mut s: Session, event: str) -> str {
+    s.out = ""
+    s.on_event(event)
+    std.mem.take(mut s.out)
+}
+
+fn id_of(out: str) -> str {
+    for l in out.lines() { if l.starts_with("load\t") { return l[5..16].clone() } }
+    ""
+}
+
+const WEB: str = "12-31\t2026\t7\tweb"
+const CAR: str = "12-31\t2026\t7\tcar"
+const PHONE: str = "12-31\t2026\t7\tphone"
+
+test "the browser waits for a tap, then plays" {
+    let s = started(WEB, "")
+    assert s.out.contains("Turn on the TV")
+    assert !s.out.contains("load\t")
+    let o = said(mut s, "act\tpower\t")
+    assert id_of(o).len() == 11
+    assert o.contains("fetch\t")
+}
+
+test "the car asks about driving once, then starts by itself" {
+    let s = started(CAR, "")
+    assert !s.out.contains("load\t")
+    let o = said(mut s, "act\tdriving\tvideo")
+    assert o.contains("save\tdrive\tvideo") && o.contains("load\t") && !o.contains("watch\t1")
+    let again = started(CAR, "drive=video")
+    assert again.out.contains("load\t")
+}
+
+test "the picture stays on while the car moves unless sound only was chosen" {
+    let s = started(CAR, "drive=video")
+    let o = said(mut s, "motion\t1")
+    assert !o.contains("is-driving")
+    let q = started(CAR, "drive=sound")
+    assert q.out.contains("watch\t1")
+    let p = said(mut q, "motion\t1")
+    assert p.contains("cls\tbody\tis-driving\t1") && !p.contains("pause\t")
+    assert said(mut q, "motion\t0").contains("cls\tbody\tis-driving\t0")
+}
+
+test "next goes through the whole list and wraps" {
+    let s = started(CAR, "drive=video\nlast=channel:80s")
+    let seen: Vec<str> = [id_of(s.out)]
+    for _ in 0..2 { seen.push(id_of(said(mut s, "act\tnext\t"))) }
+    seen.sort()
+    assert seen[0] != seen[1] && seen[1] != seen[2]
+    assert id_of(said(mut s, "state\tended")).len() == 11
+    assert id_of(said(mut s, "media\tprev")).len() == 11
+}
+
+test "a refused video is remembered and skipped" {
+    let s = started(CAR, "drive=video\nlast=channel:80s")
+    let bad = id_of(s.out)
+    let o = said(mut s, "yterror\t150")
+    assert !o.contains("save\thidden") && id_of(o) != bad
+    assert said(mut s, "state\tplaying").contains("save\thidden\t$bad")
+    for _ in 0..5 { assert id_of(said(mut s, "act\tnext\t")) != bad }
+}
+
+test "many errors in a row stop instead of racing through the list" {
+    let s = started(CAR, "drive=video")
+    let last = ""
+    for _ in 0..MAX_ERRORS_IN_A_ROW { last = said(mut s, "yterror\t150") }
+    assert s.hidden.len() == 0
+    assert !last.contains("load\t") && last.contains("Check the internet")
+    assert said(mut s, "act\ttoggle\t").contains("load\t")
+}
+
+test "a burst of refusals that clears up hides nothing" {
+    let s = started(CAR, "drive=video")
+    for _ in 0..6 { s.on_event("yterror\t150") }
+    assert !said(mut s, "state\tplaying").contains("save\thidden")
+    assert s.hidden.len() == 0 && s.suspects.len() == 0
+}
+
+fn with_lyrics(lrc: str) -> Session {
+    let s = started(CAR, "drive=video")
+    s.on_event("state\tplaying")
+    let body = answer(s, lrc)
+    s.on_event("fetched\t${s.lyr_req}\t200\t$body")
+    assert s.lyr_state == "loading"
+    s.on_event("time\t0\t200000")
+    s
+}
+
+/// Lets the song run, 200 ms at a time like the real page; returns everything said.
+fn runs(mut s: Session, from: u64, to: u64) -> str {
+    let all = ""
+    let ms = from
+    while ms <= to {
+        all.push(said(mut s, "time\t$ms\t200000"))
+        ms += 200
+    }
+    all
+}
+
+fn draws(o: str) -> bool { o.contains("html\tlyrics\t<") }
+fn clears(o: str) -> bool { o.contains("html\tlyrics\t\n") }
+
+test "lyrics wait for the video's length, then follow the song" {
+    let s = with_lyrics(SONG)
+    assert s.lyr_state == "synced"
+    assert !draws(runs(mut s, 200, 6800))
+    // The count-in: the line is shown early and its first word waits.
+    let early = said(mut s, "time\t7000\t200000")
+    assert early.contains("animation-delay:3000ms") && early.contains("second line here") && early.contains("class=\"cd\"")
+    // Already on screen: nothing is drawn again when the singing starts.
+    assert !draws(runs(mut s, 7200, 10_600))
+    let second = runs(mut s, 10_800, 13_000)
+    assert second.contains(">second<") && second.contains("kl-gone") && second.contains("after the break")
+    assert second.split("html\tlyrics\t").len() == 2
+    // Back in the song: drawn again, already part sung.
+    assert said(mut s, "time\t11000\t200000").contains("animation-delay:-1000ms")
+}
+
+test "an instrumental break clears the picture, then counts in" {
+    let s = with_lyrics(SONG)
+    s.on_event("time\t13500\t200000")
+    assert clears(said(mut s, "time\t20000\t200000"))
+    let o = said(mut s, "time\t27500\t200000")
+    assert o.contains("animation-delay:2500ms") && o.contains("class=\"cd\"")
+    s.on_event("time\t31000\t200000")
+    assert clears(said(mut s, "time\t45000\t200000"))
+}
+
+test "sync buttons move the lyrics and are saved per video" {
+    let s = with_lyrics(SONG)
+    s.on_event("time\t10500\t200000")
+    let o = said(mut s, "act\tsync\t500")
+    assert o.contains("save\toffsets\t") && o.contains(":500") && o.contains("animation-delay:0ms")
+    assert said(mut s, "act\tsync\t0").contains("save\toffsets\t\n")
+}
+
+test "a wrong answer tries the next address, then gives up" {
+    let s = started(CAR, "drive=video")
+    s.on_event("time\t0\t200000")
+    assert said(mut s, "fetched\t${s.lyr_req}\t200\t[]").contains("fetch\t")
+    s.on_event("fetched\t${s.lyr_req}\t0\t")
+    assert s.lyr_state == "none"
+}
+
+test "a late answer for the previous video is ignored" {
+    let s = started(CAR, "drive=video")
+    let old = s.lyr_req
+    s.on_event("act\tnext\t")
+    s.on_event("time\t0\t200000")
+    let body = answer(s, SONG)
+    s.on_event("fetched\t$old\t200\t$body")
+    assert s.lyr_state == "loading"
+}
+
+test "search, play a result, add a favourite" {
+    let s = started(CAR, "drive=video")
+    s.on_event("act\tguide\t")
+    assert said(mut s, "act\ttab\tsearch").contains("id=\"q\"")
+    assert said(mut s, "search\tso l").contains("So Long")
+    assert id_of(said(mut s, "act\tplay\t2")) == "abcdefghij2"
+    assert said(mut s, "act\tfav\t").contains("save\tfavs\tabcdefghij2")
+    assert said(mut s, "act\ttab\tfavs").contains("So Long")
+}
+
+test "bad saved values and odd events do no harm" {
+    let s = started(CAR, "drive=video\nfavs=x,,<script>\noffsets=a:b,,:\nlast=channel:nope\nmode=zz\nnonsense")
+    assert s.favs.len() == 0 && s.mode == "over" && id_of(s.out).len() == 11
+    for e in ["", "act", "act\t", "time\tx\ty", "fetched", "act\tplay\t99999999999999999999", "act\tyear\t", "yterror\t", "search\tq"] {
+        s.on_event(e)
+    }
+}
+
+test "commands escape text" {
+    assert escaped("a\tb\\c\nd") == "a\\tb\\\\c\\nd"
+}
+
+test "every guide screen draws, and years go round" {
+    let s = started(CAR, "drive=video")
+    s.on_event("act\tguide\t")
+    for tab in ["channels", "years", "today", "curators", "favs", "settings"] {
+        assert said(mut s, "act\ttab\t$tab").contains("html\tguide\t<")
+    }
+    assert said(mut s, "act\topenlist\tchannel:80s").contains("Solar Song")
+    assert !said(mut s, "act\topenlist\tchannel:80s").contains("Official Video")
+    s.on_event("act\ttab\tyears")
+    assert said(mut s, "act\tyearstep\t1").contains("1986")
+    assert said(mut s, "act\tyearstep\t1").contains("1985")
+    assert id_of(said(mut s, "act\tcurator\tpete")) == "abcdefghij2"
+}
+
+test "the shuffle leaves the adverts out" {
+    let s = started(CAR, "drive=video")
+    assert s.queue.len() == 3 && !s.queue.contains(3)
+}
+
+test "a phone starts by itself without the driving question" {
+    assert started(PHONE, "").out.contains("load\t")
+}
+
+test "the floating window hides everything but picture and lyrics" {
+    let s = started(PHONE, "")
+    s.on_event("act\tguide\t")
+    let o = said(mut s, "pip\t1")
+    assert o.contains("cls\tbody\tis-pip\t1") && o.contains("cls\tbody\tis-guide\t0") && !o.contains("pause\t")
+    assert said(mut s, "pip\t0").contains("cls\tbody\tis-pip\t0")
+}

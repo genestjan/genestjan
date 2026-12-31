@@ -1,0 +1,433 @@
+namespace mmlyrics
+
+// Turns a music video's artist and song strings into what a lyrics database
+// would call them.
+
+// Does the text inside a bracket describe the upload rather than the song?
+priv fn noise_group(inner: str) -> bool {
+    let w = words_of(inner)
+    if w.is_empty() {
+        return true
+    }
+    if has_any(w, "official video audio lyric lyrics visualizer remaster remastered hd hq 4k uhd 1080p 720p mv feat ft featuring upscale upscaled explicit subtitulos subtitulado letra trailer teaser version ver remix mix edit cover acoustic demo ost soundtrack prod instrumental karaoke unplugged clip clips album bonus mono stereo restored videoclip captioned") {
+        return true
+    }
+    if w.len() == 1 && w[0] == "song" {
+        return true
+    }
+    let first = w[0].clone()
+    let last = w[w.len() - 1].clone()
+    if first == "live" || last == "live" || first == "from" || first == "full" {
+        return true
+    }
+    // only years, dates and numbers
+    for x in w {
+        for u in codes(x) {
+            if !is_digit(u) {
+                return false
+            }
+        }
+    }
+    let n = w[0].len()
+    n >= 4 || w.len() > 1
+}
+
+// Removes noisy (...) groups and every [...] or {...} group. A group that was
+// cut off by the 80 character limit is judged the same way.
+priv fn drop_brackets(s: str) -> str {
+    let c = codes(s)
+    let out = ""
+    loop (i: u64 = 0) {
+        if i >= c.len() {
+            break
+        }
+        let u = c[i]
+        if u != 40 && u != 91 && u != 123 {
+            if u != 93 && u != 125 {
+                std.text.push_scalar(mut out, u)
+            }
+            continue(i + 1)
+        }
+        let close: u32 = if u == 40 { 41 } else if u == 91 { 93 } else { 125 }
+        let j = i + 1
+        let depth: u64 = 1
+        while j < c.len() {
+            if c[j] == u {
+                depth += 1
+            } else if c[j] == close {
+                depth -= 1
+                if depth == 0 {
+                    break
+                }
+            }
+            j += 1
+        }
+        let inner = text_of(c, i + 1, j)
+        if u == 40 && !noise_group(inner) {
+            out.push(text_of(c, i, j + 1))
+        } else {
+            out.push(" ")
+        }
+        continue(j + 1)
+    }
+    tidy(out)
+}
+
+priv fn trim_edges(s: str) -> str {
+    let c = codes(s)
+    let from: u64 = 0
+    let to = c.len()
+    while from < to && (c[from] == 32 || c[from] == 45 || c[from] == 44 || c[from] == 58 || c[from] == 124 || c[from] == 95) {
+        from += 1
+    }
+    while to > from && (c[to - 1] == 32 || c[to - 1] == 45 || c[to - 1] == 44 || c[to - 1] == 58 || c[to - 1] == 124 || c[to - 1] == 95 || c[to - 1] == 40) {
+        to -= 1
+    }
+    text_of(c, from, to)
+}
+
+// The words of a title as typed, split on spaces.
+priv fn pieces(s: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for p in s.split(" ") {
+        if !p.is_empty() {
+            out.push(p.clone())
+        }
+    }
+    out
+}
+
+priv fn join_range(p: Vec<str>, from: u64, to: u64) -> str {
+    let out = ""
+    for i in from..to {
+        if !out.is_empty() {
+            out.push(" ")
+        }
+        out.push(p[i])
+    }
+    out
+}
+
+priv fn bare(piece: str) -> str {
+    let out = ""
+    for w in words_of(piece) {
+        out.push(w)
+    }
+    out
+}
+
+// Cuts "feat. X" and hashtags.
+priv fn drop_feat(s: str) -> str {
+    let p = pieces(s)
+    let kept: Vec<str> = []
+    for i in 0..p.len() {
+        let b = bare(p[i])
+        if i > 0 && i + 1 < p.len() && (b == "feat" || b == "ft" || b == "featuring") {
+            break
+        }
+        let c = codes(p[i])
+        if c.len() > 1 && c[0] == 35 && !is_digit(c[1]) {
+            continue
+        }
+        kept.push(p[i].clone())
+    }
+    join_range(kept, 0, kept.len())
+}
+
+// Upload wording that can appear without brackets anywhere in a title.
+priv fn noise_phrase(tail: str) -> u64 {
+    let w = tail
+    let phrases = "official video clip,official music video,official lyric video,official hd video,official 4k video,official video,official audio,official lyrics,official visualizer,official mv,music video,lyric video,lyrics video,video song with lyrics,video with lyrics,full song with,lyrical video,lyrical song,full video song,full audio song,full song video,full video,full audio,full song,song with lyrics,with lyrics,4k remaster,4k remastered,hd remaster,video oficial"
+    for ph in phrases.split(",") {
+        let probe = " "
+        probe.push(ph)
+        probe.push(" ")
+        if w.starts_with(probe) {
+            return ph.split(" ").len()
+        }
+    }
+    0
+}
+
+priv fn drop_phrases(s: str) -> str {
+    let p = pieces(s)
+    let kept: Vec<str> = []
+    loop (i: u64 = 0) {
+        if i >= p.len() {
+            break
+        }
+        let next: Vec<str> = []
+        for k in i..std.num.min(i + 4, p.len()) {
+            for x in words_of(p[k]) {
+                next.push(x.clone())
+            }
+        }
+        let n = noise_phrase(spaced(next))
+        if n > 0 {
+            continue(i + n)
+        }
+        kept.push(p[i].clone())
+        continue(i + 1)
+    }
+    // quality tags and leftovers are only noise at the very end
+    let end = kept.len()
+    while end > 1 {
+        let b = bare(kept[end - 1])
+        let tag = b == "hd" || b == "hq" || b == "4k" || b == "uhd" || b.is_empty() || (b == "clip" && end > 2 && bare(kept[end - 2]) == "video")
+        let video_song = end > 2 && b == "song" && bare(kept[end - 2]) == "video"
+        if video_song {
+            end -= 2
+        } else if tag {
+            end -= 1
+        } else {
+            break
+        }
+    }
+    join_range(kept, 0, end)
+}
+
+priv fn has_date(w: Vec<str>) -> bool {
+    w.len() >= 3 && is_number(w[0]) && is_number(w[1]) && is_number(w[2])
+}
+
+priv fn is_number(s: str) -> bool {
+    for u in codes(s) {
+        if !is_digit(u) {
+            return false
+        }
+    }
+    !s.is_empty()
+}
+
+// Cuts " - 2011 Remaster", " - Official ...", " - 12/2/2020" and the like.
+priv fn drop_dash_tail(s: str) -> str {
+    let parts = s.split(" - ")
+    let out = ""
+    for i in 0..parts.len() {
+        let w = words_of(parts[i])
+        if i > 0 {
+            let dated = has_date(w) || (w.len() == 1 && is_number(w[0]) && w[0].len() == 4)
+            let noisy = has_any(w, "official remaster remastered video audio lyrics version remix edit hd 4k mono stereo visualizer")
+            if dated || noisy || (!w.is_empty() && w[0] == "live") {
+                break
+            }
+            out.push(" - ")
+        }
+        out.push(parts[i])
+    }
+    out
+}
+
+// The part before the first "|" that has any words in it.
+priv fn before_pipe(s: str) -> str {
+    for part in s.split("|") {
+        let t = part.trim()
+        if !words_of(t).is_empty() {
+            return t.clone()
+        }
+    }
+    s.clone()
+}
+
+// Drops a leading "FULL AUDIO:" style label.
+priv fn drop_label(s: str) -> str {
+    let parts = s.split(":")
+    if parts.len() < 2 {
+        return s.clone()
+    }
+    let w = words_of(parts[0])
+    if w.len() <= 4 && has_any(w, "full audio video lyrical lyric exclusive") {
+        let c = codes(s)
+        let skip = codes(parts[0]).len() + 1
+        return tidy(text_of(c, skip, c.len()))
+    }
+    s.clone()
+}
+
+// Removes double quotes, and single quotes that wrap a leading title.
+priv fn drop_quotes(s: str) -> str {
+    let c = codes(s)
+    let close: u64 = 0
+    if c.len() > 2 && c[0] == 39 {
+        for i in 1..c.len() {
+            if c[i] == 39 && (i + 1 == c.len() || c[i + 1] == 32) {
+                close = i
+                break
+            }
+        }
+    }
+    let out = ""
+    for i in 0..c.len() {
+        if c[i] == 34 || (close > 0 && (i == 0 || i == close)) {
+            std.text.push_scalar(mut out, 32)
+        } else {
+            std.text.push_scalar(mut out, c[i])
+        }
+    }
+    tidy(out)
+}
+
+// Drops a video file ending such as ".avi".
+priv fn drop_extension(s: str) -> str {
+    let low_s = std.text.ascii_lower_str(s)
+    for ext in ".avi,.mpg,.mpeg,.mp4,.wmv,.mov,.flv".split(",") {
+        if low_s.ends_with(ext) {
+            let c = codes(s)
+            return text_of(c, 0, c.len() - ext.len())
+        }
+    }
+    s.clone()
+}
+
+// One field with every kind of noise removed; the tidied input if nothing is left.
+priv fn scrub(s: str) -> str {
+    let base = drop_extension(tidy(s))
+    let a = drop_label(before_pipe(base))
+    let b = drop_brackets(a)
+    let c = drop_phrases(drop_feat(drop_dash_tail(b)))
+    let d = trim_edges(drop_quotes(c))
+    if words_of(d).is_empty() { base } else { d }
+}
+
+priv fn scrub_artist(s: str) -> str {
+    let a = scrub(s)
+    let p = pieces(a)
+    let end = p.len()
+    while end > 1 {
+        let b = bare(p[end - 1])
+        if b == "topic" || b == "vevo" || b == "official" || b.is_empty() {
+            end -= 1
+        } else {
+            break
+        }
+    }
+    let out = trim_edges(join_range(p, 0, end))
+    let c = codes(out)
+    if c.len() > 4 && std.text.ascii_lower_str(text_of(c, c.len() - 4, c.len())) == "vevo" {
+        trim_edges(text_of(c, 0, c.len() - 4))
+    } else {
+        out
+    }
+}
+
+// Splits `Artist - Song`, `Artist: Song` or `Artist "Song"` out of a title.
+priv fn split_title(song: str) -> Option<Song> {
+    // "Act- Song" is a dash too
+    let t = before_pipe(tidy(song).replace(" - ", "- ").replace("- ", " - "))
+    let parts = t.split(" - ")
+    if parts.len() >= 2 && !words_of(parts[0]).is_empty() && !words_of(parts[1]).is_empty() {
+        let rest = ""
+        for i in 1..parts.len() {
+            if i > 1 {
+                rest.push(" - ")
+            }
+            rest.push(parts[i])
+        }
+        return .Some(Song { artist: parts[0].clone(), track: rest })
+    }
+    let k = t.split(": ")
+    if k.len() == 2 && !words_of(k[0]).is_empty() && !words_of(k[1]).is_empty() {
+        return .Some(Song { artist: k[0].clone(), track: k[1].clone() })
+    }
+    let q = t.split("\"")
+    if q.len() >= 2 && !words_of(q[0]).is_empty() && !words_of(q[1]).is_empty() {
+        return .Some(Song { artist: q[0].clone(), track: q[1].clone() })
+    }
+    .None
+}
+
+/// Cleaned artist and track. The artist may be empty.
+pub fn clean(artist: str, song: str) -> Song {
+    if words_of(artist).is_empty() {
+        if split_title(song) is .Some(s) {
+            return Song { artist: scrub_artist(s.artist), track: scrub(s.track) }
+        }
+        return Song { artist: "", track: scrub(song) }
+    }
+    Song { artist: scrub_artist(artist), track: scrub(song) }
+}
+
+/// False for videos that are not one song.
+pub fn worth_trying(artist: str, song: str) -> bool {
+    let w = words_of(song)
+    let both = words_of(artist)
+    for x in w {
+        both.push(x.clone())
+    }
+    if w.is_empty() {
+        return false
+    }
+    let all = spaced(both)
+    let phrases = "official trailer,teaser trailer,movie trailer,official teaser,full concert,full show,full set,full session,full album,album preview,album stream,album teaser,making of,making the video,song making,behind the scenes,ad break,full songs,full movie,q and a"
+    for ph in phrases.split(",") {
+        let probe = " "
+        probe.push(ph)
+        probe.push(" ")
+        if all.contains(probe) {
+            return false
+        }
+    }
+    if has_any(both, "podcast interview interviews jukebox unboxing documentary mashup nonstop teaser") {
+        return false
+    }
+    if w.len() > 1 && has_any(w, "commercial commercials") {
+        return false
+    }
+    if w[w.len() - 1] == "trailer" && w.len() > 2 {
+        return false
+    }
+    for i in 0..both.len() {
+        if i + 1 < both.len() && (both[i] == "episode" || both[i] == "ep") && is_number(both[i + 1]) {
+            return false
+        }
+    }
+    true
+}
+
+priv fn query_url(artist: str, track: str) -> str {
+    let out = "https://lrclib.net/api/search?artist_name="
+    std.url.encode_component(mut out, artist)
+    out.push("&track_name=")
+    std.url.encode_component(mut out, track)
+    out
+}
+
+priv fn free_url(q: str) -> str {
+    let out = "https://lrclib.net/api/search?q="
+    std.url.encode_component(mut out, q)
+    out
+}
+
+// True when the fields look like "title" then "singer | label".
+priv fn looks_swapped(artist: str, song: str) -> bool {
+    song.contains("|") && (artist.contains("\"") || has_any(words_of(artist), "remix song audio video lyrical lyrics reprise"))
+}
+
+/// One to three LRCLIB search URLs, best first.
+pub fn queries(artist: str, song: str) -> Vec<str> {
+    let s = clean(artist, song)
+    let out: Vec<str> = []
+    let joined = s.artist.clone()
+    if !joined.is_empty() {
+        joined.push(" ")
+    }
+    joined.push(s.track)
+    if s.artist.is_empty() {
+        out.push(free_url(joined))
+        return out
+    }
+    if looks_swapped(artist, song) {
+        out.push(query_url(s.track, s.artist))
+        out.push(free_url(s.artist))
+        out.push(free_url(joined))
+    } else {
+        out.push(query_url(s.artist, s.track))
+        out.push(free_url(joined))
+        if song.contains("|") {
+            out.push(query_url(s.track, s.artist))
+        } else if split_title(song) is .Some(t) {
+            out.push(query_url(scrub_artist(t.artist), scrub(t.track)))
+        }
+    }
+    out
+}

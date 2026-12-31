@@ -1,0 +1,96 @@
+namespace mmlyrics
+
+// All lyric text here is invented.
+
+test "lrc stamps, offsets and tags" {
+    let l = parse_lrc("\u{FEFF}[ar:Nobody]\r\n[offset:+500]\r\n[00:12.50] blue paper kite\r\n[00:20.000][00:04] [Chorus] tin\r\n[00:30]\r\nno stamp\r\n[99:99.00] bad\r\n[00:1")
+    assert l.len() == 4
+    assert l[0].at_ms == 3500
+    assert l[0].text == "[Chorus] tin"
+    assert l[1].at_ms == 12000
+    assert l[1].text == "blue paper kite"
+    assert l[2].at_ms == 19500
+    assert l[3].at_ms == 29500
+    assert l[3].text == ""
+    assert l[3].words.is_empty()
+}
+
+test "offset never goes below zero" {
+    assert parse_lrc("[offset:+9000]\n[00:01.00] a")[0].at_ms == 0
+    assert parse_lrc("[offset:-250]\n[00:01.00] a")[0].at_ms == 1250
+}
+
+test "words are estimated from line times" {
+    let l = parse_lrc("[00:10.00] go wandering home\n[00:30.00] stop\n[00:30.40] one two three four")
+    let w = l[0].words.view_of()
+    assert w.len() == 3
+    assert w[0].at_ms == 10000
+    assert w[0].end_ms == w[1].at_ms
+    assert w[2].end_ms == l[0].end_ms
+    // 3 words * 420 + 300
+    assert l[0].end_ms == 11560
+    // the longer word gets the longer share
+    assert w[1].end_ms - w[1].at_ms > w[0].end_ms - w[0].at_ms
+    // never past the next line
+    assert l[1].end_ms == 30400
+    assert l[2].end_ms == 30400 + 1980
+}
+
+test "unspaced scripts are cut into short chunks" {
+    let w = parse_lrc("[00:01.00] 青い紙の凧")[0].words.view_of()
+    assert w.len() == 3
+    assert w[0].text == "青い"
+}
+
+test "inline word stamps become word times" {
+    let l = parse_lrc("[00:05.00] <00:05.00> red <00:05.60> lantern <00:06.90>\n[00:09.00] <bad> x")
+    assert l[0].text == "red lantern"
+    assert l[0].words.len() == 2
+    assert l[0].words[1].at_ms == 5600
+    assert l[0].words[1].end_ms == 6900
+    assert l[0].end_ms == 6900
+    assert l[1].text == "<bad> x"
+    let (_, real) = read_lrc("[00:05.00] <00:05.00> red")
+    assert real
+}
+
+test "current line and next change" {
+    let lines = parse_lrc("[00:10.00] a\n[00:20.00] b\n[00:30.00] c")
+    let l = Lyrics { synced: true, word_synced: false, lines: lines, offset_ms: 0 }
+    assert line_at(l, 0) == -1
+    assert line_at(l, 10000) == 0
+    assert line_at(l, 29999) == 1
+    assert line_at(l, std.u64.MAX) == 2
+    assert next_change(l, 0) == 10000
+    assert next_change(l, 10000) == 20000
+    assert next_change(l, 30000) == std.u64.MAX
+    l.offset_ms = 500
+    assert line_at(l, 10400) == -1
+    assert next_change(l, 0) == 10500
+    l.offset_ms = -20000
+    assert line_at(l, 0) == 1
+    l.synced = false
+    assert line_at(l, 15000) == -1
+    assert next_change(l, 0) == std.u64.MAX
+}
+
+test "lyricsfile word times" {
+    let src = "version: '1.0'\nmetadata:\n  title: T\nlines:\n- text: paper boat's gone\n  start_ms: 1000\n  end_ms: 4000\n  words:\n  - text: 'paper '\n    start_ms: 1000\n  - text: 'boat''s '\n    start_ms: 2000\n  - text: \"g\\u006Fne\"\n    start_ms: 3000\n- text: ''\n  start_ms: 5000\n  end_ms: 6000\nplain: |\n  anything\n"
+    let .Some(l) = read_lyricsfile(src) else {
+        assert false
+        return
+    }
+    assert l.len() == 2
+    assert l[0].words.len() == 3
+    assert l[0].words[1].text == "boat's"
+    assert l[0].words[1].end_ms == 3000
+    assert l[0].words[2].text == "gone"
+    assert l[0].words[2].end_ms == 4000
+    assert l[1].text == ""
+}
+
+test "broken lyricsfile is refused" {
+    for s in ["", "lines:\n", "lines:\n- text: 'open\n  start_ms: 1\n", "lines:\n- text: a\n  start_ms: x\n", "lines:\n- text: |\n", "lines:\n  - text: a\n", "lines:\n- text: a\n  start_ms: 99999999999999999999\n", "lines:\n- text: \"\\uZZ\"\n"] {
+        assert read_lyricsfile(s).is_none()
+    }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">MyMTV</string>
+    <string name="location_title">Sound only while driving?</string>
+    <string name="location_reason">To do this, MyMTV reads the car\'s speed from your location, so it can cover the picture while you drive. The sound keeps playing. Your position never leaves this device and is never saved.</string>
+    <string name="location_continue">Continue</string>
+    <string name="location_not_now">Not now</string>
+    <string name="pip_previous">Previous</string>
+    <string name="pip_play">Play</string>
+    <string name="pip_pause">Pause</string>
+    <string name="pip_next">Next</string>
+</resources>

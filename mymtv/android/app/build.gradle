@@ -1,0 +1,109 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Folder holding the web app (index.html, mymtv.wasm, catalog.gz ...).
+// A relative path is resolved against the Gradle root project (mymtv/android).
+def webDir = rootProject.file(providers.gradleProperty('mymtvWeb').getOrElse('../web'))
+def keystorePath = System.getenv('MYMTV_KEYSTORE')
+
+android {
+    namespace 'com.genestjanramirez.mymtv'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.genestjanramirez.mymtv'
+        minSdk 24
+        // BYD's USB installer refuses targetSdk above 33; sideloaded BYD apps use 29.
+        targetSdk 29
+        versionCode((System.getenv('MYMTV_VERSION_CODE') ?: '1').toInteger())
+        versionName(System.getenv('MYMTV_VERSION_NAME') ?: '1.0.0')
+    }
+
+    signingConfigs {
+        debug {
+            enableV1Signing true
+            enableV2Signing true
+        }
+        if (keystorePath) {
+            release {
+                storeFile file(keystorePath)
+                storePassword System.getenv('MYMTV_KEYSTORE_PASSWORD')
+                keyAlias(System.getenv('MYMTV_KEY_ALIAS') ?: 'mymtv')
+                keyPassword System.getenv('MYMTV_KEYSTORE_PASSWORD')
+                enableV1Signing true
+                enableV2Signing true
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystorePath ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    lint {
+        // Deliberate: targetSdk 29 for the BYD head unit. This is not a Google Play app.
+        disable 'ExpiredTargetSdkVersion'
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
+
+// Copies the web app into the APK as assets/watch/.
+abstract class BundleWeb extends DefaultTask {
+    @InputFiles
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getWebFiles()
+
+    @Internal
+    abstract DirectoryProperty getWebDir()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @javax.inject.Inject
+    abstract FileSystemOperations getFs()
+
+    @TaskAction
+    void run() {
+        File source = webDir.get().asFile
+        ['index.html', 'mymtv.wasm', 'catalog.gz'].each {
+            if (!new File(source, it).isFile()) {
+                throw new GradleException("Web app file missing: ${new File(source, it)} (set -PmymtvWeb=<folder>)")
+            }
+        }
+        fs.sync {
+            into outputDir.get().dir('watch')
+            from(webDir) {
+                exclude '**/.*', '**/node_modules/**'
+                // The Android asset merger unpacks *.gz and drops the extension, so
+                // store them under another name. WebFiles.assetPath maps them back.
+                rename '(.*)\\.gz$', '$1.gz.bin'
+            }
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def task = tasks.register("bundle${variant.name.capitalize()}Web", BundleWeb) {
+            it.webDir.set(webDir)
+            it.webFiles.from(fileTree(webDir) { exclude '**/.*', '**/node_modules/**' })
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(task, { it.outputDir })
+    }
+}

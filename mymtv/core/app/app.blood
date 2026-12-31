@@ -1,0 +1,1013 @@
+/// MyMTV's brain: takes one event at a time and answers with commands for the host page.
+/// The protocol is in ../../CONTRACT.md.
+namespace mmapp
+
+const PAGE: u64 = 60
+const TILE_NEXT: u64 = 3
+/// Lines are drawn this early, because the page reports the time only every 200 ms.
+const LOOKAHEAD_MS: i64 = 160
+/// A gap this long before a line gets the videoke count-in.
+const BREAK_MS: i64 = 4500
+const COUNT_IN_MS: i64 = 3000
+const CONTROLS_TICKS: u64 = 30
+const MAX_ERRORS_IN_A_ROW: u64 = 12
+const MAX_SUSPECTS: u64 = 3
+
+pub struct Session {
+    today: str
+    year: str
+    rng: u64
+    /// Runs inside the Android app (not a browser).
+    app: bool
+    /// The Android app on a car's screen.
+    car: bool
+    cat: Option<mmcatalog.Catalog> = .None
+    out: str = ""
+
+    on: bool = false
+    guide: bool = false
+    controls: bool = false
+    controls_ticks: u64 = 0
+    driving: bool = false
+    playing: bool = false
+    stopped: bool = false
+
+    // What is playing: a list of video indexes and the place in it.
+    kind: str = ""
+    queue: Vec<u32> = []
+    pos: u64 = 0
+    now_ms: i64 = 0
+    dur_ms: i64 = 0
+    errors: u64 = 0
+
+    // What the guide shows.
+    tab: str = "channels"
+    open_kind: str = ""
+    browse: Vec<u32> = []
+    shown: u64 = 0
+    dial: u64 = 1985
+
+    // Saved on the device.
+    favs: Vec<str> = []
+    hidden: Vec<str> = []
+    /// Refused just now; moved to `hidden` only once another video plays, so a bad
+    /// connection or a YouTube hiccup never hides good videos.
+    suspects: Vec<str> = []
+    offsets: Map<str, i64> = Map.new()
+    mode: str = "over"
+    skip: bool = true
+    /// "" = not asked yet, "video" = keep the picture while moving, "sound" = hide it.
+    drive: str = ""
+
+    // Lyrics of the current video.
+    lyr: Option<mmlyrics.Lyrics> = .None
+    lyr_state: str = "none"
+    lyr_req: u64 = 0
+    lyr_urls: Vec<str> = []
+    lyr_next: u64 = 0
+    lyr_body: str = ""
+    lyr_key: i64 = NO_KEY
+    lyr_drawn: i64 = -1
+}
+
+const NO_KEY: i64 = -1_000_000
+
+pub fn Session.new(cfg: str) -> Session {
+    let f = cfg.split("\t")
+    let seed = std.num.parse_u64(field(f, 2)) ?? 1
+    Session {
+        today: field(f, 0)
+        year: field(f, 1)
+        rng: if seed == 0 { 0x9e3779b97f4a7c15 } else { seed }
+        app: field(f, 3) == "phone" || field(f, 3) == "car"
+        car: field(f, 3) == "car"
+    }
+}
+
+fn field(f: Vec<str>, i: u64) -> str { f.get_cloned(i) ?? "" }
+
+// ── Commands ────────────────────────────────────────────────────────────────
+
+fn escaped(s: str) -> str {
+    if !s.contains("\\") && !s.contains("\n") && !s.contains("\t") && !s.contains("\r") { return s.clone() }
+    s.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t").replace("\r", "")
+}
+
+fn Session.cmd(mut s: Session, name: str, a: str) { s.out.push("$name\t${escaped(a)}\n") }
+fn Session.cmd2(mut s: Session, name: str, a: str, b: str) {
+    s.out.push("$name\t${escaped(a)}\t${escaped(b)}\n")
+}
+fn Session.cmd3(mut s: Session, name: str, a: str, b: str, c: str) {
+    s.out.push("$name\t${escaped(a)}\t${escaped(b)}\t${escaped(c)}\n")
+}
+fn Session.html(mut s: Session, id: str, h: str) { s.cmd2("html", id, h) }
+fn Session.cls(mut s: Session, class: str, on: bool) { s.cmd3("cls", "body", class, if on { "1" } else { "0" }) }
+fn Session.toast(mut s: Session, text: str) { s.html("toast", mmviews.toast(text)) }
+
+// ── Events ──────────────────────────────────────────────────────────────────
+
+pub fn Session.on_event(mut s: Session, event: str) {
+    let f = std.text.splitn(event, "\t", 2)
+    let name = field(f, 0)
+    let rest = field(f, 1)
+    match name {
+        "boot" => s.on_boot(rest),
+        "act" => {
+            let a = std.text.splitn(rest, "\t", 2)
+            s.on_act(field(a, 0), field(a, 1))
+        }
+        "search" => s.on_search(rest),
+        "state" => s.on_state(rest),
+        "time" => {
+            let t = rest.split("\t")
+            s.on_time(std.num.parse_i64(field(t, 0)) ?? 0, std.num.parse_i64(field(t, 1)) ?? 0)
+        }
+        "yterror" => s.on_error(std.num.parse_i64(rest) ?? 0),
+        "blocked" => s.on_blocked(),
+        "fetched" => {
+            let p = std.text.splitn(rest, "\t", 3)
+            s.on_fetched(std.num.parse_u64(field(p, 0)) ?? 0, field(p, 1), field(p, 2))
+        }
+        "media" => s.on_media(rest),
+        "motion" => s.on_motion(rest == "1"),
+        "online" => s.on_online(rest == "1"),
+        "pip" => s.on_pip(rest == "1"),
+        _ => {}
+    }
+}
+
+fn Session.on_boot(mut s: Session, saved: str) {
+    let last = ""
+    for line in saved.split("\n") {
+        let kv = std.text.splitn(line, "=", 2)
+        let v = field(kv, 1)
+        match field(kv, 0) {
+            "favs" => s.favs = ids(v),
+            "hidden" => s.hidden = ids(v),
+            "offsets" => s.offsets = read_offsets(v),
+            "mode" => if v == "over" || v == "under" || v == "off" { s.mode = v.clone() },
+            "skip" => s.skip = v != "0",
+            "drive" => if v == "video" || v == "sound" { s.drive = v.clone() },
+            "last" => last = v.clone(),
+            _ => {}
+        }
+    }
+    s.apply_mode()
+    let known = s.list_of(last).len() > 0
+    s.kind = if known { last.clone() } else { "all" }
+    if s.app {
+        if s.car && s.drive.len() == 0 { s.html("boot", mmviews.drive_question()) } else { s.power() }
+    } else {
+        s.html("boot", mmviews.boot("Every channel. Every video.", "With videoke lyrics.", "Turn on the TV"))
+    }
+}
+
+/// A saved comma list of YouTube ids; anything else in it is dropped.
+fn ids(v: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for id in v.split(",") { if id.len() == 11 && !out.contains(id) { out.push(id.clone()) } }
+    out
+}
+
+fn read_offsets(v: str) -> Map<str, i64> {
+    let out: Map<str, i64> = Map.new()
+    for item in v.split(",") {
+        let kv = item.split(":")
+        if field(kv, 0).len() == 11 {
+            let ms = std.num.parse_i64(field(kv, 1)) ?? 0
+            if ms != 0 && ms > -60_001 && ms < 60_001 { out.insert(field(kv, 0), ms) }
+        }
+    }
+    out
+}
+
+fn Session.save_offsets(mut s: Session) {
+    let v = ""
+    for id in s.offsets.keys() {
+        if v.len() > 0 { v.push(",") }
+        v.push("$id:${s.offsets.lookup(id) ?? 0}")
+    }
+    s.cmd2("save", "offsets", v)
+}
+
+fn Session.power(mut s: Session) {
+    if s.cat.is_none() || s.on { return }
+    s.on = true
+    s.html("boot", "")
+    s.cls("is-on", true)
+    if s.drive == "sound" { s.cmd("watch", "1") }
+    s.show_guide(false)
+    let kind = s.kind.clone()
+    s.play_list(kind, .None)
+}
+
+fn Session.on_act(mut s: Session, act: str, arg: str) {
+    if act == "power" { s.power(); return }
+    if act == "driving" { s.set_drive(arg); return }
+    if !s.on { return }
+    match act {
+        "wake" => s.controls_ticks = 0,
+        "stage" => if s.guide { s.show_guide(false) } else { let c = !s.controls; s.show_controls(c) },
+        "next" => s.step(1),
+        "prev" => s.step(-1),
+        "toggle" => s.toggle(),
+        "guide" => s.show_guide(true),
+        "tv" => s.show_guide(false),
+        "back" => s.back(),
+        "tab" => s.open_tab(arg),
+        "openlist" => s.open_list(arg),
+        "channel" => { let k = "channel:$arg"; s.play_list(k, .None); s.show_guide(false) }
+        "year" => { let k = "year:$arg"; s.play_list(k, .None); s.show_guide(false) }
+        "yearstep" => s.turn_dial(arg),
+        "today" => { s.play_list("today", .None); s.show_guide(false) }
+        "curator" => { let k = "curator:$arg"; s.play_list(k, .None); s.show_guide(false) }
+        "shuffleall" => { s.play_list("all", .None); s.show_guide(false) }
+        "play" => s.play_browsed(arg),
+        "more" => { s.shown += PAGE; s.draw_browse() }
+        "fav" => s.toggle_fav(),
+        "lyrics" => s.set_mode(arg),
+        "lyricscycle" => {
+            let m = if s.mode == "over" { "under" } else if s.mode == "under" { "off" } else { "over" }
+            s.set_mode(m)
+        }
+        "sync" => s.nudge(std.num.parse_i64(arg) ?? 0),
+        "skipmissing" => {
+            s.skip = arg != "0"
+            s.cmd2("save", "skip", if s.skip { "1" } else { "0" })
+            if !s.skip { s.hidden = []; s.cmd2("save", "hidden", "") }
+            s.draw_guide()
+        }
+        _ => {}
+    }
+}
+
+// ── Lists and the queue ─────────────────────────────────────────────────────
+
+/// The videos of a list, in catalogue order. Kinds: all, today, favs, search,
+/// channel:<key>, year:<yyyy>, curator:<key>.
+fn Session.list_of(s: Session, kind: str) -> Vec<u32> {
+    let .Some(c) = s.cat else { return [] }
+    let p = std.text.splitn(kind, ":", 2)
+    match field(p, 0) {
+        "all" => {
+            // Commercials have their own channel; they do not belong in the shuffle.
+            let ads: Set<u32> = Set.new()
+            for i in c.channel_list("commercials") { ads.insert(i) }
+            c.all_list().filter { i => !ads.contains(i) }
+        }
+        "today" => c.day_list(s.today),
+        "channel" => c.channel_list(field(p, 1)),
+        "year" => c.year_list(field(p, 1)),
+        "curator" => c.curator_list(field(p, 1)),
+        "favs" => {
+            let out: Vec<u32> = []
+            for id in s.favs { if c.index_of(id) is .Some(i) { out.push(i.to_u32()) } }
+            out
+        }
+        _ => [],
+    }
+}
+
+fn Session.list_name(s: Session, kind: str) -> str {
+    let p = std.text.splitn(kind, ":", 2)
+    let key = field(p, 1)
+    match field(p, 0) {
+        "today" => "This day in music",
+        "favs" => "Favourites",
+        "search" => "Search",
+        "year" => "Time machine $key",
+        "channel" => {
+            let .Some(c) = s.cat else { return key }
+            for ch in c.channels() { if ch.key == key { return ch.name.clone() } }
+            key
+        }
+        "curator" => {
+            let .Some(c) = s.cat else { return key }
+            for cu in c.curators() { if cu.key == key { return cu.title.clone() } }
+            key
+        }
+        _ => "Everything, shuffled",
+    }
+}
+
+/// These were put in order by a person, so they are played in that order.
+fn keeps_order(kind: str) -> bool {
+    kind == "today" || kind == "search" || kind == "favs" || kind.starts_with("curator:")
+        || kind == "channel:founders" || kind == "channel:1stday" || kind == "channel:sixtysongs90s"
+        || kind == "channel:mamh45" || kind == "channel:liveaid"
+}
+
+fn Session.play_list(mut s: Session, kind: str, start: Option<u32>) {
+    let q = s.list_of(kind)
+    if q.len() == 0 {
+        s.toast("This list is empty")
+        return
+    }
+    if !keeps_order(kind) { s.shuffle(mut q) }
+    s.start_queue(kind, move q, start)
+}
+
+fn Session.start_queue(mut s: Session, kind: str, move q: Vec<u32>, start: Option<u32>) {
+    s.kind = kind.clone()
+    s.queue = move q
+    s.pos = 0
+    if start is .Some(v) {
+        for i in 0..s.queue.len() { if s.queue[i] == v { s.pos = i; break } }
+    }
+    s.errors = 0
+    if kind != "search" { s.cmd2("save", "last", kind) }
+    s.stopped = false
+    if start.is_none() && s.is_hidden_at(s.pos) { s.step(1) } else { s.load() }
+}
+
+@overflow(wrap)
+fn Session.rand(mut s: Session) -> u64 {
+    let x = s.rng
+    x ^= x << 13
+    x ^= x >> 7
+    x ^= x << 17
+    s.rng = x
+    x * 0x2545f4914f6cdd1d
+}
+
+fn Session.shuffle(mut s: Session, mut q: Vec<u32>) {
+    let i = q.len()
+    while i > 1 {
+        i -= 1
+        let j = (s.rand() >> 16) % (i + 1)
+        let a = q[i]
+        q[i] = q[j]
+        q[j] = a
+    }
+}
+
+fn Session.video_at(s: Session, i: u64) -> Option<mmcatalog.Video> {
+    let .Some(c) = s.cat else { return .None }
+    c.video(i)
+}
+
+fn Session.current(s: Session) -> Option<mmcatalog.Video> {
+    if s.pos >= s.queue.len() { return .None }
+    s.video_at(s.queue[s.pos].to_u64())
+}
+
+fn Session.is_hidden_at(s: Session, pos: u64) -> bool {
+    if !s.skip || s.hidden.len() == 0 || pos >= s.queue.len() { return false }
+    let .Some(v) = s.video_at(s.queue[pos].to_u64()) else { return true }
+    s.hidden.contains(v.id)
+}
+
+/// Next (+1) or previous (-1), skipping videos YouTube refused before; wraps around.
+fn Session.step(mut s: Session, by: i64) {
+    let n = s.queue.len()
+    if n == 0 { return }
+    let tries: u64 = 0
+    while tries < n {
+        if by > 0 {
+            if s.pos + 1 >= n {
+                s.pos = 0
+                if !keeps_order(s.kind) && n > 2 {
+                    let q = std.mem.take(mut s.queue)
+                    s.shuffle(mut q)
+                    s.queue = move q
+                }
+            } else { s.pos += 1 }
+        } else if s.pos == 0 { s.pos = n - 1 } else { s.pos -= 1 }
+        if !s.is_hidden_at(s.pos) { break }
+        tries += 1
+    }
+    s.stopped = false
+    s.load()
+}
+
+fn Session.load(mut s: Session) {
+    let .Some(v) = s.current() else { return }
+    s.now_ms = 0
+    s.dur_ms = 0
+    s.playing = false
+    s.drop_lyrics()
+    s.cmd2("load", v.id, "0")
+    s.start_lyrics(v)
+    s.draw_now()
+    if s.guide { s.draw_browse_marks() }
+    s.show_controls(true)
+    s.announce()
+}
+
+fn Session.play_browsed(mut s: Session, arg: str) {
+    let i = (std.num.parse_u64(arg) ?? 0).to_u32()
+    let kind = s.open_kind.clone()
+    if !s.browse.contains(i) { return }
+    let q = s.browse.clone()
+    s.start_queue(kind, move q, .Some(i))
+}
+
+// ── Player events ───────────────────────────────────────────────────────────
+
+fn Session.toggle(mut s: Session) {
+    if s.stopped { s.stopped = false; s.errors = 0; s.load(); return }
+    s.cmd(if s.playing { "pause" } else { "play" }, "")
+}
+
+fn Session.on_state(mut s: Session, st: str) {
+    match st {
+        "playing" => {
+            s.playing = true
+            s.errors = 0
+            s.hide_suspects()
+            s.lyr_key = NO_KEY
+            s.cls("is-paused", false)
+            s.draw_now()
+            s.announce()
+        }
+        "paused" => {
+            s.playing = false
+            s.cls("is-paused", true)
+            s.draw_now()
+            s.announce()
+        }
+        "ended" => s.step(1),
+        _ => {}
+    }
+}
+
+fn Session.on_time(mut s: Session, ms: i64, dur: i64) {
+    if s.dur_ms == 0 && dur > 0 {
+        s.dur_ms = dur
+        s.try_pick()
+    }
+    let jump = ms - s.now_ms
+    if jump < -400 || jump > 1500 { s.lyr_key = NO_KEY }
+    s.now_ms = ms
+    s.draw_lyrics()
+    if s.controls && s.playing {
+        s.controls_ticks += 1
+        if s.controls_ticks > CONTROLS_TICKS { s.show_controls(false) }
+    }
+}
+
+fn Session.on_error(mut s: Session, code: i64) {
+    let .Some(v) = s.current() else { return }
+    if code == -1 || code == 153 {
+        s.stop("YouTube did not open. Check the internet, then press Play.")
+        return
+    }
+    // 100 removed, 101 and 150 not allowed outside YouTube, 2 bad id: no point in trying again.
+    if (code == 2 || code == 100 || code == 101 || code == 150) && !s.hidden.contains(v.id) {
+        s.suspects.push(v.id.clone())
+    }
+    s.errors += 1
+    if s.errors >= MAX_ERRORS_IN_A_ROW {
+        s.stop("Nothing is playing. Check the internet, then press Play.")
+        return
+    }
+    s.toast("That video is not available. Next one!")
+    s.step(1)
+}
+
+fn Session.hide_suspects(mut s: Session) {
+    if s.suspects.len() == 0 { return }
+    // Many refusals in a row are YouTube or the network having trouble, not bad videos.
+    if s.suspects.len() > MAX_SUSPECTS { s.suspects = []; return }
+    let playing = if s.current() is .Some(v) { v.id.clone() } else { "" }
+    for id in s.suspects { if id != playing && !s.hidden.contains(id) { s.hidden.push(id.clone()) } }
+    s.suspects = []
+    if s.hidden.len() > 4000 { s.hidden = s.hidden.slice(1000, s.hidden.len()) }
+    s.cmd2("save", "hidden", std.text.join(s.hidden, ","))
+}
+
+fn Session.stop(mut s: Session, why: str) {
+    s.stopped = true
+    s.suspects = []
+    s.playing = false
+    s.cls("is-paused", true)
+    s.toast(why)
+    s.draw_now()
+    s.show_controls(true)
+}
+
+fn Session.on_blocked(mut s: Session) {
+    s.playing = false
+    s.cls("is-paused", true)
+    s.toast("Press Play to start")
+    s.draw_now()
+    s.show_controls(true)
+}
+
+fn Session.on_media(mut s: Session, key: str) {
+    if !s.on { s.power(); return }
+    match key {
+        "next" => s.step(1),
+        "prev" => s.step(-1),
+        "play" => if s.stopped { s.toggle() } else { s.cmd("play", "") },
+        "pause" => s.cmd("pause", ""),
+        _ => {}
+    }
+}
+
+/// The owner's answer to "When the car is moving".
+fn Session.set_drive(mut s: Session, rule: str) {
+    if rule != "video" && rule != "sound" { return }
+    s.drive = rule.clone()
+    s.cmd2("save", "drive", rule)
+    if !s.on { s.power(); return }
+    s.cmd("watch", if rule == "sound" { "1" } else { "0" })
+    if rule == "video" { s.cover(false) }
+    if s.guide && s.tab == "settings" { s.draw_settings() }
+}
+
+fn Session.on_motion(mut s: Session, moving: bool) { s.cover(moving && s.drive == "sound") }
+
+fn Session.cover(mut s: Session, moving: bool) {
+    if s.driving == moving { return }
+    s.driving = moving
+    s.cls("is-driving", moving)
+    if moving { s.show_guide(false) }
+    s.draw_now()
+    s.lyr_key = NO_KEY
+}
+
+/// Android's floating window: only the picture and the lyrics fit in it.
+fn Session.on_pip(mut s: Session, small: bool) {
+    if small {
+        s.show_guide(false)
+        s.show_controls(false)
+    }
+    s.cls("is-pip", small)
+}
+
+fn Session.on_online(mut s: Session, online: bool) {
+    s.cls("is-offline", !online)
+    if !online { s.toast("No internet"); return }
+    if s.on && s.stopped { s.toggle() }
+}
+
+/// Tells the steering wheel and the car's media card what is on.
+fn Session.announce(mut s: Session) {
+    let n = s.now_view()
+    s.cmd3("media", n.title, n.artist, if s.playing { "1" } else { "0" })
+}
+
+// ── Screens ─────────────────────────────────────────────────────────────────
+
+fn Session.show_controls(mut s: Session, on: bool) {
+    s.controls_ticks = 0
+    if s.controls == on { return }
+    s.controls = on
+    s.cls("is-controls", on)
+}
+
+fn Session.show_guide(mut s: Session, on: bool) {
+    s.guide = on
+    s.cls("is-guide", on)
+    s.cls("is-tv", !on)
+    if on {
+        s.show_controls(false)
+        s.draw_guide()
+    }
+}
+
+fn Session.back(mut s: Session) {
+    if s.guide && s.open_kind.len() > 0 && s.tab != "search" && s.tab != "favs" && s.tab != "today" {
+        let t = s.tab.clone()
+        s.open_tab(t)
+    } else if s.guide { s.show_guide(false) } else { s.show_controls(false) }
+}
+
+fn Session.open_tab(mut s: Session, tab: str) {
+    s.tab = tab.clone()
+    s.open_kind = ""
+    s.browse = []
+    s.shown = PAGE
+    if tab == "today" || tab == "favs" {
+        s.open_kind = tab.clone()
+        s.browse = s.list_of(tab)
+    }
+    s.draw_guide()
+    s.cmd2("scroll", "guide", "top")
+}
+
+fn Session.open_list(mut s: Session, kind: str) {
+    s.open_kind = kind.clone()
+    s.browse = s.list_of(kind)
+    s.shown = PAGE
+    s.draw_guide()
+    s.cmd2("scroll", "guide", "top")
+}
+
+fn Session.draw_guide(mut s: Session) {
+    if !s.guide { return }
+    s.html("nav", mmviews.nav(s.tab))
+    if s.tab == "search" {
+        s.html("guide", mmviews.search_page())
+        s.draw_browse()
+        return
+    }
+    if s.open_kind.len() > 0 { s.draw_browse(); return }
+    match s.tab {
+        "years" => s.draw_dial(),
+        "settings" => s.draw_settings(),
+        "curators" => s.draw_curators(),
+        _ => s.draw_channels(),
+    }
+}
+
+fn Session.draw_channels(mut s: Session) {
+    let out: Vec<mmviews.TileSection> = []
+    if s.cat is .Some(c) {
+        let first: Vec<mmviews.Tile> = [mmviews.Tile {
+            act: "shuffleall", arg: "", icon: "", title: "Shuffle everything"
+            sub: "Every channel, one after another", count: c.video_count(), on: s.kind == "all"
+        }]
+        out.push(mmviews.TileSection { title: "", tiles: move first })
+        for sec in c.sections() {
+            let tiles: Vec<mmviews.Tile> = []
+            for ch in c.channels() {
+                if ch.section == sec.key {
+                    tiles.push(mmviews.Tile {
+                        act: "openlist", arg: "channel:${ch.key}", icon: ch.icon.clone(), title: ch.name.clone()
+                        sub: ch.blurb.clone(), count: ch.count, on: s.kind == "channel:${ch.key}"
+                    })
+                }
+            }
+            if tiles.len() > 0 { out.push(mmviews.TileSection { title: sec.name.clone(), tiles: move tiles }) }
+        }
+    }
+    s.html("guide", mmviews.tiles(out))
+}
+
+fn Session.draw_curators(mut s: Session) {
+    let tiles: Vec<mmviews.Tile> = []
+    if s.cat is .Some(c) {
+        for cu in c.curators() {
+            tiles.push(mmviews.Tile {
+                act: "openlist", arg: "curator:${cu.key}", icon: "", title: cu.title.clone()
+                sub: "Picked by ${cu.curator}", count: cu.count, on: s.kind == "curator:${cu.key}"
+            })
+        }
+    }
+    s.html("guide", mmviews.tiles([mmviews.TileSection { title: "Fan playlists", tiles: move tiles }]))
+}
+
+fn Session.year_span(s: Session) -> (u64, u64) {
+    let lo: u64 = 1985
+    let hi: u64 = 1985
+    if s.cat is .Some(c) {
+        for y in c.years() {
+            let n = std.num.parse_u64(y.0) ?? 1985
+            if n < lo { lo = n }
+            if n > hi { hi = n }
+        }
+    }
+    (lo, hi)
+}
+
+fn Session.turn_dial(mut s: Session, arg: str) {
+    let (lo, hi) = s.year_span()
+    let step = std.num.parse_i64(arg) ?? 0
+    let to = s.dial.to_i64() + step
+    s.dial = if to < lo.to_i64() { hi } else if to > hi.to_i64() { lo } else { to.to_u64() }
+    s.draw_dial()
+}
+
+fn Session.draw_dial(mut s: Session) {
+    let (lo, hi) = s.year_span()
+    let n = s.list_of("year:${s.dial}").len()
+    s.html("guide", mmviews.years(lo, hi, s.dial, n))
+}
+
+fn Session.draw_settings(mut s: Session) {
+    let v = mmviews.SettingsView {
+        lyrics_mode: s.mode.clone(), skip_missing: s.skip, app: s.app, drive_rule: if s.drive == "sound" { "sound" } else { "video" }, built: "", videos: 0, channels: 0
+        hidden: s.hidden.len()
+    }
+    if s.cat is .Some(c) {
+        v.built = c.built()
+        v.videos = c.video_count()
+        v.channels = c.channels().len()
+    }
+    s.html("guide", mmviews.settings(v))
+}
+
+fn Session.row(s: Session, i: u32) -> Option<mmviews.Row> {
+    let .Some(v) = s.video_at(i.to_u64()) else { return .None }
+    let t = shown_title(v)
+    let now = s.pos < s.queue.len() && s.queue[s.pos] == i
+    .Some(mmviews.Row {
+        index: i.to_u64(), fav: s.favs.contains(v.id), broken: s.hidden.contains(v.id), now
+        id: v.id.clone(), title: t.track.clone(), artist: t.artist.clone(), year: v.year.clone()
+    })
+}
+
+/// Titles without "(Official Video)" and friends; the raw text when nothing would be left.
+fn shown_title(v: mmcatalog.Video) -> mmlyrics.Song {
+    let t = mmlyrics.clean(v.artist, v.song)
+    if t.track.len() == 0 { t.track = v.song.clone() }
+    if t.artist.len() == 0 { t.artist = v.artist.clone() }
+    t
+}
+
+fn Session.draw_browse(mut s: Session) {
+    if s.tab == "search" && s.open_kind != "search" { return }
+    let rows: Vec<mmviews.Row> = []
+    let n = std.num.min(s.shown, s.browse.len())
+    for k in 0..n { if s.row(s.browse[k]) is .Some(r) { rows.push(move r) } }
+    let total = s.browse.len()
+    let more = total > n
+    if s.tab == "search" {
+        let h = if total == 0 { mmviews.empty("Nothing found", "Try the artist or one word of the title") } else {
+            mmviews.list("", "$total found", rows, more, false)
+        }
+        s.html("results", h)
+        return
+    }
+    if total == 0 {
+        let h = if s.open_kind == "favs" {
+            mmviews.empty("No favourites yet", "Tap the heart while a video plays")
+        } else { mmviews.empty("Nothing here today", "Pick a channel instead") }
+        s.html("guide", h)
+        return
+    }
+    let name = s.list_name(s.open_kind)
+    let back = s.open_kind != "favs" && s.open_kind != "today"
+    s.html("guide", mmviews.list(name, "$total videos", rows, more, back))
+}
+
+/// The playing row moved: redraw the open list so its mark moves too.
+fn Session.draw_browse_marks(mut s: Session) { if s.browse.len() > 0 { s.draw_browse() } }
+
+fn Session.on_search(mut s: Session, q: str) {
+    if s.tab != "search" { return }
+    let t = q.trim()
+    if t.len() < 2 {
+        s.open_kind = ""
+        s.browse = []
+        s.html("results", "")
+        return
+    }
+    if s.cat is .Some(c) { s.browse = c.search(t, 300) }
+    s.open_kind = "search"
+    s.shown = PAGE
+    s.draw_browse()
+}
+
+fn Session.now_view(s: Session) -> mmviews.Now {
+    let n = mmviews.Now {
+        title: "", artist: "", year: "", list_name: s.list_name(s.kind), position: s.pos + 1, total: s.queue.len()
+        playing: s.playing, fav: false, lyrics_mode: s.mode.clone(), lyrics_state: s.lyr_state.clone(), sync_ms: 0
+    }
+    if s.current() is .Some(v) {
+        let t = shown_title(v)
+        n.title = t.track.clone()
+        n.artist = t.artist.clone()
+        n.year = v.year.clone()
+        n.fav = s.favs.contains(v.id)
+        n.sync_ms = s.offsets.lookup(v.id) ?? 0
+    }
+    n
+}
+
+fn Session.draw_now(mut s: Session) {
+    let n = s.now_view()
+    s.html("osd", mmviews.osd(n))
+    if s.driving { s.html("cover", mmviews.cover(n)) }
+    if s.guide || !s.driving { s.html("side", mmviews.side(n, s.up_next())) }
+}
+
+fn Session.up_next(s: Session) -> Vec<mmviews.Row> {
+    let out: Vec<mmviews.Row> = []
+    let p = s.pos + 1
+    while out.len() < TILE_NEXT && p < s.queue.len() {
+        if !s.is_hidden_at(p) { if s.row(s.queue[p]) is .Some(r) { out.push(move r) } }
+        p += 1
+    }
+    out
+}
+
+fn Session.toggle_fav(mut s: Session) {
+    let .Some(v) = s.current() else { return }
+    if s.favs.contains(v.id) {
+        s.favs = s.favs.clone().filter { x => x != v.id }
+        s.toast("Removed from favourites")
+    } else {
+        s.favs.push(v.id.clone())
+        s.toast("Added to favourites")
+    }
+    s.cmd2("save", "favs", std.text.join(s.favs, ","))
+    if s.guide && s.tab == "favs" { s.open_tab("favs") }
+    s.draw_now()
+}
+
+// ── Lyrics ──────────────────────────────────────────────────────────────────
+
+fn Session.apply_mode(mut s: Session) {
+    s.cls("lyrics-over", s.mode == "over")
+    s.cls("lyrics-under", s.mode == "under")
+    s.cls("lyrics-off", s.mode == "off")
+}
+
+fn Session.set_mode(mut s: Session, m: str) {
+    if m != "over" && m != "under" && m != "off" { return }
+    s.mode = m.clone()
+    s.cmd2("save", "mode", m)
+    s.apply_mode()
+    if m != "off" && s.lyr.is_some() { s.cmd("captions", "0") }
+    s.toast(if m == "over" { "Lyrics on the video" } else if m == "under" { "Lyrics under the video" } else { "Lyrics off" })
+    s.lyr_key = NO_KEY
+    s.draw_now()
+    if s.guide && s.tab == "settings" { s.draw_settings() }
+}
+
+fn Session.drop_lyrics(mut s: Session) {
+    s.lyr = .None
+    s.lyr_urls = []
+    s.lyr_next = 0
+    s.lyr_body = ""
+    s.lyr_state = "none"
+    s.lyr_key = NO_KEY
+    s.lyr_req += 1
+    s.html("lyrics", "")
+    s.cls("no-lyrics", true)
+}
+
+fn Session.start_lyrics(mut s: Session, v: mmcatalog.Video) {
+    if !mmlyrics.worth_trying(v.artist, v.song) { return }
+    s.lyr_urls = mmlyrics.queries(v.artist, v.song)
+    s.lyr_state = "loading"
+    s.ask_lyrics()
+}
+
+fn Session.ask_lyrics(mut s: Session) {
+    if s.lyr_next >= s.lyr_urls.len() {
+        s.lyr_state = "none"
+        s.draw_now()
+        return
+    }
+    let url = s.lyr_urls[s.lyr_next].clone()
+    s.lyr_next += 1
+    s.lyr_req += 1
+    s.cmd2("fetch", "${s.lyr_req}", url)
+}
+
+fn Session.on_fetched(mut s: Session, req: u64, status: str, body: str) {
+    if req != s.lyr_req || s.lyr_state != "loading" { return }
+    if status != "200" { s.ask_lyrics(); return }
+    s.lyr_body = body.clone()
+    s.try_pick()
+}
+
+/// Needs both the answer and the video's length: the length tells which version fits.
+fn Session.try_pick(mut s: Session) {
+    if s.lyr_body.len() == 0 || s.dur_ms == 0 || s.lyr_state != "loading" { return }
+    let .Some(v) = s.current() else { return }
+    let body = std.mem.take(mut s.lyr_body)
+    let got = mmlyrics.pick(body, v.artist, v.song, s.dur_ms.to_u64())
+    if got is .Some(l) {
+        s.lyr_state = if l.synced { "synced" } else { "plain" }
+        if !l.synced {
+            let lines: Vec<str> = []
+            for x in l.lines { lines.push(x.text.clone()) }
+            s.html("lyrics", mmviews.lyrics_plain(lines))
+        }
+        s.lyr = got
+        s.lyr_key = NO_KEY
+        if s.mode != "off" { s.cmd("captions", "0") }
+        s.cls("no-lyrics", false)
+        s.draw_now()
+        s.draw_lyrics()
+        return
+    }
+    s.ask_lyrics()
+}
+
+fn Session.nudge(mut s: Session, by: i64) {
+    let .Some(v) = s.current() else { return }
+    let to = if by == 0 { 0 } else { (s.offsets.lookup(v.id) ?? 0) + by }
+    if to == 0 { s.offsets.remove(v.id) } else { s.offsets.insert(v.id.clone(), to) }
+    s.save_offsets()
+    s.lyr_key = NO_KEY
+    s.draw_now()
+    s.draw_lyrics()
+    s.show_controls(true)
+}
+
+/// Draws the videoke lines, only when the line or its phase changed.
+fn Session.draw_lyrics(mut s: Session) {
+    if s.mode == "off" || s.driving { return }
+    let .Some(v) = s.current() else { return }
+    let shift = s.offsets.lookup(v.id) ?? 0
+    let t = s.now_ms - shift
+    let key = NO_KEY
+    let line: i64 = -1
+    let h = ""
+    if s.lyr is .Some(l) {
+        if !l.synced { return }
+        let p = phase(l, t)
+        if p.key == s.lyr_key { return }
+        key = p.key
+        // The line is already on screen, waiting: its words start by themselves.
+        if !p.waiting && s.lyr_drawn == p.line && s.lyr_key != NO_KEY { s.lyr_key = key; return }
+        h = draw_phase(l, p, t, s.lyr_key != NO_KEY)
+        line = p.line
+    } else { return }
+    s.lyr_key = key
+    s.lyr_drawn = line
+    s.html("lyrics", h)
+}
+
+/// Where the song is: `line` is being sung, or is the one coming after a break.
+struct Phase { key: i64, line: i64, waiting: bool, count_in: i64 }
+
+fn phase(l: mmlyrics.Lyrics, t: i64) -> Phase {
+    let ahead = t + LOOKAHEAD_MS
+    let i = mmlyrics.line_at(l, if ahead < 0 { 0 } else { ahead.to_u64() })
+    if ahead < 0 { i = -1 }
+    let sung = i >= 0 && l.lines[i.to_u64()].text.len() > 0 && t <= l.lines[i.to_u64()].end_ms.to_i64() + 400
+    if sung { return Phase { key: i * 4, line: i, waiting: false, count_in: 0 } }
+    // Between lines: look for the next line that has words.
+    let n = l.lines.len().to_i64()
+    let j = i + 1
+    while j < n && l.lines[j.to_u64()].text.len() == 0 { j += 1 }
+    if j >= n {
+        // After the last line it stays a moment, then the picture is free.
+        return Phase { key: n * 4 + 1, line: n, waiting: true, count_in: 0 }
+    }
+    let start = l.lines[j.to_u64()].at_ms.to_i64()
+    // An empty line lasts until the next one, so the silence is measured from the last sung line.
+    let k = i
+    while k >= 0 && l.lines[k.to_u64()].text.len() == 0 { k -= 1 }
+    let from = if k >= 0 { l.lines[k.to_u64()].end_ms.to_i64() } else { 0 }
+    let left = start - t
+    if start - from < BREAK_MS {
+        if i >= 0 && l.lines[i.to_u64()].text.len() > 0 { return Phase { key: i * 4, line: i, waiting: false, count_in: 0 } }
+        return Phase { key: j * 4 + 2, line: j, waiting: true, count_in: 0 }
+    }
+    if left <= COUNT_IN_MS { return Phase { key: j * 4 + 3, line: j, waiting: true, count_in: if left > 0 { left } else { 1 } } }
+    Phase { key: n * 4 + 2 + i, line: n, waiting: true, count_in: 0 }
+}
+
+fn text_after(l: mmlyrics.Lyrics, from: i64) -> (str, i64) {
+    let j = from + 1
+    while j < l.lines.len().to_i64() {
+        if l.lines[j.to_u64()].text.len() > 0 { return (l.lines[j.to_u64()].text.clone(), j) }
+        j += 1
+    }
+    ("", j)
+}
+
+/// `follows`: the song ran on to here by itself, so the finished line may float away.
+fn draw_phase(l: mmlyrics.Lyrics, p: Phase, t: i64, follows: bool) -> str {
+    if p.line >= l.lines.len().to_i64() { return "" }
+    let line = l.lines[p.line.to_u64()]
+    let words: Vec<mmviews.KWord> = []
+    for w in line.words {
+        let dur = if w.end_ms > w.at_ms { w.end_ms - w.at_ms } else { 1 }
+        words.push(mmviews.KWord { text: w.text.clone(), delay_ms: w.at_ms.to_i64() - t, dur_ms: dur })
+    }
+    let (n1, at) = text_after(l, p.line)
+    let (n2, _) = text_after(l, at)
+    let gone = ""
+    if follows && p.line > 0 && p.count_in == 0 {
+        let before = l.lines[(p.line - 1).to_u64()]
+        if t - before.end_ms.to_i64() < 1500 { gone = before.text.clone() }
+    }
+    mmviews.lyrics_after(gone, mmviews.KLine { words: move words, plain: line.text.clone() }, n1, n2, p.count_in)
+}
+
+// ── Exports ─────────────────────────────────────────────────────────────────
+
+@export("mm_open")
+pub fn mm_open(cfg: [u8]) -> u64 {
+    std.hot.box_new<Session>(Session.new(std.text.from_utf8_slice(cfg) ?? ""))
+}
+
+@export("mm_catalog")
+pub fn mm_catalog(handle: u64, gz: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Session>(handle) else { return 0 }
+    defer { std.hot.box_put<Session>(handle, move s) }
+    let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_gz(gz)
+    if c.is_none() { return 0 }
+    s.cat = move c
+    1
+}
+
+@export("mm_send")
+pub fn mm_send(handle: u64, event: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Session>(handle) else { return 0 }
+    defer { std.hot.box_put<Session>(handle, move s) }
+    s.on_event(std.text.from_utf8_slice(event) ?? "")
+    s.out.len().to_u32()
+}
+
+@export("mm_take")
+pub fn mm_take(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(s) = std.hot.try_box_take<Session>(handle) else { return 0 }
+    defer { std.hot.box_put<Session>(handle, move s) }
+    let b = std.bytes.of_str(s.out)
+    let n = std.num.min(b.len(), out.len())
+    for i in 0..n { out[i] = b[i] }
+    s.out = ""
+    n.to_u32()
+}
+
+pub fn root() -> u32 { 1 }

@@ -1,0 +1,535 @@
+namespace mmcatalog
+
+// The catalogue file (../../CONTRACT.md) is kept as one byte buffer. Videos are
+// decoded only when asked for.
+
+/// The file is not a usable catalogue.
+@derive(Copy)
+pub struct Bad {}
+
+pub struct Video { pub id: str, pub artist: str, pub song: str, pub year: str }
+
+pub struct Section { pub key: str, pub name: str }
+
+pub struct Channel { pub key: str, pub section: str, pub name: str, pub icon: str, pub blurb: str, pub count: u64 }
+
+pub struct Curator { pub key: str, pub title: str, pub curator: str, pub count: u64 }
+
+// Where a list's ranges field sits in the text.
+@derive(Copy)
+struct Span { from: u64, to: u64 }
+
+struct Listed { key: str, span: Span, count: u64 }
+
+pub struct Catalog {
+    priv text: Vec<u8>,
+    priv built_at: str,
+    // Start of each V line.
+    priv rows: Vec<u32>,
+    // Open-addressed id table: video index + 1, or 0.
+    priv slots: Vec<u32>,
+    // Search buffer: artist NL song NL year NL, folded; folded_at has one more entry than rows.
+    priv folded: Vec<u8>,
+    priv folded_at: Vec<u32>,
+    priv section_list: Vec<Section>,
+    priv channel_rows: Vec<Channel>,
+    priv channel_spans: Vec<Span>,
+    priv year_rows: Vec<Listed>,
+    priv day_rows: Vec<Listed>,
+    priv curator_rows: Vec<Curator>,
+    priv curator_spans: Vec<Span>,
+}
+
+const MAX_BYTES: u64 = 67108864
+
+pub fn parse_gz(gz: [u8]) -> Catalog fails { Bad } {
+    let text = std.compress.gzip.decompress(gz, MAX_BYTES) catch { _ => fail Bad {} }
+    parse_bytes(move text)?
+}
+
+pub fn parse_text(text: str) -> Catalog fails { Bad } {
+    if text.len() > MAX_BYTES { fail Bad {} }
+    let bytes: Vec<u8> = Vec.with_capacity(text.len())
+    for i in 0..text.len() {
+        bytes.push(text.byte(i))
+    }
+    parse_bytes(move bytes)?
+}
+
+// Splits t[from..to] at tabs into `cuts`: field k is cuts[k] .. cuts[k+1] - 1.
+fn split_fields(t: [u8], from: u64, to: u64, mut cuts: Vec<u64>) {
+    cuts.clear()
+    cuts.push(from)
+    loop (p: u64 = from) {
+        let tab = std.bytes.find_byte(t, p, to, '\t')
+        cuts.push(tab + 1)
+        if tab < to { continue(tab + 1) }
+        break
+    }
+}
+
+fn field(t: [u8], from: u64, to: u64) -> str {
+    std.text.from_utf8_slice(t[from..to]) ?? ""
+}
+
+fn part(t: [u8], cuts: Vec<u64>, k: u64) -> str {
+    field(t, cuts[k], cuts[k + 1] - 1)
+}
+
+fn same(t: [u8], from: u64, to: u64, key: str) -> bool {
+    if to - from != key.len() { return false }
+    for i in 0..key.len() {
+        if t[from + i] != key.byte(i) { return false }
+    }
+    true
+}
+
+fn number(t: [u8], from: u64, to: u64) -> u64 fails { Bad } {
+    if from >= to || to - from > 9 { fail Bad {} }
+    let n: u64 = 0
+    for i in from..to {
+        let c = t[i]
+        if c < '0' || c > '9' { fail Bad {} }
+        n = n * 10 + (c - '0').to_u64()
+    }
+    n
+}
+
+// Reads "a b-c ..." and returns how many indexes it names. Appends them to `out` when `keep`.
+// Fails on anything out of 0..n, or a list longer than n.
+fn ranges(t: [u8], span: Span, n: u64, keep: bool, mut out: Vec<u32>) -> u64 fails { Bad } {
+    loop (p: u64 = span.from, total: u64 = 0) {
+        let end = std.bytes.find_byte(t, p, span.to, ' ')
+        let dash = std.bytes.find_byte(t, p, end, '-')
+        let a = number(t, p, dash)?
+        let b = if dash < end { number(t, dash + 1, end)? } else { a }
+        if b < a || b >= n { fail Bad {} }
+        let sum = total + (b - a + 1)
+        if sum > n { fail Bad {} }
+        if keep {
+            for i in a..=b {
+                out.push(i.to_u32())
+            }
+        }
+        if end < span.to { continue(end + 1, sum) }
+        break sum
+    }
+}
+
+fn id_byte(c: u8) -> bool {
+    (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_'
+}
+
+fn hash_id(t: [u8], from: u64) -> u64 {
+    let h: u32 = 2166136261
+    for i in from..from + 11 {
+        h = (h ^ t[i].to_u32()).wrapping_mul(16777619)
+    }
+    (h ^ (h >> 15)).to_u64()
+}
+
+fn same_id(t: [u8], a: u64, b: u64) -> bool {
+    for i in 0..11u64 {
+        if t[a + i] != t[b + i] { return false }
+    }
+    true
+}
+
+fn id_table(t: [u8], rows: Vec<u32>) -> Vec<u32> fails { Bad } {
+    let size: u64 = 16
+    while size < rows.len() * 2 {
+        size *= 2
+    }
+    let slots: Vec<u32> = Vec.filled(size, 0)
+    for i in 0..rows.len() {
+        let at = rows[i].to_u64() + 2
+        loop (s: u64 = hash_id(t, at) & (size - 1)) {
+            if slots[s] != 0 {
+                if same_id(t, at, rows[slots[s].to_u64() - 1].to_u64() + 2) { fail Bad {} }
+                continue((s + 1) & (size - 1))
+            }
+            slots[s] = (i + 1).to_u32()
+            break
+        }
+    }
+    slots
+}
+
+// Base letters for U+00C0..U+00FF and U+0100..U+017F. '.' keeps the character;
+// '1' is ae, '2' is ss, '3' is oe.
+const LATIN1: str = "aaaaaa1ceeeeiiiidnooooo.ouuuuy.2aaaaaa1ceeeeiiiidnooooo.ouuuuy.y"
+const LATIN_A: str = "aaaaaaccccccccddddeeeeeeeeeegggggggghhhhiiiiiiiiiiiijjkkkllllllllllnnnnnnnnnoooooo33rrrrrrssssssssttttttuuuuuuuuuuuuwwyyyzzzzzzs"
+
+// Lower case, accents removed, control characters and tabs turned into spaces.
+fn fold_into(t: [u8], from: u64, to: u64, mut out: Vec<u8>) {
+    loop (i: u64 = from) {
+        if i >= to { break }
+        let c = t[i]
+        if c < 128 {
+            if c >= 'A' && c <= 'Z' {
+                out.push(c + 32)
+            } else if c < 32 {
+                out.push(' ')
+            } else {
+                out.push(c)
+            }
+            continue(i + 1)
+        }
+        let d: u8 = if i + 1 < to { t[i + 1] } else { 0 }
+        if c >= 195 && c <= 197 && d >= 128 && d < 192 {
+            // U+00C0..U+017F
+            let cp = (c.to_u64() - 192) * 64 + d.to_u64() - 128
+            let base = if cp < 256 { LATIN1.byte(cp - 192) } else { LATIN_A.byte(cp - 256) }
+            if base == '1' {
+                out.push('a')
+                out.push('e')
+            } else if base == '2' {
+                out.push('s')
+                out.push('s')
+            } else if base == '3' {
+                out.push('o')
+                out.push('e')
+            } else if base == '.' {
+                out.push(c)
+                out.push(d)
+            } else {
+                out.push(base)
+            }
+            continue(i + 2)
+        }
+        // Combining marks U+0300..U+036F.
+        if (c == 204 && d >= 128 && d < 192) || (c == 205 && d >= 128 && d < 176) { continue(i + 2) }
+        // Curly apostrophe U+2019.
+        if c == 226 && d == 128 && i + 2 < to && t[i + 2] == 153 {
+            out.push('\'')
+            continue(i + 3)
+        }
+        out.push(c)
+        continue(i + 1)
+    }
+}
+
+fn parse_bytes(move t: Vec<u8>) -> Catalog fails { Bad } {
+    let size = t.len()
+    if size == 0 || size > MAX_BYTES || t[size - 1] != '\n' { fail Bad {} }
+    std.bytes.validate_utf8(t.view_of()) catch { _ => fail Bad {} }
+    if std.bytes.find_byte(t.view_of(), 0, size, '\r') < size { fail Bad {} }
+
+    let built_at = ""
+    let videos: u64 = 0
+    let channels: u64 = 0
+    let rows: Vec<u32> = []
+    let folded: Vec<u8> = Vec.with_capacity(size)
+    let folded_at: Vec<u32> = []
+    let section_list: Vec<Section> = []
+    let channel_rows: Vec<Channel> = []
+    let channel_spans: Vec<Span> = []
+    let year_rows: Vec<Listed> = []
+    let day_rows: Vec<Listed> = []
+    let curator_rows: Vec<Curator> = []
+    let curator_spans: Vec<Span> = []
+    let cuts: Vec<u64> = []
+    let none: Vec<u32> = []
+
+    loop (from: u64 = 0, rank: u64 = 0) {
+        if from >= size { break }
+        let to = std.bytes.find_byte(t.view_of(), from, size, '\n')
+        split_fields(t.view_of(), from, to, mut cuts)
+        let n = cuts.len() - 1
+        let tag_len = cuts[1] - 1 - from
+        if rank == 0 {
+            if n != 4 || !same(t.view_of(), from, cuts[1] - 1, "MYMTV1") { fail Bad {} }
+            built_at = part(t.view_of(), cuts, 1)
+            videos = number(t.view_of(), cuts[2], cuts[3] - 1)?
+            channels = number(t.view_of(), cuts[3], cuts[4] - 1)?
+            continue(to + 1, 1)
+        }
+        if tag_len != 1 { fail Bad {} }
+        let tag = t[from]
+        let next: u64 = if tag == 'S' { 2 } else if tag == 'V' { 3 } else if tag == 'C' { 4 } else if tag == 'Y' { 5 } else if tag == 'D' { 6 } else if tag == 'R' { 7 } else { 0 }
+        // Records come in this order.
+        if next < rank { fail Bad {} }
+        if tag == 'S' {
+            if n != 3 { fail Bad {} }
+            section_list.push(Section { key: part(t.view_of(), cuts, 1), name: part(t.view_of(), cuts, 2) })
+        } else if tag == 'V' {
+            if n != 5 || cuts[2] - cuts[1] != 12 { fail Bad {} }
+            for i in cuts[1]..cuts[1] + 11 {
+                if !id_byte(t[i]) { fail Bad {} }
+            }
+            rows.push(from.to_u32())
+            folded_at.push(folded.len().to_u32())
+            for k in 2..5u64 {
+                fold_into(t.view_of(), cuts[k], cuts[k + 1] - 1, mut folded)
+                folded.push('\n')
+            }
+        } else if tag == 'C' {
+            if n != 7 { fail Bad {} }
+            let section = part(t.view_of(), cuts, 2)
+            let known = false
+            for s in section_list {
+                if s.key == section { known = true }
+            }
+            if !known { fail Bad {} }
+            let span = Span { from: cuts[6], to }
+            let count = ranges(t.view_of(), span, rows.len(), false, mut none)?
+            channel_rows.push(Channel {
+                key: part(t.view_of(), cuts, 1),
+                section: move section,
+                name: part(t.view_of(), cuts, 3),
+                icon: part(t.view_of(), cuts, 4),
+                blurb: part(t.view_of(), cuts, 5),
+                count,
+            })
+            channel_spans.push(span)
+        } else if tag == 'Y' || tag == 'D' {
+            if n != 3 { fail Bad {} }
+            let span = Span { from: cuts[2], to }
+            let count = ranges(t.view_of(), span, rows.len(), false, mut none)?
+            let row = Listed { key: part(t.view_of(), cuts, 1), span, count }
+            if tag == 'Y' { year_rows.push(move row) } else { day_rows.push(move row) }
+        } else if tag == 'R' {
+            if n != 5 { fail Bad {} }
+            let span = Span { from: cuts[4], to }
+            let count = ranges(t.view_of(), span, rows.len(), false, mut none)?
+            curator_rows.push(Curator {
+                key: part(t.view_of(), cuts, 1),
+                title: part(t.view_of(), cuts, 2),
+                curator: part(t.view_of(), cuts, 3),
+                count,
+            })
+            curator_spans.push(span)
+        } else {
+            fail Bad {}
+        }
+        continue(to + 1, next)
+    }
+
+    if rows.len() != videos || channel_rows.len() != channels { fail Bad {} }
+    folded_at.push(folded.len().to_u32())
+    let slots = id_table(t.view_of(), rows)?
+    Catalog {
+        text: move t,
+        built_at: move built_at,
+        rows: move rows,
+        slots: move slots,
+        folded: move folded,
+        folded_at: move folded_at,
+        section_list: move section_list,
+        channel_rows: move channel_rows,
+        channel_spans: move channel_spans,
+        year_rows: move year_rows,
+        day_rows: move day_rows,
+        curator_rows: move curator_rows,
+        curator_spans: move curator_spans,
+    }
+}
+
+pub fn Catalog.built(c: Catalog) -> str { c.built_at.clone() }
+
+pub fn Catalog.video_count(c: Catalog) -> u64 { c.rows.len() }
+
+/// In display order.
+pub fn Catalog.sections(c: view Catalog) -> [Section] from { c } { c.section_list.view_of() }
+
+/// In display order inside each section.
+pub fn Catalog.channels(c: view Catalog) -> [Channel] from { c } { c.channel_rows.view_of() }
+
+pub fn Catalog.curators(c: view Catalog) -> [Curator] from { c } { c.curator_rows.view_of() }
+
+pub fn Catalog.video(c: Catalog, i: u64) -> Option<Video> {
+    if i >= c.rows.len() { return .None }
+    let from = c.rows[i].to_u64()
+    let t = c.text.view_of()
+    let to = std.bytes.find_byte(t, from, t.len(), '\n')
+    let cuts: Vec<u64> = []
+    split_fields(t, from, to, mut cuts)
+    .Some(Video { id: part(t, cuts, 1), artist: part(t, cuts, 2), song: part(t, cuts, 3), year: part(t, cuts, 4) })
+}
+
+pub fn Catalog.index_of(c: Catalog, id: str) -> Option<u64> {
+    if id.len() != 11 { return .None }
+    let key: Vec<u8> = []
+    for i in 0..11u64 {
+        key.push(id.byte(i))
+    }
+    let mask = c.slots.len() - 1
+    loop (s: u64 = hash_id(key.view_of(), 0) & mask) {
+        let slot = c.slots[s].to_u64()
+        if slot == 0 { break .None }
+        let at = c.rows[slot - 1].to_u64() + 2
+        if same(c.text.view_of(), at, at + 11, id) { break .Some(slot - 1) }
+        continue((s + 1) & mask)
+    }
+}
+
+pub fn Catalog.channel(c: Catalog, key: str) -> Option<Channel> {
+    for x in c.channel_rows {
+        if x.key == key {
+            return .Some(Channel {
+                key: x.key.clone(),
+                section: x.section.clone(),
+                name: x.name.clone(),
+                icon: x.icon.clone(),
+                blurb: x.blurb.clone(),
+                count: x.count,
+            })
+        }
+    }
+    .None
+}
+
+fn expand(c: Catalog, span: Span) -> Vec<u32> {
+    let out: Vec<u32> = []
+    // Every span was checked by the parser, so this cannot fail.
+    let _ = ranges(c.text.view_of(), span, c.rows.len(), true, mut out) ?? 0
+    out
+}
+
+pub fn Catalog.channel_list(c: Catalog, key: str) -> Vec<u32> {
+    for i in 0..c.channel_rows.len() {
+        if c.channel_rows[i].key == key { return expand(c, c.channel_spans[i]) }
+    }
+    []
+}
+
+pub fn Catalog.year_list(c: Catalog, year: str) -> Vec<u32> {
+    for y in c.year_rows {
+        if y.key == year { return expand(c, y.span) }
+    }
+    []
+}
+
+/// `mmdd` is "MM-DD".
+pub fn Catalog.day_list(c: Catalog, mmdd: str) -> Vec<u32> {
+    for d in c.day_rows {
+        if d.key == mmdd { return expand(c, d.span) }
+    }
+    []
+}
+
+pub fn Catalog.curator_list(c: Catalog, key: str) -> Vec<u32> {
+    for i in 0..c.curator_rows.len() {
+        if c.curator_rows[i].key == key { return expand(c, c.curator_spans[i]) }
+    }
+    []
+}
+
+/// Every video in catalogue order.
+pub fn Catalog.all_list(c: Catalog) -> Vec<u32> {
+    let out: Vec<u32> = Vec.with_capacity(c.rows.len())
+    for i in 0..c.rows.len() {
+        out.push(i.to_u32())
+    }
+    out
+}
+
+/// The time machine: each year and how many videos it has, in file order.
+pub fn Catalog.years(c: Catalog) -> Vec<(str, u64)> {
+    let out: Vec<(str, u64)> = []
+    for y in c.year_rows {
+        out.push((y.key.clone(), y.count))
+    }
+    out
+}
+
+fn word_byte(c: u8) -> bool {
+    c >= 128 || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
+}
+
+fn starts_at(hay: [u8], at: u64, needle: [u8]) -> bool {
+    if at + needle.len() > hay.len() { return false }
+    for i in 0..needle.len() {
+        if hay[at + i] != needle[i] { return false }
+    }
+    true
+}
+
+// 0: not in hay[from..to]. 1: only inside words. 2: at the start of a word.
+fn match_kind(hay: [u8], from: u64, to: u64, word: [u8]) -> u64 {
+    loop (p: u64 = from, kind: u64 = 0) {
+        let hit = std.bytes.find(hay, p, to, word)
+        if hit >= to { break kind }
+        if hit == from || !word_byte(hay[hit - 1]) { break 2 }
+        continue(hit + 1, 1)
+    }
+}
+
+/// Video indexes whose artist, song or year hold every word of `query`, ignoring case
+/// and Latin accents. Best first: artist or song starts with the query, then every
+/// word starts a word, then the rest. Ties keep catalogue order.
+pub fn Catalog.search(c: Catalog, query: str, limit: u64) -> Vec<u32> {
+    let raw: Vec<u8> = []
+    for i in 0..std.num.min(query.len(), 200) {
+        raw.push(query.byte(i))
+    }
+    let clean: Vec<u8> = []
+    fold_into(raw.view_of(), 0, raw.len(), mut clean)
+
+    // Words, and the same words joined by one space.
+    let phrase: Vec<u8> = []
+    let words: Vec<(u64, u64)> = []
+    let longest: u64 = 0
+    loop (p: u64 = 0) {
+        if p >= clean.len() { break }
+        if clean[p] == ' ' { continue(p + 1) }
+        let end = std.bytes.find_byte(clean.view_of(), p, clean.len(), ' ')
+        if phrase.len() > 0 { phrase.push(' ') }
+        let at = phrase.len()
+        for i in p..end {
+            phrase.push(clean[i])
+        }
+        if words.len() == 0 || end - p > words[longest].1 - words[longest].0 { longest = words.len() }
+        words.push((at, phrase.len()))
+        continue(end)
+    }
+
+    let first: Vec<u32> = []
+    if words.len() == 0 || limit == 0 { return first }
+    let second: Vec<u32> = []
+    let third: Vec<u32> = []
+    let hay = c.folded.view_of()
+    let q = phrase.view_of()
+    let anchor = q[words[longest].0..words[longest].1]
+
+    loop (p: u64 = 0, row: u64 = 0) {
+        let hit = std.bytes.find(hay, p, hay.len(), anchor)
+        if hit >= hay.len() { break }
+        let r = row
+        while c.folded_at[r + 1].to_u64() <= hit {
+            r += 1
+        }
+        let from = c.folded_at[r].to_u64()
+        let to = c.folded_at[r + 1].to_u64()
+        let found = true
+        let at_starts = true
+        for w in words {
+            let kind = match_kind(hay, from, to, q[w.0..w.1])
+            if kind == 0 {
+                found = false
+                break
+            }
+            if kind == 1 { at_starts = false }
+        }
+        if found {
+            let song = std.bytes.find_byte(hay, from, to, '\n') + 1
+            if starts_at(hay, from, q) || starts_at(hay, song, q) {
+                first.push(r.to_u32())
+                if first.len() >= limit { break }
+            } else if at_starts {
+                if second.len() < limit { second.push(r.to_u32()) }
+            } else if third.len() < limit {
+                third.push(r.to_u32())
+            }
+        }
+        continue(to, r)
+    }
+
+    for x in second {
+        if first.len() < limit { first.push(x) }
+    }
+    for x in third {
+        if first.len() < limit { first.push(x) }
+    }
+    first
+}

@@ -1,0 +1,15 @@
+# Build output (the bundled web files are copied into app/build, never into src)
+.gradle/
+build/
+app/build/
+app/src/main/assets/
+local.properties
+
+# Signing keys
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+*.apk
+*.aab

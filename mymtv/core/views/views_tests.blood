@@ -1,0 +1,87 @@
+namespace mmviews
+
+fn sample_now(sync: i64) -> Now {
+    Now { title: "A <b> & \"c\" 'd'", artist: "", year: "1987", list_name: "Mix", position: 0, total: 0, playing: false, fav: false, lyrics_mode: "over", lyrics_state: "synced", sync_ms: sync }
+}
+
+fn settings_view(app: bool) -> SettingsView {
+    SettingsView { lyrics_mode: "off", skip_missing: true, app: app, built: "", videos: 1, channels: 1, hidden: 0, drive_rule: "sound" }
+}
+
+test "escapes the five characters" {
+    assert(esc("&<>\"'x") == "&amp;&lt;&gt;&quot;&#39;x")
+}
+
+test "titles from data never reach html raw" {
+    let n = sample_now(0)
+    assert(!osd(n).contains("<b>"))
+    assert(!side(n, []).contains("<b>"))
+    assert(!cover(n).contains("<b>"))
+    let rows: Vec<Row> = []
+    rows.push(Row { index: 7, id: "\"><x", title: "<x>", artist: "<x>", year: "<x>", now: true, fav: true, broken: true })
+    let h = list("<x>", "<x>", rows, true, true)
+    assert(!h.contains("<x"))
+    assert(h.contains("id=\"row-7\""))
+    assert(h.contains("data-arg=\"7\""))
+}
+
+test "negative sync keeps its sign" {
+    assert(sync_label(-500) == "-0.5 s")
+    assert(sync_label(1500) == "+1.5 s")
+    assert(sync_label(0) == "In time")
+}
+
+fn kline(plain: str, a: str, b: str) -> KLine {
+    let words: Vec<KWord> = []
+    words.push(KWord { text: a.clone(), delay_ms: -300, dur_ms: 600 })
+    words.push(KWord { text: b.clone(), delay_ms: 300, dur_ms: 400 })
+    KLine { words: move words, plain: plain.clone() }
+}
+
+test "karaoke words carry their timing and spacing" {
+    let h = lyrics(kline("paper moon", "paper", "moon"), "", "", 0)
+    assert(h.contains("animation-delay:-300ms;animation-duration:600ms"))
+    assert(h.contains("aria-hidden=\"true\""))
+    assert(h.contains("</span></span></span> <span class=\"w\""))
+    assert(!h.contains("class=\"cd\""))
+    let j = lyrics(kline("かみのつき", "かみの", "つき"), "", "", 0)
+    assert(j.contains("</span></span></span><span class=\"w\""))
+}
+
+test "countdown ends on the first word" {
+    let h = lyrics(kline("a b", "a", "b"), "", "", 9000)
+    assert(h.contains("<i style=\"animation-delay:6000ms\">"))
+    assert(h.contains("<i style=\"animation-delay:9000ms\">"))
+}
+
+test "years clamps the selection" {
+    let h = years(1981, 2024, 3, 1)
+    assert(h.contains("dial-year\">1981<"))
+    assert(h.contains("data-arg=\"1981\""))
+    assert(h.contains(">2020s<"))
+    assert(h.contains("1 video from 1981"))
+}
+
+test "channel tiles are numbered across sections" {
+    let a: Vec<Tile> = []
+    a.push(Tile { act: "channel", arg: "x", icon: "", title: "X", sub: "", count: 0, on: false })
+    let b: Vec<Tile> = []
+    b.push(Tile { act: "channel", arg: "y", icon: "", title: "Y", sub: "", count: 2, on: true })
+    let secs: Vec<TileSection> = []
+    secs.push(TileSection { title: "A", tiles: move a })
+    secs.push(TileSection { title: "B", tiles: move b })
+    let h = tiles(secs)
+    assert(h.contains("num\">01<"))
+    assert(h.contains("num\">02<"))
+}
+
+test "web settings link out and the app offers the driving choice" {
+    let web = settings(settings_view(false))
+    assert(web.contains("target=\"_blank\" rel=\"noopener\""))
+    assert(!web.contains("data-act=\"driving\""))
+    let app = settings(settings_view(true))
+    assert(!app.contains("<a "))
+    assert(app.contains("data-arg=\"sound\" aria-pressed=\"true\""))
+    assert(drive_question().contains("data-arg=\"video\""))
+    assert(!drive_question().contains("aria-pressed"))
+}

@@ -1,0 +1,215 @@
+namespace mmcatalog
+
+const HEAD: str = "MYMTV1\t2026-01-02T03:04:05Z\t6\t2\n"
+const SECTIONS: str = "S\tone\tFIRST\nS\tother\tOTHER CHANNELS\n"
+const VIDEOS: str = "V\taaaaaaaaaa0\tBeyoncé\tHalo\t2008\nV\taaaaaaaaaa1\tThe Cars\tYou Might Think\t1984\nV\taaaaaaaaaa2\tMotörhead\tAce of Spades\t1980\nV\taaaaaaaaaa3\tOscars\tThe Red Carpet\t\nV\taaaaaaaaaa4\t\tCars\t1979\nV\taaaaaaaaa_-\tSigur Rós\tHoppípolla\t2005\n"
+const CHANNELS: str = "C\ta\tone\tAlpha\t📺\tThe first\t0-2 5 4\nC\tb\tother\tBeta\t\t\t3\n"
+const LISTS: str = "Y\t1984\t1\nD\t01-02\t5 0\nR\tpete\tPete's picks\tPete\t2-3 0\n"
+
+fn sample() -> str { "$HEAD$SECTIONS$VIDEOS$CHANNELS$LISTS" }
+
+fn loaded() -> Catalog fails { Bad } { parse_text(sample())? }
+
+fn bad_text(text: str) -> bool {
+    try { parse_text(text)? } catch { Bad { .. } => return true }
+    false
+}
+
+fn bad_gz(gz: [u8]) -> bool {
+    try { parse_gz(gz)? } catch { Bad { .. } => return true }
+    false
+}
+
+fn ids(v: Vec<u32>) -> str {
+    let out = ""
+    for x in v {
+        out.push("$x,")
+    }
+    out
+}
+
+test "gzip file loads" {
+    let text = sample()
+    let gz = std.compress.gzip.compress(std.bytes.of_str(text))
+    let c = parse_gz(gz)?
+    assert c.built() == "2026-01-02T03:04:05Z"
+    assert c.video_count() == 6
+}
+
+test "sections, channels and curators" {
+    let c = loaded()?
+    assert c.sections().len() == 2
+    assert c.sections()[0].key == "one"
+    assert c.sections()[1].name == "OTHER CHANNELS"
+    assert c.channels().len() == 2
+    assert c.channels()[0].count == 5
+    assert c.channels()[0].icon == "📺"
+    assert c.channels()[0].blurb == "The first"
+    assert c.channels()[1].icon == ""
+    assert c.curators().len() == 1
+    assert c.curators()[0].title == "Pete's picks"
+    assert c.curators()[0].curator == "Pete"
+    assert c.curators()[0].count == 3
+}
+
+test "video decodes one row" {
+    let c = loaded()?
+    let .Some(v) = c.video(4) else { fail Bad {} }
+    assert v.id == "aaaaaaaaaa4" && v.artist == "" && v.song == "Cars" && v.year == "1979"
+    let .Some(w) = c.video(3) else { fail Bad {} }
+    assert w.year == ""
+    assert c.video(6).is_none()
+}
+
+test "index_of finds every id and nothing else" {
+    let c = loaded()?
+    for i in 0..c.video_count() {
+        let .Some(v) = c.video(i) else { fail Bad {} }
+        assert (c.index_of(v.id) ?? 99) == i
+    }
+    assert c.index_of("aaaaaaaaaa9").is_none()
+    assert c.index_of("short").is_none()
+}
+
+test "channel by key" {
+    let c = loaded()?
+    let .Some(x) = c.channel("b") else { fail Bad {} }
+    assert x.name == "Beta" && x.section == "other" && x.count == 1
+    assert c.channel("zz").is_none()
+}
+
+test "lists expand in play order" {
+    let c = loaded()?
+    assert ids(c.channel_list("a")) == "0,1,2,5,4,"
+    assert ids(c.channel_list("zz")) == ""
+    assert ids(c.year_list("1984")) == "1,"
+    assert ids(c.year_list("1900")) == ""
+    assert ids(c.day_list("01-02")) == "5,0,"
+    assert ids(c.day_list("12-31")) == ""
+    assert ids(c.curator_list("pete")) == "2,3,0,"
+    assert ids(c.curator_list("zz")) == ""
+    assert ids(c.all_list()) == "0,1,2,3,4,5,"
+}
+
+test "years lists counts" {
+    let c = loaded()?
+    let y = c.years()
+    assert y.len() == 1
+    assert y[0].0 == "1984" && y[0].1 == 1
+}
+
+test "search ignores case and accents" {
+    let c = loaded()?
+    assert ids(c.search("BEYONCE", 10)) == "0,"
+    assert ids(c.search("motorhead spades", 10)) == "2,"
+    assert ids(c.search("Motörhead", 10)) == "2,"
+    assert ids(c.search("sigur ros hoppipolla", 10)) == "5,"
+    // Decomposed accent (e + U+0301).
+    assert ids(c.search("beyonce\u{301}", 10)) == "0,"
+    assert ids(c.search("  ace   1980 ", 10)) == "2,"
+}
+
+test "search ranks starts, then words, then substrings" {
+    let c = loaded()?
+    // 4 starts with it in the song; 1 has it as a word; 3 only inside "Oscars".
+    assert ids(c.search("cars", 10)) == "4,1,3,"
+    assert ids(c.search("cars", 2)) == "4,1,"
+    assert ids(c.search("cars", 1)) == "4,"
+    assert ids(c.search("the", 10)) == "1,3,"
+}
+
+test "search needs every word, and does not join fields" {
+    let c = loaded()?
+    assert ids(c.search("cars zebra", 10)) == ""
+    assert ids(c.search("halobeyonce", 10)) == ""
+    assert ids(c.search("", 10)) == ""
+    assert ids(c.search("   ", 10)) == ""
+    assert ids(c.search("cars", 0)) == ""
+}
+
+test "rejects broken gzip" {
+    let gz = std.compress.gzip.compress(std.bytes.of_str(sample()))
+    assert bad_gz([])
+    assert bad_gz(std.bytes.of_str(sample()))
+    for n in 0..gz.len() {
+        assert bad_gz(gz.view_of()[0..n])
+    }
+}
+
+test "rejects bad headers and counts" {
+    assert !bad_text(sample())
+    assert bad_text("")
+    assert bad_text("\n")
+    assert bad_text("MYMTV2\tx\t6\t2\n$SECTIONS$VIDEOS$CHANNELS$LISTS")
+    assert bad_text("MYMTV1\tx\t6\n$SECTIONS$VIDEOS$CHANNELS$LISTS")
+    assert bad_text("MYMTV1\tx\t7\t2\n$SECTIONS$VIDEOS$CHANNELS$LISTS")
+    assert bad_text("MYMTV1\tx\t6\t3\n$SECTIONS$VIDEOS$CHANNELS$LISTS")
+    assert bad_text("MYMTV1\tx\t99999999999999999999\t2\n$SECTIONS$VIDEOS$CHANNELS$LISTS")
+    assert bad_text("MYMTV1\tx\t-1\t2\n$SECTIONS$VIDEOS$CHANNELS$LISTS")
+}
+
+test "rejects bad records" {
+    let ok = "$HEAD$SECTIONS$VIDEOS$CHANNELS"
+    assert !bad_text(ok)
+    // Ranges out of bounds, backwards, empty, or longer than the catalogue.
+    assert bad_text("${ok}Y\t1984\t6\n")
+    assert bad_text("${ok}Y\t1984\t0-6\n")
+    assert bad_text("${ok}Y\t1984\t2-1\n")
+    assert bad_text("${ok}Y\t1984\t\n")
+    assert bad_text("${ok}Y\t1984\t1-\n")
+    assert bad_text("${ok}Y\t1984\t1  2\n")
+    assert bad_text("${ok}Y\t1984\t1 \n")
+    assert bad_text("${ok}Y\t1984\t999999999999999999999\n")
+    assert bad_text("${ok}Y\t1984\t0-5 0\n")
+    // Missing or extra fields, unknown tags, wrong order, no final newline.
+    assert bad_text("${ok}Y\t1984\n")
+    assert bad_text("${ok}R\tk\tt\t0\n")
+    assert bad_text("${ok}Z\t1\t0\n")
+    assert bad_text("${ok}\n")
+    assert bad_text("${ok}S\tlate\tLATE\n")
+    assert bad_text("${ok}Y\t1984\t1")
+    assert bad_text("${ok}Y\t1984\t1\r\n")
+    assert bad_text("MYMTV1\tx\t1\t0\nV\tshort\ta\ts\t\n")
+    assert bad_text("MYMTV1\tx\t1\t0\nV\taaaaaaaaaa!\ta\ts\t\n")
+    assert bad_text("MYMTV1\tx\t1\t0\nV\taaaaaaaaaaa\ta\ts\n")
+    assert bad_text("MYMTV1\tx\t2\t0\nV\taaaaaaaaaaa\ta\ts\t\nV\taaaaaaaaaaa\ta\ts\t\n")
+    assert bad_text("MYMTV1\tx\t0\t1\nC\ta\tnowhere\tn\ti\tb\t0\n")
+}
+
+// Either refused, or loaded with all six videos (only trailing list records may be missing).
+fn refused_or_whole(text: str) -> bool {
+    let count: u64 = 6
+    try {
+        let c = parse_text(text)?
+        count = c.video_count()
+    } catch { Bad { .. } => return true }
+    count == 6
+}
+
+test "text cut at any length is refused or keeps every video" {
+    let text = sample()
+    for n in 0..text.len() {
+        assert !text.is_char_boundary(n) || refused_or_whole(text[0..n].clone())
+    }
+}
+
+test "rejects bytes that are not UTF-8" {
+    let bytes = std.bytes.of_str("MYMTV1\tx\t1\t0\nV\taaaaaaaaaaa\tz\ts\t\n")
+    bytes[bytes.len() - 4] = 255
+    assert bad_gz(std.compress.gzip.compress(bytes))
+}
+
+test "empty catalogue is valid" {
+    let c = parse_text("MYMTV1\tx\t0\t0\n")?
+    assert c.video_count() == 0
+    assert c.index_of("aaaaaaaaaaa").is_none()
+    assert ids(c.search("a", 5)) == ""
+    assert ids(c.all_list()) == ""
+}
+
+test "fold tables cover every accented letter" {
+    assert LATIN1.len() == 64 && LATIN_A.len() == 128
+    let c = parse_text("MYMTV1\tx\t1\t0\nV\taaaaaaaaaaa\tÀÿ Āſ\tŒuvre Straße\t\n")?
+    assert ids(c.search("ay as", 5)) == "0,"
+    assert ids(c.search("oeuvre strasse", 5)) == "0,"
+}

@@ -1,0 +1,189 @@
+namespace mmlyrics
+
+// Character helpers. Everything works on code points, so no byte slicing.
+
+priv fn codes(s: str) -> Vec<u32> {
+    let out: Vec<u32> = []
+    for c in s.chars() {
+        let u: u32 = c
+        out.push(u)
+    }
+    out
+}
+
+// Text of the code points in [from, to).
+priv fn text_of(c: Vec<u32>, from: u64, to: u64) -> str {
+    let out = ""
+    let end = std.num.min(to, c.len())
+    for i in from..end {
+        std.text.push_scalar(mut out, c[i])
+    }
+    out
+}
+
+priv fn is_space(u: u32) -> bool {
+    u == 32 || (u >= 9 && u <= 13) || u == 160 || u == 0x3000 || (u >= 0x2000 && u <= 0x200A)
+}
+
+priv fn is_digit(u: u32) -> bool { u >= 48 && u <= 57 }
+
+priv fn low(u: u32) -> u32 {
+    if u >= 65 && u <= 90 { u + 32 } else { u }
+}
+
+// Letters and digits of any script; punctuation and symbols are not.
+priv fn is_alnum(u: u32) -> bool {
+    if u < 128 {
+        return is_digit(u) || (low(u) >= 97 && low(u) <= 122)
+    }
+    if u < 0xC0 || u == 0xD7 || u == 0xF7 {
+        return false
+    }
+    if (u >= 0x2000 && u <= 0x2BFF) || (u >= 0x3000 && u <= 0x303F) {
+        return false
+    }
+    if (u >= 0xFE00 && u <= 0xFE6F) || (u >= 0xFF00 && u <= 0xFF0F) || (u >= 0x1F000 && u <= 0x1FAFF) {
+        return false
+    }
+    true
+}
+
+// Invisible marks and emoji that titles carry.
+priv fn is_junk(u: u32) -> bool {
+    (u >= 0x200B && u <= 0x200F) || (u >= 0x202A && u <= 0x202E) || (u >= 0x2060 && u <= 0x2069)
+        || u == 0xFEFF || (u >= 0xFE00 && u <= 0xFE0F) || u == 0x20E3
+        || (u >= 0x1F000 && u <= 0x1FAFF) || (u >= 0x2600 && u <= 0x27BF)
+        || (u >= 0x2B00 && u <= 0x2BFF) || (u >= 0xE0000 && u <= 0xE007F)
+}
+
+// Curly quotes, long dashes and wide brackets become their ASCII forms.
+priv fn plain_punct(u: u32) -> u32 {
+    if u == 0x2018 || u == 0x2019 || u == 0x02BC || u == 0x00B4 {
+        39
+    } else if u == 0x201C || u == 0x201D || u == 0x201E || u == 0x00AB || u == 0x00BB || u == 0xFF02 {
+        34
+    } else if u == 0x2013 || u == 0x2014 || u == 0x2012 || u == 0x2212 {
+        45
+    } else if u == 0xFF08 {
+        40
+    } else if u == 0xFF09 {
+        41
+    } else if u == 0x3010 || u == 0xFF3B {
+        91
+    } else if u == 0x3011 || u == 0xFF3D {
+        93
+    } else if u == 0x2022 || u == 0xFF5C {
+        124
+    } else if is_space(u) || u < 32 {
+        32
+    } else {
+        u
+    }
+}
+
+// Readable form: junk removed, punctuation unified, single spaces, trimmed.
+priv fn tidy(s: str) -> str {
+    let out = ""
+    let gap = false
+    for c in s.chars() {
+        let raw: u32 = c
+        if is_junk(raw) {
+            continue
+        }
+        let u = plain_punct(raw)
+        if u == 32 {
+            gap = !out.is_empty()
+            continue
+        }
+        if gap {
+            std.text.push_scalar(mut out, 32)
+            gap = false
+        }
+        std.text.push_scalar(mut out, u)
+    }
+    out
+}
+
+// Accented Latin, Greek and Cyrillic folded to one comparable letter.
+priv fn fold(u: u32) -> u32 {
+    if u < 128 {
+        return low(u)
+    }
+    if u >= 0xC0 && u <= 0xFF {
+        let table = "aaaaaaaceeeeiiiidnooooo ouuuuytsaaaaaaaceeeeiiiidnooooo ouuuuyty"
+        return table.byte((u - 0xC0).to_u64()).to_u32()
+    }
+    if u >= 0x100 && u <= 0x17F {
+        let table = "aaaaaaccccccccddddeeeeeeeeeegggggggghhhhiiiiiiiiiiiijjkkklllllllllllnnnnnnnnnoooooooorrrrrrssssssssttttttuuuuuuuuuuuuwwyyyzzzzzzs"
+        return table.byte((u - 0x100).to_u64()).to_u32()
+    }
+    if u >= 0x391 && u <= 0x3AB {
+        return u + 32
+    }
+    if u >= 0x410 && u <= 0x42F {
+        return u + 32
+    }
+    if u >= 0x400 && u <= 0x40F {
+        return u + 80
+    }
+    u
+}
+
+// Comparable words: lower case, no accents, no punctuation, "&" as "and".
+priv fn words_of(s: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let cur = ""
+    for c in s.chars() {
+        let raw: u32 = c
+        let u = plain_punct(raw)
+        if u == 39 || (u >= 0x300 && u <= 0x36F) || is_junk(u) {
+            continue
+        }
+        if u == 38 || u == 43 {
+            if !cur.is_empty() {
+                out.push(cur.clone())
+                cur = ""
+            }
+            out.push("and")
+        } else if u == 36 && !cur.is_empty() {
+            std.text.push_scalar(mut cur, 115)
+        } else if is_alnum(u) {
+            std.text.push_scalar(mut cur, fold(u))
+        } else if !cur.is_empty() {
+            out.push(cur.clone())
+            cur = ""
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur.clone())
+    }
+    out
+}
+
+priv fn has_word(words: Vec<str>, w: str) -> bool {
+    for x in words {
+        if x == w {
+            return true
+        }
+    }
+    false
+}
+
+priv fn has_any(words: Vec<str>, list: str) -> bool {
+    for w in list.split(" ") {
+        if has_word(words, w) {
+            return true
+        }
+    }
+    false
+}
+
+// Words joined by single spaces with a space at both ends, for phrase search.
+priv fn spaced(words: Vec<str>) -> str {
+    let out = " "
+    for w in words {
+        out.push(w)
+        out.push(" ")
+    }
+    out
+}

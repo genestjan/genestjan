@@ -1,0 +1,599 @@
+namespace mmviews
+
+// HTML builders for every MyMTV screen. All data text goes through `esc`.
+
+pub struct Tile {
+    pub act: str,
+    pub arg: str,
+    pub icon: str,
+    pub title: str,
+    pub sub: str,
+    pub count: u64,
+    pub on: bool,
+}
+
+pub struct TileSection {
+    pub title: str,
+    pub tiles: Vec<Tile>,
+}
+
+pub struct Row {
+    pub index: u64,
+    pub id: str,
+    pub title: str,
+    pub artist: str,
+    pub year: str,
+    pub now: bool,
+    pub fav: bool,
+    pub broken: bool,
+}
+
+pub struct Now {
+    pub title: str,
+    pub artist: str,
+    pub year: str,
+    pub list_name: str,
+    pub position: u64,
+    pub total: u64,
+    pub playing: bool,
+    pub fav: bool,
+    /// over | under | off
+    pub lyrics_mode: str,
+    /// synced | plain | none | loading
+    pub lyrics_state: str,
+    pub sync_ms: i64,
+}
+
+pub struct SettingsView {
+    pub lyrics_mode: str,
+    pub skip_missing: bool,
+    pub app: bool,
+    pub built: str,
+    pub videos: u64,
+    pub channels: u64,
+    pub hidden: u64,
+    /// video | sound
+    pub drive_rule: str,
+}
+
+pub struct KWord {
+    pub text: str,
+    /// Milliseconds from now; negative means already started or sung.
+    pub delay_ms: i64,
+    pub dur_ms: u64,
+}
+
+pub struct KLine {
+    pub words: Vec<KWord>,
+    pub plain: str,
+}
+
+pub fn esc(s: str) -> str {
+    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
+}
+
+// ---------------------------------------------------------------- icons, buttons
+
+fn icon_path(name: str) -> str {
+    match name {
+        "prev" => r#"<path d="M5 5h3v14H5zM20 5v14L9 12z"/>"#,
+        "next" => r#"<path d="M16 5h3v14h-3zM4 5l11 7-11 7z"/>"#,
+        "play" => r#"<path d="M7 4l13 8-13 8z"/>"#,
+        "pause" => r#"<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>"#,
+        "heart" => r#"<path fill="none" stroke="currentColor" stroke-width="2.4" d="M12 20C6 15.5 3 12.4 3 8.8 3 6.2 5 4.5 7.4 4.5c2 0 3.6 1.1 4.6 2.8 1-1.7 2.6-2.8 4.6-2.8C19 4.5 21 6.2 21 8.8c0 3.6-3 6.7-9 11.2z"/>"#,
+        "heartfull" => r#"<path d="M12 21C6 16.5 2.5 13 2.5 8.8 2.5 5.9 4.7 4 7.4 4c2 0 3.6 1 4.6 2.6C13 5 14.6 4 16.6 4c2.7 0 4.9 1.9 4.9 4.8 0 4.2-3.5 7.7-9.5 12.2z"/>"#,
+        "guide" => r#"<path d="M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z"/>"#,
+        "lyrics" => r#"<path d="M3 5h18v3H3zM3 10.5h12v3H3zM3 16h15v3H3z"/>"#,
+        "search" => r#"<path fill="none" stroke="currentColor" stroke-width="3" d="M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13zM15 15l6 6"/>"#,
+        "gear" => r#"<path fill="none" stroke="currentColor" stroke-width="2.6" d="M12 8a4 4 0 110 8 4 4 0 010-8zM12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2L19 19M19 5l-2.8 2.8M7.8 16.2L5 19"/>"#,
+        "back" => r#"<path d="M11 4l2.5 2.5-3.7 3.7H21v3.6H9.8l3.7 3.7L11 20l-8-8z"/>"#,
+        "shuffle" => r#"<path fill="none" stroke="currentColor" stroke-width="2.6" d="M3 7h4l9 10h4M3 17h4l9-10h4M17 4l3 3-3 3M17 14l3 3-3 3"/>"#,
+        "minus" => r#"<path d="M4 10.5h16v3H4z"/>"#,
+        "plus" => r#"<path d="M10.5 4h3v6.5H20v3h-6.5V20h-3v-6.5H4v-3h6.5z"/>"#,
+        "car" => r#"<path fill-rule="evenodd" d="M6 5h12l2.5 6 1.5 1.5V18h-2v2.5h-3V18H7v2.5H4V18H2v-5.5L3.5 11zM7.4 7l-1.7 4h12.6l-1.7-4zM6 13.5a1.5 1.5 0 100 3 1.5 1.5 0 000-3zm12 0a1.5 1.5 0 100 3 1.5 1.5 0 000-3z"/>"#,
+        "tv" => r#"<path fill-rule="evenodd" d="M2 5h20v13H2zM4.5 7.5v8h15v-8zM7 19.5h10V22H7z"/>"#,
+        "calendar" => r#"<path d="M3 5h4V2.5h3V5h4V2.5h3V5h4v5H3zM3 11.5h18V21H3z"/>"#,
+        "clock" => r#"<path fill="none" stroke="currentColor" stroke-width="2.6" d="M12 3a9 9 0 110 18 9 9 0 010-18zM12 7v5l4 2.5"/>"#,
+        "star" => r#"<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.5l-6.2 3.6 1.4-7L2 9.3l7-.8z"/>"#,
+        _ => "",
+    }.clone()
+}
+
+fn icon(name: str) -> str {
+    let p = icon_path(name)
+    "<svg class=\"ic ic-$name\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" focusable=\"false\">$p</svg>"
+}
+
+/// `label` is visible; `aria` is the spoken name.
+fn button(cls: str, act: str, arg: str, ic: str, label: str, aria: str) -> str {
+    let s: str = "<button type=\"button\" class=\"btn $cls\" data-act=\""
+    s.push(esc(act))
+    if !arg.is_empty() {
+        s.push("\" data-arg=\"")
+        s.push(esc(arg))
+    }
+    s.push("\" aria-label=\"")
+    s.push(esc(aria))
+    s.push("\">")
+    s.push(icon(ic))
+    if !label.is_empty() {
+        s.push("<span class=\"lb\">")
+        s.push(esc(label))
+        s.push("</span>")
+    }
+    s.push("</button>")
+    s
+}
+
+fn tag(name: str, cls: str, text: str) -> str {
+    if text.is_empty() { return "" }
+    let t = esc(text)
+    "<$name class=\"$cls\">$t</$name>"
+}
+
+fn wordmark(cls: str) -> str {
+    "<span class=\"mark $cls\" role=\"img\" aria-label=\"MyMTV\"><i>My</i><b>MTV</b></span>"
+}
+
+fn byline(artist: str, year: str) -> str {
+    let s: str = artist.clone()
+    if !artist.is_empty() && !year.is_empty() { s.push(" · ") }
+    s.push(year)
+    s
+}
+
+fn two(n: u64) -> str {
+    if n < 10 { "0$n" } else { "$n" }
+}
+
+fn sync_label(ms: i64) -> str {
+    if ms == 0 { return "In time" }
+    let a: i64 = if ms < 0 { 0 - ms } else { ms }
+    let sign: str = if ms < 0 { "-" } else { "+" }
+    let whole = a / 1000
+    let tenth = (a % 1000) / 100
+    "$sign$whole.$tenth s"
+}
+
+fn lyrics_name(mode: str) -> str {
+    match mode {
+        "over" => "on picture",
+        "under" => "below",
+        _ => "off",
+    }.clone()
+}
+
+// ---------------------------------------------------------------- screens
+
+pub fn boot(headline: str, detail: str, button_text: str) -> str {
+    let s: str = "<div class=\"boot-card\">"
+    s.push(wordmark("mark-big"))
+    s.push(tag("h1", "boot-head", headline))
+    s.push(tag("p", "boot-detail", detail))
+    if !button_text.is_empty() {
+        s.push(button("btn-power", "power", "", "play", button_text, button_text))
+    }
+    s.push("</div>")
+    s
+}
+
+fn drive_choice(mut s: str, arg: str, title: str, note: str, state: str) {
+    let ic: str = if arg == "video" { "tv" } else { "car" }
+    s.push("<button type=\"button\" class=\"btn drive")
+    if state == "on" { s.push(" is-on") }
+    s.push("\" data-act=\"driving\" data-arg=\"$arg\"")
+    if !state.is_empty() {
+        let p: str = if state == "on" { "true" } else { "false" }
+        s.push(" aria-pressed=\"$p\"")
+    }
+    s.push(" aria-label=\"$title. $note\">")
+    s.push(icon(ic))
+    s.push("<span class=\"lb\"><b>$title</b><small>$note</small></span></button>")
+}
+
+/// `rule` is "" on first start, when neither choice is selected yet.
+fn drive_choices(mut s: str, rule: str) {
+    let video: str = if rule.is_empty() { "" } else if rule == "video" { "on" } else { "off" }
+    let sound: str = if rule.is_empty() { "" } else if rule == "sound" { "on" } else { "off" }
+    s.push("<div class=\"drives\">")
+    drive_choice(mut s, "video", "Keep the video on", "For passengers. The driver must not watch.", video)
+    drive_choice(mut s, "sound", "Sound only", "The picture hides until the car stops.", sound)
+    s.push("</div>")
+}
+
+pub fn drive_question() -> str {
+    let s: str = "<div class=\"boot-card boot-drive\">"
+    s.push(wordmark("mark-nav"))
+    s.push("<h1 class=\"boot-head\">When the car is moving</h1>")
+    drive_choices(mut s, "")
+    s.push("<p class=\"boot-detail\">You can change this in Settings.</p></div>")
+    s
+}
+
+fn tab_button(tab: str, key: str, ic: str, label: str) -> str {
+    let on: str = if tab == key { " is-on" } else { "" }
+    let cur: str = if tab == key { " aria-current=\"page\"" } else { "" }
+    let i = icon(ic)
+    "<button type=\"button\" class=\"tab$on\" data-act=\"tab\" data-arg=\"$key\" aria-label=\"$label\"$cur>$i<span class=\"lb\">$label</span></button>"
+}
+
+pub fn nav(tab: str) -> str {
+    let s: str = "<div class=\"nav-in\">"
+    s.push(wordmark("mark-nav"))
+    s.push(button("tab-watch", "tv", "", "tv", "Watch", "Watch full screen"))
+    s.push(tab_button(tab, "channels", "guide", "Channels"))
+    s.push(tab_button(tab, "years", "clock", "Years"))
+    s.push(tab_button(tab, "today", "calendar", "Today"))
+    s.push(tab_button(tab, "curators", "star", "Curators"))
+    s.push(tab_button(tab, "favs", "heart", "Favourites"))
+    s.push(tab_button(tab, "search", "search", "Search"))
+    s.push(tab_button(tab, "settings", "gear", "Settings"))
+    s.push("</div>")
+    s
+}
+
+pub fn tiles(sections: Vec<TileSection>) -> str {
+    let s: str = "<div class=\"tiles\">"
+    let channel: u64 = 0
+    for sec in sections {
+        s.push("<section class=\"sec\">")
+        s.push(tag("h2", "sec-title", sec.title))
+        s.push("<div class=\"grid\">")
+        for t in sec.tiles {
+            let on: str = if t.on { " is-on" } else { "" }
+            s.push("<button type=\"button\" class=\"tile$on\" data-act=\"")
+            s.push(esc(t.act))
+            s.push("\" data-arg=\"")
+            s.push(esc(t.arg))
+            s.push("\" aria-label=\"")
+            s.push(esc(t.title))
+            s.push("\">")
+            s.push("<span class=\"tile-top\">")
+            if t.act == "channel" {
+                channel += 1
+                let n = two(channel)
+                s.push("<span class=\"num\">$n</span>")
+            }
+            s.push(tag("span", "ticon", t.icon))
+            if t.on { s.push("<span class=\"onair\">On air</span>") }
+            s.push("</span>")
+            s.push(tag("span", "tt", t.title))
+            s.push(tag("span", "ts", t.sub))
+            if t.count > 0 {
+                let c = t.count
+                let unit: str = if c == 1 { "video" } else { "videos" }
+                s.push("<span class=\"tc\">$c $unit</span>")
+            }
+            s.push("</button>")
+        }
+        s.push("</div></section>")
+    }
+    s.push("</div>")
+    s
+}
+
+fn row_html(mut s: str, r: Row, with_id: bool) {
+    let i = r.index
+    s.push("<li><button type=\"button\" class=\"row")
+    if r.now { s.push(" is-now") }
+    if r.fav { s.push(" is-fav") }
+    if r.broken { s.push(" is-broken") }
+    if with_id { s.push("\" id=\"row-$i") }
+    s.push("\" data-act=\"play\" data-arg=\"$i\" data-id=\"")
+    s.push(esc(r.id))
+    s.push("\" aria-label=\"Play ")
+    s.push(esc(r.title))
+    if !r.artist.is_empty() {
+        s.push(" by ")
+        s.push(esc(r.artist))
+    }
+    if r.fav { s.push(", favourite") }
+    if r.broken { s.push(", unavailable") }
+    s.push("\"><span class=\"mk\">")
+    s.push(icon("play"))
+    s.push("</span><span class=\"rm\">")
+    s.push(tag("span", "rt", r.title))
+    s.push(tag("span", "ra", r.artist))
+    s.push("</span>")
+    if r.now { s.push("<span class=\"onair\">Now</span>") }
+    if r.broken { s.push("<span class=\"gone\">Unavailable</span>") }
+    s.push(tag("span", "yr", r.year))
+    if r.fav { s.push(icon("heartfull")) }
+    s.push("</button></li>")
+}
+
+pub fn list(heading: str, sub: str, rows: Vec<Row>, more: bool, back: bool) -> str {
+    let s: str = "<div class=\"list\">"
+    if back || !heading.is_empty() || !sub.is_empty() {
+        s.push("<header class=\"lh\">")
+        if back { s.push(button("btn-back", "back", "", "back", "", "Back")) }
+        s.push("<div class=\"lh-text\">")
+        s.push(tag("h2", "lh-title", heading))
+        s.push(tag("p", "lh-sub", sub))
+        s.push("</div></header>")
+    }
+    s.push("<ol class=\"rows\">")
+    for r in rows { row_html(mut s, r, true) }
+    s.push("</ol>")
+    if more { s.push(button("btn-more", "more", "", "plus", "Show more", "Show more")) }
+    s.push("</div>")
+    s
+}
+
+pub fn years(min: u64, max: u64, sel: u64, count: u64) -> str {
+    let hi: u64 = if max < min { min } else { max }
+    let y: u64 = if sel < min { min } else if sel > hi { hi } else { sel }
+    let s: str = "<div class=\"years\"><h2 class=\"sec-title\">Time machine</h2><div class=\"dial\">"
+    s.push(button("btn-step", "yearstep", "-1", "minus", "", "Earlier year"))
+    s.push("<div class=\"dial-year\">$y</div>")
+    s.push(button("btn-step", "yearstep", "1", "plus", "", "Later year"))
+    s.push("</div>")
+    let unit: str = if count == 1 { "video" } else { "videos" }
+    s.push("<p class=\"dial-count\">$count $unit from $y</p>")
+    let ys = "$y"
+    s.push(button("btn-tune", "year", ys, "play", "Tune in", "Tune in to $y"))
+    s.push("<div class=\"decades\">")
+    let d: u64 = (min / 10) * 10
+    while d <= hi {
+        let target: u64 = if d < min { min } else { d }
+        let on: str = if (y / 10) * 10 == d { " is-on" } else { "" }
+        s.push("<button type=\"button\" class=\"decade$on\" data-act=\"year\" data-arg=\"$target\" aria-label=\"Tune in to $target\">${d}s</button>")
+        d += 10
+    }
+    s.push("</div></div>")
+    s
+}
+
+pub fn search_page() -> str {
+    let s: str = "<div class=\"search\"><label class=\"qbox\">"
+    s.push(icon("search"))
+    s.push("<input id=\"q\" type=\"search\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" placeholder=\"Artist or song\" aria-label=\"Search by artist or song\"></label><div id=\"results\"></div></div>")
+    s
+}
+
+fn fav_button(fav: bool, cls: str) -> str {
+    let ic: str = if fav { "heartfull" } else { "heart" }
+    let label: str = if fav { "Saved" } else { "Save" }
+    let aria: str = if fav { "Remove from favourites" } else { "Add to favourites" }
+    let c: str = if fav { "$cls is-fav" } else { cls.clone() }
+    button(c, "fav", "", ic, label, aria)
+}
+
+fn play_button(playing: bool, cls: str) -> str {
+    if playing {
+        button(cls, "toggle", "", "pause", "Pause", "Pause")
+    } else {
+        button(cls, "toggle", "", "play", "Play", "Play")
+    }
+}
+
+fn lyrics_button(mode: str) -> str {
+    let name = lyrics_name(mode)
+    button("btn-lyr", "lyricscycle", "", "lyrics", "Lyrics: $name", "Lyrics $name. Change where lyrics show")
+}
+
+fn lyrics_note(state: str) -> str {
+    match state {
+        "loading" => "Looking for lyrics",
+        "none" => "No lyrics for this one",
+        "plain" => "Lyrics without timing",
+        _ => "",
+    }.clone()
+}
+
+fn meta_line(mut s: str, n: Now) {
+    if n.list_name.is_empty() { return }
+    s.push("<p class=\"meta\"><span class=\"meta-list\">")
+    s.push(esc(n.list_name))
+    s.push("</span>")
+    if n.total > 0 {
+        let p = n.position
+        let t = n.total
+        s.push(" <span class=\"meta-pos\">$p of $t</span>")
+    }
+    s.push("</p>")
+}
+
+fn sync_controls(mut s: str, n: Now) {
+    if n.lyrics_state != "synced" || n.lyrics_mode == "off" { return }
+    let label = sync_label(n.sync_ms)
+    s.push("<div class=\"sync\">")
+    s.push(button("btn-sync", "sync", "-500", "minus", "", "Move lyrics timing back half a second"))
+    s.push("<button type=\"button\" class=\"btn btn-syncval\" data-act=\"sync\" data-arg=\"0\" aria-label=\"Reset lyrics timing\"><span class=\"lb\"><small>Lyrics timing</small>$label</span></button>")
+    s.push(button("btn-sync", "sync", "500", "plus", "", "Move lyrics timing forward half a second"))
+    s.push("</div>")
+}
+
+pub fn osd(n: Now) -> str {
+    let s: str = "<div class=\"osd-in\"><div class=\"card\"><p class=\"onair\">Now playing</p>"
+    s.push(tag("h2", "card-title", n.title))
+    s.push(tag("p", "card-artist", byline(n.artist, n.year)))
+    meta_line(mut s, n)
+    s.push(tag("p", "note", lyrics_note(n.lyrics_state)))
+    s.push("</div><div class=\"controls\">")
+    s.push(button("", "prev", "", "prev", "Previous", "Previous video"))
+    s.push(play_button(n.playing, "btn-main"))
+    s.push(button("", "next", "", "next", "Next", "Next video"))
+    s.push(fav_button(n.fav, ""))
+    s.push(button("", "guide", "", "guide", "Guide", "Open the guide"))
+    s.push(lyrics_button(n.lyrics_mode))
+    sync_controls(mut s, n)
+    s.push("</div></div>")
+    s
+}
+
+pub fn side(n: Now, next: Vec<Row>) -> str {
+    let s: str = "<div class=\"side-in\"><div class=\"side-now\"><p class=\"onair\">On air</p>"
+    s.push(tag("h2", "side-title", n.title))
+    s.push(tag("p", "side-artist", byline(n.artist, n.year)))
+    meta_line(mut s, n)
+    s.push("</div><div class=\"side-btns\">")
+    s.push(button("", "prev", "", "prev", "", "Previous video"))
+    s.push(play_button(n.playing, "btn-main"))
+    s.push(button("", "next", "", "next", "", "Next video"))
+    s.push(fav_button(n.fav, "btn-sq"))
+    s.push(button("btn-sq", "shuffleall", "", "shuffle", "Shuffle all", "Shuffle every video"))
+    s.push(lyrics_button(n.lyrics_mode))
+    s.push("</div>")
+    if next.len() > 0 {
+        s.push("<div class=\"upnext\"><h3>Up next</h3><ol class=\"rows\">")
+        for r in next { row_html(mut s, r, false) }
+        s.push("</ol></div>")
+    }
+    s.push("</div>")
+    s
+}
+
+// ---------------------------------------------------------------- lyrics
+
+fn word_html(mut s: str, w: KWord, text: str) {
+    let d = w.delay_ms
+    let u = w.dur_ms
+    let t = esc(text)
+    s.push("<span class=\"w\" style=\"animation-delay:${d}ms;animation-duration:${u}ms\"><span class=\"wb\">$t</span><span class=\"wf\" aria-hidden=\"true\"><span class=\"wi\">$t</span></span></span>")
+}
+
+/// A space follows a word only where the plain line has one, so scripts written
+/// without spaces stay joined.
+fn words_html(mut s: str, line: KLine) {
+    let pos: u64 = 0
+    for w in line.words {
+        let t: str = w.text.trim().clone()
+        if t.is_empty() { continue }
+        word_html(mut s, w, t)
+        let space = true
+        try {
+            let at = line.plain.find_from(t, pos)?
+            pos = at + t.len()
+            space = pos < line.plain.len() && line.plain[pos..line.plain.len()].starts_with(" ")
+        } catch {
+            NotFound { .. } => { space = true }
+        }
+        if space { s.push(" ") }
+    }
+}
+
+/// Videoke countdown: four dots, the last goes out as the first word starts.
+fn countdown(mut s: str, ms: i64) {
+    if ms <= 0 { return }
+    let span: i64 = if ms > 4000 { 4000 } else { ms }
+    let step = span / 4
+    s.push("<div class=\"cd\" aria-hidden=\"true\">")
+    for i in 0..4 {
+        let left: i64 = if i == 0 { 3 } else if i == 1 { 2 } else if i == 2 { 1 } else { 0 }
+        let d = ms - left * step
+        s.push("<i style=\"animation-delay:${d}ms\"></i>")
+    }
+    s.push("</div>")
+}
+
+fn karaoke(prev: str, now: KLine, next: str, next2: str, count_in_ms: i64) -> str {
+    let s: str = "<div class=\"kara\">"
+    s.push(tag("div", "kl-gone", prev))
+    countdown(mut s, count_in_ms)
+    s.push("<div class=\"kl-now\">")
+    if now.words.len() > 0 {
+        words_html(mut s, now)
+    } else {
+        s.push(esc(now.plain))
+    }
+    s.push("</div>")
+    s.push(tag("div", "kl-next", next))
+    s.push(tag("div", "kl-next2", next2))
+    s.push("</div>")
+    s
+}
+
+pub fn lyrics(now: KLine, next: str, next2: str, count_in_ms: i64) -> str {
+    karaoke("", now, next, next2, count_in_ms)
+}
+
+/// As `lyrics`, plus the line just finished, which floats up and fades out.
+pub fn lyrics_after(prev: str, now: KLine, next: str, next2: str, count_in_ms: i64) -> str {
+    karaoke(prev, now, next, next2, count_in_ms)
+}
+
+pub fn lyrics_plain(lines: Vec<str>) -> str {
+    let s: str = "<div class=\"lp\" tabindex=\"0\" aria-label=\"Lyrics\">"
+    for line in lines {
+        if line.trim().is_empty() {
+            s.push("<p class=\"lp-gap\"></p>")
+        } else {
+            s.push(tag("p", "lp-line", line))
+        }
+    }
+    s.push("</div>")
+    s
+}
+
+// ---------------------------------------------------------------- cover, settings, messages
+
+pub fn cover(n: Now) -> str {
+    let s: str = "<div class=\"cover-in\">"
+    s.push(icon("car"))
+    s.push("<h2 class=\"cover-head\">Sound only while driving</h2>")
+    s.push(tag("p", "cover-title", n.title))
+    s.push(tag("p", "cover-artist", n.artist))
+    s.push("<div class=\"cover-btns\">")
+    s.push(button("btn-huge", "prev", "", "prev", "Previous", "Previous video"))
+    s.push(play_button(n.playing, "btn-huge btn-main"))
+    s.push(button("btn-huge", "next", "", "next", "Next", "Next video"))
+    s.push("</div></div>")
+    s
+}
+
+fn choice(mut s: str, act: str, arg: str, label: str, on: bool) {
+    let c: str = if on { " is-on" } else { "" }
+    let p: str = if on { "true" } else { "false" }
+    s.push("<button type=\"button\" class=\"btn choice$c\" data-act=\"$act\" data-arg=\"$arg\" aria-pressed=\"$p\" aria-label=\"$label\"><span class=\"lb\">$label</span></button>")
+}
+
+fn link(href: str, label: str) -> str {
+    "<a href=\"$href\" target=\"_blank\" rel=\"noopener\">$label</a>"
+}
+
+pub fn settings(v: SettingsView) -> str {
+    let s: str = "<div class=\"settings\"><h2 class=\"sec-title\">Settings</h2>"
+    if v.app {
+        s.push("<h3>While driving</h3>")
+        drive_choices(mut s, v.drive_rule)
+    }
+    s.push("<h3>Lyrics</h3><div class=\"choices\">")
+    choice(mut s, "lyrics", "over", "On the picture", v.lyrics_mode == "over")
+    choice(mut s, "lyrics", "under", "Under the picture", v.lyrics_mode == "under")
+    choice(mut s, "lyrics", "off", "Off", v.lyrics_mode == "off")
+    s.push("</div><h3>Skip unavailable videos</h3><div class=\"choices\">")
+    choice(mut s, "skipmissing", "1", "Skip them", v.skip_missing)
+    choice(mut s, "skipmissing", "0", "Show them", !v.skip_missing)
+    let videos = v.videos
+    let channels = v.channels
+    let hidden = v.hidden
+    s.push("</div><p class=\"stats\">$videos videos, $channels channels, $hidden unavailable.")
+    if !v.built.is_empty() {
+        s.push(" Catalogue saved ")
+        s.push(esc(v.built))
+        s.push(".")
+    }
+    s.push("</p><p class=\"credits\">Videos play from YouTube. Catalogue: MTV Rewind (wantmymtv.org), MIT licence. Lyrics: LRCLIB. MyMTV is a personal, independent app and is not affiliated with MTV, Paramount or YouTube.</p>")
+    if !v.app {
+        s.push("<p class=\"links\">")
+        s.push(link("https://wantmymtv.org", "MTV Rewind"))
+        s.push(link("https://buymeacoffee.com/flexasaurusrex", "Support MTV Rewind"))
+        s.push(link("https://lrclib.net", "LRCLIB"))
+        s.push("</p>")
+    }
+    s.push("</div>")
+    s
+}
+
+pub fn empty(title: str, hint: str) -> str {
+    let s: str = "<div class=\"empty\">"
+    s.push(tag("h2", "empty-title", title))
+    s.push(tag("p", "empty-hint", hint))
+    s.push("</div>")
+    s
+}
+
+pub fn toast(text: str) -> str {
+    tag("div", "toast-card", text)
+}

@@ -1,0 +1,9 @@
+Package {
+    name: "mmlyrics"
+    src: "."
+    
+    deps: []
+    caps: []
+    test_caps: []
+    
+}

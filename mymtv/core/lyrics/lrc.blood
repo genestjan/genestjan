@@ -1,0 +1,293 @@
+namespace mmlyrics
+
+// LRC text to timed lines, and estimated word timing where only lines are timed.
+
+// Longest time accepted, so later sums cannot overflow.
+priv const MAX_MS: u64 = 86400000
+
+@derive(Copy)
+struct Stamp { at_ms: u64, next: u64 }
+
+// Reads digits at `i`; at most nine are accumulated.
+priv fn number_at(c: Vec<u32>, i: u64) -> (u64, u64) {
+    let n: u64 = 0
+    let j = i
+    while j < c.len() && is_digit(c[j]) {
+        if j - i < 9 {
+            n = n * 10 + (c[j] - 48).to_u64()
+        }
+        j += 1
+    }
+    (n, j)
+}
+
+// `mm:ss`, `mm:ss.xx` or `mm:ss.xxx` closed by `close`, starting at `i`.
+priv fn stamp_at(c: Vec<u32>, i: u64, close: u32) -> Option<Stamp> {
+    let (min, j) = number_at(c, i)
+    if j == i || j >= c.len() || c[j] != 58 {
+        return .None
+    }
+    let (sec, k) = number_at(c, j + 1)
+    if k == j + 1 || sec > 59 || k >= c.len() || min > 1440 {
+        return .None
+    }
+    let ms: u64 = 0
+    let end = k
+    if c[k] == 46 || c[k] == 58 {
+        let (frac, m) = number_at(c, k + 1)
+        let digits = m - (k + 1)
+        ms = if digits == 1 {
+            frac * 100
+        } else if digits == 2 {
+            frac * 10
+        } else if digits == 3 {
+            frac
+        } else {
+            0
+        }
+        end = m
+    }
+    if end >= c.len() || c[end] != close {
+        return .None
+    }
+    .Some(Stamp { at_ms: std.num.min(min * 60000 + sec * 1000 + ms, MAX_MS), next: end + 1 })
+}
+
+// `[offset:+250]` in ms, positive meaning the lyrics come earlier.
+priv fn offset_of(c: Vec<u32>) -> (u64, u64) {
+    if c.len() < 9 || c[0] != 91 || std.text.ascii_lower_str(text_of(c, 1, 8)) != "offset:" {
+        return (0, 0)
+    }
+    let i: u64 = 8
+    while i < c.len() && c[i] == 32 {
+        i += 1
+    }
+    let negative = i < c.len() && c[i] == 45
+    if i < c.len() && (c[i] == 45 || c[i] == 43) {
+        i += 1
+    }
+    let (n, _) = number_at(c, i)
+    let v = std.num.min(n, MAX_MS)
+    if negative { (0, v) } else { (v, 0) }
+}
+
+// Scripts written without spaces between words.
+priv fn unspaced(u: u32) -> bool {
+    (u >= 0x0E00 && u <= 0x0EFF) || (u >= 0x3040 && u <= 0x30FF) || (u >= 0x3400 && u <= 0x4DBF)
+        || (u >= 0x4E00 && u <= 0x9FFF) || (u >= 0xF900 && u <= 0xFAFF)
+}
+
+// Marks that must stay with the character before them.
+priv fn clings(u: u32) -> bool {
+    u == 0x0E31 || (u >= 0x0E34 && u <= 0x0E3A) || (u >= 0x0E47 && u <= 0x0E4E) || u == 0x30FC
+        || u == 0x3083 || u == 0x3085 || u == 0x3087 || u == 0x3063 || u == 0x30E3 || u == 0x30E5
+        || u == 0x30E7 || u == 0x30C3 || u == 0x3001 || u == 0x3002 || u == 0xFF0C || u == 0xFF01 || u == 0xFF1F
+}
+
+// Sung pieces of a line: words, or pairs of characters for unspaced scripts.
+priv fn chunks(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for p in pieces(text) {
+        let c = codes(p)
+        let start: u64 = 0
+        let taken: u64 = 0
+        for i in 0..c.len() {
+            if i > start && !clings(c[i]) && (unspaced(c[i]) != unspaced(c[i - 1]) || (unspaced(c[i]) && taken >= 2)) {
+                out.push(text_of(c, start, i))
+                start = i
+                taken = 0
+            }
+            if !clings(c[i]) {
+                taken += 1
+            }
+        }
+        if start < c.len() {
+            out.push(text_of(c, start, c.len()))
+        }
+    }
+    out
+}
+
+// Letters plus vowel groups, a rough stand-in for syllables.
+priv fn weight(word: str) -> u64 {
+    let w: u64 = 1
+    let in_vowels = false
+    for u in codes(word) {
+        let f = fold(u)
+        let vowel = f == 97 || f == 101 || f == 105 || f == 111 || f == 117 || f == 121
+        if is_alnum(u) {
+            w += if unspaced(u) { 2 } else { 1 }
+        }
+        if vowel && !in_vowels {
+            w += 2
+        }
+        in_vowels = vowel
+    }
+    w
+}
+
+// How long a line is probably sung for, never past `limit`.
+priv fn sung_ms(count: u64, limit: u64) -> u64 {
+    let wanted = std.num.min(std.num.min(count * 420 + 300, 6000), limit)
+    std.num.min(std.num.max(wanted, count * 180), limit)
+}
+
+// Shares [from, to) over the words by weight.
+priv fn spread(parts: Vec<str>, from: u64, to: u64) -> Vec<Word> {
+    let total: u64 = 0
+    for p in parts {
+        total += weight(p)
+    }
+    let out: Vec<Word> = []
+    let done: u64 = 0
+    let span = to.saturating_sub(from)
+    for p in parts {
+        let at = from + span * done / total
+        done += weight(p)
+        out.push(Word { at_ms: at, end_ms: from + span * done / total, text: p.clone() })
+    }
+    out
+}
+
+// A line timed only at its start; `next` bounds the singing.
+priv fn estimated(at: u64, next: u64, text: str) -> Line {
+    let parts = chunks(text)
+    if parts.is_empty() {
+        let end = if next == std.u64.MAX { at } else { std.num.max(next, at) }
+        return Line { at_ms: at, end_ms: end, text: "", words: [] }
+    }
+    let end = at + sung_ms(parts.len(), next.saturating_sub(at))
+    let words = spread(parts, at, end)
+    Line { at_ms: at, end_ms: end, text: text.clone(), words: words }
+}
+
+// One LRC row: start time, text, and any inline word stamps.
+struct Row { at_ms: u64, order: u64, text: str, marks: Vec<(u64, str)>, tail: u64, timed: bool }
+
+// Splits the body of a row at well formed <mm:ss.xx> stamps.
+priv fn read_body(c: Vec<u32>, from: u64, at: u64, order: u64, shift: (u64, u64)) -> Row {
+    let text = ""
+    let seg = ""
+    let marks: Vec<(u64, str)> = []
+    let mark = at
+    let timed = false
+    let i = from
+    while i < c.len() {
+        if c[i] == 60 {
+            if stamp_at(c, i + 1, 62) is .Some(s) {
+                let t = moved(s.at_ms, shift)
+                let word = tidy(seg)
+                if !word.is_empty() {
+                    marks.push((mark, word))
+                }
+                seg = ""
+                mark = t
+                timed = true
+                i = s.next
+                continue
+            }
+        }
+        std.text.push_scalar(mut seg, c[i])
+        std.text.push_scalar(mut text, c[i])
+        i += 1
+    }
+    let last = tidy(seg)
+    let tail: u64 = 0
+    if !last.is_empty() {
+        marks.push((mark, last))
+    } else if timed {
+        tail = mark
+    }
+    Row { at_ms: at, order: order, text: tidy(text), marks: marks, tail: tail, timed: timed }
+}
+
+priv fn moved(at: u64, shift: (u64, u64)) -> u64 {
+    (at + shift.1).saturating_sub(shift.0)
+}
+
+// Turns a row into a line, given where the next one starts.
+priv fn finish(row: Row, next: u64) -> Line {
+    if !row.timed || row.marks.is_empty() {
+        return estimated(row.at_ms, next, row.text)
+    }
+    let words: Vec<Word> = []
+    let prev = row.at_ms
+    for i in 0..row.marks.len() {
+        let (at, text) = (row.marks[i].0, row.marks[i].1.clone())
+        // stamps out of order must not run the fill backwards
+        let start = std.num.max(at, prev)
+        prev = start
+        let end = if i + 1 < row.marks.len() {
+            std.num.max(row.marks[i + 1].0, start)
+        } else if row.tail > start {
+            row.tail
+        } else {
+            start + sung_ms(1, next.saturating_sub(start))
+        }
+        words.push(Word { at_ms: start, end_ms: end, text: text })
+    }
+    let end = words[words.len() - 1].end_ms
+    Line { at_ms: row.at_ms, end_ms: end, text: row.text.clone(), words: words }
+}
+
+// Parsed lines and whether any of them carried real word stamps.
+priv fn read_lrc(text: str) -> (Vec<Line>, bool) {
+    let shift: (u64, u64) = (0, 0)
+    let raws = text.split("\n")
+    for raw in raws {
+        let found = offset_of(codes(tidy(raw)))
+        if found.0 > 0 || found.1 > 0 {
+            shift = found
+        }
+    }
+    let rows: Vec<Row> = []
+    let real = false
+    for raw in raws {
+        let c = codes(tidy(raw))
+        let times: Vec<u64> = []
+        let i: u64 = 0
+        while i < c.len() && c[i] == 91 {
+            if stamp_at(c, i + 1, 93) is .Some(s) {
+                times.push(s.at_ms)
+                i = s.next
+                while i < c.len() && c[i] == 32 {
+                    i += 1
+                }
+            } else {
+                break
+            }
+        }
+        for k in 0..times.len() {
+            // word stamps are absolute, so a repeated row shifts them
+            let delta = times[k].saturating_sub(times[0])
+            let row = read_body(c, i, moved(times[0], shift), rows.len(), shift)
+            let at = moved(times[k], shift)
+            row.at_ms = at
+            if row.timed {
+                real = true
+                let marks: Vec<(u64, str)> = []
+                for m in row.marks {
+                    marks.push((m.0 + delta, m.1.clone()))
+                }
+                row.marks = marks
+                if row.tail > 0 {
+                    row.tail += delta
+                }
+            }
+            rows.push(row)
+        }
+    }
+    rows.sort_by { a, b => if a.at_ms == b.at_ms { a.order.cmp(b.order) } else { a.at_ms.cmp(b.at_ms) } }
+    let lines: Vec<Line> = []
+    for i in 0..rows.len() {
+        let next = if i + 1 < rows.len() { rows[i + 1].at_ms } else { std.u64.MAX }
+        lines.push(finish(rows[i], next))
+    }
+    (lines, real)
+}
+
+/// Timed lines of an LRC file, sorted; rows without a time are ignored.
+pub fn parse_lrc(text: str) -> Vec<Line> {
+    let (lines, _) = read_lrc(text)
+    lines
+}

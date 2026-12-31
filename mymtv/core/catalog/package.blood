@@ -1,0 +1,9 @@
+Package {
+    name: "mmcatalog"
+    src: "."
+    
+    deps: []
+    caps: []
+    test_caps: []
+    
+}

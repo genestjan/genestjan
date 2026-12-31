@@ -1,0 +1,1 @@
+Workspace { members: ["catalog", "lyrics", "views", "app"] }

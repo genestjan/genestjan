@@ -1,0 +1,209 @@
+namespace mmlyrics
+
+// The `lyricsfile` field of LRCLIB: a small YAML document with word times.
+// Only that shape is read; anything else gives `.None`.
+
+priv fn hex_value(u: u32) -> Option<u32> {
+    if is_digit(u) {
+        .Some(u - 48)
+    } else if low(u) >= 97 && low(u) <= 102 {
+        .Some(low(u) - 87)
+    } else {
+        .None
+    }
+}
+
+// A quoted or plain scalar on one line.
+priv fn scalar(s: str) -> Option<str> {
+    let c = codes(s)
+    if c.is_empty() {
+        return .Some("")
+    }
+    let q = c[0]
+    if q == 124 || q == 62 || q == 38 || q == 42 {
+        return .None
+    }
+    if q != 34 && q != 39 {
+        return .Some(s.clone())
+    }
+    if c.len() < 2 || c[c.len() - 1] != q {
+        return .None
+    }
+    let end = c.len() - 1
+    let out = ""
+    let i: u64 = 1
+    while i < end {
+        let u = c[i]
+        if q == 39 && u == 39 {
+            if i + 1 >= end || c[i + 1] != 39 {
+                return .None
+            }
+            std.text.push_scalar(mut out, 39)
+            i += 2
+            continue
+        }
+        if q == 34 && u == 92 {
+            if i + 1 >= end {
+                return .None
+            }
+            let e = c[i + 1]
+            i += 2
+            let digits: u64 = if e == 120 { 2 } else if e == 117 { 4 } else if e == 85 { 8 } else { 0 }
+            if digits == 0 {
+                let plain: u32 = if e == 110 || e == 116 || e == 114 { 32 } else { e }
+                std.text.push_scalar(mut out, plain)
+                continue
+            }
+            if i + digits > end {
+                return .None
+            }
+            let v: u32 = 0
+            for k in 0..digits {
+                let .Some(h) = hex_value(c[i + k]) else { return .None }
+                if v > 0x10FFFF {
+                    return .None
+                }
+                v = v * 16 + h
+            }
+            if v > 0x10FFFF || (v >= 0xD800 && v <= 0xDFFF) {
+                return .None
+            }
+            std.text.push_scalar(mut out, v)
+            i += digits
+            continue
+        }
+        std.text.push_scalar(mut out, u)
+        i += 1
+    }
+    .Some(out)
+}
+
+priv fn millis(s: str) -> Option<u64> {
+    let c = codes(s)
+    let (n, j) = number_at(c, 0)
+    if c.is_empty() || j != c.len() || n > MAX_MS {
+        .None
+    } else {
+        .Some(n)
+    }
+}
+
+struct Draft { at_ms: u64, end_ms: u64, text: str, words: Vec<(u64, str)> }
+
+// A draft line as a finished line; lines without usable words are estimated.
+priv fn settle(d: Draft, next: u64) -> Line {
+    let text = tidy(d.text)
+    let end = if d.end_ms > d.at_ms { d.end_ms } else { d.at_ms + sung_ms(chunks(text).len(), next.saturating_sub(d.at_ms)) }
+    if text.is_empty() {
+        return Line { at_ms: d.at_ms, end_ms: std.num.max(end, d.at_ms), text: "", words: [] }
+    }
+    let ok = !d.words.is_empty()
+    let prev = d.at_ms
+    for w in d.words {
+        if w.0 < prev || w.0 > end {
+            ok = false
+        }
+        prev = w.0
+    }
+    if !ok {
+        let words = spread(chunks(text), d.at_ms, end)
+        return Line { at_ms: d.at_ms, end_ms: end, text: text, words: words }
+    }
+    let words: Vec<Word> = []
+    for i in 0..d.words.len() {
+        let word = tidy(d.words[i].1)
+        if word.is_empty() {
+            continue
+        }
+        let until = if i + 1 < d.words.len() { d.words[i + 1].0 } else { end }
+        words.push(Word { at_ms: d.words[i].0, end_ms: until, text: word })
+    }
+    Line { at_ms: d.at_ms, end_ms: end, text: text, words: words }
+}
+
+priv fn read_lyricsfile(src: str) -> Option<Vec<Line>> {
+    let drafts: Vec<Draft> = []
+    let in_lines = false
+    let in_words = false
+    let timed_words = false
+    for raw in src.split("\n") {
+        let c = codes(raw)
+        let ind: u64 = 0
+        while ind < c.len() && c[ind] == 32 {
+            ind += 1
+        }
+        let body = text_of(c, ind, c.len()).trim()
+        if body.is_empty() || body.starts_with("#") {
+            continue
+        }
+        if !in_lines {
+            in_lines = ind == 0 && body == "lines:"
+            continue
+        }
+        let item = body.starts_with("- ")
+        if ind == 0 && !item {
+            break
+        }
+        let bc = codes(body)
+        let key_from: u64 = if item { 2 } else { 0 }
+        let colon = key_from
+        while colon < bc.len() && bc[colon] != 58 {
+            colon += 1
+        }
+        if colon >= bc.len() {
+            return .None
+        }
+        let key = text_of(bc, key_from, colon).trim()
+        let value = text_of(bc, colon + 1, bc.len()).trim()
+        if key == "words" {
+            in_words = true
+            continue
+        }
+        if item && key != "text" {
+            return .None
+        }
+        if item && ind == 0 {
+            let .Some(t) = scalar(value) else { return .None }
+            drafts.push(Draft { at_ms: std.u64.MAX, end_ms: 0, text: t, words: [] })
+            in_words = false
+            continue
+        }
+        if drafts.is_empty() {
+            return .None
+        }
+        let last = drafts.len() - 1
+        if item {
+            let .Some(t) = scalar(value) else { return .None }
+            drafts[last].words.push((std.u64.MAX, t))
+            timed_words = true
+        } else if key == "start_ms" || key == "end_ms" {
+            let .Some(n) = millis(value) else { return .None }
+            let n_words = drafts[last].words.len()
+            if in_words && ind >= 4 && n_words > 0 {
+                if key == "start_ms" {
+                    drafts[last].words[n_words - 1].0 = n
+                }
+            } else if key == "start_ms" {
+                drafts[last].at_ms = n
+            } else {
+                drafts[last].end_ms = n
+            }
+        }
+    }
+    if drafts.is_empty() || !timed_words {
+        return .None
+    }
+    let prev: u64 = 0
+    for d in drafts {
+        if d.at_ms == std.u64.MAX || d.at_ms < prev {
+            return .None
+        }
+        prev = d.at_ms
+    }
+    let lines: Vec<Line> = []
+    for i in 0..drafts.len() {
+        let next = if i + 1 < drafts.len() { drafts[i + 1].at_ms } else { std.u64.MAX }
+        lines.push(settle(drafts[i], next))
+    }
+    .Some(lines)
+}

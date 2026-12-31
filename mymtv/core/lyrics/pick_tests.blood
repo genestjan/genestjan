@@ -1,0 +1,166 @@
+namespace mmlyrics
+
+// Invented songs and lyrics only.
+
+priv fn json_row(artist: str, track: str, seconds: str, synced: str, plain: str, extra: str) -> str {
+    let s = if synced.is_empty() { "null" } else { "\"$synced\"" }
+    let p = if plain.is_empty() { "null" } else { "\"$plain\"" }
+    "{\"trackName\":\"$track\",\"artistName\":\"$artist\",\"albumName\":\"A\",\"duration\":$seconds,\"instrumental\":false,\"plainLyrics\":$p,\"syncedLyrics\":$s$extra}"
+}
+
+priv fn first_text(body: str, artist: str, song: str, ms: u64) -> str {
+    if pick(body, artist, song, ms) is .Some(l) {
+        return l.lines[0].text.clone()
+    }
+    "-"
+}
+
+test "wrong artist or title is rejected" {
+    let body = "[${json_row("Other Band", "Paper Kite", "200", "[00:01.00]no", "no", "")},${json_row("Tin Foxes", "Paper Kites Return", "200", "[00:01.00]no", "no", "")}]"
+    assert pick(body, "Tin Foxes", "Paper Kite", 200000).is_none()
+    assert pick(body, "", "Paper Kite", 0).is_none()
+}
+
+test "names match across accents, the, and ampersand" {
+    let body = "[${json_row("Beyonce and The Foxes", "Cafe Days", "200.5", "[00:01.00]yes", "", "")}]"
+    assert first_text(body, "The Beyoncé & Foxes", "Café Days (Official Video)", 0) == "yes"
+    assert first_text(body, "Beyoncé", "Café Days", 0) == "yes"
+}
+
+test "synced beats plain and closer length wins" {
+    let body = "[${json_row("Tin Foxes", "Paper Kite", "200", "", "plain", "")},${json_row("Tin Foxes", "Paper Kite", "150", "[00:01.00]short", "", "")},${json_row("Tin Foxes", "Paper Kite", "205", "[00:01.00]close", "", ",\"hasWordSync\":false")}]"
+    assert first_text(body, "Tin Foxes", "Paper Kite", 210000) == "close"
+    assert first_text(body, "Tin Foxes", "Paper Kite", 160000) == "short"
+}
+
+test "length window" {
+    let body = "[${json_row("Tin Foxes", "Paper Kite", "200", "[00:01.00]yes", "", "")}]"
+    assert first_text(body, "Tin Foxes", "Paper Kite", 290000) == "yes"
+    assert first_text(body, "Tin Foxes", "Paper Kite", 291000) == "-"
+    assert first_text(body, "Tin Foxes", "Paper Kite", 170000) == "yes"
+    assert first_text(body, "Tin Foxes", "Paper Kite", 169000) == "-"
+}
+
+test "word timing is preferred only when about as close" {
+    let file = ",\"hasWordSync\":true,\"lyricsfile\":\"lines:\\n- text: worded\\n  start_ms: 1\\n  end_ms: 9\\n  words:\\n  - text: worded\\n    start_ms: 1\\n\""
+    let line = json_row("Tin Foxes", "Paper Kite", "200", "[00:01.00]lined", "", "")
+    let near_words = json_row("Tin Foxes", "Paper Kite", "196", "[00:01.00]x", "", file)
+    let far_words = json_row("Tin Foxes", "Paper Kite", "190", "[00:01.00]x", "", file)
+    let .Some(l) = pick("[$line,$near_words]", "Tin Foxes", "Paper Kite", 200000) else {
+        assert false
+        return
+    }
+    assert l.word_synced
+    assert l.synced
+    assert l.lines[0].text == "worded"
+    assert first_text("[$line,$far_words]", "Tin Foxes", "Paper Kite", 200000) == "lined"
+}
+
+test "bad lyricsfile falls back to line times" {
+    let row = json_row("Tin Foxes", "Paper Kite", "200", "[00:01.00]lined", "", ",\"hasWordSync\":true,\"lyricsfile\":\"nonsense\"")
+    let .Some(l) = pick("[$row]", "Tin Foxes", "Paper Kite", 0) else {
+        assert false
+        return
+    }
+    assert !l.word_synced
+    assert l.lines[0].text == "lined"
+    assert l.offset_ms == 0
+}
+
+test "swapped fields and pipe rows" {
+    let body = "[${json_row("Sidra Moon", "Jatt Kite", "200", "[00:01.00]yes", "", "")}]"
+    assert first_text(body, "Jatt Kite (Remix)", "Sidra Moon | Snappy | T-Series", 0) == "yes"
+    assert first_text(body, "Jatt Kite", "Some Film | Sidra Moon | T-Series", 0) == "yes"
+    assert first_text(body, "Jatt Kite", "Some Film | Another Singer", 0) == "-"
+}
+
+test "live and karaoke versions" {
+    let live = json_row("Tin Foxes", "Paper Kite (Live)", "200", "[00:01.00]live", "", "")
+    let karaoke = json_row("Tin Foxes", "Paper Kite (Karaoke)", "200", "[00:01.00]kar", "", "")
+    assert first_text("[$live,$karaoke]", "Tin Foxes", "Paper Kite", 0) == "-"
+    let studio = json_row("Tin Foxes", "Paper Kite", "200", "[00:01.00]studio", "words", "")
+    let .Some(l) = pick("[$studio]", "Tin Foxes", "Paper Kite (Live at the Barn)", 0) else {
+        assert false
+        return
+    }
+    assert !l.synced
+    assert l.lines[0].text == "words"
+}
+
+test "plain lyrics give one line each" {
+    let body = "[${json_row("Tin Foxes", "Paper Kite", "null", "", "one\\n\\ntwo\\n", "")}]"
+    let .Some(l) = pick(body, "Tin Foxes", "Paper Kite", 200000) else {
+        assert false
+        return
+    }
+    assert !l.synced
+    assert l.lines.len() == 3
+    assert l.lines[2].text == "two"
+    assert l.lines[2].at_ms == 0
+}
+
+test "instrumentals and broken bodies give nothing" {
+    let inst = "[{\"trackName\":\"Paper Kite\",\"artistName\":\"Tin Foxes\",\"instrumental\":true,\"plainLyrics\":\"x\"}]"
+    for body in ["", "{}", "[", "[{", "null", "[1,2]", "[{\"trackName\":5}]", "<html>", inst] {
+        assert pick(body, "Tin Foxes", "Paper Kite", 0).is_none()
+    }
+    let cut = "[${json_row("Tin Foxes", "Paper Kite", "1e99", "[00:01.00]yes", "", "")},{\"trackNa"
+    assert first_text(cut, "Tin Foxes", "Paper Kite", 200000) == "yes"
+}
+
+test "act and song named inside an uploader's title" {
+    let body = "[${json_row("Tin Foxes", "Paper Kite", "200", "[00:01.00]yes", "", "")}]"
+    for song in ["Tin Foxes \"Paper Kite\"", "Tin Foxes: Paper Kite", "Tin Foxes - Paper Kite"] {
+        assert first_text(body, "uploader99", song, 0) == "yes"
+        assert queries("uploader99", song).len() == 3
+    }
+    assert first_text(body, "uploader99", "Other Band: Paper Kite", 0) == "-"
+}
+
+test "live and mix in a real name keep their timing" {
+    let rows: Vec<str> = ["Live\tPaper Kite", "Tin Foxes\tLive Forever Kite", "Tin Foxes\tLive and Let Kite", "Little Mix\tPaper Kite", "Tin Foxes\tUnplugged Heart"]
+    for r in rows {
+        let f = r.split("\t")
+        let body = "[${json_row(f[0], f[1], "200", "[00:01.00]yes", "words", "")}]"
+        let .Some(l) = pick(body, f[0], "${f[1]} (Official Video)", 200000) else {
+            assert false
+            return
+        }
+        assert l.synced
+    }
+}
+
+test "unplugged recordings are not used for studio videos" {
+    let body = "[${json_row("Tin Foxes", "Paper Kite (Unplugged)", "200", "[00:01.00]no", "", "")}]"
+    assert pick(body, "Tin Foxes", "Paper Kite", 0).is_none()
+    let studio = "[${json_row("Tin Foxes", "Paper Kite", "200", "[00:01.00]t", "words", "")}]"
+    let .Some(l) = pick(studio, "Tin Foxes", "Paper Kite (MTV Unplugged)", 0) else {
+        assert false
+        return
+    }
+    assert !l.synced
+}
+
+test "different parts never match" {
+    let two = json_row("Tin Foxes", "The Unforgiven Kite II", "200", "[00:01.00]two", "", "")
+    assert first_text("[$two]", "Tin Foxes", "The Unforgiven Kite III", 0) == "-"
+    assert first_text("[$two]", "Tin Foxes", "The Unforgiven Kite II", 0) == "two"
+    let file = ",\"hasWordSync\":true,\"lyricsfile\":\"lines:\\n- text: one\\n  start_ms: 1\\n  end_ms: 9\\n  words:\\n  - text: one\\n    start_ms: 1\\n\""
+    let part1 = json_row("Tin Foxes", "Paper Kite (Part 1)", "200", "[00:01.00]one", "", file)
+    let part2 = json_row("Tin Foxes", "Paper Kite (Part 2)", "200", "[00:01.00]two", "", "")
+    assert first_text("[$part1,$part2]", "Tin Foxes", "Paper Kite (Part 2)", 200000) == "two"
+    assert first_text("[$part1]", "Tin Foxes", "Paper Kite (Pt. II)", 0) == "-"
+}
+
+test "accented latin folds to plain letters" {
+    for u in 0x100..0x180 {
+        let f = fold(u.to_u32())
+        assert f >= 97 && f <= 122
+    }
+    let got = ""
+    for c in "łńőřšťůž".chars() {
+        let u: u32 = c
+        std.text.push_scalar(mut got, fold(u))
+    }
+    assert got == "lnorstuz"
+}
