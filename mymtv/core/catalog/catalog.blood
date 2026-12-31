@@ -475,6 +475,7 @@ pub fn Catalog.search(c: Catalog, query: str, limit: u64) -> Vec<u32> {
         if clean[p] == ' ' { continue(p + 1) }
         let end = std.bytes.find_byte(clean.view_of(), p, clean.len(), ' ')
         if phrase.len() > 0 { phrase.push(' ') }
+        if words.len() >= MOST_WORDS { break }
         let at = phrase.len()
         for i in p..end {
             phrase.push(clean[i])
@@ -535,6 +536,9 @@ pub fn Catalog.search(c: Catalog, query: str, limit: u64) -> Vec<u32> {
     }
     best
 }
+
+/// Each word is one more pass over a row; nobody types more than this to find a song.
+const MOST_WORDS: u64 = 10
 
 /// "artist song" or "song artist": the whole name of one and at least the start of the other.
 fn names_both(hay: [u8], artist: u64, song: u64, to: u64, q: [u8]) -> bool {

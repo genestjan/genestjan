@@ -61,6 +61,8 @@ pub struct Session {
     mixes: Vec<Mix> = []
     /// The video of the open "Add to playlist" panel; empty while the panel shows the lyrics.
     adding: str = ""
+    /// The video has not played yet, so it is not in the history.
+    fresh: bool = false
     /// The playlist whose delete button was tapped once.
     deleting: u64 = 0
     picked: Option<u32> = .None
@@ -147,7 +149,7 @@ pub fn Session.on_event(mut s: Session, event: str) {
         "state" => s.on_state(rest),
         "time" => {
             let t = rest.split("\t")
-            s.on_time(std.num.parse_i64(field(t, 0)) ?? 0, std.num.parse_i64(field(t, 1)) ?? 0)
+            s.on_time(int(field(t, 0), 0), int(field(t, 1), 0))
         }
         "yterror" => s.on_error(std.num.parse_i64(rest) ?? 0),
         "blocked" => s.on_blocked(),
@@ -200,6 +202,12 @@ fn Session.on_boot(mut s: Session, saved: str) {
     }
 }
 
+/// A whole number from the host. Out of range (years of milliseconds) counts as unreadable.
+fn int(v: str, or: i64) -> i64 {
+    let n = std.num.parse_i64(v) ?? or
+    if n > 100_000_000_000 || n < -100_000_000_000 { or } else { n }
+}
+
 /// A saved comma list of YouTube ids; anything else in it is dropped.
 fn ids(v: str) -> Vec<str> {
     let out: Vec<str> = []
@@ -249,13 +257,13 @@ fn Session.on_act(mut s: Session, act: str, arg: str) {
             let c = !s.controls
             s.show_controls(c)
         },
-        "next" => s.step(1),
-        "prev" => s.step(-1),
+        "next" => s.skip_by(1),
+        "prev" => s.skip_by(-1),
         "toggle" => s.toggle(),
         "guide" => s.show_guide(true),
         "tv" => s.go_live(),
         "audio" => s.show_audio(arg == "1"),
-        "sheet" => { s.adding = ""; if arg == "1" && !s.guide { s.sheet = false }; s.show_sheet(arg == "1") }
+        "sheet" => { s.adding = ""; if arg == "1" { s.sheet = false }; s.show_sheet(arg == "1") }
         "plist" => s.ask_playlist(arg),
         "pltoggle" => s.toggle_in_mix(arg),
         "plnew" => s.new_mix(arg),
@@ -266,8 +274,8 @@ fn Session.on_act(mut s: Session, act: str, arg: str) {
         "list" => { let k = "list:$arg"; s.play_list(k, .None); s.go_live() }
         "mix" => { let k = "mix:$arg"; s.play_list(k, .None); s.go_live() }
         "seekto" => s.seek_to(std.num.parse_i64(arg) ?? 0),
-        "seekby" => { let to = s.now_ms + (std.num.parse_i64(arg) ?? 0); s.seek_ms(to) }
-        "chstep" => s.change_channel(std.num.parse_i64(arg) ?? 1),
+        "seekby" => { let to = s.now_ms + int(arg, 0); s.seek_ms(to) }
+        "chstep" => s.change_channel(int(arg, 1)),
         "section" => { s.section = arg.clone(); s.draw_guide(); s.cmd2("scroll", "guide", "top") }
         "crate" => s.open_crate(arg),
         "pick" => s.pick_tape(arg),
@@ -297,7 +305,7 @@ fn Session.on_act(mut s: Session, act: str, arg: str) {
             let m = if s.mode == "over" { "under" } else if s.mode == "under" { "off" } else { "over" }
             s.set_mode(m)
         }
-        "sync" => s.nudge(std.num.parse_i64(arg) ?? 0),
+        "sync" => s.nudge(int(arg, 0)),
         "skipmissing" => {
             s.skip = arg != "0"
             s.cmd2("save", "skip", if s.skip { "1" } else { "0" })
@@ -452,6 +460,7 @@ fn Session.load(mut s: Session) {
     s.dur_ms = 0
     s.playing = false
     s.loading = true
+    s.fresh = true
     s.shown_second = -1
     s.cls("is-buffering", false)
     s.cls("is-blocked", false)
@@ -491,6 +500,12 @@ fn Session.play_browsed(mut s: Session, arg: str) {
 
 // ── Player events ───────────────────────────────────────────────────────────
 
+/// Next or previous by hand: a fresh try after "Nothing is playing".
+fn Session.skip_by(mut s: Session, by: i64) {
+    if s.stopped { s.stopped = false; s.errors = 0 }
+    s.step(by)
+}
+
 fn Session.toggle(mut s: Session) {
     if s.stopped { s.stopped = false; s.errors = 0; s.load(); return }
     if s.playing || s.loading {
@@ -503,13 +518,12 @@ fn Session.toggle(mut s: Session) {
 fn Session.on_state(mut s: Session, st: str) {
     match st {
         "playing" => {
-            let first = s.loading
             s.playing = true
             s.loading = false
             s.stopped = false
             s.heading = 1
             s.errors = 0
-            if first { s.remember() }
+            if s.fresh { s.fresh = false; s.remember() }
             s.hide_suspects()
             s.cls("is-buffering", false)
             s.cls("is-blocked", false)
@@ -610,8 +624,8 @@ fn Session.on_media(mut s: Session, key: str) {
         return
     }
     match key {
-        "next" => s.step(1),
-        "prev" => s.step(-1),
+        "next" => s.skip_by(1),
+        "prev" => s.skip_by(-1),
         "play" => if s.stopped { s.toggle() } else { s.cmd("play", "") },
         "pause" => if s.playing || s.loading { s.toggle() } else { s.cmd("pause", "") },
         _ => {}
@@ -896,7 +910,7 @@ fn Session.year_span(s: Session) -> (u64, u64) {
 
 fn Session.turn_dial(mut s: Session, arg: str) {
     let (lo, hi) = s.year_span()
-    let step = std.num.parse_i64(arg) ?? 0
+    let step = int(arg, 0)
     let to = s.dial.to_i64() + step
     s.dial = if to < lo.to_i64() { hi } else if to > hi.to_i64() { lo } else { to.to_u64() }
     s.draw_dial()
@@ -1293,6 +1307,7 @@ fn Session.try_pick(mut s: Session) {
 fn Session.nudge(mut s: Session, by: i64) {
     let .Some(v) = s.current() else { return }
     let to = if by == 0 { 0 } else { (s.offsets.lookup(v.id) ?? 0) + by }
+    if to > 60_000 || to < -60_000 { return }
     if to == 0 { s.offsets.remove(v.id) } else { s.offsets.insert(v.id.clone(), to) }
     s.save_offsets()
     s.lyr_key = NO_KEY
@@ -1410,7 +1425,7 @@ fn read_mixes(v: str) -> Vec<Mix> {
         let f = part.split("~")
         let key = std.num.parse_u64(field(f, 0)) ?? 0
         let name = clean_name(field(f, 1))
-        if key == 0 || name.len() == 0 || out.len() >= MOST_LISTS { continue }
+        if key == 0 || key > 1_000_000_000 || name.len() == 0 || out.len() >= MOST_LISTS { continue }
         let twice = false
         for m in out { if m.key == key { twice = true } }
         if !twice { out.push(Mix { key, name, ids: ids(field(f, 2)) }) }
@@ -1554,6 +1569,11 @@ fn Session.delete_mix(mut s: Session, key: str) {
     for m in s.mixes { if m.key != gone { left.push(Mix { key: m.key, name: m.name.clone(), ids: m.ids.clone() }) } }
     s.mixes = move left
     s.save_mixes()
+    // Its videos play on, but the next playlist with this number is another one.
+    if s.kind == "list:$gone" || s.kind == "mix:$gone" {
+        s.kind = "mix:0"
+        s.cmd2("save", "last", "")
+    }
     s.toast("$name is deleted")
     s.open_crate("lists")
 }

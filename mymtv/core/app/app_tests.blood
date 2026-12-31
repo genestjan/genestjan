@@ -469,3 +469,55 @@ test "Safari's first tap goes to the video" {
     assert said(mut s, "blocked").contains("cls\tbody\tis-blocked\t1")
     assert said(mut s, "state\tplaying").contains("cls\tbody\tis-blocked\t0")
 }
+
+test "a video that needed a tap still gets into the history, once" {
+    let s = started(WEB, "")
+    s.on_event("act\tpower\t")
+    s.on_event("blocked")
+    assert said(mut s, "state\tplaying").contains("save\trecent\tabcdefghij")
+    s.on_event("state\tpaused")
+    assert !said(mut s, "state\tplaying").contains("save\trecent")
+    // Paused while it was still loading.
+    s.on_event("act\tnext\t")
+    s.on_event("act\ttoggle\t")
+    assert said(mut s, "state\tplaying").contains("save\trecent\tabcdefghij")
+}
+
+test "next by hand after the app gave up is a fresh try" {
+    let s = started(CAR, "drive=video")
+    for _ in 0..MAX_ERRORS_IN_A_ROW { s.on_event("yterror\t150") }
+    assert s.stopped
+    s.on_event("act\tnext\t")
+    assert !s.stopped
+    assert said(mut s, "yterror\t150").contains("load\t")
+}
+
+test "deleting the playlist that is on does not hand its place to the next one" {
+    let s = started(CAR, "drive=video\nlists=1~One~abcdefghij0,abcdefghij1")
+    s.on_event("act\tlist\t1")
+    s.on_event("state\tplaying")
+    s.on_event("act\tcrate\tlists")
+    s.on_event("act\topenlist\tlist:1")
+    s.on_event("act\tpldel\t1")
+    assert said(mut s, "act\tpldel\t1").contains("save\tlast\t\n")
+    s.on_event("act\tplnew\tNew")
+    assert s.mixes[0].key == 1 && s.queue.len() == 2
+    assert !s.now_view().channel.contains("New")
+}
+
+test "the lyrics button replaces an open playlist panel" {
+    let s = started(CAR, "drive=video\nlists=1~One~")
+    s.on_event("act\tguide\t")
+    s.on_event("act\tplist\t0")
+    assert said(mut s, "act\tsheet\t1").contains("ly-panel")
+}
+
+test "numbers no player sends do not stop the app" {
+    let s = started(CAR, "drive=video\nlists=18446744073709551615~Max~")
+    assert s.mixes.len() == 0
+    for n in ["9223372036854775807", "-9223372036854775808", "99999999999999999999", "x", ""] {
+        for a in ["sync", "seekby", "seekto", "chstep", "yearstep", "lsize", "favof", "play", "pick", "plist"] { s.on_event("act\t$a\t$n") }
+        s.on_event("time\t$n\t$n")
+    }
+    assert said(mut s, "act\tnext\t").contains("load\t")
+}

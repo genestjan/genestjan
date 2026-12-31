@@ -671,7 +671,7 @@ pub fn years(min: u64, max: u64, sel: u64, count: u64) -> str {
 pub fn search_page() -> str {
     let s: str = "<div class=\"search\"><label class=\"qbox\">"
     s.push(icon("search"))
-    s.push("<input id=\"q\" type=\"search\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" placeholder=\"Artist or song\" aria-label=\"Search by artist or song\"></label><div id=\"results\"></div></div>")
+    s.push("<input id=\"q\" type=\"search\" maxlength=\"100\" autocomplete=\"off\" autocorrect=\"off\" spellcheck=\"false\" placeholder=\"Artist or song\" aria-label=\"Search by artist or song\"></label><div id=\"results\"></div></div>")
     s
 }
 
