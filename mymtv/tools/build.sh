@@ -20,3 +20,4 @@ npx --yes --package binaryen@134.0.0 wasm-opt "$raw" -o "$here/web/mymtv.wasm" -
   --enable-bulk-memory --enable-sign-ext --enable-nontrapping-float-to-int --enable-mutable-globals \
   --llvm-memory-copy-fill-lowering --signext-lowering --llvm-nontrapping-fptoint-lowering
 node "$here/tools/check-wasm.mjs" "$here/web/mymtv.wasm"
+node "$here/tools/stamp-sw.mjs" "$here/web"

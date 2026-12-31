@@ -12,12 +12,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.youtube.com https://s.ytimg.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.ytimg.com; font-src 'self'; frame-src https://www.youtube.com; connect-src 'self' https://lrclib.net; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#0b0b12">
 <title>MyMTV</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <style>
-  html, body { margin: 0; background: #000; color: #fff; font-family: sans-serif; }
+  html, body { margin: 0; background: #0b0b12; color: #fff; font-family: sans-serif; }
   #boot { text-align: center; padding: 20vh 24px; font-size: 24px; }
   /* Taps must reach the app, not YouTube. style.css loads later and may restyle these. */
   #stage { position: relative; }
@@ -36,6 +36,7 @@
 <main id="guide"></main>
 <aside id="side"></aside>
 <div id="cover"></div>
+<div id="sheet"></div>
 <div id="toast" aria-live="polite"></div>
 <div id="boot">
   <h1>MyMTV</h1>

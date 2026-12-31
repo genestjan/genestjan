@@ -26,9 +26,11 @@ const YT_STUB = `
     __yt.emit = function (code) { opts.events.onStateChange({ data: code }); };
     __yt.error = function (code) { opts.events.onError({ data: code }); };
     ['loadVideoById', 'cueVideoById', 'playVideo', 'pauseVideo', 'seekTo', 'unloadModule'].forEach(function (name) {
-      p[name] = function (a) { __yt.calls.push([name, a]); if (__yt.sync && name === 'loadVideoById') __yt.emit(1); };
+      p[name] = function (a) { __yt.calls.push([name, a]); if (a && a.videoId && !__yt.stale) __yt.videoId = a.videoId; if (__yt.sync && name === 'loadVideoById') __yt.emit(1); };
     });
     p.getCurrentTime = function () { return 1.5; };
+    p.getVideoUrl = function () { return 'https://www.youtube.com/watch?t=1' + (__yt.videoId ? '&v=' + __yt.videoId : ''); };
+    __yt.autoplayBlocked = function () { opts.events.onAutoplayBlocked({ target: p }); };
     p.getDuration = function () { return 200; };
     if (!__yt.silent) setTimeout(function () { opts.events.onReady({ target: p }); }, 0);
   } };
@@ -36,6 +38,20 @@ const YT_STUB = `
 `;
 
 let server, base, browser, down = false, catalogText = 'MYMTV1 one';
+const override = {}; // served name -> body, a status code or 'cut': a new deploy, or a broken one
+
+function png(width) {
+  const chunk = (type, body) => {
+    const out = Buffer.alloc(12 + body.length);
+    out.writeUInt32BE(body.length, 0); out.write(type, 4); body.copy(out, 8);
+    out.writeUInt32BE(zlib.crc32(out.subarray(4, 8 + body.length)), 8 + body.length);
+    return out;
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0); head.writeUInt32BE(90, 4); head[8] = 8;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head),
+    chunk('IDAT', zlib.deflateSync(Buffer.alloc((width + 1) * 90))), chunk('IEND', Buffer.alloc(0))]);
+}
 const open = [];
 
 before(async () => {
@@ -45,7 +61,10 @@ before(async () => {
     if (!url.pathname.startsWith(BASE_PATH)) { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('another app'); }
     const name = url.pathname.slice(BASE_PATH.length) || 'index.html';
     let body, type = TYPES[path.extname(name)] || 'application/octet-stream';
-    if (name === 'catalog.gz') { body = zlib.gzipSync(catalogText); type = 'application/gzip'; }
+    if (typeof override[name] === 'number') { res.writeHead(override[name]); return res.end(); }
+    if (override[name] === 'cut') { res.writeHead(200, { 'content-length': 1000 }); res.write('half'); return setTimeout(() => res.destroy(), 20); }
+    if (override[name] !== undefined) body = override[name];
+    else if (name === 'catalog.gz') { body = zlib.gzipSync(catalogText); type = 'application/gzip'; }
     else if (name === 'mymtv.wasm') { body = EMPTY_WASM; type = 'text/plain'; } // wrong MIME on purpose
     else if (name === 'style.css') body = ''; // the host must not depend on the stylesheet
     else if (fs.existsSync(path.join(WEB, name))) body = fs.readFileSync(path.join(WEB, name));
@@ -61,7 +80,7 @@ after(async () => { await browser.close(); server.closeAllConnections(); server.
 afterEach(async () => { down = false; while (open.length) await open.pop().close(); });
 
 async function boot(o = {}) {
-  const context = await browser.newContext({ viewport: o.viewport || { width: 1920, height: 1080 }, serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: o.viewport || { width: 1920, height: 1080 }, serviceWorkers: 'block', hasTouch: !!o.touch });
   open.push(context);
   const page = await context.newPage();
   page.apiRequests = 0;
@@ -76,12 +95,13 @@ async function boot(o = {}) {
     const loader = `if (!window.YT || !window.YT.loading) { window.YT = { loading: 1 }; ${lost ? '' : YT_STUB} }`;
     return route.fulfill({ contentType: 'text/javascript', body: loader });
   });
-  if (o.clock) await page.clock.install();
+  if (o.clock) await page.clock.install(o.clock === true ? {} : { time: o.clock });
   await page.addInitScript({ path: FAKE });
   if (o.app) {
     await page.addInitScript(() => {
       window.__bridge = [];
       window.MyMTVHost = {
+        alive: () => __bridge.push(['alive', document.getElementById('boot-msg').textContent.slice(0, 10)]),
         media: (t, a, p) => __bridge.push(['media', t, a, p]),
         ready: () => __bridge.push(['ready']),
         watchMotion: (on) => __bridge.push(['watch', on]),
@@ -120,8 +140,21 @@ describe('source', () => {
       const code = fs.readFileSync(path.join(WEB, file), 'utf8');
       const problems = new Linter().verify(code, { languageOptions: { ecmaVersion: 2019, sourceType: 'script' } });
       assert.deepStrictEqual(problems, [], file);
-      assert.doesNotMatch(code, /allSettled\(|replaceAll\(|replaceChildren|AbortSignal\.timeout|\.at\(\d|\?\.[a-zA-Z_[(]| \?\? /, file);
+      assert.doesNotMatch(code, /allSettled\(|replaceAll\(|replaceChildren|AbortSignal\.timeout|\.at\(\d|\?\.[a-zA-Z_[(]| \?\? |\.any\(|WeakRef|matchAll\(|queueMicrotask|globalThis/, file);
     }
+  });
+
+  it('the offline list has every font in the folder, and only files that exist', () => {
+    const sw = fs.readFileSync(path.join(WEB, 'sw.js'), 'utf8');
+    const listed = sw.match(/fonts\/[\w-]+\.woff2/g).sort();
+    const there = fs.readdirSync(path.join(WEB, 'fonts')).filter((f) => f.endsWith('.woff2')).map((f) => 'fonts/' + f).sort();
+    assert.deepStrictEqual(listed, there);
+    for (const name of ['logo.webp', 'logo-small.webp', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) {
+      assert.ok(sw.includes(`'${name}'`) && fs.existsSync(path.join(WEB, name)), name);
+    }
+    const manifest = JSON.parse(fs.readFileSync(path.join(WEB, 'manifest.webmanifest'), 'utf8'));
+    assert.deepStrictEqual(manifest.icons.map((i) => i.src), ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png']);
+    assert.deepStrictEqual([manifest.theme_color, manifest.background_color], ['#0b0b12', '#0b0b12']);
   });
 
   it('the i64 shim keeps the handle inside wasm (no BigInt needed by the host)', async () => {
@@ -370,27 +403,90 @@ describe('youtube', () => {
     assert.strictEqual(await drops(), 2);
   });
 
-  it('says blocked after 4 s stuck unstarted, in the browser', async () => {
+  it('says blocked at once when YouTube reports it, and not during a long advert', async () => {
     const page = await boot({ clock: true });
     await load(page);
     await page.evaluate(() => __yt.emit(-1));
-    await page.clock.runFor(4100);
+    await page.clock.runFor(20000);
+    assert.deepStrictEqual(await sent(page, 'blocked'), []);
+    await page.evaluate(() => __yt.autoplayBlocked());
     await page.clock.runFor(10000);
     assert.deepStrictEqual(await sent(page, 'blocked'), ['blocked']);
     assert.deepStrictEqual(await sent(page, 'yterror'), []);
   });
 
-  it('says yterror 0 after 12 s of nothing; never blocked in the app', async () => {
-    for (const app of [false, true]) {
+  it('after 25 s: still unstarted is blocked in a browser, a dead video otherwise', async () => {
+    for (const [app, unstarted, want] of [[false, true, ['blocked']], [false, false, ['yterror\t0']], [true, true, ['yterror\t0']]]) {
       const page = await boot({ clock: true, app });
       await load(page);
-      if (app) await page.evaluate(() => __yt.emit(-1));
-      await page.clock.runFor(11000);
-      assert.deepStrictEqual(await sent(page, 'yterror'), []);
+      if (unstarted) await page.evaluate(() => __yt.emit(-1));
+      const gave = async () => (await events(page)).filter((e) => /^(blocked|yterror)/.test(e));
+      await page.clock.runFor(24000);
+      assert.deepStrictEqual(await gave(), []);
       await page.clock.runFor(1500);
-      assert.deepStrictEqual(await sent(page, 'yterror'), ['yterror\t0']);
-      assert.deepStrictEqual(await sent(page, 'blocked'), []);
+      assert.deepStrictEqual(await gave(), want);
     }
+  });
+
+  const loads = (page) => page.evaluate(() => __yt.calls.filter((c) => c[0] === 'loadVideoById').map((c) => c[1]));
+
+  it('reloads a video stuck buffering once, then gives it up', async () => {
+    const page = await boot({ clock: true });
+    await load(page);
+    await page.evaluate(() => { __yt.emit(1); __yt.emit(3); });
+    await page.clock.runFor(19000);
+    await page.evaluate(() => __yt.emit(1));
+    await page.clock.runFor(30000);
+    assert.strictEqual((await loads(page)).length, 1, 'recovered by itself');
+    await page.evaluate(() => __yt.emit(3));
+    await page.clock.runFor(20100);
+    assert.deepStrictEqual((await loads(page))[1], { videoId: 'abcdefghijk', startSeconds: 1.5 });
+    assert.deepStrictEqual(await sent(page, 'yterror'), []);
+    await page.evaluate(() => { __yt.emit(-1); __yt.emit(3); });
+    await page.clock.runFor(20100);
+    assert.deepStrictEqual(await sent(page, 'yterror'), ['yterror\t0']);
+    assert.strictEqual((await loads(page)).length, 2);
+  });
+
+  it('waits out buffering while offline, and a pause stops the count', async () => {
+    const page = await boot({ clock: true });
+    await load(page);
+    await page.context().setOffline(true);
+    await page.evaluate(() => __yt.emit(3));
+    await page.clock.runFor(65000);
+    assert.strictEqual((await loads(page)).length, 1);
+    assert.deepStrictEqual(await sent(page, 'yterror'), []);
+    await page.context().setOffline(false);
+    await commands(page, 'pause');
+    await page.clock.runFor(65000);
+    assert.strictEqual((await loads(page)).length, 1);
+  });
+
+  it('drops late events of an earlier video', async () => {
+    const page = await boot({ clock: true });
+    await load(page, 'aaaaaaaaaaa');
+    await page.evaluate(() => __yt.emit(1));
+    await page.evaluate(() => { __yt.stale = true; }); // the player still names the old video
+    await load(page, 'bbbbbbbbbbb');
+    const before = (await events(page)).length;
+    await page.evaluate(() => { __yt.emit(1); __yt.emit(0); __yt.error(150); __yt.autoplayBlocked(); });
+    await page.clock.runFor(1000);
+    assert.deepStrictEqual((await events(page)).slice(before), []);
+    await page.evaluate(() => { __yt.videoId = 'bbbbbbbbbbb'; __yt.emit(1); });
+    await page.clock.runFor(450);
+    assert.strictEqual((await events(page))[before], 'state\tplaying');
+    assert.ok((await events(page)).slice(before).some((e) => e.startsWith('time\t')));
+  });
+
+  it('when the player names no video, only ignores ends and errors right after a load', async () => {
+    const page = await boot({ clock: true });
+    await load(page);
+    await page.evaluate(() => { __yt.videoId = ''; __yt.emit(0); __yt.error(150); __yt.emit(2); });
+    assert.deepStrictEqual((await events(page)).slice(-1), ['state\tpaused']);
+    assert.deepStrictEqual(await sent(page, 'yterror'), []);
+    await page.clock.runFor(1100);
+    await page.evaluate(() => { __yt.emit(0); __yt.error(150); });
+    assert.deepStrictEqual((await events(page)).slice(-2), ['state\tended', 'yterror\t150']);
   });
 
   it('replaces a player that never became ready', async () => {
@@ -402,22 +498,12 @@ describe('youtube', () => {
     await commands(page, 'load\taaaaaaaaaaa\t0');
     await page.clock.runFor(5000);
     await commands(page, 'load\tbbbbbbbbbbb\t0'); // while still starting
-    await page.clock.runFor(12100);
+    await page.clock.runFor(25100);
     assert.deepStrictEqual(await sent(page, 'yterror'), ['yterror\t0']);
     assert.deepStrictEqual(await page.evaluate(() => [...stage.children].map((n) => n.id)), ['player', 'shield']);
     await page.evaluate(() => { __yt.silent = false; });
     await load(page, 'ccccccccccc');
     assert.deepStrictEqual(await page.evaluate(() => [__yt.created, __yt.calls.map((c) => c[1].videoId)]), [2, ['ccccccccccc']]);
-  });
-
-  it('a late "unstarted" in the browser is blocked, not a dead video', async () => {
-    const page = await boot({ clock: true });
-    await load(page);
-    await page.clock.runFor(5000);
-    await page.evaluate(() => __yt.emit(-1));
-    await page.clock.runFor(7500);
-    assert.deepStrictEqual(await sent(page, 'blocked'), ['blocked']);
-    assert.deepStrictEqual(await sent(page, 'yterror'), []);
   });
 
   it('retries when only the second API script was lost', async () => {
@@ -454,7 +540,7 @@ describe('android and platform', () => {
     assert.match(await page.evaluate(() => __mymtvTestCore.cfg), /\tcar$/);
     await page.evaluate(() => { window.opened = 0; window.open = () => { window.opened++; }; });
     await commands(page, 'media\tSong\\tA\tArtist\t1\nwatch\t1\nwatch\t0\nopen\thttps://example.com/');
-    assert.deepStrictEqual(await page.evaluate(() => __bridge), [['ready'], ['media', 'Song\tA', 'Artist', true], ['watch', true], ['watch', false]]);
+    assert.deepStrictEqual(await page.evaluate(() => __bridge), [['alive', 'Loading...'], ['ready'], ['media', 'Song\tA', 'Artist', true], ['watch', true], ['watch', false]]);
     assert.strictEqual(await page.evaluate(() => window.opened), 0);
     await load(page);
     await page.evaluate(() => { window.mymtvMotion(true); window.mymtvMotion(false); window.mymtvMedia('next'); });
@@ -499,12 +585,40 @@ describe('android and platform', () => {
 
   it('mymtvBack only takes the key when there is something to close', async () => {
     const page = await boot({ app: true });
-    assert.strictEqual(await page.evaluate(() => window.mymtvBack()), false);
-    for (const name of ['is-guide', 'is-controls', 'is-driving']) {
-      await page.evaluate((n) => { document.body.className = n; }, name);
-      assert.strictEqual(await page.evaluate(() => window.mymtvBack()), true);
-    }
-    assert.strictEqual((await sent(page, 'act\tback\t')).length, 3);
+    const back = (name) => page.evaluate((n) => { document.body.className = n; return window.mymtvBack(); }, name);
+    assert.strictEqual(await back(''), false);
+    for (const name of ['is-guide', 'is-controls', 'is-sheet', 'is-audio']) assert.strictEqual(await back(name), true, name);
+    assert.strictEqual(await back('is-driving'), false);
+    assert.strictEqual(await back('is-driving is-audio'), false, 'while driving, Back leaves the app');
+    assert.strictEqual((await sent(page, 'act\tback\t')).length, 4);
+  });
+
+  it('keeps the D-pad inside the lyrics panel, and lets the cassette screen be walked', async () => {
+    const page = await boot({ app: true });
+    await page.evaluate(() => {
+      document.getElementById('boot').hidden = true;
+      document.getElementById('nav').innerHTML = '<button id="n1">n</button>';
+      document.getElementById('cover').innerHTML = '<button id="c1">c</button>';
+      document.getElementById('sheet').innerHTML = '<button id="s1">s</button><button id="s2">s</button>';
+      document.body.className = 'is-sheet is-guide';
+    });
+    const press = async (key) => { await page.keyboard.press(key); return page.evaluate(() => document.activeElement.id); };
+    assert.strictEqual(await press('ArrowDown'), 's1');
+    assert.strictEqual(await press('ArrowRight'), 's2');
+    assert.strictEqual(await press('ArrowRight'), 's2');
+    await page.evaluate(() => { document.activeElement.blur(); document.body.className = 'is-audio'; });
+    assert.strictEqual(await press('ArrowDown'), 'n1');
+    assert.strictEqual(await press('ArrowDown'), 'c1');
+  });
+
+  it('shows the message instead of hanging without WebAssembly', async () => {
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    open.push(context);
+    const page = await context.newPage();
+    await page.addInitScript(() => { delete window.WebAssembly; });
+    await page.goto(base);
+    await page.locator('#fatal').waitFor();
+    assert.match(await page.locator('#fatal p').textContent(), /could not start/);
   });
 
   it('opens links safely on the web and reports the network', async () => {
@@ -531,39 +645,242 @@ describe('android and platform', () => {
   });
 });
 
+describe('screen helpers', () => {
+  const PLAYER = 'html\tosd\t<span class="clock"></span><span class="t-now"></span><span class="t-dur"></span><input type="range" class="seek" min="0" max="1000" style="width:1000px">';
+  const state = (page) => page.evaluate(() => ({
+    value: document.querySelector('input.seek').value, now: document.querySelector('.t-now').textContent,
+    length: document.querySelector('.t-dur').textContent, p: document.documentElement.style.getPropertyValue('--p'),
+  }));
+
+  it('empties a toast after 4 s, counted from the last message', async () => {
+    const page = await boot({ clock: true });
+    const toast = () => page.evaluate(() => document.getElementById('toast').textContent);
+    await commands(page, 'html\ttoast\t<p>one</p>');
+    await page.clock.runFor(3000);
+    await commands(page, 'html\ttoast\t<p>two</p>');
+    await page.clock.runFor(3000);
+    assert.strictEqual(await toast(), 'two');
+    await page.clock.runFor(1500);
+    assert.strictEqual(await toast(), '');
+  });
+
+  it('keeps the clock right, also in markup that arrives later', async () => {
+    const page = await boot({ clock: new Date('2026-12-31T09:05:58') });
+    const clock = () => page.evaluate(() => [...document.querySelectorAll('.clock')].map((c) => c.textContent));
+    await commands(page, PLAYER);
+    assert.deepStrictEqual(await clock(), ['09:05']);
+    await page.clock.runFor(3000);
+    assert.deepStrictEqual(await clock(), ['09:06']);
+    await commands(page, 'html\tnav\t<b class="clock"></b>');
+    assert.deepStrictEqual(await clock(), ['09:06', '09:06']);
+  });
+
+  it('paints progress into the bar, the times and --p', async () => {
+    const page = await boot();
+    await commands(page, 'progress\t250\t0:45\t3:00');
+    await commands(page, PLAYER);
+    assert.deepStrictEqual(await state(page), { value: '250', now: '0:45', length: '3:00', p: '0.25' });
+    await commands(page, 'progress\t500\t1:30\t3:00');
+    assert.deepStrictEqual(await state(page), { value: '500', now: '1:30', length: '3:00', p: '0.5' });
+  });
+
+  it('leaves the bar and its region alone while the mouse holds it, then sends seekto', async () => {
+    const page = await boot();
+    await commands(page, PLAYER + '\nprogress\t100\t0:18\t3:00');
+    const box = await page.locator('input.seek').boundingBox();
+    await page.mouse.move(box.x + box.width * 0.1, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2, { steps: 4 });
+    const dragged = await state(page);
+    assert.ok(Number(dragged.value) > 700 && Math.abs(Number(dragged.p) - dragged.value / 1000) < 0.001, JSON.stringify(dragged));
+    await commands(page, 'progress\t120\t0:21\t3:00\nhtml\tosd\t<i>old</i>\nhtml\tosd\t<i id="newest">new</i><input type="range" class="seek" min="0" max="1000">');
+    assert.strictEqual((await state(page)).value, dragged.value);
+    assert.strictEqual(await page.locator('#newest').count(), 0);
+    await page.mouse.up();
+    await page.locator('#newest').waitFor();
+    assert.deepStrictEqual(await sent(page, 'act\tseekto'), ['act\tseekto\t' + dragged.value]);
+    assert.strictEqual(await page.evaluate(() => document.querySelector('input.seek').value), dragged.value);
+  });
+
+  it('does the same for a finger', async () => {
+    const page = await boot({ touch: true });
+    await commands(page, PLAYER);
+    const box = await page.locator('input.seek').boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, at) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [{ x: box.x + box.width * at, y: box.y + box.height / 2 }] });
+    await touch('touchStart', 0.3);
+    await touch('touchMove', 0.6);
+    await touch('touchMove', 0.9);
+    await commands(page, 'html\tosd\t<i id="newest">new</i>');
+    assert.strictEqual(await page.locator('#newest').count(), 0);
+    await touch('touchEnd');
+    await page.locator('#newest').waitFor();
+    const seeks = await sent(page, 'act\tseekto');
+    assert.strictEqual(seeks.length, 1);
+    assert.ok(Number(seeks[0].split('\t')[2]) > 800, seeks[0]);
+  });
+
+  it('moves a focused bar with left and right, and keeps the focus through a re-render', async () => {
+    const page = await boot({ app: true });
+    await page.evaluate(() => { document.getElementById('boot').hidden = true; });
+    await commands(page, PLAYER + '\nprogress\t500\t1:30\t3:00\ncls\tbody\tis-controls\t1');
+    await page.focus('input.seek');
+    await page.keyboard.press('ArrowRight');
+    await commands(page, PLAYER);
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    assert.deepStrictEqual(await sent(page, 'act\tseekto'), ['520', '500', '480'].map((v) => 'act\tseekto\t' + v));
+    assert.deepStrictEqual(await sent(page, 'act\tprev'), []);
+    assert.strictEqual((await sent(page, 'act\twake')).length, 3);
+  });
+
+  it('loads pictures near the screen, only from ytimg, and marks the missing ones', async () => {
+    const page = await boot();
+    const asked = [];
+    await page.route('https://i.ytimg.com/**', (route) => {
+      const url = route.request().url();
+      asked.push(url.split('/vi/')[1].split('/')[0]);
+      if (url.includes('broken')) return route.fulfill({ status: 500 });
+      return route.fulfill({ contentType: 'image/png', body: png(url.includes('grey') ? 120 : 320) });
+    });
+    await page.evaluate(() => { guide.style.cssText = 'position:fixed;top:0;left:0;width:400px;height:300px;overflow:auto'; });
+    const img = (id, url, top) => `<img id="${id}" data-src="${url}" style="position:absolute;top:${top}px;width:100px;height:90px">`;
+    const vi = (name) => `https://i.ytimg.com/vi/${name}/mqdefault.jpg`;
+    const html = 'html\tguide\t' + img('a', vi('good'), 0) + img('b', vi('grey'), 100) + img('c', vi('broken'), 200) +
+      img('d', vi('near'), 500) + img('e', vi('far'), 3000) + img('f', 'https://evil.example/x.jpg', 0);
+    await commands(page, html);
+    const missing = () => page.evaluate(() => [...document.querySelectorAll('.is-missing')].map((i) => i.id).sort().join());
+    await page.waitForFunction(() => document.querySelectorAll('.is-missing').length === 3 && document.getElementById('d').naturalWidth === 320);
+    assert.strictEqual(await missing(), 'b,c,f');
+    assert.deepStrictEqual(asked.slice().sort(), ['broken', 'good', 'grey', 'near']);
+    await commands(page, html);
+    await page.evaluate(() => { guide.scrollTop = 3000; });
+    await page.waitForFunction(() => document.getElementById('e').naturalWidth === 320);
+    assert.strictEqual(await missing(), 'b', 'the grey one is remembered; the failed one is asked again when near');
+    assert.strictEqual(asked.filter((u) => u === 'grey').length, 1);
+  });
+});
+
 describe('service worker', () => {
-  it('starts offline the second time, and leaves other apps alone', async () => {
+  const read = (name) => fs.readFileSync(path.join(WEB, name), 'utf8');
+  // A new deploy: another VERSION line, as tools/stamp-sw.mjs would write it, and new files.
+  function deploy() {
+    override['sw.js'] = read('sw.js').replace(/^var VERSION = '.*';$/m, "var VERSION = 'next';");
+    override['app.js'] = read('app.js') + '\n// deploy two';
+    catalogText = 'MYMTV1 two';
+  }
+  const started = (page) => page.waitForFunction(() => window.__mymtvTestCore && __mymtvTestCore.events.length > 0);
+  // What this start is really made of.
+  const version = (page) => page.evaluate(async () => {
+    const script = await fetch('app.js').then((r) => r.text());
+    const bytes = await fetch('catalog.gz').then((r) => r.blob());
+    const catalog = await new Response(bytes.stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return (script.includes('// deploy two') ? 'two' : 'one') + ' ' + catalog.split(' ')[1];
+  });
+  const builds = (page) => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('mymtv-app-')).length);
+  async function newContext() {
     const context = await browser.newContext();
     open.push(context);
     await context.addInitScript({ path: FAKE });
+    return context;
+  }
+  async function firstStart() {
+    const context = await newContext();
     const page = await context.newPage();
-    // Seed a foreign cache and an old MyMTV one from a page outside the worker's folder.
+    await page.goto(base);
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.reload();
+    await started(page);
+    return { context, page };
+  }
+  // The app is closed and opened again.
+  async function nextStart({ context, page }) {
+    await page.close();
+    const next = await context.newPage();
+    await next.goto(base);
+    await started(next);
+    return next;
+  }
+  const update = (page) => page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    await registration.update().catch(() => {});
+    const worker = registration.installing;
+    if (worker) await new Promise((r) => worker.addEventListener('statechange', () => worker.state !== 'installing' && r()));
+    return registration.waiting ? 'waiting' : 'none';
+  });
+  afterEach(() => { for (const k of Object.keys(override)) delete override[k]; catalogText = 'MYMTV1 one'; });
+
+  it('starts offline the second time, and leaves other apps alone', async () => {
+    const page = await (await newContext()).newPage();
     await page.goto(base.replace(BASE_PATH, '/other/'));
     await page.evaluate(async () => {
       await (await caches.open('gendrive-v1')).put('/mymtv/watch/app.js', new Response('throw new Error("foreign")'));
-      await caches.open('mymtv-v0');
+      await caches.open('mymtv-v1');
     });
     await page.goto(base);
-    await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(() => navigator.serviceWorker.controller);
-    const keys = () => page.evaluate(async () => (await caches.keys()).sort());
-    await page.waitForFunction(async () => !(await caches.keys()).includes('mymtv-v0'));
-    assert.deepStrictEqual(await keys(), ['gendrive-v1', 'mymtv-v1']);
+    await page.waitForFunction(async () => !(await caches.keys()).includes('mymtv-v1'));
 
     await page.evaluate(() => fetch('/other/thing'));
     down = true;
     await page.reload();
-    await page.waitForFunction(() => __mymtvTestCore.events.length > 0);
-    assert.strictEqual(await page.evaluate(() => fetch('mymtv.wasm').then((r) => r.status)), 200);
-    const cached = await page.evaluate(async () => (await (await caches.open('mymtv-v1')).keys()).map((r) => new URL(r.url).pathname));
-    assert.ok(cached.every((p) => p.startsWith('/mymtv/watch/')), cached.join());
+    await started(page);
+    for (const asset of ['mymtv.wasm', 'logo.webp', 'icon-maskable-512.png', 'fonts/rubik-latin.woff2']) {
+      assert.strictEqual(await page.evaluate((a) => fetch(a).then((r) => r.status), asset), 200, asset);
+    }
+    const got = await page.evaluate(async () => {
+      const names = (await caches.keys()).sort(), paths = [];
+      for (const name of names.filter((n) => n.startsWith('mymtv-'))) {
+        for (const r of await (await caches.open(name)).keys()) paths.push(new URL(r.url).pathname);
+      }
+      return { names: names.map((n) => n.replace(/app-\w+$/, 'app-N')), paths };
+    });
+    assert.deepStrictEqual(got.names, ['gendrive-v1', 'mymtv-app-N']);
+    assert.ok(got.paths.every((p) => p.startsWith('/mymtv/watch/')), got.paths.join());
+  });
 
-    // Stale-while-revalidate: the old catalogue now, the new one next time.
-    down = false;
-    catalogText = 'MYMTV1 two';
-    const read = () => page.evaluate(() => fetch('catalog.gz').then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text()));
-    assert.strictEqual(await read(), 'MYMTV1 one');
-    await page.waitForTimeout(300);
-    assert.strictEqual(await read(), 'MYMTV1 two');
+  it('takes a new build whole, and only at the next start', async () => {
+    const first = await firstStart();
+    assert.strictEqual(await version(first.page), 'one one');
+    deploy();
+    assert.strictEqual(await update(first.page), 'waiting');
+    await first.page.reload();
+    await started(first.page);
+    assert.strictEqual(await version(first.page), 'one one', 'the open app keeps its build');
+    const page = await nextStart(first);
+    await page.waitForFunction(async () => (await caches.keys()).join() === 'mymtv-app-next');
+    assert.strictEqual(await version(page), 'two two');
+  });
+
+  it('keeps the good copy when a download is cut off or a file is missing', async () => {
+    const first = await firstStart();
+    deploy();
+    for (const fault of ['cut', 404]) {
+      override['mymtv.wasm'] = fault;
+      assert.strictEqual(await update(first.page), 'none', String(fault));
+      assert.strictEqual(await builds(first.page), 1);
+    }
+    const page = await nextStart(first);
+    assert.strictEqual(await version(page), 'one one');
+  });
+
+  it('the build tool gives changed files a new version', () => {
+    const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'mymtv-'));
+    try {
+      fs.cpSync(WEB, tmp, { recursive: true });
+      fs.rmSync(path.join(tmp, 'catalog.gz'), { force: true });
+      const tool = path.join(__dirname, '..', 'tools', 'stamp-sw.mjs');
+      const run = (...args) => require('node:child_process').spawnSync(process.execPath, [tool, tmp, ...args], { encoding: 'utf8' });
+      const stamped = () => /^var VERSION = '([0-9a-f]{12})';$/m.exec(fs.readFileSync(path.join(tmp, 'sw.js'), 'utf8'))[1];
+      assert.strictEqual(run('--strict').status, 1, 'no catalogue yet');
+      fs.writeFileSync(path.join(tmp, 'catalog.gz'), 'a');
+      assert.strictEqual(run('--strict').status, 0);
+      const a = stamped();
+      run();
+      assert.strictEqual(stamped(), a);
+      fs.writeFileSync(path.join(tmp, 'catalog.gz'), 'b');
+      run();
+      assert.notStrictEqual(stamped(), a);
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   });
 });

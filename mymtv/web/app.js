@@ -4,6 +4,8 @@
   'use strict';
 
   var bridge = window.MyMTVHost || null;
+  // Before anything else: tells the shell that the page's script runs at all.
+  try { if (bridge && bridge.alive) bridge.alive(); } catch (e) { console.warn(e); }
   var doc = document;
   var encoder = new TextEncoder();
   var decoder = new TextDecoder();
@@ -104,6 +106,7 @@
     queue.length = 0;
     clearLoadTimers();
     clearTimeout(apiTimer);
+    clearTimeout(stallTimer);
     stopPoll();
     try { if (playerReady) player.pauseVideo(); } catch (e) { /* player already gone */ }
     if (doc.getElementById('fatal')) return;
@@ -145,7 +148,8 @@
     var act = a.getAttribute('data-act'), arg = a.getAttribute('data-arg');
     var index = act === null ? 0 : sameAct(el, act, arg).indexOf(a);
     el.innerHTML = html;
-    var next = isSearch ? el.querySelector('#q') : act === null ? null : sameAct(el, act, arg)[index];
+    var next = isSearch ? el.querySelector('#q') : a.classList.contains('seek') ? el.querySelector('input.seek')
+      : act === null ? null : sameAct(el, act, arg)[index];
     if (!next) return;
     if (isSearch) next.value = value; // the user may have typed past what the core last saw
     next.focus({ preventScroll: true });
@@ -162,6 +166,120 @@
     el.scrollLeft += c.left - box.left - (box.width - c.width) / 2;
   }
 
+  // ---- what the host fills wherever it appears: clock, progress, pictures
+
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+
+  function each(root, selector, fn) { Array.prototype.forEach.call(root.querySelectorAll(selector), fn); }
+
+  function paintClocks(root) {
+    var now = new Date(), text = two(now.getHours()) + ':' + two(now.getMinutes());
+    each(root, '.clock', function (el) { el.textContent = text; });
+  }
+
+  var clockTimer = 0;
+  function tick() {
+    clearTimeout(clockTimer);
+    paintClocks(doc);
+    clockTimer = setTimeout(tick, 60020 - Date.now() % 60000); // just after the next minute
+  }
+
+  var place = null;    // the last `progress`: { at: 0..1000, now, length }
+  var held = null;     // the seek bar under a finger
+  var waiting = {};    // region id -> newest html, held back while its seek bar is under a finger
+
+  function paintProgress(root) {
+    if (!place) return;
+    each(root, '.t-now', function (el) { el.textContent = place.now; });
+    each(root, '.t-dur', function (el) { el.textContent = place.length; });
+    each(root, 'input.seek', function (el) { if (el !== held) el.value = place.at; });
+    if (!held) doc.documentElement.style.setProperty('--p', place.at / 1000);
+  }
+
+  var observers = {};  // one per region, dropped when the region is replaced
+  var pictures = {};   // url -> false when YouTube only has its grey placeholder, true once loaded
+
+  function showPicture(img) {
+    var url = img.getAttribute('data-src'), allowed = false;
+    try { allowed = new URL(url).origin === 'https://i.ytimg.com'; } catch (e) { /* not a URL */ }
+    function missing() { img.classList.add('is-missing'); }
+    if (!allowed || pictures[url] === false) { missing(); return; }
+    img.onerror = missing; // not remembered: it may only be the network
+    img.onload = function () {
+      pictures[url] = img.naturalWidth !== 120;
+      if (!pictures[url]) missing();
+    };
+    img.src = url;
+  }
+
+  function watchPictures(region) {
+    if (observers[region.id]) observers[region.id].disconnect();
+    delete observers[region.id];
+    var later = [];
+    each(region, 'img[data-src]', function (img) {
+      if (pictures[img.getAttribute('data-src')] === undefined) later.push(img);
+      else showPicture(img); // seen before: no flicker on a re-render
+    });
+    if (!later.length) return;
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        observer.unobserve(entry.target);
+        showPicture(entry.target);
+      });
+      // The margin only works from the box that scrolls, which is the region.
+    }, { root: getComputedStyle(region).position === 'static' ? null : region, rootMargin: '300px' });
+    later.forEach(function (img) { observer.observe(img); });
+    observers[region.id] = observer;
+  }
+
+  var toastTimer = 0;
+
+  function renderRegion(id, html) {
+    var el = byId(id);
+    if (held && el.contains(held)) { waiting[id] = html; return; }
+    delete waiting[id];
+    setHtml(el, html);
+    if (id === 'lyrics') return;
+    if (id === 'toast') {
+      // A timer, not only CSS: with reduced motion there is no animation to hide it.
+      clearTimeout(toastTimer);
+      if (html) toastTimer = setTimeout(function () { el.innerHTML = ''; }, 4000);
+    }
+    paintClocks(el);
+    paintProgress(el);
+    watchPictures(el);
+  }
+
+  function isSeekBar(n) { return n.tagName === 'INPUT' && n.classList.contains('seek'); }
+
+  function release() {
+    if (!held) return;
+    // Later: the bar's own `change` comes after the finger lifts.
+    setTimeout(function () {
+      held = null;
+      var next = waiting;
+      waiting = {};
+      Object.keys(next).forEach(function (id) { renderRegion(id, next[id]); });
+      paintProgress(doc);
+    }, 0);
+  }
+
+  doc.addEventListener('pointerdown', function (e) { if (isSeekBar(e.target)) held = e.target; });
+  ['pointerup', 'touchend', 'touchcancel'].forEach(function (name) { doc.addEventListener(name, release); });
+  // A touch that turns into a drag "cancels" the pointer while the finger is still down.
+  doc.addEventListener('pointercancel', function (e) { if (e.pointerType !== 'touch') release(); });
+  window.addEventListener('blur', release);
+
+  doc.addEventListener('input', function (e) {
+    if (isSeekBar(e.target)) doc.documentElement.style.setProperty('--p', e.target.value / 1000);
+  });
+  doc.addEventListener('change', function (e) {
+    if (!isSeekBar(e.target)) return;
+    if (place) place.at = e.target.value; // stay there until the core reports the new place
+    act('seekto', e.target.value);
+  });
+
   // Our own lyrics are on screen: YouTube's captions would show the same words underneath.
   var noCaptions = false;
   function dropCaptions() {
@@ -170,7 +288,8 @@
   }
 
   var COMMANDS = {
-    html: function (id, html) { setHtml(byId(id), html); },
+    html: renderRegion,
+    progress: function (at, now, length) { place = { at: at, now: now, length: length }; paintProgress(doc); },
     text: function (id, text) { byId(id).textContent = text; },
     captions: function (on) { noCaptions = on === '0'; dropCaptions(); },
     cls: function (id, name, on) { byId(id).classList.toggle(name, on === '1'); },
@@ -199,7 +318,9 @@
 
   var player = null, playerReady = false, apiState = 'none';
   var pending = null;          // { id, start, play } waiting for the player
-  var deadTimer = 0, blockedTimer = 0, apiTimer = 0, pollTimer = 0;
+  var deadTimer = 0, stallTimer = 0, apiTimer = 0, pollTimer = 0;
+  var videoId = '', videoStart = 0, loadedAt = 0, reloaded = false;
+  var loadedIds = {};          // every id asked for, to recognise late events of an earlier one
   var sawUnstarted = false;
   var generation = 0;          // callbacks of a discarded player are ignored
 
@@ -225,31 +346,58 @@
     doc.head.appendChild(script);
   }
 
-  function clearLoadTimers() {
-    clearTimeout(deadTimer);
-    clearTimeout(blockedTimer);
-  }
+  function clearLoadTimers() { clearTimeout(deadTimer); }
+
+  // YouTube gives no documented sign that an advert is running, so a slow start gets 25 s
+  // before the video counts as dead. A refused autoplay is reported at once by
+  // onAutoplayBlocked; where that stays silent, "still unstarted" after the 25 s means the same.
+  var START_LIMIT = 25000;
 
   function armLoadTimers() {
     clearLoadTimers();
     sawUnstarted = false;
     deadTimer = setTimeout(function () {
-      clearLoadTimers();
       if (!playerReady) dropPlayer(); // before send: the core answers with another load
-      // Seen "unstarted" late on a slow link: in a browser that is autoplay refused, not a dead video.
       send(!bridge && sawUnstarted ? 'blocked' : 'yterror\t0');
-    }, 12000);
-    if (bridge) return; // the app's WebView allows autoplay
-    blockedTimer = setTimeout(function () {
-      if (!sawUnstarted) return;
-      clearLoadTimers();
-      send('blocked');
-    }, 4000);
+    }, START_LIMIT);
+  }
+
+  // Buffering for 20 s: reload once at the same place, then give the video up.
+  function armStall() {
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(function () {
+      if (navigator.onLine === false) { armStall(); return; } // wait for the network
+      if (reloaded) { send('yterror\t0'); return; }
+      reloaded = true;
+      var at = player.getCurrentTime() || videoStart;
+      armLoadTimers(); // in case the reload never gets as far as buffering
+      player.loadVideoById({ videoId: videoId, startSeconds: at });
+    }, 20000);
+  }
+
+  // True when the player is still talking about a video loaded before the current one.
+  // getVideoUrl is the documented way to ask; when it names no id, the event passes.
+  function playingId() {
+    try {
+      var found = /[?&]v=([\w-]{11})/.exec(player.getVideoUrl());
+      return found ? found[1] : '';
+    } catch (e) { return ''; }
+  }
+
+  function stale() {
+    var id = playingId();
+    return id !== '' && id !== videoId && loadedIds[id] === true;
+  }
+
+  // "ended" or an error that names no video, right after a load, is the previous one's.
+  function leftover() {
+    return stale() || (playingId() === '' && Date.now() - loadedAt < 1000);
   }
 
   // A player that never became ready cannot be reused: the next load makes a new one.
   function dropPlayer() {
     generation++;
+    clearTimeout(stallTimer);
     try { player.destroy(); } catch (e) { /* half built */ }
     player = null;
     var old = doc.getElementById('player');
@@ -271,8 +419,14 @@
         onReady: function () { if (mine !== generation) return; playerReady = true; startPending(); },
         onStateChange: function (e) { if (mine === generation) onState(e); },
         onApiChange: function () { if (mine === generation) dropCaptions(); },
+        onAutoplayBlocked: function () {
+          if (mine !== generation || stale()) return;
+          clearLoadTimers();
+          send('blocked');
+        },
         onError: function (e) {
-          if (mine !== generation) return;
+          if (mine !== generation || leftover()) return;
+          clearTimeout(stallTimer);
           clearLoadTimers();
           stopPoll();
           send('yterror\t' + e.data);
@@ -293,6 +447,12 @@
     noCaptions = false;
     clearLoadTimers();
     stopPoll();
+    clearTimeout(stallTimer);
+    videoId = id;
+    videoStart = start;
+    loadedAt = Date.now();
+    loadedIds[id] = true;
+    reloaded = false;
     pending = { id: id, start: start, play: true };
     ensureApi(); // in app mode the first load comes without any tap
     if (playerReady) startPending();
@@ -301,7 +461,7 @@
   }
 
   function playPause(play) {
-    if (!play) clearLoadTimers();
+    if (!play) { clearLoadTimers(); clearTimeout(stallTimer); }
     if (pending) pending.play = play;
     else if (playerReady) { if (play) player.playVideo(); else player.pauseVideo(); }
   }
@@ -315,6 +475,9 @@
 
   function onState(e) {
     var code = e.data;
+    if (code === 0 ? leftover() : stale()) return;
+    clearTimeout(stallTimer);
+    if (code === 3) armStall();
     if (code === -1 || code === 5) sawUnstarted = true;
     else clearLoadTimers();
     if (code === 1) { startPoll(); keepAwake(); dropCaptions(); } else stopPoll();
@@ -324,6 +487,7 @@
   function startPoll() {
     stopPoll();
     pollTimer = setInterval(function () {
+      if (stale()) return;
       var at = player.getCurrentTime(), length = player.getDuration();
       if (isFinite(at)) send('time\t' + Math.round(at * 1000) + '\t' + Math.round((length || 0) * 1000));
     }, 200);
@@ -379,7 +543,9 @@
   // Android's Back key: true means the app used it.
   window.mymtvBack = function () {
     var c = doc.body.classList;
-    if (dead || !(c.contains('is-guide') || c.contains('is-controls') || c.contains('is-driving'))) return false;
+    // Never while driving: Back then leaves the app.
+    var open = ['is-guide', 'is-controls', 'is-sheet', 'is-audio'].some(function (name) { return c.contains(name); });
+    if (dead || !open || c.contains('is-driving')) return false;
     send('act\tback\t');
     return true;
   };
@@ -393,7 +559,11 @@
   window.addEventListener('online', function () { send('online\t1'); });
   window.addEventListener('offline', function () { send('online\t0'); });
   // Playback is never stopped when hidden; only the wake lock needs asking for again.
-  doc.addEventListener('visibilitychange', function () { if (pollTimer) keepAwake(); });
+  doc.addEventListener('visibilitychange', function () {
+    if (pollTimer) keepAwake();
+    release();
+    tick(); // timers sleep in the background
+  });
 
   // ---------------------------------------------------------------- input
 
@@ -416,10 +586,11 @@
     var fatalBox = doc.getElementById('fatal'), boot = doc.getElementById('boot'), c = doc.body.classList;
     if (fatalBox) return fatalBox;
     if (boot && shown(boot)) return boot;
-    if (c.contains('is-driving')) return doc.getElementById('cover');
-    if (c.contains('is-guide')) return doc.body;
-    if (c.contains('is-controls') || c.contains('is-paused')) return doc.getElementById('osd');
-    return null;
+    if (c.contains('is-driving')) return null;
+    if (c.contains('is-sheet')) return doc.getElementById('sheet');
+    // Hidden controls are skipped by `shown`, so the whole page can be searched.
+    var open = ['is-guide', 'is-audio', 'is-controls', 'is-paused'].some(function (name) { return c.contains(name); });
+    return open ? doc.body : null;
   }
 
   function moveFocus(panel, key) {
@@ -447,6 +618,14 @@
     send('act\twake\t'); // the buttons must not fade away under a remote control
   }
 
+  // Left and right on a focused seek bar: 2% a press.
+  function nudge(bar, by) {
+    bar.value = Number(bar.value) + by;
+    bar.dispatchEvent(new Event('input', { bubbles: true }));
+    bar.dispatchEvent(new Event('change', { bubbles: true }));
+    send('act\twake\t');
+  }
+
   var KEYS = { k: 'toggle', ' ': 'toggle', arrowleft: 'prev', arrowright: 'next', g: 'guide', escape: 'back', l: 'lyricscycle' };
 
   doc.addEventListener('keydown', function (e) {
@@ -454,9 +633,14 @@
     var t = e.target, key = e.key.toLowerCase();
     var arrow = key.indexOf('arrow') === 0;
     var panel = arrow || key === 'enter' ? openPanel() : null;
-    if (e.repeat && !(arrow && panel)) return;
+    if (e.repeat && !(arrow && (panel || isSeekBar(t)))) return;
     var typing = t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable ||
-      (t.tagName === 'INPUT' && !/^(button|submit|checkbox|radio)$/.test(t.type));
+      (t.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|range)$/.test(t.type));
+    if (isSeekBar(t) && shown(t) && (key === 'arrowleft' || key === 'arrowright')) {
+      e.preventDefault();
+      nudge(t, key === 'arrowleft' ? -20 : 20);
+      return;
+    }
     // Up and down leave the search box; left and right move its cursor.
     if (typing && key !== 'escape' && !(panel && (key === 'arrowup' || key === 'arrowdown'))) return;
     if (arrow && panel) { e.preventDefault(); moveFocus(panel, key); return; }
@@ -542,8 +726,6 @@
     return 'boot\t' + lines.join('\n');
   }
 
-  function two(n) { return (n < 10 ? '0' : '') + n; }
-
   function deviceKind() {
     if (!bridge) return 'web';
     try { return bridge.kind() === 'car' ? 'car' : 'phone'; } catch (e) { return 'phone'; }
@@ -551,7 +733,9 @@
 
   function start() {
     progress('Starting...');
-    loadCore().then(function (loaded) {
+    tick();
+    // Inside a promise, so a WebView without WebAssembly gets the message instead of a stuck start screen.
+    Promise.resolve().then(loadCore).then(function (loaded) {
       core = loaded;
       var now = new Date();
       var cfg = [two(now.getMonth() + 1) + '-' + two(now.getDate()), now.getFullYear(),
