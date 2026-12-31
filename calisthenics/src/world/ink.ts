@@ -86,7 +86,8 @@ void main(){
     vec3 ln = mix(skinDusk(c), inkCol, .35);
     col = mix(col, ln, stroke(vec2(ax, p.y), vec2(1.1, collar.x - 3.4), vec2(8.2, collar.x - 1.6), .05, .02)); col = mix(col, ln, stroke(vec2(ax, p.y), vec2(1.0, collar.x - 2.8), vec2(3.6, collar.x + 3.5), .05, .012));
   }
-  col = finish(col, n, (vD.z > 5. && p.y > chin.x + 1. ? .0 : 1.), .80);
+  float pit = smoothstep(6., 10., length(vec2(ax - collar.w, p.y - collar.z + 9.)));   // the hollow under a raised arm is in shadow, not at an edge
+  col = finish(col, n, (vD.z > 5. && p.y > chin.x + 1. ? .0 : pit), .80);
 ${TAIL}`
 const CLOTH = /* glsl */`${LIGHT}${VEST}
 void main(){
@@ -100,12 +101,13 @@ void main(){
   s = min(abs(ax - 5.2 - .010 * (vD.y - collar.z) * (vD.y - collar.z)), abs(vD.x + .0) + step(vD.z, 0.) * 9.); s = min(s, abs(vD.y - collar.z + 9. - ax * .5) + step(vD.z, 0.) * 9.); if (vD.z < 0.) s = min(s, abs(vD.y - collar.z + 6. + ax * .35));
 #endif
 #ifdef PANTS
-  float leg = vD.y; s = min(abs(leg + 112. + 1.2 * cos(vD.x)), abs(leg + 124. + 1.2 * cos(vD.x))); s = min(s, abs(leg + 118.) + step(vD.z, 1.) * 9.); if (ax > 11.5 && abs(vD.z + .8) < .55) c = accent * .5; s = min(s, ax > 11.5 ? abs(abs(vD.z + .8) - .8) : 9.);
+  float leg = vD.y; s = min(abs(leg + 112. + 1.2 * cos(vD.x)), abs(leg + 124. + 1.2 * cos(vD.x))); s = min(s, abs(leg + 118.) + step(vD.z, 1.) * 9.); if (leg < -92. && ax > 11.5 && abs(vD.z + .8) < .55) c = accent * .5; s = min(s, ax > 11.5 ? abs(abs(vD.z + .8) - .8) : 9.);
 #endif
   c = mix(c, base * .28, 1. - smoothstep(.16, .30, s));
   float lit = dot(n, key), l = lit + .05 * sin(vD.y * .17 - vD.x * .10);   // long, slow folds: the edge of the shadow bends, it never ripples
   vec3 col = mix(mix(c * shade * .9, shade * .10, .35), c * sun, band(l, .16)); col += (c * .7 + .03) * band(lit, .74) * sun.r;
-  col = finish(col, n, 1., .80);
+  float edgeK = smoothstep(9., 17., abs(vD.y + 83.));   // the seat folds with every kick: no edge light in those folds, on trousers or shirt
+  col = finish(col, n, edgeK, .80);
 ${TAIL}`
 const HAIR = /* glsl */`${LIGHT}
 void main(){

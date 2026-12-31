@@ -17,6 +17,7 @@ export interface Arm {
   /** turn of the forearm: 0 is thumb up, 90 is palm down, -90 is palm up */ roll: number; /** wrist towards the palm */ flex: number; /** wrist towards the little finger */ dev: number
   hand: Hand
   /** put the wrist here in the world, by this much: for a fist that has to land */ reach?: [V3, number]
+  /** put the wrist here from the point of the chin, as the head is turned, in leg lengths, by this much: a guard that stays at the face however far the chest turns away. Last: how far the elbow stands out from the ribs, .35 unless said */ chin?: [V3, number, number?]
 }
 /** `to` is the ankle, in leg lengths from the middle of the floor. */
 export interface Leg { to: V3; pole: V3; foot: Q4; toe: Q4 }
@@ -50,7 +51,8 @@ export const mixHand = (a: Hand, b: Hand, k: number): Hand => (k <= 0 || a === b
 export const gripped = (g: number): Hand => (g > .5 ? mixHand(HANDS.guard, HANDS.fist, (g - .5) * 2) : mixHand(HANDS.open, HANDS.guard, g * 2))
 const mixArm = (a: Arm, b: Arm, k: number): Arm => {
   const reach = a.reach || b.reach ? [vec(a.reach?.[0] ?? b.reach![0], b.reach?.[0] ?? a.reach![0], k), lerp(a.reach?.[1] ?? 0, b.reach?.[1] ?? 0, k)] as [V3, number] : undefined
-  return { clav: slerp(a.clav, b.clav, k), up: swing(a.up, b.up, k), fore: swing(a.fore, b.fore, k), pole: swing(a.pole, b.pole, k), roll: lerp(a.roll, b.roll, k), flex: lerp(a.flex, b.flex, k), dev: lerp(a.dev, b.dev, k), hand: mixHand(a.hand, b.hand, k), ...(reach ? { reach } : {}) }
+  const chin = a.chin || b.chin ? [vec(a.chin?.[0] ?? b.chin![0], b.chin?.[0] ?? a.chin![0], k), lerp(a.chin?.[1] ?? 0, b.chin?.[1] ?? 0, k), lerp(a.chin?.[2] ?? .35, b.chin?.[2] ?? .35, k)] as NonNullable<Arm['chin']> : undefined
+  return { clav: slerp(a.clav, b.clav, k), up: swing(a.up, b.up, k), fore: swing(a.fore, b.fore, k), pole: swing(a.pole, b.pole, k), roll: lerp(a.roll, b.roll, k), flex: lerp(a.flex, b.flex, k), dev: lerp(a.dev, b.dev, k), hand: mixHand(a.hand, b.hand, k), ...(reach ? { reach } : {}), ...(chin ? { chin } : {}) }
 }
 export function mixBones(a: Bones, b: Bones, k: number): Bones {
   if (k <= 0) return a; if (k >= 1) return b
@@ -60,7 +62,7 @@ export function mixBones(a: Bones, b: Bones, k: number): Bones {
 /** The same thing done by the other side. */
 export function swapBones(b: Bones): Bones {
   const v = (a: V3): V3 => [-a[0], a[1], a[2]], q = (a: Q4): Q4 => [a[0], -a[1], -a[2], a[3]]
-  const arm = (a: Arm): Arm => ({ ...a, clav: q(a.clav), up: v(a.up), fore: v(a.fore), pole: v(a.pole), ...(a.reach ? { reach: [v(a.reach[0]), a.reach[1]] as [V3, number] } : {}) }), leg = (l: Leg): Leg => ({ to: v(l.to), pole: v(l.pole), foot: q(l.foot), toe: q(l.toe) })
+  const arm = (a: Arm): Arm => ({ ...a, clav: q(a.clav), up: v(a.up), fore: v(a.fore), pole: v(a.pole), ...(a.reach ? { reach: [v(a.reach[0]), a.reach[1]] as [V3, number] } : {}), ...(a.chin ? { chin: [v(a.chin[0]), a.chin[1], a.chin[2]] as NonNullable<Arm['chin']> } : {}) }), leg = (l: Leg): Leg => ({ to: v(l.to), pole: v(l.pole), foot: q(l.foot), toe: q(l.toe) })
   return { at: v(b.at), spine: b.spine.map(q), arms: [arm(b.arms[1]), arm(b.arms[0])], legs: [leg(b.legs[1]), leg(b.legs[0])] }
 }
 
@@ -86,6 +88,11 @@ export function setBones(b: Body, p: Bones, f: Frame) {
     const A = p.arms[i]!, m = i ? -1 : 1, r = (n: string) => rest(n + s), u0 = r('fore').clone().sub(r('arm')), w0 = r('hand').clone().sub(r('fore')), la = u0.length(), lb = w0.length()
     put('clav' + s, on('clav' + s, 'chest'), chest.clone().multiply(Q(A.clav))); const sh = on('arm' + s, 'clav' + s)
     let up = V(A.up).applyQuaternion(chest).normalize(), fore = V(A.fore).applyQuaternion(chest).normalize(), side = square(V(A.pole).applyQuaternion(chest), up)
+    if (A.chin && A.chin[1] > 0) {   // elbow under the fist, a little out: the way an arm hangs when the hand is held up
+      const head = f.rot[id('head')]!, at = b.tip['chin']!.clone().sub(rest('head')).add(V(A.chin[0]).multiplyScalar(L)).applyQuaternion(head).add(f.pos[id('head')]!), now = sh.clone().addScaledVector(up, la).addScaledVector(fore, lb)
+      const t = reachFor(sh, now.lerp(at, A.chin[1]), la, lb, side.clone().lerp(new Vector3(m * (A.chin[2] ?? .35), -1, -.1 + ((A.chin[2] ?? .35) - .35) * .5).applyQuaternion(chest).normalize(), A.chin[1]))
+      up = t.mid.clone().sub(sh).normalize(); fore = t.end.clone().sub(t.mid).normalize(); side = square(t.side, up)
+    }
     if (A.reach && A.reach[1] > 0) {
       const now = sh.clone().addScaledVector(up, la).addScaledVector(fore, lb), t = reachFor(sh, now.lerp(V(A.reach[0]), A.reach[1]), la, lb, side)
       up = t.mid.clone().sub(sh).normalize(); fore = t.end.clone().sub(t.mid).normalize(); side = square(t.side, up)

@@ -42,6 +42,7 @@ People will copy the wrist with real punches. It is never bent at contact in eit
 4. Set the timing with the table below.
 5. For combinations, kicks, stances, two against one, and how a scene is built use [references/in-the-films.md](references/in-the-films.md). For other styles and what each Keeper could fight like use [references/martial-arts.md](references/martial-arts.md).
 6. For the one who is hit use [references/hits.md](references/hits.md). For every face use [references/faces.md](references/faces.md).
+   To choose shots, pauses and what to hide, in a fight or a story, use [references/directing.md](references/directing.md).
 7. Run the gate. Stills go to the owner before any video.
 
 Do guard, jab, cross and one kick through the whole gate before converting any other move.

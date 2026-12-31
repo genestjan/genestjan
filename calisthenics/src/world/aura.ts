@@ -39,7 +39,7 @@ export class Aura {
     r.setRenderTarget(this.mask); r.render(scene, cam); scene.overrideMaterial = null; scene.background = bg; scene.children.forEach((c, i) => { c.visible = keep[i]! })
     this.feed.uniforms['t']!.value = this.show.uniforms['t']!.value = time; this.feed.uniforms['k']!.value = this.power; this.show.uniforms['k']!.value = Math.min(1, this.power * 1.5)
     if (this.fresh) { r.setRenderTarget(this.a); r.clear() }
-    for (let i = this.fresh ? 7 : 1; i > 0; i--) { this.feed.uniforms['last']!.value = this.a.texture; r.setRenderTarget(this.b); r.render(this.scene, this.cam); [this.a, this.b] = [this.b, this.a] }
+    for (let i = this.fresh ? 12 : 1; i > 0; i--) { this.feed.uniforms['last']!.value = this.a.texture; r.setRenderTarget(this.b); r.render(this.scene, this.cam); [this.a, this.b] = [this.b, this.a] }
     this.fresh = false; this.show.uniforms['v']!.value = this.a.texture; r.setRenderTarget(was); r.autoClear = clear
   }
   private fresh = true

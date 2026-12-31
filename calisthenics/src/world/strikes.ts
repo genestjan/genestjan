@@ -16,8 +16,8 @@ export function keysOf(id: Strike, other = false): Key[] {
   cache.set(k, list); return list
 }
 export const pose = (id: Strike, name: string, other = false): Pose => { const k = keysOf(id, other).find(x => x.name === name); if (!k) throw new Error(`${id} has no pose "${name}"`); return { bones: k.bones } }
-/** The bone that lands the blow. */
-export const limb = (id: Strike, other = false) => { const l = data[id].limb; return other ? l.slice(0, -1) + (l.endsWith('L') ? 'R' : 'L') : l }
+/** The bone that lands the blow; the head for a dodge. */
+export const limb = (id: Strike, other = false) => { const l = data[id].limb; return other && l !== 'head' ? l.slice(0, -1) + (l.endsWith('L') ? 'R' : 'L') : l }
 
 /** [seconds the drawing stands, pose, how far on towards the next pose]. A list of drawings, as an animator's timing sheet has it: nothing in between is ever made up by the clock. */
 export type Sheet = [number, string, number?][]
@@ -27,6 +27,17 @@ export const SHEETS: Record<Strike, Sheet> = {
   cross: [[.10, 'step'], [.10, 'load'], [.133, 'launch'], [.033, 'go'], [.033, 'near'], [.34, 'contact'], [.10, 'contact', .5], [.133, 'back'], [.10, 'after'], [.10, 'home1'], [.10, 'home2'], [.10, 'home']],
   round: [[.10, 'step'], [.10, 'push'], [.067, 'lift'], [.167, 'knee'], [.033, 'turn'], [.32, 'contact'], [.10, 'sink'], [.133, 'fold'], [.10, 'down'], [.10, 'land'], [.10, 'home1'], [.10, 'home2'], [.10, 'home']],
   front: [[.10, 'step'], [.133, 'push'], [.20, 'knee'], [.033, 'out'], [.32, 'contact'], [.10, 'sink'], [.133, 'fold'], [.10, 'down'], [.10, 'land'], [.133, 'home1'], [.10, 'home2'], [.10, 'home']],
+  hook: [[.10, 'load'], [.10, 'launch'], [.033, 'go'], [.033, 'near'], [.32, 'contact'], [.067, 'through'], [.10, 'back'], [.10, 'after'], [.10, 'home2'], [.10, 'home']],
+  rear_hook: [[.133, 'load'], [.10, 'launch'], [.033, 'go'], [.033, 'near'], [.34, 'contact'], [.10, 'contact', .5], [.10, 'back'], [.067, 'return'], [.10, 'after'], [.10, 'home1'], [.10, 'home2'], [.10, 'home']],
+  upper: [[.133, 'load'], [.067, 'launch'], [.033, 'go'], [.033, 'near'], [.32, 'contact'], [.10, 'contact', .5], [.10, 'back'], [.10, 'after'], [.10, 'home2'], [.10, 'home']],
+  rear_upper: [[.133, 'load'], [.067, 'launch'], [.033, 'go'], [.033, 'near'], [.34, 'contact'], [.10, 'contact', .5], [.10, 'back'], [.10, 'after'], [.10, 'home1'], [.10, 'home2'], [.10, 'home']],
+  body_jab: [[.10, 'load'], [.067, 'launch'], [.033, 'go'], [.033, 'near'], [.30, 'contact'], [.067, 'contact', .5], [.10, 'back'], [.10, 'after'], [.10, 'home1'], [.10, 'home2'], [.10, 'home']],
+  body_cross: [[.10, 'load'], [.10, 'launch'], [.033, 'go'], [.067, 'near'], [.34, 'contact'], [.10, 'contact', .5], [.133, 'back'], [.10, 'after'], [.10, 'home1'], [.10, 'home2'], [.10, 'home']],
+  slip: [[.067, 'start'], [.067, 'down'], [.30, 'deep'], [.10, 'up'], [.10, 'home2'], [.10, 'home']],
+  slip_back: [[.067, 'start'], [.067, 'down'], [.30, 'deep'], [.10, 'up'], [.10, 'home2'], [.10, 'home']],
+  duck: [[.067, 'start'], [.10, 'down'], [.30, 'deep'], [.133, 'up'], [.10, 'home2'], [.10, 'home']],
+  /** the finishing blow: for the screen, not for copying */ heavy: [[.45, 'coil'], [.067, 'go'], [.40, 'contact'], [.50, 'deep'], [.133, 'back'], [.10, 'home1'], [.10, 'home2'], [.10, 'home']],
+  duck_back: [[.067, 'start'], [.10, 'down'], [.30, 'deep'], [.133, 'up'], [.10, 'home2'], [.10, 'home']],
 }
 export const lasts = (s: Sheet) => s.reduce((a, [d]) => a + d, 0)
 /** The jab runs straight into the cross: the front hand comes home while the back hand loads. */

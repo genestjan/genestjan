@@ -11,13 +11,14 @@ export class Projector {
   call(): Promise<void> { return this.calling ??= Promise.all([meetPim(this.base), meetDado(this.base), this.theatre.meet('slab')]).then(([pim, dado]) => { this.cast = { pim, dado }; pim.group.visible = dado.group.visible = false; this.theatre.scene.add(pim.group, dado.group) }).catch(e => { this.calling = null; throw e }) }
   /** True when everybody in this picture is here. */
   can(name: string) { const p = PANELS[name]; return !!p && (isPainting(p) || (!!this.cast || !p.who?.some(w => w === 'pim' || w === 'dado')) && (!!this.theatre.foe || !p.who?.includes('slab'))) }
-  /** One frame on the stage itself. `t`: seconds since it came into view. `warm`: frames run in first, because fire needs a moment to grow. */
+  /** One frame on the stage itself. `t`: seconds since it came into view. `warm`: moments that pass unseen first, so that cloth hangs as it would. The fire grows by itself after a cut. */
   show(name: string, t: number, dt: number, warm = 14) {
     const p = PANELS[name]; if (!p || isPainting(p)) return
     const T = this.theatre, fresh = this.now !== name, here = (n: 'hero' | 'pim' | 'dado' | 'slab') => !!p.who?.includes(n)
     if (fresh) { this.now = name; T.props.clear(); let s = this.sets.get(name); if (!s && p.set) this.sets.set(name, s = p.set()); if (s) T.props.add(s) }
-    const frame = (k: number, d: number) => { T.quiet(); T.outside(!!p.sky); this.home(); T.hero.group.visible = here('hero'); if (T.foe) T.foe.group.visible = here('slab'); if (this.cast) { this.cast.pim.group.visible = here('pim'); this.cast.dado.group.visible = here('dado') } const side = p.run(T, k, this.cast!); T.draw(d, side) }
-    if (fresh) for (let k = here('hero') || here('slab') ? warm : 1; k > 0; k--) frame(Math.max(0, t - k / 24), 1 / 24)
+    const frame = (k: number, d: number, seen = true) => { T.quiet(); T.outside(!!p.sky); this.home(); T.hero.group.visible = here('hero'); if (T.foe) T.foe.group.visible = here('slab'); if (this.cast) { this.cast.pim.group.visible = here('pim'); this.cast.dado.group.visible = here('dado') } const side = p.run(T, k, this.cast!); T.draw(d, side, seen) }
+    if (fresh) for (let k = here('hero') || here('slab') ? warm : 1; k > 0; k--) frame(Math.max(0, t - k / 24), 1 / 24, false)
+    if (fresh) T.cut()
     frame(t, dt)
   }
   /** One frame of a picture onto its own canvas. */
