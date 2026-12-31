@@ -252,9 +252,9 @@ export default function SessionScreen() {
       <button class="btn" onClick={() => send('Back')} disabled={s.index === 0}><Icon name="back" />Back</button>
       {tabata || waiting ? <span /> : <button class="btn" onClick={pause}><Icon name={paused ? 'play' : 'pause'} fill={paused} />{paused ? 'Resume' : 'Pause'}</button>}
       {dock.label === 'Skip' ? <span /> : <button class="btn" onClick={tap(() => send('Skip'))}><Icon name="next" />Skip</button>}
-      {media ? <button class="btn" aria-pressed={watching} onClick={toggleVideo}><Icon name="video" />Video</button> : <span />}
       <button class="btn" disabled={!canSwap} onClick={() => open('swap')}><Icon name="swap" />Swap</button>
       <button class="btn" disabled={!last} onClick={() => open('last')}>Edit last set</button>
+      {media ? <button class="btn" aria-pressed={watching} onClick={toggleVideo}><Icon name="video" />Video</button> : <span />}
     </div>
     <div class="dock"><button class="btn main big" disabled={dock.off} onClick={dock.run}>{dock.label}</button></div>
     {sheet === 'end' && <Sheet title="End this workout?" onClose={() => setSheet(null)}><p>The sets you finished are already saved.</p><button class="btn main big" onClick={() => leave('Stopped')}>End workout</button></Sheet>}

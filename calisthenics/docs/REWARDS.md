@@ -77,7 +77,7 @@ Secret, goal 1, named only once earned: `perfect-day` (all three daily quests), 
 
 One-off medals, goal 1: `first-bridge`, `first-dive-bomber`, `first-planche`, `one-arm` (one counting rep of full bridge,
 dive bomber push-up, tuck planche, one-arm push-up) and `iron-table`, `levitator`, `upside-down`, `pistol`, `dragon`,
-`steel-lever`, `iron-arm`, `sky-press` (reverse tabletop, L-sit, wall handstand, pistol squat, free handstand, elbow lever,
+`steel-lever`, `iron-arm`, `sky-press` (reverse tabletop, L-sit, wall handstand, pistol squat, free handstand, tuck planche,
 one-arm push-up, wall handstand push-up mastered by logs).
 
 ## 7. Trial

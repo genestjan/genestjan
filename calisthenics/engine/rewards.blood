@@ -597,7 +597,7 @@ pub fn board(req: BoardReq) -> Board fails { Fault } {
         }
         medals.push(m)
     }
-    let skills = [["iron-table", "reverse-tabletop"], ["levitator", "l-sit"], ["upside-down", "wall-handstand"], ["pistol", "pistol-squat"], ["dragon", "handstand"], ["steel-lever", "elbow-lever"], ["iron-arm", "one-arm-push-up"], ["sky-press", "wall-handstand-push-up"]]
+    let skills = [["iron-table", "reverse-tabletop"], ["levitator", "l-sit"], ["upside-down", "wall-handstand"], ["pistol", "pistol-squat"], ["dragon", "handstand"], ["steel-lever", "tuck-planche"], ["iron-arm", "one-arm-push-up"], ["sky-press", "wall-handstand-push-up"]]
     for i in 0..skills.len() {
         let m = medal(skills[i][0], [1])
         if index.lookup(skills[i][1]) is .Some(n) && found[n].mastered && found[n].day <= today {
