@@ -1,0 +1,7 @@
+bin/
+obj/
+publish/
+output/
+shots/
+node_modules/
+MicrosoftEdgeWebview2Setup.exe
