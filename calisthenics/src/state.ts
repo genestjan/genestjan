@@ -1,14 +1,14 @@
 import { useEffect, useReducer } from 'preact/hooks'
-import type { BackupData, CheckIn, Day, Effect, NodeState, Op, Ops, Override, Program, SessionEvent, SetLog, Settings } from './contract.ts'
+import type { BackupData, Breath, CheckIn, Day, Effect, NodeState, Op, Ops, Override, Program, SessionEvent, SetLog, Settings, Story } from './contract.ts'
 import { createEngine, type Engine } from './engine/client.ts'
 import { NODES } from './content.ts'
 import * as db from './storage/db.ts'
 import { go } from './router.ts'
 import { forgetAll } from './screens/builder/keep.ts'
 
-export const defaults: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, onboardedAt: 0, safetyAcceptedAt: 0, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '' }
+export const defaults: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, onboardedAt: 0, safetyAcceptedAt: 0, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '', music: 60, effects: 80, look: null, relic: '', freed: [] }
 interface State extends Omit<BackupData, 'settings'> { settings: Settings; live: db.Live | null; problem: string | null; loads: number }
-export const state: State = { settings: defaults, sets: [], sessions: [], routines: [], favourites: [], overrides: [], checkins: [], live: null, problem: null, loads: 0 }
+export const state: State = { settings: defaults, sets: [], sessions: [], routines: [], favourites: [], overrides: [], checkins: [], breaths: [], live: null, problem: null, loads: 0 }
 
 let engine: Engine
 export const ask = <O extends Op>(op: O, data: Ops[O][0]): Ops[O][1] => engine.call(op, data)
@@ -86,6 +86,7 @@ export const toggleFavourite = (id: string) => state.favourites.some(f => f.id =
 export const setOverrides = (rows: Override[]) => save(db.put('overrides', ...rows), () => { for (const r of rows) state.overrides = upsert(state.overrides, r, 'exerciseId') })
 export const removeOverride = (id: string) => save(db.remove('overrides', id), () => { state.overrides = state.overrides.filter(o => o.exerciseId !== id) })
 export const saveCheckIn = (row: CheckIn) => save(db.put('checkins', { ill: false, ...row }), () => { state.checkins = upsert(state.checkins, { ill: false, ...row }, 'day') })
+export const saveBreath = (row: Breath) => save(db.put('breaths', row), () => { state.breaths = upsert(state.breaths, row, 'id') })
 export const saveRoutine = (row: Program) => save(db.put('routines', row), () => { state.routines = upsert(state.routines, row, 'id') })
 export const deleteRoutine = (id: string) => save(db.remove('routines', id), () => { state.routines = state.routines.filter(r => r.id !== id) })
 /** False, with nothing changed, if the save fails or a workout is running, here or in another tab. */
@@ -96,9 +97,19 @@ export async function restore(d: BackupData): Promise<boolean> {
   return done
 }
 export async function eraseAll(): Promise<boolean> {
-  const done = await save(db.wipe(), () => { hadSettings = false; Object.assign(state, { settings: defaults, sets: [], sessions: [], routines: [], favourites: [], overrides: [], checkins: [], live: null }) })
+  const done = await save(db.wipe(), () => { hadSettings = false; Object.assign(state, { settings: defaults, sets: [], sessions: [], routines: [], favourites: [], overrides: [], checkins: [], breaths: [], live: null }) })
   if (done) tell('replaced')
   return done
+}
+
+/** Where the season stands. A Keeper that has fallen is kept, with its day, the moment it is seen to fall. */
+export function storyNow(today = dayOf()): Story {
+  return cached(`story ${today}`, () => ask('story.board', { nodes: NODES, logs: state.sets, checkins: state.checkins, breaths: state.breaths, freed: state.settings.freed, read: state.settings.scenesRead, today }))
+}
+/** Called when a workout ends, before anything about the Keeper is shown. */
+export function keepFreed(): Promise<boolean> {
+  const freed = storyNow().freed.map(f => f.day)
+  return freed.length > state.settings.freed.length ? setSettings({ freed }) : Promise.resolve(true)
 }
 
 export const treeStates = (): Map<string, NodeState> => cached('tree', () => new Map(ask('tree.states', { nodes: NODES, logs: state.sets, overrides: state.overrides }).states.map(s => [s.id, s])))

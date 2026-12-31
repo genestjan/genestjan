@@ -2,16 +2,10 @@
  * The player's character: one free human mesh (MakeHuman, CC0) bent into any build and face on the phone itself.
  * Shapes are added up once when the look changes, so moving costs nothing extra. Files come from art/avatar/pack.py.
  */
+import type { Look } from '../contract.ts'
 import { BufferAttribute, BufferGeometry, Matrix4, Quaternion, Vector3 } from 'three'
 
-export interface Look {
-  /** 0 is the first body frame, 1 the second */ frame: number
-  /** -1 to 1 */ muscle: number; weight: number; height: number
-  /** how much of three face types, any amounts */ face: [number, number, number]
-  /** -1 to 1 each, by the name of a shape pair in the pack */ sliders: Record<string, number>
-  skin: string; hair: string; hairColour: string; eyes: string; top: string; trousers: string; trim: string
-  /** the drawn face, 1 is normal: eye size, how sharp the eyes are, brow weight */ drawn: { size: number; sharp: number; brow: number }
-}
+export type { Look }
 export const LOOK: Look = { frame: 1, muscle: .15, weight: -.45, height: .35, face: [1, .6, 1], sliders: { 'nose-wide': -.8, 'nose-long': -.4, 'jaw-wide': -.7, 'mouth-wide': -.4, 'face-full': -.35, neck: -.55, shoulders: -.6, 'head-invertedtriangular': .35 }, skin: '#e2b08c', hair: 'tousled', hairColour: '#1b1a2e', eyes: '#58d8ff', top: '#1a1c2b', trousers: '#23263a', trim: '#46d7ff', drawn: { size: 1.42, sharp: 1, brow: 1 } }
 
 const ease = (t: number) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x) }

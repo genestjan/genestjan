@@ -4,7 +4,7 @@ import type { BackupData, Settings } from '../../src/contract.ts'
 import { aSet, looksRight, openApp, saved } from './helpers.ts'
 
 const now = new Date('2026-12-30T10:00:00')
-const STORES = ['settings', 'sets', 'sessions', 'routines', 'favourites', 'overrides', 'checkins'] as const
+const STORES = ['settings', 'sets', 'sessions', 'routines', 'favourites', 'overrides', 'checkins', 'breaths'] as const
 const everything = async (page: Page) => Object.fromEntries(await Promise.all(STORES.map(async s => [s, await saved(page, s)])))
 
 const data = (): Omit<BackupData, 'settings'> => ({
@@ -17,6 +17,7 @@ const data = (): Omit<BackupData, 'settings'> => ({
   favourites: [{ id: 'push-up', atMs: 5 }],
   overrides: [{ exerciseId: 'squat', state: 'Mastered', atMs: 6, reason: 'User' }],
   checkins: [{ day: '2026-12-29', sleep: 4, soreness: 2, energy: 3, ill: false }],
+  breaths: [{ id: 'b1', day: '2026-12-29', atMs: 1_798_502_400_000, pattern: 'box', seconds: 120 }],
 })
 const asFile = (name: string, body: string | Buffer) => ({ name, mimeType: 'application/json', buffer: Buffer.from(body) })
 const fileWith = (d: Partial<BackupData>, more: object = {}) => JSON.stringify({ app: 'calisthenics', schemaVersion: 1, exportedAt: 1_800_000_000_000, data: { settings: [], sets: [], sessions: [], routines: [], favourites: [], overrides: [], checkins: [], ...d }, ...more })

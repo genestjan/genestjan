@@ -14,6 +14,6 @@ export const history = count => Array.from({ length: count }, (_, i) => {
 })
 export const backup = (sets, extra = {}) => ({
   app: 'calisthenics', schemaVersion: 1, exportedAt: 1_800_000_000_000,
-  data: { settings: [], sets, sessions: [], routines: [], favourites: [], overrides: [], checkins: [], ...extra },
+  data: { settings: [], sets, sessions: [], routines: [], favourites: [], overrides: [], checkins: [], breaths: [], ...extra },
 })
 export const stateOf = (states, id) => states.find(s => s.id === id)

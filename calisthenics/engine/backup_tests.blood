@@ -94,3 +94,40 @@ test "a routine a workout cannot be planned from is refused" {
     // a day with no blocks yet is kept
     assert changed("\"blocks\":[${block}]", "\"blocks\":[]") == "accepted"
 }
+
+const LOOK_SAMPLE: str = r##"{"frame":1,"muscle":0.15,"weight":-0.45,"height":0.35,"face":[1,0.6,1],"sliders":{"nose-wide":-0.8,"neck":-0.55},"skin":"#e2b08c","hair":"tousled","hairColour":"#1b1a2e","eyes":"#58d8ff","top":"#1a1c2b","trousers":"#23263a","trim":"#46d7ff","drawn":{"size":1.42,"sharp":1,"brow":1}}"##
+
+/// The version 1 sample with more settings, and with breathing.
+priv fn story_sample() -> str {
+    V1_SAMPLE.replace("\"safetyAcceptedAt\":2", "\"safetyAcceptedAt\":2,\"music\":0,\"relic\":\"docker-guards\",\"freed\":[\"2026-03-02\"],\"look\":$LOOK_SAMPLE").replace("\"checkins\":[", "\"breaths\":[{\"id\":\"b\",\"day\":\"2026-03-03\",\"atMs\":5,\"pattern\":\"box\",\"seconds\":120}],\"checkins\":[")
+}
+
+test "a backup from before the story has no breaths, no character and the usual loudness" {
+    let r = read(V1_SAMPLE.clone())?
+    let s = r.backup.data.settings[0].clone()
+    assert r.counts.breaths == 0 && s.look.is_none() && s.freed.len() == 0 && s.music == 60 && s.effects == 80 && s.relic == ""
+}
+
+test "the character, the gift, the Keepers set free and the breaths come back" {
+    let r = read(story_sample())?
+    let s = r.backup.data.settings[0].clone()
+    let look = s.look ?? fail Fault { code: "none", path: "look", message: "" }
+    assert look.hair == "tousled" && look.face == [1.0, 0.6, 1.0] && look.sliders.lookup("neck") == .Some(-0.55) && look.drawn.size == 1.42
+    assert s.relic == "docker-guards" && s.freed == ["2026-03-02"] && s.music == 0 && r.counts.breaths == 1
+    assert r.backup.data.breaths[0].pattern == .Box && r.backup.data.breaths[0].seconds == 120
+}
+
+priv fn with(from: str, to: str) -> str { refusal(story_sample().replace(from, to)) }
+
+test "a character that could point somewhere else, or is out of shape, is refused" {
+    assert with("\"tousled\"", "\"../../x\"") == "bad_look data.settings[0].look.hair"
+    assert with("\"nose-wide\"", "\"Nose wide\"") == "bad_look data.settings[0].look.sliders"
+    assert with("#e2b08c", "red") == "bad_look data.settings[0].look.skin"
+    assert with("#e2b08c", "#e2b08g") == "bad_look data.settings[0].look.skin"
+    assert with("\"muscle\":0.15", "\"muscle\":1.5") == "bad_look data.settings[0].look.muscle"
+    assert with("[1,0.6,1]", "[1,0.6]") == "bad_look data.settings[0].look.face"
+    assert with("\"music\":0", "\"music\":101") == "bad_value data.settings[0].music"
+    assert with("[\"2026-03-02\"],\"look\"", "[\"2026-13-02\"],\"look\"") == "bad_day data.settings[0].freed[0]"
+    assert with("\"seconds\":120", "\"seconds\":3601") == "bad_value data.breaths[0].seconds"
+    assert with("\"pattern\":\"box\"", "\"pattern\":\"fire\"") == "bad_row data.breaths[0].pattern"
+}

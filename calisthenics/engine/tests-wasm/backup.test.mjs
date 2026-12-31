@@ -12,7 +12,7 @@ test('a backup comes back as it went in, accents and emoji included', () => {
   const r = check(file)
   assert.equal(r.fromVersion, 1)
   assert.deepEqual(r.backup.data, file.data)
-  assert.deepEqual(r.counts, { settings: 0, sets: 1, sessions: 0, routines: 0, favourites: 1, overrides: 0, checkins: 0 })
+  assert.deepEqual(r.counts, { settings: 0, sets: 1, sessions: 0, routines: 0, favourites: 1, overrides: 0, checkins: 0, breaths: 0 })
 })
 
 test('the test-only version 0 is moved forward', () => {

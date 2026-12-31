@@ -38,9 +38,22 @@ export interface SetLog {
 }
 export interface SessionLog { id: string; programId: string; dayIndex: number; day: string; startedAtMs: number; endedAtMs: number; status: 'Done' | 'Stopped'; note: string }
 export interface Override { exerciseId: string; state: 'Mastered' | 'Training'; atMs: number; reason: 'Baseline' | 'User' }
+/** One breathing exercise that was finished. */
+export interface Breath { id: string; day: string; atMs: number; pattern: 'calm' | 'box' | 'sigh'; seconds: number }
+/** The player's character. Shapes and files behind the names: src/world/body.ts */
+export interface Look {
+  /** 0 is the first body frame, 1 the second */ frame: number
+  /** -1 to 1 */ muscle: number; weight: number; height: number
+  /** how much of three face types, 0 to 1 */ face: [number, number, number]
+  /** -1 to 1 each, by the name of a shape pair */ sliders: Record<string, number>
+  skin: string; hair: string; hairColour: string; eyes: string; top: string; trousers: string; trim: string
+  /** the drawn face, 1 is normal: eye size, how sharp the eyes are, brow weight */ drawn: { size: number; sharp: number; brow: number }
+}
 export interface CheckIn { day: string; sleep: number; soreness: number; energy: number; /** hurt or ill: the streak waits for seven days */ ill?: boolean }
 export interface Settings { id: 'main'; theme: 'dark' | 'light' | 'system'; units: 'kg' | 'lb'; sound: boolean; haptics: boolean; autoRest: boolean; restSec: number; onboardedAt: number; safetyAcceptedAt: number; lastBackupAt: number; programId: string; programAt: number
-  /** reward chests already opened */ chestsOpened: number; /** story scenes already read */ scenesRead: number; /** the look chosen from the opened chests, '' for the first one */ skin: string; frame: string; spark: string }
+  /** reward chests already opened */ chestsOpened: number; /** story scenes already read */ scenesRead: number; /** the look chosen from the opened chests, '' for the first one */ skin: string; frame: string; spark: string
+  /** loudness 0 to 100, 0 is off */ music: number; effects: number
+  /** none until the player has made one */ look: Look | null; /** the gift the character wears, '' for none */ relic: string; /** the day each Keeper was set free, in order */ freed: string[] }
 export interface Favourite { id: string; atMs: number }
 
 // ---------- live session ----------
@@ -88,8 +101,15 @@ export interface Board {
   daily: Quest[]; weekly: Quest[]; weekDaysLeft: number; /** days with training so far; story scenes open by it */ trainingDays: number; /** earned so far */ chests: number; medals: Medal[]
   trial: { exerciseId: string; percent: number; opens: string[] } | null
 }
-export interface BackupData { settings: Settings[]; sets: SetLog[]; sessions: SessionLog[]; routines: Program[]; favourites: Favourite[]; overrides: Override[]; checkins: CheckIn[] }
+export interface BackupData { settings: Settings[]; sets: SetLog[]; sessions: SessionLog[]; routines: Program[]; favourites: Favourite[]; overrides: Override[]; checkins: CheckIn[]; breaths: Breath[] }
 export interface Backup { app: 'calisthenics'; schemaVersion: 1; exportedAt: number; data: BackupData }
+/** The season. Rules: docs/SLICE.md. opens: false on the day the one before it was set free */
+export interface Foe { id: string; health: number; left: number; weak: string[]; opens: boolean }
+export interface Story {
+  /** 1 to 10 */ chapter: number; /** none when the season is over */ keeper: Foe | null
+  /** what today has landed; on a recovery day nothing can fall */ today: { hits: number; most: number; damage: number; recovery: boolean }
+  freed: { id: string; day: string }[]; /** open so far, the prologue included */ episodes: number; /** what opens the next one */ next: 'Tomorrow' | 'Train' | 'Free' | 'Never'
+}
 export interface Problem { code: string; path: string; message: string }
 
 /** op name -> [request data, reply data] */
@@ -101,6 +121,7 @@ export interface Ops {
   'session.step': [{ session: Session; event: SessionEvent; nowMs: number }, { session: Session; effects: Effect[] }]
   'progress.summary': [{ nodes: Node[]; logs: SetLog[]; today: string }, Summary]
   'rewards.board': [{ nodes: Node[]; logs: SetLog[]; overrides: Override[]; checkins: CheckIn[]; today: string }, Board]
+  'story.board': [{ nodes: Node[]; logs: SetLog[]; checkins: CheckIn[]; breaths: Breath[]; freed: string[]; read: number; today: string }, Story]
   'progress.suggest': [{ nodes: Node[]; logs: SetLog[]; overrides: Override[]; exerciseId: string; checkIn: CheckIn | null; today: string }, Suggestion]
   /** text is the whole file as the user picked it */
   'backup.check': [{ text: string }, { fromVersion: number; backup: Backup; counts: Record<string, number> }]

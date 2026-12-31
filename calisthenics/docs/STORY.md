@@ -67,9 +67,9 @@ So: every victory makes the city more afraid of you, until chapter 6, when it tu
 
 ## The shape
 Ten chapters. In each: two episodes, a boss fight, and a **quiet page** that opens on a rest day (camp, soup, jokes, clues: resting moves the
-story too). Episodes open by training days, never by reps, never faster than one a day, and never close again. A boss takes damage from any
-real training, plus its own fight rounds. A missed day does nothing: *the Count holds its breath when you do.* At three days a week a season
-lasts about three months.
+story too). One episode opens the day after a Keeper is set free: what it left behind, and who is next. The other opens the day after your first blow
+to the new one: who it was. So never faster than one a day, never ahead of the fight, and none closes again. A boss takes damage from any real training, plus its own
+fight rounds. A missed day does nothing: *the Count holds its breath when you do.* At three days a week a season lasts two to four months. Exact rules: SLICE.md.
 
 | Ch. | Place | Keeper | Its body | The fight (ids from the exercise library) | Who it is |
 |---|---|---|---|---|---|
@@ -96,7 +96,7 @@ cannot pay. Pim is on the stairs above, stuck, and the Drags are coming up. Nobo
 **The first real rep happens here.** The page goes white, your chest leaves the floor, and the voice stops. Then, very quietly, as if it had
 forgotten the word: "...One."
 
-**1. The stairs.** Nine floors down, and it takes days. Dado, who refuses to have his chair pushed, watches you do it badly and laughs until
+**1. The stairs.** Nine floors down, and it takes the whole night. Dado, who refuses to have his chair pushed, watches you do it badly and laughs until
 he cries: in seven years he has not seen anybody stand up in a Well with nothing. The gym with the sunk dumbbells. The mural of the ten dancers.
 Tala's locker, still shut. The Slab has a docker's badge: *H. Moreau*. It goes down on its knees and says "Is everybody out?" Pim says yes. It
 was forty people. It was seven years ago. He lies down like a man at the end of a shift, and before he sleeps he undoes his wrist guards and

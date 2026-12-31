@@ -2,7 +2,7 @@
 import type { Problem, SetLog } from '../../contract.ts'
 
 export const MAX_BACKUP_BYTES = 25 * 1024 * 1024
-const ROWS: Record<string, string> = { sets: 'set', sessions: 'workout', routines: 'routine', favourites: 'favourite', overrides: 'skill mark', checkins: 'check-in', settings: 'settings row' }
+const ROWS: Record<string, string> = { sets: 'set', sessions: 'workout', routines: 'routine', favourites: 'favourite', overrides: 'skill mark', checkins: 'check-in', breaths: 'breathing exercise', settings: 'settings row' }
 
 /** The engine's message, with the row it is about counted the way a person counts. */
 export function refusal(p: Problem): string {

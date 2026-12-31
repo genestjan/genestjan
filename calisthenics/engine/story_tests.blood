@@ -1,0 +1,157 @@
+namespace engine
+
+priv fn story_nodes() -> Vec<Node> {
+    let out = kit_nodes()
+    out.push(kit_node("jab-cross", .Fight, 1, []))
+    out.push(kit_node("duck-under", .Fight, 2, []))
+    out.push(kit_node("front-kick", .Fight, 2, []))
+    out
+}
+
+priv fn story_on(logs: Vec<SetLog>, checkins: Vec<CheckIn>, breaths: Vec<Breath>, freed: Vec<str>, today: str) -> Story fails { Fault } {
+    story(StoryReq { nodes: story_nodes(), logs: logs.clone(), checkins: checkins.clone(), breaths: breaths.clone(), freed: freed.clone(), read: 0, today: today.clone() })?
+}
+
+/// The first fight as it is played: the single push-up of the prologue, then three rounds.
+priv fn first_fight(day: str) -> Vec<SetLog> {
+    let out = [kit_set("knee-push-up", "prologue", day, 1)]
+    for r in 0..3 {
+        out.push(kit_set("duck-under", "fight", day, 6 + r))
+        out.push(kit_set("knee-push-up", "fight", day, 5 + r))
+        out.push(kit_set("jab-cross", "fight", day, 10 + r))
+    }
+    out
+}
+
+priv fn sets_of(ex: str, count: u64, day: str) -> Vec<SetLog> {
+    let out: Vec<SetLog> = []
+    for i in 0..count {
+        out.push(kit_set(ex, "s$day", day, i + 1))
+    }
+    out
+}
+
+priv fn left_of(s: Story) -> u64 { if s.keeper is .Some(k) { k.left } else { 0 } }
+
+priv fn breath_on(day: str) -> Breath { Breath { id: "b$day", day: day.clone(), atMs: 0, pattern: .Calm, seconds: 60 } }
+
+test "a new player meets the Slab with two episodes open" {
+    let s = story_on([], [], [], [], "2026-03-04")?
+    assert s.chapter == 1 && s.episodes == 2 && s.freed.len() == 0 && s.next == .Free && left_of(s) == 120
+    assert s.today == Blows { hits: 0, most: 12, damage: 0, recovery: false }
+}
+
+test "the first fight frees the Slab on the last jab, and not one set sooner" {
+    let all = first_fight("2026-03-02")
+    let short: Vec<SetLog> = []
+    for i in 0..all.len() - 1 {
+        short.push(all[i].clone())
+    }
+    let before = story_on(short, [], [], [], "2026-03-02")?
+    assert before.freed.len() == 0 && left_of(before) == 5
+    let s = story_on(all, [], [], [], "2026-03-02")?
+    assert s.freed == [Freed { id: "slab", day: "2026-03-02" }]
+}
+
+test "one push set left out still frees it, and two do not" {
+    let all = first_fight("2026-03-02")
+    let missed: Vec<SetLog> = []
+    let fewer: Vec<SetLog> = []
+    for i in 0..all.len() {
+        if i != 2 {
+            missed.push(all[i].clone())
+        }
+        if i != 2 && i != 5 {
+            fewer.push(all[i].clone())
+        }
+    }
+    assert story_on(missed, [], [], [], "2026-03-02")?.freed.len() == 1
+    let s = story_on(fewer, [], [], [], "2026-03-02")?
+    assert s.freed.len() == 0 && left_of(s) == 10
+}
+
+test "the next Keeper is whole, is met the day after, and takes nothing from the day the last one fell" {
+    let logs = first_fight("2026-03-02")
+    kit_join(mut logs, sets_of("squat", 5, "2026-03-02"))
+    let s = story_on(logs, [], [], [], "2026-03-02")?
+    let k = s.keeper ?? Foe { id: "", health: 0, left: 0, weak: [], opens: true }
+    assert s.chapter == 2 && k.id == "stilts" && k.left == 300 && !k.opens && s.episodes == 2 && s.next == .Tomorrow
+    let after = story_on(logs, [], [], [], "2026-03-03")?
+    assert after.episodes == 3 && after.next == .Train && left_of(after) == 300 && (after.keeper ?? k).opens
+}
+
+test "episodes open one at a time: the day after a Keeper falls, and the day after the first blow to the next" {
+    let logs = first_fight("2026-03-02")
+    kit_join(mut logs, sets_of("squat", 3, "2026-03-04"))
+    let same = story_on(logs, [], [], [], "2026-03-04")?
+    assert same.episodes == 3 && same.next == .Tomorrow
+    let next = story_on(logs, [], [], [], "2026-03-05")?
+    assert next.episodes == 4 && next.next == .Free
+}
+
+test "a day lands at most twelve hits, the hard ones first, and the gift lands once" {
+    let s = story_on(sets_of("squat", 30, "2026-03-04"), [], [], ["2026-03-01"], "2026-03-04")?
+    assert s.today.hits == 12 && s.today.damage == 130 && left_of(s) == 170
+    let mixed = sets_of("squat", 12, "2026-03-04")
+    kit_join(mut mixed, sets_of("front-kick", 2, "2026-03-04"))
+    assert story_on(mixed, [], [], ["2026-03-01"], "2026-03-04")?.today.damage == 2 * 15 + 10 * 10 + 10
+}
+
+test "left and right are one hit, a warm-up is none, and a set that broke down is still a blow" {
+    let logs = sets_of("squat", 2, "2026-03-04")
+    logs[0].side = .Left
+    logs[1].side = .Right
+    logs[1].form = .BrokeDown
+    kit_join(mut logs, sets_of("cat-cow", 4, "2026-03-04"))
+    let s = story_on(logs, [], [], [], "2026-03-04")?
+    assert s.today.hits == 1 && s.today.damage == 10
+}
+
+test "on a recovery day rest lands all there is to land, training no more than that, and nothing falls" {
+    let logs = sets_of("squat", 3, "2026-03-02")
+    kit_join(mut logs, sets_of("squat", 3, "2026-03-03"))
+    let idle = story_on(logs, [], [], [], "2026-03-04")?
+    assert idle.today.recovery && idle.today.damage == 0 && left_of(idle) == 60
+    let checked = story_on(logs, [felt("2026-03-04", 2)], [], [], "2026-03-04")?
+    assert checked.today.damage == 40 && left_of(checked) == 20
+    assert left_of(story_on(logs, [], [breath_on("2026-03-04")], [], "2026-03-04")?) == 20
+    let easy = logs.clone()
+    kit_join(mut easy, sets_of("cat-cow", 1, "2026-03-04"))
+    assert left_of(story_on(easy, [], [], [], "2026-03-04")?) == 20
+    let hard = logs.clone()
+    kit_join(mut hard, sets_of("squat", 12, "2026-03-04"))
+    assert left_of(story_on(hard, [], [], [], "2026-03-04")?) == 20
+    // the last crack is kept for a day of training
+    let near = logs.clone()
+    kit_join(mut near, sets_of("lunge", 3, "2026-03-03"))
+    let s = story_on(near, [felt("2026-03-04", 2)], [], [], "2026-03-04")?
+    assert s.freed.len() == 0 && left_of(s) == 10
+}
+
+test "a Keeper that was set free stays free when sets are deleted, and its day still decides what comes after" {
+    let s = story_on([], [], [], ["2026-03-02"], "2026-03-04")?
+    assert s.chapter == 2 && s.freed == [Freed { id: "slab", day: "2026-03-02" }] && s.episodes == 3 && left_of(s) == 300
+    let early = story_on(sets_of("squat", 3, "2026-03-01"), [], [], ["2026-03-02"], "2026-03-04")?
+    assert left_of(early) == 300
+    // a day kept in the future, from a clock that was wrong, counts as today
+    assert story_on([], [], [], ["2027-01-01"], "2026-03-04")?.freed[0].day == "2026-03-04"
+}
+
+test "an episode that was read never closes, and there is an end" {
+    let s = story(StoryReq { nodes: story_nodes(), logs: [], checkins: [], breaths: [], freed: [], read: 5, today: "2026-03-04" })?
+    assert s.episodes == 5
+    let days: Vec<str> = []
+    for i in 0..10 {
+        days.push("2026-03-${10 + i}")
+    }
+    let end = story_on([], [], [], days, "2026-03-19")?
+    assert end.keeper.is_none() && end.chapter == 10 && end.episodes == 21 && end.next == .Never && end.freed.len() == 10
+}
+
+test "a breath outside the calendar is refused" {
+    let e = try story_on([], [], [breath_on("2026-13-01")], [], "2026-03-04")
+    match e {
+        .Ok(_) => assert false
+        .Err(f) => assert f.path == "breaths[0].day"
+    }
+}

@@ -18,14 +18,15 @@ and the release check lists every video still waiting for review.
 ## User data (IndexedDB database `calisthenics`)
 | Store | Key | Fields |
 |---|---|---|
-| `settings` | `main` | `theme units sound haptics autoRest restSec onboardedAt safetyAcceptedAt lastBackupAt programId programAt` |
+| `settings` | `main` | `theme units sound haptics autoRest restSec onboardedAt safetyAcceptedAt lastBackupAt programId programAt chestsOpened scenesRead skin frame spark music effects look{...} relic freed[day]` |
 | `sets` | `id` | `sessionId exerciseId day atMs measure value side tempo load{kind(none/weight/band),amount} rpe(1..10) form(clean/ok/broke-down) note` |
 | `sessions` | `id` | `programId dayIndex day startedAtMs endedAtMs status note` |
 | `live` | `main` | the running session, rewritten after each event |
 | `routines` | `id` | a custom Program |
 | `favourites` | exercise id | `atMs` |
 | `overrides` | exercise id | `state atMs reason(baseline/user)` |
-| `checkins` | `day` | `sleep soreness energy` (1..5) |
+| `checkins` | `day` | `sleep soreness energy` (1..5), `ill` |
+| `breaths` | `id` | `day atMs pattern(calm/box/sigh) seconds` |
 
 ## Backup file
 `{ "app":"calisthenics", "schemaVersion":1, "exportedAt":ms, "data":{ every store except live } }`

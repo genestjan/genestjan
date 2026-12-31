@@ -26,12 +26,12 @@ pub fn check_in_values(c: CheckIn, path: str) fails { Fault } {
     }
 }
 
-/// The sessions with this exercise, oldest first.
+/// The sessions with this exercise, oldest first. The one rep of the prologue is a beginning, not a measure of anybody.
 priv fn visits(node: Node, logs: Vec<SetLog>, days: Vec<i64>) -> Vec<Visit> {
     let slots: Map<str, u64> = []
     let out: Vec<Visit> = []
     for i in 0..logs.len() {
-        if logs[i].exerciseId != node.id || logs[i].measure != node.measure {
+        if logs[i].exerciseId != node.id || logs[i].measure != node.measure || logs[i].sessionId == PROLOGUE {
             continue
         }
         let next = out.len()
