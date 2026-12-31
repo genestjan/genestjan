@@ -1,0 +1,16 @@
+{
+  "name": "anime-characters",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5240 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 5240 --strictPort",
+    "look": "node tools/crop.mjs",
+    "check": "node tools/check.mjs"
+  },
+  "dependencies": { "three": "^0.188.0" },
+  "devDependencies": { "playwright-core": "^1.66.1", "vite": "^8.4.5" },
+  "engines": { "node": ">=22.15" }
+}

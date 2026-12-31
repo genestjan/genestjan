@@ -1,0 +1,833 @@
+{
+ "name": "Vesper",
+ "layers": [
+  {
+   "id": "fringe",
+   "name": "Fringe",
+   "kind": "shell",
+   "net": "front",
+   "base": {
+    "fade": 0.15,
+    "puff": 0.06,
+    "bulge": 0.026,
+    "thick": 0.052899999999999996,
+    "round": 0.05,
+    "taper": 0.74,
+    "step": 0.055,
+    "gap": 0.15
+   },
+   "locks": [
+    {
+     "id": "fringe-1",
+     "at": -44,
+     "wide": 8.5,
+     "end": -0.2,
+     "bend": -2.5,
+     "tip": 0.86,
+     "slant": 0.02,
+     "split": 2,
+     "lift": 0.006,
+     "stiff": 1.6
+    },
+    {
+     "id": "fringe-2",
+     "at": -32.5,
+     "wide": 6.5,
+     "end": -0.15,
+     "bend": -1.5,
+     "tip": 0.92,
+     "slant": 0.01,
+     "split": 1,
+     "lift": 0.044,
+     "stiff": 1.2
+    },
+    {
+     "id": "fringe-3",
+     "at": -21,
+     "wide": 9,
+     "end": -0.134,
+     "bend": -1,
+     "tip": 0.92,
+     "slant": 0.008,
+     "split": 3,
+     "lift": 0.006,
+     "stiff": 1
+    },
+    {
+     "id": "fringe-4",
+     "at": -9,
+     "wide": 5.5,
+     "end": -0.158,
+     "bend": -0.5,
+     "tip": 0.94,
+     "slant": 0.004,
+     "split": 1,
+     "lift": 0.044,
+     "stiff": 1
+    },
+    {
+     "id": "fringe-5",
+     "at": 2.5,
+     "wide": 9,
+     "end": -0.128,
+     "bend": 1,
+     "tip": 0.92,
+     "slant": -0.006,
+     "split": 2,
+     "lift": 0.006,
+     "stiff": 1
+    },
+    {
+     "id": "fringe-6",
+     "at": 14.5,
+     "wide": 5.5,
+     "end": -0.154,
+     "bend": 1,
+     "tip": 0.93,
+     "slant": -0.006,
+     "split": 1,
+     "lift": 0.044,
+     "stiff": 1
+    },
+    {
+     "id": "fringe-7",
+     "at": 26.5,
+     "wide": 9,
+     "end": -0.138,
+     "bend": 1.5,
+     "tip": 0.92,
+     "slant": -0.01,
+     "split": 3,
+     "lift": 0.006,
+     "stiff": 1.2
+    },
+    {
+     "id": "fringe-8",
+     "at": 39,
+     "wide": 6,
+     "end": -0.164,
+     "bend": 2,
+     "tip": 0.9,
+     "slant": -0.012,
+     "split": 1,
+     "lift": 0.044,
+     "stiff": 1.4
+    },
+    {
+     "id": "fringe-9",
+     "at": 46.5,
+     "wide": 7,
+     "end": -0.203,
+     "bend": 2.5,
+     "tip": 0.86,
+     "slant": -0.02,
+     "split": 2,
+     "lift": 0.006,
+     "stiff": 1.6
+    }
+   ]
+  },
+  {
+   "id": "fringe-under",
+   "name": "Fringe, under",
+   "kind": "shell",
+   "net": "front",
+   "under": true,
+   "base": {
+    "puff": 0.04,
+    "bulge": 0.015,
+    "thick": 0.023,
+    "tip": 0.9,
+    "taper": 0.8,
+    "round": 0.04,
+    "split": 2,
+    "step": 0.03,
+    "gap": 0.1,
+    "lift": -0.006
+   },
+   "locks": [
+    {
+     "id": "fringe-under-1",
+     "at": -40,
+     "wide": 8,
+     "end": -0.148,
+     "bend": -2,
+     "stiff": 1.6
+    },
+    {
+     "id": "fringe-under-2",
+     "at": -27,
+     "wide": 8,
+     "end": -0.108,
+     "bend": -1.5,
+     "stiff": 1.2
+    },
+    {
+     "id": "fringe-under-3",
+     "at": -14,
+     "wide": 8,
+     "end": -0.108,
+     "bend": -1,
+     "stiff": 1
+    },
+    {
+     "id": "fringe-under-4",
+     "at": -1,
+     "wide": 8,
+     "end": -0.098,
+     "bend": 0,
+     "stiff": 1
+    },
+    {
+     "id": "fringe-under-5",
+     "at": 12,
+     "wide": 8,
+     "end": -0.108,
+     "bend": 1,
+     "stiff": 1
+    },
+    {
+     "id": "fringe-under-6",
+     "at": 25,
+     "wide": 8,
+     "end": -0.103,
+     "bend": 1.5,
+     "stiff": 1.2
+    },
+    {
+     "id": "fringe-under-7",
+     "at": 38.5,
+     "wide": 8,
+     "end": -0.148,
+     "bend": 2,
+     "stiff": 1.6
+    }
+   ]
+  },
+  {
+   "id": "temple",
+   "name": "Temple",
+   "kind": "hang",
+   "net": "fall",
+   "base": {
+    "fade": 0,
+    "tip": 0.96,
+    "taper": 0.8,
+    "step": 0.05,
+    "gap": 0.09,
+    "round": 0.03,
+    "bulge": 0.03,
+    "depth": 0.1,
+    "thick": 0.056
+   },
+   "locks": [
+    {
+     "id": "temple-1",
+     "at": -67,
+     "wide": 14.5,
+     "full": 0.193,
+     "end": -1.62,
+     "out": -0.14,
+     "bow": 0.02,
+     "fwd": 0.08,
+     "lift": 0.075,
+     "split": 2,
+     "slant": 0.02
+    },
+    {
+     "id": "temple-2",
+     "at": 67,
+     "wide": 14.5,
+     "full": 0.187,
+     "end": -1.62,
+     "out": -0.14,
+     "bow": 0.02,
+     "fwd": 0.08,
+     "lift": 0.075,
+     "split": 2,
+     "slant": -0.02
+    }
+   ]
+  },
+  {
+   "id": "temple-under",
+   "name": "Temple, under",
+   "kind": "hang",
+   "net": "fall",
+   "base": {
+    "fade": 0,
+    "tip": 0.96,
+    "taper": 0.8,
+    "step": 0.05,
+    "gap": 0.09,
+    "round": 0.03,
+    "bulge": 0.03,
+    "depth": 0.7,
+    "thick": 0.056
+   },
+   "locks": [
+    {
+     "id": "temple-under-1",
+     "at": -76,
+     "wide": 11.5,
+     "full": 0.163,
+     "end": -2.12,
+     "out": -0.17,
+     "bow": 0.015,
+     "fwd": 0.06,
+     "lift": 0.02,
+     "split": 2,
+     "slant": 0.02
+    },
+    {
+     "id": "temple-under-2",
+     "at": 76,
+     "wide": 11.5,
+     "full": 0.157,
+     "end": -2.12,
+     "out": -0.17,
+     "bow": 0.015,
+     "fwd": 0.06,
+     "lift": 0.02,
+     "split": 2,
+     "slant": -0.02
+    },
+    {
+     "id": "temple-under-3",
+     "at": -85,
+     "wide": 11,
+     "full": 0.15,
+     "end": -2.8,
+     "out": -0.03,
+     "bow": 0.01,
+     "fwd": 0,
+     "lift": 0,
+     "split": 2,
+     "slant": 0.02
+    },
+    {
+     "id": "temple-under-4",
+     "at": 85,
+     "wide": 11,
+     "full": 0.145,
+     "end": -2.8,
+     "out": -0.03,
+     "bow": 0.01,
+     "fwd": 0,
+     "lift": 0,
+     "split": 2,
+     "slant": -0.02
+    }
+   ]
+  },
+  {
+   "id": "front",
+   "name": "Over the shoulder",
+   "kind": "drape",
+   "net": "fall",
+   "base": {
+    "tip": 0.92,
+    "taper": 0.8,
+    "step": 0.05,
+    "depth": 0.3,
+    "thick": 0.062,
+    "bulge": 0.045,
+    "bow": 0.02,
+    "round": 0.03,
+    "slant": 0,
+    "fade": 0.9
+   },
+   "locks": [
+    {
+     "id": "front-1",
+     "at": -92,
+     "wide": 11.88,
+     "full": 0.191,
+     "end": -3.72,
+     "out": -0.1,
+     "land": 0.04,
+     "lift": 0.02,
+     "split": 2
+    },
+    {
+     "id": "front-2",
+     "at": -80,
+     "wide": 10.8,
+     "full": 0.145,
+     "end": -3.72,
+     "out": -0.07,
+     "land": 0,
+     "lift": 0.05,
+     "split": 1
+    },
+    {
+     "id": "front-3",
+     "at": 92,
+     "wide": 11.88,
+     "full": 0.186,
+     "end": -3.72,
+     "out": -0.1,
+     "land": 0.04,
+     "lift": 0.02,
+     "split": 2
+    },
+    {
+     "id": "front-4",
+     "at": 80,
+     "wide": 10.8,
+     "full": 0.139,
+     "end": -3.72,
+     "out": -0.07,
+     "land": 0,
+     "lift": 0.05,
+     "split": 1
+    },
+    {
+     "id": "front-5",
+     "at": -103,
+     "wide": 10.8,
+     "full": 0.151,
+     "end": -3.72,
+     "out": -0.03,
+     "land": -0.1,
+     "lift": 0.012,
+     "split": 1,
+     "depth": 0.5
+    },
+    {
+     "id": "front-6",
+     "at": 103,
+     "wide": 10.8,
+     "full": 0.151,
+     "end": -3.72,
+     "out": -0.03,
+     "land": -0.1,
+     "lift": 0.012,
+     "split": 1,
+     "depth": 0.5
+    }
+   ]
+  },
+  {
+   "id": "behind-ear",
+   "name": "Behind the ear",
+   "kind": "hang",
+   "net": "fall",
+   "base": {
+    "tip": 0.96,
+    "taper": 0.8,
+    "step": 0.08,
+    "lift": 0.005,
+    "depth": 0.5,
+    "thick": 0.116,
+    "round": 0.03
+   },
+   "locks": [
+    {
+     "id": "behind-ear-1",
+     "at": -107,
+     "wide": 11.88,
+     "full": 0.244,
+     "end": -1.62,
+     "out": 0.06,
+     "fwd": -0.42,
+     "split": 2
+    },
+    {
+     "id": "behind-ear-2",
+     "at": 107,
+     "wide": 11.88,
+     "full": 0.244,
+     "end": -1.62,
+     "out": 0.06,
+     "fwd": -0.42,
+     "split": 2
+    }
+   ]
+  },
+  {
+   "id": "back",
+   "name": "Back, upper",
+   "kind": "shell",
+   "net": "back",
+   "back": true,
+   "base": {
+    "bulge": 0.05,
+    "thick": 0.05,
+    "round": 0.03,
+    "turn": 0.012,
+    "tip": 0.97,
+    "taper": 0.8,
+    "step": 0.05,
+    "gap": 0.08
+   },
+   "locks": [
+    {
+     "id": "back-1",
+     "at": 106,
+     "wide": 11.55,
+     "end": -5.071,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.085,
+     "split": 2,
+     "depth": 0.3
+    },
+    {
+     "id": "back-2",
+     "at": 119,
+     "wide": 11.68,
+     "end": -5.192,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.12,
+     "split": 1,
+     "depth": 0
+    },
+    {
+     "id": "back-3",
+     "at": 133,
+     "wide": 11.55,
+     "end": -5.297,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.085,
+     "split": 2,
+     "depth": 0.14
+    },
+    {
+     "id": "back-4",
+     "at": 148,
+     "wide": 10.97,
+     "end": -5.379,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.12,
+     "split": 1,
+     "depth": 0
+    },
+    {
+     "id": "back-5",
+     "at": 163,
+     "wide": 12.98,
+     "end": -5.43,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.085,
+     "split": 2,
+     "depth": 0.14
+    },
+    {
+     "id": "back-6",
+     "at": 178,
+     "wide": 11.55,
+     "end": -5.45,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.12,
+     "split": 1,
+     "depth": 0
+    },
+    {
+     "id": "back-7",
+     "at": 194,
+     "wide": 10.97,
+     "end": -5.436,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.085,
+     "split": 2,
+     "depth": 0.14
+    },
+    {
+     "id": "back-8",
+     "at": 209,
+     "wide": 12.98,
+     "end": -5.392,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.12,
+     "split": 1,
+     "depth": 0
+    },
+    {
+     "id": "back-9",
+     "at": 224,
+     "wide": 10.97,
+     "end": -5.316,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.085,
+     "split": 2,
+     "depth": 0.14
+    },
+    {
+     "id": "back-10",
+     "at": 239,
+     "wide": 10.97,
+     "end": -5.209,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.12,
+     "split": 1,
+     "depth": 0
+    },
+    {
+     "id": "back-11",
+     "at": 253,
+     "wide": 12.98,
+     "end": -5.081,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.085,
+     "split": 2,
+     "depth": 0.3
+    }
+   ]
+  },
+  {
+   "id": "back-mid",
+   "name": "Back, middle",
+   "kind": "shell",
+   "net": "back",
+   "back": true,
+   "under": true,
+   "base": {
+    "bulge": 0.05,
+    "thick": 0.05,
+    "round": 0.03,
+    "turn": 0.012,
+    "tip": 0.97,
+    "taper": 0.8,
+    "step": 0.05,
+    "gap": 0.08
+   },
+   "locks": [
+    {
+     "id": "back-mid-1",
+     "at": 107,
+     "wide": 11.55,
+     "end": -4.961,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.035,
+     "split": 2
+    },
+    {
+     "id": "back-mid-2",
+     "at": 121,
+     "wide": 14.28,
+     "end": -5.089,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.07,
+     "split": 1
+    },
+    {
+     "id": "back-mid-3",
+     "at": 137,
+     "wide": 11.55,
+     "end": -5.202,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.04,
+     "split": 2
+    },
+    {
+     "id": "back-mid-4",
+     "at": 153,
+     "wide": 12.71,
+     "end": -5.28,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.075,
+     "split": 1
+    },
+    {
+     "id": "back-mid-5",
+     "at": 170,
+     "wide": 13.63,
+     "end": -5.323,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.04,
+     "split": 2
+    },
+    {
+     "id": "back-mid-6",
+     "at": 187,
+     "wide": 12.71,
+     "end": -5.327,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.075,
+     "split": 1
+    },
+    {
+     "id": "back-mid-7",
+     "at": 203,
+     "wide": 11.55,
+     "end": -5.293,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.04,
+     "split": 2
+    },
+    {
+     "id": "back-mid-8",
+     "at": 219,
+     "wide": 14.28,
+     "end": -5.225,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.07,
+     "split": 1
+    },
+    {
+     "id": "back-mid-9",
+     "at": 236,
+     "wide": 12.13,
+     "end": -5.113,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.04,
+     "split": 2
+    },
+    {
+     "id": "back-mid-10",
+     "at": 252,
+     "wide": 11.55,
+     "end": -4.971,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.035,
+     "split": 1
+    }
+   ]
+  },
+  {
+   "id": "back-under",
+   "name": "Back, lower",
+   "kind": "shell",
+   "net": "back",
+   "back": true,
+   "under": true,
+   "base": {
+    "bulge": 0.05,
+    "thick": 0.05,
+    "round": 0.03,
+    "turn": 0.012,
+    "tip": 0.97,
+    "taper": 0.8,
+    "step": 0.05,
+    "gap": 0.08
+   },
+   "locks": [
+    {
+     "id": "back-under-1",
+     "at": 109,
+     "wide": 12.71,
+     "end": -4.851,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": -0.02,
+     "split": 2
+    },
+    {
+     "id": "back-under-2",
+     "at": 125,
+     "wide": 15.58,
+     "end": -4.991,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.01,
+     "split": 1
+    },
+    {
+     "id": "back-under-3",
+     "at": 142,
+     "wide": 12.71,
+     "end": -5.1,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": -0.025,
+     "split": 2
+    },
+    {
+     "id": "back-under-4",
+     "at": 160,
+     "wide": 14.44,
+     "end": -5.172,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.012,
+     "split": 1
+    },
+    {
+     "id": "back-under-5",
+     "at": 180,
+     "wide": 15.58,
+     "end": -5.2,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": -0.025,
+     "split": 2
+    },
+    {
+     "id": "back-under-6",
+     "at": 199,
+     "wide": 14.44,
+     "end": -5.175,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.012,
+     "split": 1
+    },
+    {
+     "id": "back-under-7",
+     "at": 217,
+     "wide": 13.28,
+     "end": -5.105,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": -0.025,
+     "split": 2
+    },
+    {
+     "id": "back-under-8",
+     "at": 235,
+     "wide": 15.58,
+     "end": -4.991,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": 0.01,
+     "split": 1
+    },
+    {
+     "id": "back-under-9",
+     "at": 251,
+     "wide": 12.71,
+     "end": -4.851,
+     "wave": 0.25,
+     "slant": 0,
+     "lift": -0.02,
+     "split": 2
+    }
+   ]
+  },
+  {
+   "id": "strands",
+   "name": "Loose strands",
+   "kind": "strand",
+   "net": "fine",
+   "base": {
+    "from": 0.42,
+    "lift": 0.066,
+    "puff": 0.06,
+    "full": 0.026,
+    "stiff": 7
+   },
+   "locks": []
+  }
+ ]
+}
