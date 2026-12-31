@@ -293,6 +293,7 @@ fn Session.on_act(mut s: Session, act: str, arg: str) {
         "back" => s.back(),
         "tab" => s.open_tab(arg),
         "openlist" => s.open_list(arg),
+        "songs" => s.show_songs(),
         "channel" => { let k = "channel:$arg"; s.play_list(k, .None); s.go_live() }
         "year" => { let k = "year:$arg"; s.play_list(k, .None); s.go_live() }
         "yearstep" => s.turn_dial(arg),
@@ -350,6 +351,7 @@ fn Session.list_name(s: Session, kind: str) -> str {
         "crate" => "My tape crate",
         "list" | "mix" => if s.mix_at(key) is .Some(i) { s.mixes[i].name.clone() } else { "Playlist" },
         "search" => "Search",
+        "queue" => "Lined up",
         "year" => "Time machine $key",
         "channel" => {
             for ch in s.chans { if ch.key == key { return "CH ${two(ch.number)} • ${ch.name}" } }
@@ -757,6 +759,7 @@ fn Session.back(mut s: Session) {
         "crate" | "search" | "settings" => s.go_live(),
         "channels" => if s.open_kind.len() > 0 { s.open_tab("channels") } else { s.go_live() },
         "curators" => if s.open_kind.len() > 0 { s.open_tab("curators") } else { s.open_tab("channels") },
+        "years" => if s.open_kind.len() > 0 { s.open_tab("years") } else { s.open_tab("channels") },
         _ => s.open_tab("channels"),
     }
 }
@@ -771,6 +774,32 @@ fn Session.open_tab(mut s: Session, tab: str) {
     if tab == "today" { s.open_kind = "today"; s.browse = s.list_of("today") }
     if tab == "crate" { s.fill_crate() }
     if was_open { s.draw_guide(); s.draw_nav() } else { s.show_guide(true) }
+    s.cmd2("scroll", "guide", "top")
+}
+
+/// The song list of whatever is on, from any screen.
+fn Session.show_songs(mut s: Session) {
+    let p = std.text.splitn(s.kind, ":", 2)
+    let key = field(p, 1)
+    let kind = if field(p, 0) == "mix" { "list:$key" } else { s.kind.clone() }
+    if field(p, 0) == "crate" {
+        s.tab = "crate"
+        s.show_guide(true)
+        s.open_crate(key)
+        return
+    }
+    s.tab = match field(p, 0) { "list" | "mix" => "crate", "curator" => "curators", "year" => "years", _ => "channels" }
+    s.picked = .None
+    s.open_kind = ""
+    s.show_guide(true)
+    if s.list_of(kind).len() > 0 { s.open_list(kind); return }
+    // A search, or a playlist that is gone: the songs as they are lined up.
+    s.tab = "channels"
+    s.open_kind = "queue"
+    s.browse = s.queue.clone()
+    s.shown = PAGE
+    s.draw_guide()
+    s.draw_nav()
     s.cmd2("scroll", "guide", "top")
 }
 
@@ -984,7 +1013,10 @@ fn Session.list_banner(s: Session) -> mmviews.Banner {
             b.kicker = "Fan playlist"
             if s.cat is .Some(c) { for cu in c.curators() { if cu.key == key { b.sub = "Picked by ${cu.curator}" } } }
         }
+        "year" => { b.kicker = "Time machine"; b.title = key.clone(); b.button = "Tune in" }
         "today" => { b.kicker = s.today.clone(); b.sub = "Videos from this day in earlier years" }
+        "all" => { b.act = "shuffleall"; b.button = "Shuffle everything" }
+        "queue" => b.button = "",
         _ => {}
     }
     b

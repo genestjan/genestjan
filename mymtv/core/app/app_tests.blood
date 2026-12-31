@@ -556,3 +556,47 @@ test "no answer from the lyrics site is not the same as no lyrics, and it tries 
     assert s.lyr_state == "none"
     assert !said(mut s, "online\t1").contains("fetch\t")
 }
+
+test "every channel shows its songs, and what is on air shows its own" {
+    let s = started(CAR, "drive=video")
+    let page = said(mut s, "act\tguide\t")
+    assert page.contains("data-act=\"openlist\" data-arg=\"channel:80s\"")
+    assert page.contains("data-act=\"openlist\" data-arg=\"channel:commercials\"")
+    let songs = said(mut s, "act\topenlist\tchannel:80s")
+    assert songs.contains("3 videos") && songs.contains("Solar Song") && songs.contains("Soft Rain") && songs.contains("So Long")
+    s.on_event("act\tplay\t1")
+    s.on_event("act\ttv\t")
+    assert s.queue.len() == 3
+    // From the picture, straight to the list that is on.
+    assert said(mut s, "act\tsongs\t").contains("3 videos")
+    assert s.guide && s.open_kind == "channel:80s" && s.tab == "channels"
+    s.on_event("act\tback\t")
+    assert s.guide && s.open_kind == ""
+}
+
+test "the songs of a playlist, a search and the crate open too" {
+    let s = started(CAR, "drive=video\nfavs=abcdefghij2\nlists=1~One~abcdefghij0,abcdefghij1")
+    s.on_event("act\tmix\t1")
+    assert said(mut s, "act\tsongs\t").contains("Solar Song")
+    assert s.tab == "crate" && s.open_kind == "list:1"
+    s.on_event("act\tcrate\tliked")
+    s.on_event("act\tplay\t2")
+    s.on_event("act\ttv\t")
+    s.on_event("act\tsongs\t")
+    assert s.guide && s.tab == "crate"
+    s.on_event("act\ttab\tsearch")
+    s.on_event("search\tsoft rain")
+    s.on_event("act\tplay\t1")
+    s.on_event("act\ttv\t")
+    assert said(mut s, "act\tsongs\t").contains("Lined up")
+    assert s.guide
+}
+
+test "a year shows its songs and Back returns to the years" {
+    let s = started(CAR, "drive=video")
+    s.on_event("act\ttab\tyears")
+    let songs = said(mut s, "act\topenlist\tyear:1985")
+    assert songs.contains("2 videos") && songs.contains("Solar Song")
+    s.on_event("act\tback\t")
+    assert s.tab == "years" && s.open_kind == "" && s.guide
+}

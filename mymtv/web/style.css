@@ -182,6 +182,8 @@ body.is-keys :focus { outline: 4px solid #fff; outline-offset: 3px; box-shadow: 
 .chname { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-right: 0; }
 .chpill .onair + .chname { margin-left: 8px; }
 .chname + .onair { margin-left: 14px; font-size: .85em; }
+.chpill .ic { width: 1.2em; height: 1.2em; margin-right: 8px; }
+.phead .chpill .onair { display: none; }
 .note { color: var(--yellow); }
 
 /* ---------- pictures ---------- */
@@ -222,7 +224,9 @@ body.is-guide #guide { display: block; position: fixed; z-index: 3; overflow-x: 
 
 .channels > .chips { margin-bottom: 14px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-gap: 12px; }
-.cell { min-width: 0; }
+.cell { position: relative; min-width: 0; }
+.card-songs { position: absolute; top: 8px; right: 8px; min-height: 48px; padding: 0 12px; background: rgba(12,12,20,.9); font-size: .85em; }
+.card-songs .ic + .lb { margin-left: 6px; }
 .card { display: block; position: relative; width: 100%; overflow: hidden; border: 3px solid #9a6a22; border-radius: 16px; background: var(--panel); text-align: left; }
 .card.c2 { border-color: #c2289a; } .card.c3 { border-color: #17839a; } .card.c4 { border-color: #4a53c9; } .card.c5 { border-color: #7a3fc4; } .card.c0 { border-color: #a82c2c; }
 .card.is-on { border-color: var(--yellow); box-shadow: 0 0 22px rgba(255,230,0,.55); }
@@ -251,6 +255,7 @@ body.is-guide #guide { display: block; position: fixed; z-index: 3; overflow-x: 
 .row > .ic-heartfull { color: var(--pink); }
 .gone { color: var(--dim); font-size: .85em; }
 .btn-more { display: -webkit-flex; display: flex; width: 100%; margin-top: 12px; }
+.side-in .btn-songs { width: calc(100% - 28px); margin: 4px 14px 12px; }
 
 /* crate: cassettes drawn in CSS, a detail panel */
 .crate-head h2 { display: inline-block; font-size: 1.7em; font-weight: 800; text-transform: uppercase; margin-right: 14px; }
@@ -289,6 +294,7 @@ body.is-guide #guide { display: block; position: fixed; z-index: 3; overflow-x: 
 .dial { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
 .btn-step { min-width: var(--tap); font-size: 1.1em; }
 .dial-year { margin: 0 18px; font-size: 5em; font-weight: 900; line-height: 1.15; text-shadow: 4px 3px 0 var(--pink), -3px -2px 0 var(--cyan); }
+.btn-tune-songs { display: -webkit-flex; display: flex; width: 60%; max-width: 360px; margin: 12px auto 0; }
 .dial-count { color: var(--dim); margin-bottom: 14px; }
 .btn-tune { background: var(--cyan); border-color: var(--cyan); color: #04121a; min-width: 220px; }
 .decades { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
@@ -546,7 +552,7 @@ body.is-offline::after { content: "No internet"; position: fixed; z-index: 19; t
   body.is-guide #side { display: block; position: fixed; z-index: 3; top: calc(var(--sy) + var(--sh) + 4px); right: 0; bottom: 0; width: var(--mw); }
   /* the small picture beside a page is too small for words you can read from a car seat */
   body.is-guide #lyrics { display: none; }
-  #side .phead, #side .chips, #side .rows-title, #side .rows, #side .modes .btn-text { display: none; }
+  #side .phead, #side .chips, #side .rows-title, #side .rows, #side .btn-songs, #side .modes .btn-text { display: none; }
   .side-in .seekrow { padding: 0 8px; }
   .side-in .seek { margin: 0 6px; }
   .rounds { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
@@ -780,6 +786,8 @@ body.is-offline::after { content: "No internet"; position: fixed; z-index: 19; t
   .modes .btn { padding-left: 12px; padding-right: 12px; }
 }
 @media (max-width: 340px) {
+  .card-songs { padding: 0; min-width: 48px; }
+  .card-songs .lb { display: none; }
   .rounds .btn, .side-in .rounds .btn { margin: 0; }
   .rounds .btn-play { width: 60px; height: 60px; }
   .dial-year { margin: 0 8px; font-size: 3.6em; }
@@ -794,6 +802,7 @@ body.is-pip:not(.lyrics-off):not(.no-lyrics) #lyrics { display: block !important
 body.is-pip #lyrics .lp-line:not(.lp-mid), body.is-pip #lyrics .kl-next2, body.is-pip #lyrics .kl-gone { display: none !important; }
 body.is-pip #lyrics .kl-next { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .75em; }
 body.is-pip #lyrics .cd i { border-width: 1px; }
+body.is-pip #lyrics .lp { font-size: calc(var(--base) * .9 * var(--fit, 1)); }
 @media (max-height: 199px) { body.is-pip #lyrics .kl-next { display: none; } }
 body.is-pip.is-driving #cover > .cover-in > * { display: none; }
 body.is-pip.is-driving #cover > .cover-in > .ctext { display: block; top: 30vh; left: 2vw; right: 2vw; font-size: 9vh; }

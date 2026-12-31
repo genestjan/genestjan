@@ -318,7 +318,7 @@
     progress: function (at, now, length) { place = { at: at, now: now, length: length }; paintProgress(doc); },
     text: function (id, text) { byId(id).textContent = text; },
     captions: function (on) { noCaptions = on === '0'; dropCaptions(); },
-    cls: function (id, name, on) { byId(id).classList.toggle(name, on === '1'); if (/^(is-controls|is-tv|is-sheet|is-audio|lyrics-|l[fe]-)/.test(name)) fitLyrics(); },
+    cls: function (id, name, on) { byId(id).classList.toggle(name, on === '1'); if (/^(is-controls|is-tv|is-pip|is-guide|is-sheet|is-audio|lyrics-|l[fe]-)/.test(name)) fitLyrics(); },
     var: function (name, value) { if (name.indexOf('--') === 0) { doc.documentElement.style.setProperty(name, value); fitLyrics(); } },
     scroll: function (id, where) { scrollRegion(byId(id), where); },
     load: function (id, start) { loadVideo(id, parseFloat(start) || 0); },

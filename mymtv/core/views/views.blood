@@ -149,6 +149,7 @@ fn icon_path(name: str) -> str {
         "search" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10.5 4a6.5 6.5 0 110 13 6.5 6.5 0 010-13zM15.5 15.5L20 20"/>"#,
         "gear" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 8.5a3.5 3.5 0 110 7 3.5 3.5 0 010-7zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>"#,
         "tv" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 5h18v12H3zM8 21h8"/>"#,
+        "songs" => r#"<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>"#,
         "lyrics" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h11M4 18h13"/>"#,
         "back" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M11 5l-7 7 7 7M4 12h17"/>"#,
         "close" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6L6 18"/>"#,
@@ -393,7 +394,9 @@ pub fn channels_page(banner: Banner, sections: Vec<(str, str)>, section: str, gr
             s.push(pic(c.thumb, "card-pic"))
             if c.on { s.push("<span class=\"onair badge\">On air</span>") }
             s.push(tag("span", "card-label", label))
-            s.push("</button></div>")
+            s.push("</button>")
+            s.push(button("card-songs", "openlist", "channel:${c.key}", "songs", "Songs", "Songs on $label"))
+            s.push("</div>")
         }
         s.push("</div></section>")
     }
@@ -658,6 +661,7 @@ pub fn years(min: u64, max: u64, sel: u64, count: u64) -> str {
     s.push("<p class=\"dial-count\">$count $unit from $y</p>")
     let ys = "$y"
     s.push(button("btn-tune", "year", ys, "play", "Tune in", "Tune in to $y"))
+    s.push(button("btn-tune-songs", "openlist", "year:$y", "songs", "Songs", "Songs from $y"))
     s.push("<div class=\"decades\">")
     let d: u64 = (min / 10) * 10
     while d <= hi {
@@ -710,9 +714,8 @@ pub fn tiles(sections: Vec<TileSection>) -> str {
 pub fn osd(n: Now) -> str {
     let s: str = "<div class=\"osd-in\"><div class=\"clockpill\"><span class=\"clock\"></span></div><div class=\"brand\">"
     s.push(logo("logo-osd"))
-    s.push("<span class=\"chpill\">")
-    s.push(tag("b", "chname", n.channel))
-    s.push("<span class=\"onair\">On air</span></span></div><div class=\"titlecard\"><p class=\"kicker\">Now on air</p>")
+    songs_pill(mut s, n.channel)
+    s.push("</div><div class=\"titlecard\"><p class=\"kicker\">Now on air</p>")
     s.push(tag("h2", "card-title", n.title))
     s.push(tag("p", "card-artist", n.artist))
     s.push(tag("p", "card-year", n.year))
@@ -734,6 +737,16 @@ pub fn osd(n: Now) -> str {
     s
 }
 
+/// What is on, as a button that opens its list of songs.
+fn songs_pill(mut s: str, name: str) {
+    s.push("<button type=\"button\" class=\"chpill\" data-act=\"songs\" aria-label=\"")
+    s.push(esc("Songs on $name"))
+    s.push("\">")
+    s.push(icon("songs"))
+    s.push(tag("b", "chname", name))
+    s.push("<span class=\"onair\">On air</span></button>")
+}
+
 fn row_block(mut s: str, title: str, rows: Vec<Row>, end_icon: str) {
     if rows.len() == 0 { return }
     s.push(tag("h3", "rows-title", title))
@@ -745,9 +758,8 @@ fn row_block(mut s: str, title: str, rows: Vec<Row>, end_icon: str) {
 pub fn side(n: Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>) -> str {
     let s: str = "<div class=\"side-in\"><header class=\"phead\">"
     s.push(logo("logo-head"))
-    s.push("<span class=\"chpill\"><span class=\"onair\"></span>")
-    s.push(tag("b", "chname", n.channel))
-    s.push("</span></header><div class=\"pinfo\">")
+    songs_pill(mut s, n.channel)
+    s.push("</header><div class=\"pinfo\">")
     s.push(tag("h2", "side-title", n.title))
     s.push(tag("p", "side-artist", joined(n.artist, n.year)))
     s.push(tag("p", "note", lyrics_note(n.lyrics_state)))
@@ -773,6 +785,7 @@ pub fn side(n: Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>) -> str {
         s.push("</div>")
     }
     row_block(mut s, "Up next", next, "play")
+    s.push(button("btn-more btn-songs", "songs", "", "songs", "See all songs", "See all songs on this channel"))
     row_block(mut s, "Previously aired", aired, "replay")
     s.push("</div>")
     s
