@@ -4,7 +4,7 @@ import { BackSide, Color, CustomBlending, DoubleSide, EqualStencilFunc, FrontSid
 /** Shared by every character on screen, so one change of light changes all of them. */
 export const light = {
   key: { value: new Vector3(.62, .55, .72).normalize() }, rimDir: { value: new Vector3(-.85, .25, -.35).normalize() },
-  sun: { value: new Color('#fff6f2') }, shade: { value: new Color('#6a58c4') }, rim: { value: new Color('#5fe0ff') }, rimK: { value: 1.2 }, time: { value: 0 },
+  sun: { value: new Color('#fff6f2') }, shade: { value: new Color('#6a58c4') }, rim: { value: new Color('#5fe0ff') }, rimK: { value: 1.2 }, /** how much of the shadow's colour gets into skin */ duskK: { value: .3 }, time: { value: 0 },
   /** strength per muscle, in the order of the pack */ glow: { value: new Float32Array(24) }, glowCol: { value: new Color('#ff5a2a') }, ink: { value: .0026 }, inkCol: { value: new Color('#0b0818') },
   /** neck height and depth, shoulder height and width: where the vest is cut */ collar: { value: new Vector4(-20, 0, -24, 16) },
 }
@@ -43,14 +43,14 @@ void main(){
 /** How far inside the vest a point of the body is, in centimetres; below 0 there is no cloth. The neck is an oval, the armhole one round line that lies on the ribs. */
 const VEST = /* glsl */`
 float vest(vec3 d, vec4 collar, out float nk){ vec2 q = d.xy; float dy = collar.x + 1.6 - q.y, ax = abs(q.x); nk = dy < 0. ? ax - 7.4 : (length(vec2(q.x / 7.4, dy / (d.z > collar.y ? 6.4 : 3.2))) - 1.) * 5.;
-  float ar = collar.w - 4.2 + 4.8 * clamp((collar.z + 1. - q.y) / 12., 0., 1.) - ax; if (ax > collar.w - 9.) ar = min(ar, (length(vec2((q.y - collar.z + 6.8) / 8.4, (d.z - collar.y - .7) / 8.)) - 1.) * 8.); return min(nk, ar); }`
+  float ar = collar.w - 7.4 + 8. * clamp((collar.z + 1. - q.y) / 12., 0., 1.) - ax; if (ax > collar.w - 9.) ar = min(ar, (length(vec2((q.y - collar.z + 6.8) / 8.4, (d.z - collar.y - .7) / 8.)) - 1.) * 8.); return min(nk, ar); }`
 const LIGHT = /* glsl */`
-uniform vec3 key, rimDir, sun, shade, rim, glowCol, base, accent, inkCol; uniform float rimK, time; uniform vec4 collar;
+uniform vec3 key, rimDir, sun, shade, rim, glowCol, base, accent, inkCol; uniform float rimK, duskK, time; uniform vec4 collar;
 varying vec3 vN, vV, vP, vD; varying vec2 vUv2; varying float vGlow, vEdge, vMark, vHead;
 float cut(float d){ return clamp(.5 - d / max(fwidth(d), 1e-5), 0., 1.); }                         // a crisp edge at any size
 float band(float x, float at){ float w = max(fwidth(x), .004); return smoothstep(at - w, at + w, x); }
 float stroke(vec2 p, vec2 a, vec2 b, float ra, float rb){ vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return cut(length(p - a - d * t) - mix(ra, rb, t)); }
-vec3 skinDusk(vec3 c){ return c * mix(vec3(.72, .64, .66), shade * 1.25, .16); }   // skin in shadow stays skin
+vec3 skinDusk(vec3 c){ return c * mix(vec3(.66, .52, .55), shade * 1.7, duskK); }   // skin in shadow stays skin, but takes a little of the room. visage.ts paints with the same sum
 vec3 dusk(vec3 c){ return mix(c * shade * 1.15, shade * .34, .28); }
 vec3 finish(vec3 col, vec3 n, float k, float thin){
   // the edge light is a line, never a patch: at most a centimetre wide, so a flat back seen from the side stays dark
@@ -117,7 +117,7 @@ void main(){
   // the shine: a few short strokes in threes, each in its own lock, on hair that is otherwise flat and dark
   float a = atan(n.x, n.z) * 5.2, g = floor(a), q = fract(a) - .5, h = n.y * .82 + n.z * .35, sit = .74 + .05 * sin(g * 2.4), dash = 0.;
   for (int i = -1; i < 2; i++) { float u = q - float(i) * .15, up = sit + float(1 - abs(i)) * .012, len = i == 0 ? .075 : .050, e = (h - up) / len; dash = max(dash, cut((abs(u) - .034 * (1. - e * e)))* step(abs(e), 1.)); }
-  if (mod(g, 2.) < .5) col = mix(col, mix(base * 2.6, vec3(.40, .44, .66), .55), dash * band(l, .0));
+  if (mod(g, 2.) < .5) col = mix(col, mix(base * 2.6, vec3(.40, .44, .66), .55), dash * band(l, .0)); col *= sun;
   float w = fwidth(x) * 1.4, e = min(x, 1. - x); col = mix(col, inkCol, smoothstep(w * 1.6, w * .5, e) * smoothstep(.12, .55, tip) * step(w, .3));   // ink runs in from the points
   col = finish(col, n, 1., .975);
 ${TAIL}`

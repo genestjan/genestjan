@@ -66,7 +66,7 @@ def flip(a):
 def jaw(k): return guard()[1] if k==1 else flip(guard()[1])
 def mixarm(a,b,w):
     q=np.array(b['clav']); q=q if np.dot(a['clav'],q)>0 else -q
-    x,y=a.get('chin'),b.get('chin'); held={'chin':[(x or y)[0],(x[1] if x else 0)*(1-w)+(y[1] if y else 0)*w]} if x or y else {}
+    x,y=a.get('chin'),b.get('chin'); held={'chin':[np.array((x or y)[0])*(1-w)+np.array((y or x)[0])*w,(x[1] if x else 0)*(1-w)+(y[1] if y else 0)*w]} if x or y else {}
     return dict(a,**held,**{n:u(np.array(a[n])*(1-w)+np.array(b[n])*w) for n in('up','fore','pole')},roll=a['roll']*(1-w)+b['roll']*w,clav=u(np.array(a['clav'])*(1-w)+q*w))
 BALL=np.array([0,0,.155])   # from the ankle to the ball of the foot, in leg lengths
 # round kick: the standing foot turns away from the target before the hips do, or the knee is twisted
@@ -169,6 +169,7 @@ def move(c,a,b,limb,keys,mir,raw_=False):
             B[k]['at']=B[k]['at']+[0,0,w]; B[k]['legs'][1]['to']=B[k]['legs'][1]['to']+np.array([0,0,w])*(B[k]['legs'][1]['to'][1]>.09)
         nearly(B['contact'],1)
         nearly(B['turn'],1,145)
+        cheek(B['step'],0,.8,side=.05); cheek(B['step'],1)
         for k,w in(('step',12),('push',8),('down',8),('land',12)): B[k]['arms'][0]=raise_(B[k]['arms'][0],2,w)
         for k,w in(('fold',.55),('down',.7),('land',.8)): unwind(B[k],w); cheek(B[k],1); cheek(B[k],0)
     if c=='G2_FrontKick': nearly(B['contact'],i); B['push']['arms'][0]=mixarm(B['push']['arms'][0],g['arms'][0],.7); B['step']['arms'][0]=mixarm(B['step']['arms'][0],g['arms'][0],.6)
@@ -198,6 +199,9 @@ def move(c,a,b,limb,keys,mir,raw_=False):
                 pin(r,back); b['at']=b['at']*[1,1,0]+[0,0,g['at'][2]+(b['at'][2]-g['at'][2])*.75]; cheek(b,idle); soft(b); soft(b)
             if c=='E16_BodyJabLeft':
                 for k in('go','near','contact','back'): B[k]['at']=B[k]['at']-[0,.06,0]
+            if c=='E6_HookRight':
+                B['after']['arms'][0]=mixarm(B['after']['arms'][0],g['arms'][0],.3); cheek(B['after'],0,.6,side=.09)
+                for k in('through','back','after'): B[k]['arms'][1]=dict(B[k]['arms'][1],roll=B[k]['arms'][1]['roll']+dict(through=15,back=35,after=20)[k])
             if c=='E8_UppercutRight': B['back']['arms'][0]=mixarm(B['back']['arms'][0],B['contact']['arms'][0],.6)
         if c[1:3]=='21' or c[1:3]=='22':   # a duck is a U: down on one side of the blow, up on the other
             d=B['deep']; x=d['at'][0]-g['at'][0]; m=mixb(d,g,.45,[(1,0),(1,0)]); m['at']=m['at']-[x*.9,0,0]; out.append(dict(name='up',frame=None,bones=m)); soft(m)
@@ -223,6 +227,17 @@ def fold_(bones,*deg):
     """Bends the same four forwards, towards the opponent."""
     for i,d in enumerate(deg): t=np.radians(d); c,q=np.cos(t),np.sin(t); bones['spine'][i]=quat(np.array([[1,0,0],[0,c,-q],[0,q,c]])@rm(bones['spine'][i]))
     bones['spine'][4]=mixq(bones['spine'][3],bones['spine'][5],.5)
+def inv(q): return np.array(q)*[-1,-1,-1,1]
+def slips(o_,w=.55,mirror=False):
+    """The recorded slip, for somebody who copies it: he folds at the waist and travels a foot; we go a fist further than the punch, with the knees. `mirror`: the same turn to the other side, from the same guard and the same feet."""
+    g=home(); X=np.array([[-1.,0,0],[0,1,0],[0,0,1]]); out=[]
+    for o in o_:
+        b=dict(o['bones']); k=dict(start=.4,down=.8,deep=1,up=.6).get(o['name'],0)
+        D=[rm(q)@rm(h).T for q,h in zip(b['spine'],g['spine'])]; D=[X@d@X if mirror else d for d in D]; b['spine']=[mixq(h,quat(d@rm(h)),w) for d,h in zip(D,g['spine'])]
+        a=(b['at']-g['at'])*[-1 if mirror else 1,0,1]; b['at']=g['at']+a*w-np.array([0,.10*k,.02*k]); b['spine'][5]=mixq(b['spine'][5],g['spine'][5],.6); b['spine'][4]=mixq(b['spine'][3],b['spine'][5],.5)
+        spin(b,*[x*k*(-1 if mirror else .6) for x in(2,4,6,8)])   # the shoulder on the side he leaves comes round: that is what makes it a slip and loads the next punch
+        b['legs']=[dict(l,to=np.array(l['to'])) for l in g['legs']]; b['arms']=[dict(x) for x in g['arms']]; [cheek(b,i) for i in(0,1)]; soft(b); out.append(dict(o,bones=b))
+    return out
 def heavy():
     """The finishing blow, for the screen and not for copying: the recorded cross, pushed. Fist loaded at the hip as in the recorded uppercut, chest wound far away, a long low step, the whole trunk behind it."""
     import copy; g=home(); C,U=MADE['E3_CrossLeft'],MADE['E7_UppercutLeft']; front,back=spot(g['legs'][0]),spot(g['legs'][1]); far=front+[0,.20]
@@ -276,5 +291,8 @@ if __name__=='__main__':
         c,a,b,limb,k,mir=MOVES[m]; ks=move(c,a,b,limb,k,mir); limb_=limb if not mir else limb.replace('Left','R#').replace('Right','L#').replace('R#','Right').replace('L#','Left')
         out[m]=dict(limb=('foot' if 'Foot' in limb else 'hand')+limb_[0] if limb else 'head',keys=[dict(name=x['name'],at=x['frame'],bones=clean(x['bones'])) for x in ks])
         for x in ks: print(m,x['name'],'feet',[[round(float(v)*84) for v in l['to']] for l in x['bones']['legs']])
+    if not sys.argv[3:]:
+        c,a,b,limb,k,mir=MOVES['slip']; ks=move(c,a,b,limb,k,mir)
+        for m,far in(('slip',False),('slip_back',True)): out[m]=dict(limb='head',keys=[dict(name=x['name'],at=x['frame'],bones=clean(x['bones'])) for x in slips(ks,mirror=far)])
     if not sys.argv[3:]: out['heavy']=dict(limb='handR',keys=[dict(name=x['name'],at=None,bones=clean(x['bones'])) for x in heavy()])
     p=sys.argv[2] if len(sys.argv)>2 else os.path.join(HERE,'../../src/world/strikes.json'); json.dump(out,open(p,'w'),separators=(',',':')); print(os.path.getsize(p)//1024,'KB')

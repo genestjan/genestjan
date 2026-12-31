@@ -16,7 +16,7 @@ export class Projector {
     const p = PANELS[name]; if (!p || isPainting(p)) return
     const T = this.theatre, fresh = this.now !== name, here = (n: 'hero' | 'pim' | 'dado' | 'slab') => !!p.who?.includes(n)
     if (fresh) { this.now = name; T.props.clear(); let s = this.sets.get(name); if (!s && p.set) this.sets.set(name, s = p.set()); if (s) T.props.add(s) }
-    const frame = (k: number, d: number, seen = true) => { T.quiet(); T.outside(!!p.sky); this.home(); T.hero.group.visible = here('hero'); if (T.foe) T.foe.group.visible = here('slab'); if (this.cast) { this.cast.pim.group.visible = here('pim'); this.cast.dado.group.visible = here('dado') } const side = p.run(T, k, this.cast!); T.draw(d, side, seen) }
+    const frame = (k: number, d: number, seen = true) => { T.quiet(); T.mood(p.mood ?? 'sky'); if (p.mood === 'stairs') T.level0 = null; T.outside(!!p.sky); this.home(); T.hero.group.visible = here('hero'); if (T.foe) T.foe.group.visible = here('slab'); if (this.cast) { this.cast.pim.group.visible = here('pim'); this.cast.dado.group.visible = here('dado') } const side = p.run(T, k, this.cast!); T.draw(d, side, seen) }
     if (fresh) for (let k = here('hero') || here('slab') ? warm : 1; k > 0; k--) frame(Math.max(0, t - k / 24), 1 / 24, false)
     if (fresh) T.cut()
     frame(t, dt)

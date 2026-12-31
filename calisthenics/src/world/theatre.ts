@@ -9,9 +9,11 @@ import { backdrop, shards } from './backdrop.ts'
 import { LOOK } from './body.ts'
 import { Boss } from './boss.ts'
 import { calm } from './calm.ts'
+import { CastShadow } from './cast-shadow.ts'
 import { type Plate, Scarf, bracers } from './gear.ts'
 import { Hero } from './hero.ts'
 import { Chips, Dust, Star, Trail, Wave } from './hits.ts'
+import { MOODS, type Mood, type MoodId } from './moods.ts'
 import { light, lightFrom } from './ink.ts'
 import { Lens } from './lens.ts'
 import { disc } from './stage.ts'
@@ -68,8 +70,11 @@ export class Theatre {
   /** Everything back to quiet. Each moment sets what it needs. */
   quiet() {
     const l = this.lens, f = this.hero.face; l.impact = l.focus = l.shift = l.dark = 0; l.seed = Math.floor(this.time * 12); this.star.mesh.visible = this.trail.mesh.visible = this.claw.mesh.visible = this.chips.group.visible = this.dust.group.visible = this.wave.mesh.visible = false; this.outside(true); this.sky.material.uniforms['dim']!.value = this.sky.material.uniforms['rush']!.value = 0
-    light.sun.value.set('#fff6f2'); light.shade.value.set('#6a58c4'); light.rim.value.set('#5fe0ff'); f.burn.value = 0; this.hero.feel('focus'); this.hero.group.visible = true; this.hero.headless = false; if (this.foe) this.foe.group.visible = true; this.fire.power = .5; if (this.dread) this.dread.power = .7
+    this.mood('sky'); this.level0 = 0; f.burn.value = 0; this.hero.feel('focus'); this.hero.group.visible = true; this.hero.headless = false; if (this.foe) this.foe.group.visible = true; this.fire.power = .5; if (this.dread) this.dread.power = .7
   }
+  private light_: Mood = MOODS.sky
+  /** The light of the place, for everybody in the picture. */
+  mood(id: MoodId) { const m: Mood = this.light_ = MOODS[id]; light.sun.value.set(m.sun); light.shade.value.set(m.shade); light.rim.value.set(m.rim); light.duskK.value = m.dusk; this.lens.grade(m.ground, m.air, m.shaft) }
   /** How dark the sky is, and how much it is smeared by speed. */ night(dim: number, rush = 0) { const u = this.sky.material.uniforms; u['dim']!.value = dim; u['rush']!.value = calm.still ? 0 : rush }
   /** A line of light behind each eye, for as long as they burn. */
   private glare() {
@@ -79,7 +84,7 @@ export class Theatre {
   /** The next frame is another picture: new fire, not what is left of the last one. */ cut() { this.fire.cut(); this.dread?.cut() }
   /** Draws one frame. `side` is where the light comes from. `seen` false: time and cloth move on, but nothing is drawn. */
   draw(dt: number, side = 1, seen = true) {
-    this.time += dt; light.time.value = this.time; this.lens.now = this.time; lightFrom(this.cam, side); this.gear.forEach(g => g.step())
+    this.time += dt; light.time.value = this.time; this.lens.now = this.time; lightFrom(this.cam, side, this.light_.high, this.light_.front); this.lens.side = side; light.rimK.value = this.light_.edge + (this.hero.group.visible ? .7 * Math.max(0, this.fire.power - .3) : 0); this.gear.forEach(g => g.step())
     if (this.scarf) for (let k = Math.max(1, Math.min(4, Math.round(dt * 48))); k > 0; k--) this.scarf.step(1 / 48)
     if (!seen) return
     this.scene.updateMatrixWorld(); this.faces(); this.glare()
@@ -88,11 +93,12 @@ export class Theatre {
     this.lens.render(this.r, this.scene, this.cam)
   }
   /** Everybody in sight goes on feeling what they feel. */
-  private faces() { this.scene.traverseVisible(o => { const h = o.userData['hero'] as Hero | undefined; if (h && !h.beast) h.live(this.time, .3 / (h.frame.pos[h.body.id['head']!]!.clone().applyMatrix4(h.group.matrixWorld).distanceTo(this.cam.position) * 2 * Math.tan(this.cam.fov * Math.PI / 360)) * this.r.domElement.height) }) }
+  private faces() { for (const s of this.shadows.values()) s.mesh.visible = false; const all: Hero[] = []; this.scene.traverseVisible(o => { const h = o.userData['hero'] as Hero | undefined; if (h) all.push(h) }); for (const h of all) { let s = this.shadows.get(h); if (!s) { this.shadows.set(h, s = new CastShadow()); this.scene.add(s.mesh) } s.cast(h, this.level0); if (!h.beast) h.live(this.time, .3 / (h.frame.pos[h.body.id['head']!]!.clone().applyMatrix4(h.group.matrixWorld).distanceTo(this.cam.position) * 2 * Math.tan(this.cam.fov * Math.PI / 360)) * this.r.domElement.height) } }
+  private shadows = new Map<Hero, CastShadow>(); /** height of the floor people throw their shadow on; null on stairs */ level0: number | null = 0
   get canvas() { return this.r.domElement }
   /** Open sky, or the dark of a room. */
   outside(on: boolean) { this.sky.visible = this.bits.visible = this.floor.visible = on }
   /** Everybody in black, with only their edges lit: for the pages before the player has a face. */
-  shadow(rim = '#7a5cff') { light.sun.value.set('#0b0919'); light.shade.value.set('#06040f'); light.rim.value.set(rim) }
-  dispose() { this.hero.dispose(); this.foe?.dispose(); this.fire.dispose(); this.dread?.dispose(); this.lens.dispose(); this.scarf?.dispose(); this.r.dispose() }
+  shadow(rim = '#7a5cff') { light.duskK.value = 1; light.sun.value.set('#0b0919'); light.shade.value.set('#06040f'); light.rim.value.set(rim) }
+  dispose() { for (const s of this.shadows.values()) s.dispose(); this.hero.dispose(); this.foe?.dispose(); this.fire.dispose(); this.dread?.dispose(); this.lens.dispose(); this.scarf?.dispose(); this.r.dispose() }
 }

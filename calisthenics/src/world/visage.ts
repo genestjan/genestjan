@@ -3,7 +3,8 @@
  * Lengths are centimetres on the head, from the middle of the eyes; x is the figure's left, y is up.
  * A feeling is a handful of numbers, so one face can move into another.
  */
-import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from 'three'
+import { CanvasTexture, Color, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from 'three'
+import { light } from './ink.ts'
 
 export interface Feeling {
   /** height of the brows at the nose and at the temple, cm */ browIn: number; browOut: number; /** brows drawn together, 0 to 1 */ knit: number
@@ -36,7 +37,7 @@ export type Mood = keyof typeof FEELINGS
 export const blend = (a: Feeling, b: Feeling, k: number): Feeling => { const o = {} as Feeling; for (const n in a) { const q = n as keyof Feeling; o[q] = q === 'teeth' || q === 'split' || q === 'gloom' ? (k < .5 ? a[q] : b[q]) : a[q] + (b[q] - a[q]) * k } return o }
 
 /** What does not change with a feeling: whose face it is. */
-export interface Traits { eyeX: number; nose: number; lip: number; chin: number; size: number; sharp: number; brow: number; iris: string; hair: string; skin: string; /** 0 a woman's face as drawings have it, 1 a man's */ frame: number }
+export interface Traits { eyeX: number; nose: number; lip: number; chin: number; size: number; sharp: number; brow: number; iris: string; hair: string; skin: string; /** 0 a woman's face as drawings have it, 1 a man's */ frame: number; /** no fringe to throw a shadow on the brow */ shorn?: boolean }
 type P = [number, number]
 const INK = '#0c0910', mixHex = (a: string, b: string, k: number) => { const n = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), p = n(a), q = n(b); return `rgb(${p.map((x, i) => Math.round(x + (q[i]! - x) * k)).join(',')})` }
 
@@ -61,7 +62,7 @@ export class Visage {
 
   /** `side` is where the light comes from (1 the figure's left), `bold` thickens the lines when the face is small on the screen, `turn` is how far the head is turned from us (-1 to 1, over 0 when we see more of its left), `small` leaves out what would only be dirt at that size. */
   draw(f: Feeling, t: Traits, look: P = [0, 0], burn = 0, side = 1, bold = 1, turn = 0, small = false) {
-    const key = JSON.stringify([f, t, look, burn, side, bold, turn, small], (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)); if (key === this.last) return; this.last = key; this.bold = bold; this.small = small; this.dusk = tint(t.skin)
+    const key = JSON.stringify([f, t, look, burn, side, bold, turn, small, light.shade.value.getHex(), light.duskK.value], (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)); if (key === this.last) return; this.last = key; this.bold = bold; this.small = small; this.dusk = tint(t.skin)
     const g = this.g, k = this.k; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(k, 0, 0, -k, g.canvas.width / 2, PLATE.top * k); g.lineJoin = g.lineCap = 'round'
     this.planes(f, t, side)
     for (const s of [1, -1] as const) { g.save(); g.translate(s * t.eyeX, 0); g.scale(s * t.size, t.size); this.eye(f, t, [look[0] * s, look[1]], burn); g.restore() }
@@ -70,10 +71,13 @@ export class Visage {
     this.texture.needsUpdate = true
   }
 
-  /** Flat shadows. At rest there are none: an empty cheek is what makes a drawn face look clean. */
+  /** Flat shadows with a hard edge: the fringe on the brow, a wedge beside the nose, the cheek away from the light. The near cheek stays empty. */
   private planes(f: Feeling, t: Traits, side: number) {
     const g = this.g, n = t.nose, c = this.dusk
     if (f.gloom > .02) { const d = g.createLinearGradient(0, n * .35, 0, t.lip - .6); d.addColorStop(0, 'rgba(26,12,20,.66)'); d.addColorStop(1, 'rgba(26,12,20,0)'); g.globalAlpha = f.gloom; g.fillStyle = d; g.fillRect(-9, t.lip - 1, 18, 16); g.globalAlpha = 1 }
+    const rest = (1 - f.split) * (.45 + .55 * t.frame); if (rest > .05) { g.save(); g.scale(-side, 1); g.globalAlpha = rest
+      this.shape(t.shorn ? ['M', 9, 7, 'L', 5.4, 5.4, 'L', 4.9, 2.4, 'L', 5.5, .6, 'L', 5.15, -1.2, 'L', 4.35, -2.5, 'L', 4.9, n - .2, 'L', 3.7, t.lip - .6, 'L', 2.7, t.chin + .9, 'L', 2.2, t.chin - .6, 'L', 9, t.chin - .6, 'Z'] : ['M', -9, 7, 'L', -6.6, 3.0, 'L', -5.6, 3.9, 'L', -4.4, 2.35, 'L', -3.5, 3.5, 'L', -2.3, 2.55, 'L', -1.5, 3.7, 'L', -.3, 2.2, 'L', .7, 3.4, 'L', 1.9, 2.0, 'L', 2.9, 3.0, 'L', 4.2, 1.7, 'L', 5.0, 2.4, 'L', 5.5, .6, 'L', 5.15, -1.2, 'L', 4.35, -2.5, 'L', 4.9, n - .2, 'L', 3.7, t.lip - .6, 'L', 2.7, t.chin + .9, 'L', 2.2, t.chin - .6, 'L', 9, t.chin - .6, 'L', 9, 7, 'Z'], c)
+      if (!this.small) this.shape(['M', .16, 1.15, 'L', 1.02, .62, 'L', .62, -.35, 'L', .40, n * .52, 'L', .16, n * .60, 'Z'], c); g.restore() }
     if (f.split > .02) { g.save(); g.scale(-side, 1); g.globalAlpha = .84 * f.split; this.shape(['M', 9, 7, 'L', .9, 7, 'L', .35, 1.6, 'L', .62, .2, 'L', .30, n * .55, 'L', 1.05, n - .1, 'L', .1, n - .5, 'L', 1.9, t.lip + .4, 'L', 1.5, t.lip - 1.4, 'L', 2.3, t.chin - .5, 'L', 9, t.chin, 'Z'], c)
       this.shape(['M', 2.2, -1.15, 'L', 4.9, -1.35, 'L', 3.7, n * .62, 'L', 2.5, n + .2, 'Z'], t.skin); g.restore() }   // one patch of light left on the dark cheek
     if (f.tired > .2) for (const s of [1, -1]) { g.save(); g.scale(s, 1); g.globalAlpha = .55 * f.tired; this.shape(['M', t.eyeX - 1.5, -.75, 'C', t.eyeX - .6, -1.45, t.eyeX + .7, -1.45, t.eyeX + 1.6, -.62, 'C', t.eyeX + .6, -.95, t.eyeX - .6, -.98, t.eyeX - 1.5, -.75], c); g.restore() }
@@ -163,8 +167,8 @@ export class Visage {
 }
 /** The stretch of a curve between two points along it. */
 const cut = (p: P[], a: number, b: number): P[] => { const A = at(p, a), B = at(p, b), e = (t: number): P => { const h = .001, q = at(p, Math.min(1, t + h)), r = at(p, Math.max(0, t - h)), k = (b - a) / 3 / (Math.min(1, t + h) - Math.max(0, t - h)); return [(q[0] - r[0]) * k, (q[1] - r[1]) * k] }, x = e(a), z = e(b); return [A, [A[0] + x[0], A[1] + x[1]], [B[0] - z[0], B[1] - z[1]], B] }
-/** Skin in shadow: the same skin, darker and a little redder. Never another colour. */
-const tint = (h: string) => `rgb(${[1, 3, 5].map((i, k) => Math.round(parseInt(h.slice(i, i + 2), 16) * [.72, .64, .66][k]!)).join(',')})`
+/** Skin in shadow, by the same sum as skinDusk in ink.ts, so that a painted shadow meets a lit one without a seam. */
+const tint = (h: string) => { const c = new Color(h), s = light.shade.value, k = light.duskK.value, m = (a: number, b: number) => a + (b * 1.7 - a) * k; return `#${c.setRGB(c.r * m(.66, s.r), c.g * m(.52, s.g), c.b * m(.55, s.b)).getHexString()}` }
 const at = (p: P[], t: number): P => { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t; return [a * p[0]![0] + b * p[1]![0] + c * p[2]![0] + d * p[3]![0], a * p[0]![1] + b * p[1]![1] + c * p[2]![1] + d * p[3]![1]] }
 function trace(g: CanvasRenderingContext2D, d: (string | number)[]) {
   for (let i = 0; i < d.length;) { const c = d[i++], n = (k: number) => d[i + k] as number; if (c === 'M') { g.moveTo(n(0), n(1)); i += 2 } else if (c === 'L') { g.lineTo(n(0), n(1)); i += 2 } else if (c === 'C') { g.bezierCurveTo(n(0), n(1), n(2), n(3), n(4), n(5)); i += 6 } else g.closePath() }

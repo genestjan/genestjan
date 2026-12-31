@@ -5,7 +5,7 @@
  */
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { Frame, type Body } from './body.ts'
-import { type Bones, fingers, gripped, readBones, setBones } from './bones.ts'
+import { type Bones, fingers, gripped, mixBones, readBones, setBones } from './bones.ts'
 
 export type V3 = [number, number, number]
 export interface Limb {
@@ -42,15 +42,19 @@ export function mix<T>(a: T, b: T, k: number): T {
   return k < .5 ? a : b
 }
 
+const jointed = (p: Pose): boolean => !!p.bones || !!p.blend && (jointed(p.blend[0]) || jointed(p.blend[1]))
+
 export class Rig {
   body: Body; private probe?: Frame
   constructor(body: Body) { this.body = body }
-  private known = new WeakMap<Pose, Pose>(); private size = 0
+  private known = new WeakMap<Pose, Pose>(); private joints = new WeakMap<Pose, Bones>(); private size = 0
   /** A blend and a breath become one plain pose. */
   plain(p: Pose): Pose {
     if (!p.blend && p.breath === undefined) return p
-    const tall = this.body.joints[this.body.id['neck']!]!.y; if (tall !== this.size) { this.size = tall; this.known = new WeakMap() }
+    const tall = this.body.joints[this.body.id['neck']!]!.y; if (tall !== this.size) { this.size = tall; this.known = new WeakMap(); this.joints = new WeakMap() }
     const once = (q: Pose): Pose => { if (q.blend || q.breath !== undefined) return this.plain(q); let o = this.known.get(q); if (!o) { o = this.settle(q); this.known.set(q, o) } return o }
+    // joints are turned, not averaged, and a hand lets go of the chin on the way: that is mixBones' work, also when only one of the two is a recording
+    if (p.blend && jointed(p)) { const [x, y, k] = p.blend, j = (z: Pose): Bones => { let o = this.joints.get(z); if (!o) { o = this.bones(this.plain(z)); if (!z.blend && z.breath === undefined) this.joints.set(z, o) } return o }; return { bones: mixBones(j(x), j(y), k) } }
     const { blend, breath: b = 0, ...own } = p, q: Pose = blend ? mix(once(blend[0]), once(blend[1]), blend[2]) : this.settle(own), at = q.at ?? [0, this.body.joints[this.body.id['hips']!]!.y, 0]
     // the ribs lift and the hands ride on them; the feet stay where they are
     const up = (l: Limb): Limb => (l.to && l.to[1] > .35 ? { ...l, to: [l.to[0], l.to[1] + b * .010, l.to[2]] } : l), arms = q.arms && (Array.isArray(q.arms) ? q.arms.map(up) as [Limb, Limb] : up(q.arms))

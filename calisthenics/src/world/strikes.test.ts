@@ -59,6 +59,10 @@ test('every move starts and ends in one guard, so moves join up', () => {
   const first = new Vector3().copy(measure({ bones: keysOf('jab')[0]!.bones }).L.foot)
   for (const id of moves) for (const k of [keysOf(id)[0]!, keysOf(id).at(-1)!]) assert.ok(measure({ bones: k.bones }).L.foot.distanceTo(first) < .005, `${id} ${k.name}`)
 })
+test('half way from guard to the loaded fist, the fist has left the chin', () => {
+  const at = (p: Pose) => { const f = new Frame(body.names.length); rig.solve(p, f); return f.pos[body.id['handR']!]!.clone() }, a = { bones: keysOf('heavy')[0]!.bones }, b = { bones: keysOf('heavy').find(k => k.name === 'coil')!.bones }, way = at(a).distanceTo(at(b)), half = at({ blend: [a, b, .5] })
+  assert.ok(half.distanceTo(at(a)) > way * .25 && half.distanceTo(at(b)) > way * .25, `${half.distanceTo(at(a)).toFixed(2)} and ${half.distanceTo(at(b)).toFixed(2)} of ${way.toFixed(2)}`)
+})
 test('the combination lands jab, then cross, at any speed', () => {
   for (const rep of [1.8, 2.4, 3]) { const { hits } = combo(COMBO, 0, rep); assert.ok(hits.jab! < hits.cross!); assert.equal(combo(COMBO, hits.jab! + .01, rep).name, 'contact'); assert.equal(combo(COMBO, hits.cross! + .01, rep).id, 'cross') }
   assert.ok(lasts(COMBO as never) <= 1.8, 'the shortest rep is 1.8 s'); for (const id of moves) assert.ok(when(SHEETS[id], limb(id) === 'head' ? 'deep' : 'contact') < lasts(SHEETS[id]))
