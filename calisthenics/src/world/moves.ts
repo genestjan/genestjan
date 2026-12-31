@@ -40,7 +40,8 @@ const TUCK: Limb = { dir: [.03, -.18, 1], bend: 122, pole: [.05, 1, .15], foot: 
 const REST: Limb = { dir: [.2, -1, .06], bend: 16, grip: .35 }, FWD: Limb = { dir: [.03, 0, 1], world: 1, bend: 4, pole: [.6, -1, 0], palm: FLOOR, grip: .1 }, HIPS: Limb = { dir: [.28, -.95, .22], bend: 92, pole: [1, .1, -.45], grip: .6 }
 /** On the floor, face up. `lift`: hips above the floor. */
 const LIE = .115
-const swap = (p: Pose): Pose => { const f = (a?: V3): V3 | undefined => a && [-a[0], a[1], a[2]], s = (l: Limb): Limb => ({ ...l, to: f(l.to), dir: f(l.dir), pole: f(l.pole), fingers: f(l.fingers), palm: f(l.palm) }), t = (l: Pose['arms']) => Array.isArray(l) ? [s(l[1]), s(l[0])] as [Limb, Limb] : l; const n = (a?: V3): V3 | undefined => a && [a[0], -a[1], -a[2]]
+/** The same pose the other way round. */
+export const swap = (p: Pose): Pose => { const f = (a?: V3): V3 | undefined => a && [-a[0], a[1], a[2]], s = (l: Limb): Limb => ({ ...l, to: f(l.to), dir: f(l.dir), pole: f(l.pole), fingers: f(l.fingers), palm: f(l.palm) }), t = (l: Pose['arms']) => Array.isArray(l) ? [s(l[1]), s(l[0])] as [Limb, Limb] : l; const n = (a?: V3): V3 | undefined => a && [a[0], -a[1], -a[2]]
   const pin = p.pin && Object.fromEntries(Object.entries(p.pin).map(([k, a]) => [k.replace(/[LR]$/, c => c === 'L' ? 'R' : 'L'), f(a)!])); return JSON.parse(JSON.stringify({ ...p, hips: n(p.hips), back: n(p.back), neck: n(p.neck), at: f(p.at), pin, arms: t(p.arms), legs: t(p.legs) })) }
 export const mirrored = (m: Move): Move => ({ ...m, yaw: m.yaw, keys: m.keys.map(swap) })
 

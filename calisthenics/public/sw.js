@@ -17,7 +17,7 @@ self.addEventListener('install', event => {
     await (await caches.open(SHELL_CACHE)).addAll(SHELL.map(path => new Request(at(path), { cache: 'reload' })))
     // On a first install the list of clips is written at once, so that the app can check what it saves (src/storage/cache.ts).
     const media = await caches.open(MEDIA_CACHE)
-    if (!(await media.match(SEEN))) await remember(media)
+    if (!(await media.match(SEEN))) { await remember(media); await keepBody(media) }
   })())
 })
 // A new version waits until the app asks for it, so a running workout is never changed under the user.
@@ -31,10 +31,15 @@ self.addEventListener('activate', event => {
     const media = await caches.open(MEDIA_CACHE), seen = await media.match(SEEN), before = seen ? await seen.json() : {}
     await Promise.all(Object.keys(before).filter(path => before[path] !== MEDIA[path]).map(path => media.delete(at(path), { ignoreVary: true })))
     await remember(media)
+    await keepBody(media)
     await self.clients.claim()
   })())
 })
 
+/** The player's character has to be there without a connection too, and it is first asked for before we are in charge. A failure here never stops the app from installing. */
+const keepBody = cache => Promise.all(['media/avatar/body.bin', 'media/avatar/hair-tousled.bin'].filter(path => MEDIA[path]).map(async path => {
+  try { if (await cache.match(at(path), { ignoreVary: true })) return; const reply = await fetch(at(path), { cache: 'no-cache' }); if (reply.status === 200 && await hashOf(reply.clone()) === MEDIA[path]) await cache.put(at(path), reply) } catch { /* it is fetched when it is first shown */ }
+}))
 const remember = cache => cache.put(SEEN, new Response(JSON.stringify(MEDIA), { headers: { 'Content-Type': 'application/json' } }))
 
 self.addEventListener('fetch', event => {

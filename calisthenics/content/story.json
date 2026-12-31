@@ -1,0 +1,88 @@
+[
+  {
+    "id": "prologue", "title": "Get up", "music": "prologue",
+    "panels": [
+      { "shot": "hush", "tall": 1.55, "gap": 40, "page": "black", "alt": "Darkness. One small star, very far away.", "words": [
+        { "as": "count", "text": "...nine hundred thousand and eleven.", "x": 8, "y": 50, "w": 66 },
+        { "as": "count", "text": "...nine hundred thousand and twelve.", "x": 28, "y": 66, "w": 66 } ] },
+      { "shot": "drop", "tall": 1.35, "gap": 90, "cut": "down", "page": "black", "sfx": "heavy", "alt": "The sky comes down on a city like a lid. The tallest roofs break first.", "words": [
+        { "as": "cap", "text": "Seven years ago, the sky dropped.", "x": 6, "y": 5, "w": 62 },
+        { "as": "sfx", "text": "KRAAAM", "x": 27, "y": 36, "w": 72, "size": 1.25, "tilt": -9 },
+        { "as": "cap", "text": "For nine minutes, everyone alive was pressed to the floor.", "x": 30, "y": 84, "w": 66 } ] },
+      { "shot": "zero", "tall": 1.45, "gap": 130, "page": "black", "alt": "Looking up from the bottom of a street. Above the clouds shines a huge number: zero.", "words": [
+        { "as": "cap", "text": "The world got up again, heavier than before. There was a number above the clouds.", "x": 14, "y": 58, "w": 72 },
+        { "as": "cap", "text": "Nobody knows what it is counting.", "x": 22, "y": 82, "w": 56 } ] },
+      { "shot": "well", "tall": 1.2, "gap": 120, "cut": "up", "page": "black", "alt": "Night over a city. A dome of violet dusk stands over one tall block of flats.", "words": [
+        { "as": "cap", "text": "Some places never let go. We call them Wells.", "x": 6, "y": 5, "w": 60 },
+        { "as": "cap", "text": "This morning it took Block Nine. I live in Block Nine.", "x": 34, "y": 86, "w": 62 } ] },
+      { "shot": "lift", "tall": 1.2, "gap": 110, "page": "black", "alt": "The floor of a lift, seen from above. Three people lie face down on the tiles.", "words": [
+        { "as": "cap", "text": "There is a rule. Lie flat. Be polite. Wait for a Crew.", "x": 38, "y": 4, "w": 58 },
+        { "as": "cap", "text": "Nobody here can pay a Crew.", "x": 6, "y": 88, "w": 56 } ] },
+      { "shot": "iron", "tall": 1.2, "gap": 90, "cut": "down", "page": "black", "sfx": "crack", "alt": "A red kettle has cracked the floor it stands on.", "words": [
+        { "as": "cap", "text": "Whatever you carry pulls you down twice as hard. Steel. Engines. Even a kettle.", "x": 5, "y": 5, "w": 72 } ] },
+      { "shot": "steps", "tall": 1.3, "gap": 130, "page": "black", "sfx": "sweep", "alt": "A child sits stuck at the top of the stairs. Dark hands reach up the steps.", "words": [
+        { "as": "say", "who": "Pim", "text": "Hello? I'm stuck. There are hands on the stairs.", "x": 6, "y": 5, "w": 54, "tail": "right" },
+        { "as": "sfx", "text": "SKRRR", "x": 48, "y": 62, "w": 50, "size": 1.1, "tilt": 7 } ] },
+      { "shot": "eyes", "tall": 1.25, "gap": 120, "cut": "up", "page": "black", "alt": "Through your own eyes: your two hands on a cracked floor. Far away, the child stands in a doorway of light.", "words": [
+        { "as": "think", "text": "Stay down. Everybody stays down.", "x": 1, "y": 16, "w": 44 },
+        { "as": "think", "text": "So why are my hands moving?", "x": 46, "y": 50, "w": 50 } ] },
+      { "shot": "hands", "tall": 1.4, "gap": 170, "page": "black", "sfx": "ready", "alt": "Your two hands, flat on the floor. Blue light runs out of the cracks between them.", "words": [
+        { "as": "call", "text": "Your hands are under you.", "x": 10, "y": 6, "w": 80 } ] }
+    ]
+  },
+  {
+    "id": "stairs", "title": "The stairs", "music": "prologue",
+    "panels": [
+      { "shot": "risen", "tall": 1.75, "gap": 60, "page": "black", "sfx": "heavy", "alt": "You stand up. Blue fire climbs around you.", "words": [
+        { "as": "cap", "text": "People buy a Loan to stand up in a Well. Strength, in a tin.", "x": 4, "y": 2, "w": 66 },
+        { "as": "cap", "text": "My hands were empty.", "x": 50, "y": 90, "w": 46 } ] },
+      { "shot": "pim", "tall": 1.2, "gap": 110, "page": "white", "alt": "Pim, eleven years old, stares up at you over a hand-drawn map.", "words": [
+        { "as": "say", "who": "Pim", "text": "You're standing.", "x": 54, "y": 6, "w": 40, "tail": "left" },
+        { "as": "say", "who": "Pim", "text": "Are you allowed to stand?", "x": 52, "y": 32, "w": 44, "tail": "left" } ] },
+      { "shot": "you", "tall": 1.05, "gap": 70, "cut": "down", "page": "white", "alt": "Your face, close up. The fire in your eyes is going out.", "words": [
+        { "as": "say", "who": "You", "text": "I don't think so.", "x": 52, "y": 74, "w": 42, "tail": "up" } ] },
+      { "shot": "stairwell", "tall": 1.5, "gap": 130, "page": "white", "alt": "You walk down a dark brick stairwell.", "words": [
+        { "as": "cap", "text": "Nine floors down. It takes the whole night.", "x": 5, "y": 80, "w": 52 },
+        { "as": "count", "text": "...two.", "x": 6, "y": 26, "w": 40 },
+        { "as": "think", "text": "There it is again. Someone is counting.", "x": 48, "y": 90, "w": 48 } ] },
+      { "shot": "dado", "tall": 1.2, "gap": 120, "page": "white", "alt": "Dado, an old trainer in a wheelchair, laughs with a hand on his chest.", "words": [
+        { "as": "sfx", "text": "HA HA HA!", "x": 4, "y": 4, "w": 60, "size": 1.05, "tilt": -7 },
+        { "as": "shout", "who": "Dado", "text": "Seven years! Seven years, and nobody has stood up in there with nothing!", "x": 32, "y": 74, "w": 64, "tail": "up" } ] },
+      { "shot": "weights", "tall": 1.4, "gap": 110, "cut": "up", "page": "white", "alt": "An old gym. The dumbbells have sunk into the floor.", "words": [
+        { "as": "say", "who": "Dado", "text": "Welcome to my gym. Every weight in it went through the floor on day one.", "x": 34, "y": 1, "w": 64, "tail": "down" } ] },
+      { "shot": "law", "tall": 1.15, "gap": 80, "page": "white", "alt": "You bend down and pull at a dumbbell. It does not move.", "words": [
+        { "as": "cap", "text": "The Weight pulls on everything you carry.", "x": 55, "y": 4, "w": 43 },
+        { "as": "cap", "text": "It cannot touch what you are.", "x": 48, "y": 88, "w": 48 } ] },
+      { "shot": "mural", "tall": 1.1, "gap": 120, "cut": "down", "page": "white", "alt": "Pim and Dado look at an old wall painting of ten figures with their arms up.", "words": [
+        { "as": "say", "who": "Pim", "text": "Who are the dancers?", "x": 5, "y": 34, "w": 38, "tail": "down" },
+        { "as": "say", "who": "Dado", "text": "No idea, kid. They were here before me.", "x": 48, "y": 6, "w": 48, "tail": "down" } ] },
+      { "shot": "dark", "tall": 1.35, "gap": 150, "page": "black", "sfx": "fall", "alt": "Pim looks into the dark. One slit of red light opens, high above.", "words": [
+        { "as": "sfx", "text": "DOOM", "x": 40, "y": 48, "w": 58, "size": 1.35, "tilt": -5 },
+        { "as": "say", "who": "Pim", "text": "It's between us and the door.", "x": 44, "y": 74, "w": 50, "tail": "left" } ] },
+      { "shot": "slab", "tall": 1.55, "gap": 60, "cut": "up", "page": "black", "sfx": "crack", "alt": "The Slab: a giant of stacked stone, arms to the floor, one slit of light for a face.", "words": [
+        { "as": "name", "text": "The Slab", "sub": "First of the ten Keepers", "x": 6, "y": 80, "w": 88 } ] },
+      { "shot": "advice", "tall": 1.4, "gap": 110, "page": "black", "alt": "Dado leans forward and holds up a fist.", "words": [
+        { "as": "say", "who": "Dado", "text": "It swings wide and slow. So get under it.", "x": 36, "y": 1, "w": 62, "tail": "down" },
+        { "as": "say", "who": "Dado", "text": "Then make it sorry it swung.", "x": 4, "y": 82, "w": 48, "tail": "up" } ] },
+      { "shot": "ready", "tall": 1.5, "gap": 150, "page": "black", "sfx": "ready", "alt": "You raise your fists, burning blue. The Slab rises behind you.", "words": [
+        { "as": "call", "text": "No iron. Just you.", "x": 10, "y": 88, "w": 80 } ] }
+    ]
+  },
+  {
+    "id": "free-slab", "title": "Everybody is out", "music": "home",
+    "panels": [
+      { "shot": "knees", "tall": 1.3, "page": "black", "alt": "The Slab kneels in front of you with its hands on the floor. Its cracks have gone dark.", "words": [
+        { "as": "name", "text": "", "sub": "On its chest, a name badge: H. Moreau, docker", "x": 6, "y": 4, "w": 88 },
+        { "as": "say", "who": "The Slab", "text": "Is everybody out?", "x": 46, "y": 82, "w": 48, "tail": "up" } ] },
+      { "shot": "pim", "tall": 1.05, "gap": 110, "page": "white", "alt": "Pim looks up.", "words": [
+        { "as": "say", "who": "Pim", "text": "Yes. Everybody's out.", "x": 54, "y": 10, "w": 42, "tail": "left" },
+        { "as": "cap", "text": "It was forty people. It was seven years ago.", "x": 6, "y": 88, "w": 62 } ] },
+      { "shot": "guards", "tall": 1.3, "gap": 130, "page": "white", "sfx": "gift", "alt": "Your fists, wearing the docker's old wrist guards.", "words": [
+        { "as": "cap", "text": "He lies down like a man at the end of a shift. Before he sleeps, he holds out his wrist guards.", "x": 5, "y": 4, "w": 62 },
+        { "as": "name", "text": "Docker's guards", "sub": "Gift. Your first hit of the day lands 10 harder", "x": 6, "y": 80, "w": 88 } ] },
+      { "shot": "one", "tall": 1.5, "gap": 170, "page": "black", "sfx": "lift", "alt": "The number above the clouds has changed. It says one.", "words": [
+        { "as": "cap", "text": "All over the city, people start to scream.", "x": 16, "y": 62, "w": 68 },
+        { "as": "count", "text": "...one.", "x": 32, "y": 82, "w": 40 } ] }
+    ]
+  }
+]

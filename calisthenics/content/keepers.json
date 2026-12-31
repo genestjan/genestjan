@@ -1,0 +1,13 @@
+[
+  { "id": "slab", "name": "The Slab", "place": "The stairs of Block Nine", "hint": "It swings wide and slow. Get under it, then hit back.", "gift": "docker-guards", "end": "free-slab",
+    "fight": { "rounds": 3, "restSec": 60, "items": [{ "exerciseId": "duck-under", "target": 6, "restSec": 20 }, { "exerciseId": "push-up", "target": 5, "restSec": 25 }, { "exerciseId": "jab-cross", "target": 10, "restSec": 20 }] } },
+  { "id": "stilts", "name": "Stilts", "place": "St Orrin's hospital", "hint": "Four metres of leg, and a lamp for a head." },
+  { "id": "undertow", "name": "The Undertow", "place": "The drowned underpass", "hint": "It only ever comes back for one more." },
+  { "id": "choir", "name": "The Choir", "place": "Hallow Street School", "hint": "Do not answer it." },
+  { "id": "shift", "name": "The Shift", "place": "Highline's works", "hint": "Nine arms and a clock." },
+  { "id": "better-you", "name": "The Better You", "place": "The Hall of Glass", "hint": "It knows every move but the newest." },
+  { "id": "sena", "name": "Sena", "place": "The top road", "hint": "She has not had a day off in four years." },
+  { "id": "crowd", "name": "The Crowd", "place": "The market", "hint": "Everyone who bought a shortcut." },
+  { "id": "faller", "name": "The Faller", "place": "The upside-down tower", "hint": "Keep your hands on the floor." },
+  { "id": "anchor", "name": "The Anchor", "place": "Under the sky", "hint": "It is not evil. It is afraid." }
+]

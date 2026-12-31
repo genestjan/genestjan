@@ -75,3 +75,5 @@ details:not(.fold)>summary::before{content:'';width:9px;height:9px;flex:none;mar
 .keeper{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;text-decoration:none}.keeper .thumb{width:96px;border-radius:0}.keeper .bar{height:16px;border-radius:0;transform:skewX(-18deg);margin:8px 3px 6px}.keeper .bar i{border-radius:0}.keeper h2{font-size:1.625rem}
 .stats6{display:block;width:100%;max-width:340px;margin:auto;overflow:visible;font:700 11px var(--head);text-transform:uppercase}
 .art-hero{display:block;width:100%;height:190px;object-fit:contain}
+
+.whole{white-space:nowrap}

@@ -38,3 +38,20 @@ export async function looksRight(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   expect(await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button,.btn,nav a,select')].filter(e => e.offsetParent && !e.closest('p') && e.getBoundingClientRect().height < 47.5).map(e => e.textContent || e.ariaLabel))).toEqual([])
 }
+
+/** Waits for every animation and transition that ends, so nothing is measured half way through a fade. */
+export const settle = (page: Page) => page.evaluate(async () => { await Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime !== Infinity).map(a => a.finished.catch(() => undefined))) })
+
+/** The first launch by the shortest honest way: no push-up, the usual character, nothing known. Ends on the episode "The stairs". */
+export async function firstLaunch(page: Page) {
+  await page.getByRole('button', { name: 'Begin', exact: true }).click()
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await page.getByRole('button', { name: 'Skip the push-up' }).click()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await page.getByRole('button', { name: 'This is me' }).click()
+  await page.getByRole('checkbox', { name: /I accept it/ }).check()
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  for (const box of await page.getByRole('checkbox', { name: /^I don't know/ }).all()) await box.check()
+  await page.getByRole('button', { name: 'Go down the stairs' }).click()
+  await expect(page.getByRole('heading', { name: 'The stairs', level: 1 })).toBeVisible()
+}

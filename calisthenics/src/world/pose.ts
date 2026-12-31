@@ -4,12 +4,12 @@
  * World: metres, Y up, the figure faces +Z, its left is +X. Angles in degrees.
  */
 import { Matrix4, Quaternion, Vector3 } from 'three'
-import type { Body, Frame } from './body.ts'
+import { Frame, type Body } from './body.ts'
 
 export type V3 = [number, number, number]
 export interface Limb {
   /** where the wrist or ankle goes, in the world */ to?: V3
-  /** or: direction from shoulder to wrist (hip to ankle) in the body's own frame, with how far it is bent */ dir?: V3; bend?: number; /** `dir` and `pole` are in the world instead */ world?: number
+  /** or: direction from shoulder to wrist (hip to ankle) in the body's own frame, with how far it is bent */ dir?: V3; bend?: number; /** `to` is counted from the base of the skull, in world directions: a guard that fits any body */ byHead?: number; /** `dir` and `pole` are in the world instead */ world?: number
   /** which way the elbow or knee points; world frame with `to`, body frame with `dir` */ pole?: V3
   /** hand: where the fingers point and where the palm faces, world frame. Left out: straight on from the forearm */ fingers?: V3; palm?: V3
   /** foot: 0 is at a right angle to the shin, 90 is a pointed toe. `flat` keeps the sole on the floor, turned out by `turn` */ foot?: number; flat?: number; turn?: number; toes?: number
@@ -20,6 +20,8 @@ export interface Pose {
   /** lean forward (90 is face down), turn left, tip left */ hips?: V3
   /** bend forward, bend left, turn left; spread over the whole back */ back?: V3; neck?: V3
   at?: V3
+  /** how far the straighter knee is bent, for somebody on their feet. It sets the height of the hips on any length of leg, and hands and hips move together */ knee?: number | undefined
+  /** part of the way from one pose to another. Each is worked out for this body first, so nothing jumps */ blend?: [Pose, Pose, number]; /** the chest rising and falling, -1 to 1 */ breath?: number
   /** or: put this bone at this place. Several are averaged. */ pin?: Partial<Record<string, V3>>
   arms?: Limb | [Limb, Limb]; legs?: Limb | [Limb, Limb]
 }
@@ -39,24 +41,50 @@ export function mix<T>(a: T, b: T, k: number): T {
 }
 
 export class Rig {
-  body: Body
+  body: Body; private probe?: Frame
   constructor(body: Body) { this.body = body }
-  solve(p: Pose, f: Frame) {
+  private known = new WeakMap<Pose, Pose>(); private size = 0
+  /** A blend and a breath become one plain pose. */
+  plain(p: Pose): Pose {
+    if (!p.blend && p.breath === undefined) return p
+    const tall = this.body.joints[this.body.id['neck']!]!.y; if (tall !== this.size) { this.size = tall; this.known = new WeakMap() }
+    const once = (q: Pose): Pose => { if (q.blend || q.breath !== undefined) return this.plain(q); let o = this.known.get(q); if (!o) { o = this.settle(q); this.known.set(q, o) } return o }
+    const { blend, breath: b = 0, ...own } = p, q: Pose = blend ? mix(once(blend[0]), once(blend[1]), blend[2]) : this.settle(own), at = q.at ?? [0, this.body.joints[this.body.id['hips']!]!.y, 0]
+    // the ribs lift and the hands ride on them; the feet stay where they are
+    const up = (l: Limb): Limb => (l.to && l.to[1] > .35 ? { ...l, to: [l.to[0], l.to[1] + b * .010, l.to[2]] } : l), arms = q.arms && (Array.isArray(q.arms) ? q.arms.map(up) as [Limb, Limb] : up(q.arms))
+    return { ...q, at: [at[0], at[1] + b * .006, at[2]], back: [(q.back?.[0] ?? 0) - b * 1.6, q.back?.[1] ?? 0, q.back?.[2] ?? 0], ...(arms ? { arms } : {}) }
+  }
+  /** The same pose with everything that depends on the body worked out, so that two poses can be mixed without a jump. */
+  settle(p: Pose): Pose {
+    const limbs = Array.isArray(p.arms) ? p.arms : p.arms ? [p.arms, p.arms] : []
+    if (p.knee === undefined && !limbs.some(l => l.byHead)) return p
+    const f = this.probe ??= new Frame(this.body.names.length); this.solve(p, f); const at = f.pos[this.body.id['hips']!]!, head = f.pos[this.body.id['head']!]!, dy = p.knee === undefined ? 0 : at.y - (p.at?.[1] ?? this.body.joints[this.body.id['hips']!]!.y)
+    const { knee: _, ...rest } = p, one = !Array.isArray(p.arms), arms = limbs.map((l, i): Limb => { if (!l.to) return l; const { byHead, ...o } = l, m = one && i ? -1 : 1, to: V3 = [l.to[0] * m, l.to[1], l.to[2]], turn = (a?: V3): V3 | undefined => a && [a[0] * m, a[1], a[2]]; return { ...o, ...(l.pole ? { pole: turn(l.pole)! } : {}), ...(l.fingers ? { fingers: turn(l.fingers)! } : {}), ...(l.palm ? { palm: turn(l.palm)! } : {}), to: byHead ? [head.x + to[0], head.y + to[1], head.z + to[2]] : [to[0], to[1] + dy, to[2]] } })
+    return { ...rest, at: [at.x, at.y, at.z], ...(limbs.length && (one ? limbs[0]!.to : true) ? { arms: arms as [Limb, Limb] } : p.arms ? { arms: p.arms } : {}) }
+  }
+  solve(asked: Pose, f: Frame) {
+    const p = this.plain(asked)
     const b = this.body, J = b.joints, id = (n: string) => b.id[n]!, rest = (n: string) => J[id(n)]!
     const set = (n: string, pos: Vector3, rot: Quaternion) => { f.pos[id(n)]!.copy(pos); f.rot[id(n)]!.copy(rot) }
     /** a bone carried by its parent */ const follow = (n: string, by: string, turn?: Quaternion) => { const r = f.rot[id(by)]!; f.pos[id(n)]!.copy(rest(n)).sub(rest(by)).applyQuaternion(r).add(f.pos[id(by)]!); f.rot[id(n)]!.copy(r); if (turn) f.rot[id(n)]!.multiply(turn) }
     const hips = q3(p.hips ?? [0, 0, 0]), back = p.back ?? [0, 0, 0], neck = p.neck ?? [0, 0, 0], part = (a: V3, k: number) => q3(a.map(x => x * k) as V3)
     const trunk = () => { follow('spine1', 'hips', part(back, .3)); follow('spine2', 'spine1', part(back, .4)); follow('chest', 'spine2', part(back, .3)); follow('neck', 'chest', part(neck, .5)); follow('head', 'neck', part(neck, .5)) }
-    const arms = Array.isArray(p.arms) ? p.arms : [p.arms ?? {}, p.arms ?? {}], legs = Array.isArray(p.legs) ? p.legs : [p.legs ?? {}, p.legs ?? {}], one = { arms: !Array.isArray(p.arms), legs: !Array.isArray(p.legs) }
+    const arms: Limb[] = Array.isArray(p.arms) ? [...p.arms] : [p.arms ?? {}, p.arms ?? {}], legs = Array.isArray(p.legs) ? p.legs : [p.legs ?? {}, p.legs ?? {}], one = { arms: !Array.isArray(p.arms), legs: !Array.isArray(p.legs) }
     const flip = (a: V3 | undefined, m: number): V3 | undefined => a && [a[0] * m, a[1], a[2]]
     const place = (at: Vector3) => {
       set('hips', at, hips); trunk()
       for (const s of ['L', 'R'] as const) {
-        const m = s === 'L' ? 1 : -1, A = arms[s === 'L' ? 0 : 1]!, L = legs[s === 'L' ? 0 : 1]!, ma = one.arms ? m : 1, ml = one.legs ? m : 1
+        const m = s === 'L' ? 1 : -1, A0 = arms[s === 'L' ? 0 : 1]!, hd = f.pos[id('head')]!, k0 = one.arms ? m : 1, A = A0.byHead && A0.to ? { ...A0, to: [hd.x * k0 + A0.to[0], hd.y + A0.to[1], hd.z + A0.to[2]] as V3 } : A0, L = legs[s === 'L' ? 0 : 1]!, ma = one.arms ? m : 1, ml = one.legs ? m : 1
         this.arm(s, A, ma, m, f, flip); this.leg(s, L, ml, m, f, flip)
       }
     }
-    const at = p.at ? v(p.at) : new Vector3(0, rest('hips').y, 0); place(at)
+    const at = p.at ? v(p.at) : new Vector3(0, rest('hips').y, 0)
+    if (p.knee !== undefined) {
+      const la = rest('thighL').distanceTo(rest('shinL')), lb = rest('shinL').distanceTo(rest('footL')), len = Math.sqrt(la * la + lb * lb + 2 * la * lb * Math.cos(p.knee * D)), was = at.y; let y = 9
+      for (const s of ['L', 'R'] as const) { const i = s === 'L' ? 0 : 1, to = legs[i]!.to; if (!to) continue; const t = v(flip(to, one.legs && i ? -1 : 1)!), h = rest(`thigh${s}`).clone().sub(rest('hips')).applyQuaternion(hips), flat = Math.hypot(at.x + h.x - t.x, at.z + h.z - t.z); y = Math.min(y, t.y - h.y + Math.sqrt(Math.max(.01, len * len - flat * flat))) }
+      if (y < 9) { at.y = y; for (const A of [0, 1]) if (arms[A]!.to && !arms[A]!.byHead) arms[A] = { ...arms[A]!, to: [arms[A]!.to![0], arms[A]!.to![1] + y - was, arms[A]!.to![2]] } }
+    }
+    place(at)
     if (p.pin) for (let n = 0; n < 3; n++) { const d = new Vector3(); let c = 0; for (const [k, to] of Object.entries(p.pin)) { d.add(v(to!).sub(f.pos[id(k)]!)); c++ } at.addScaledVector(d, 1 / c); place(at) }
   }
   /** Two bones and a target: where the middle joint goes. */

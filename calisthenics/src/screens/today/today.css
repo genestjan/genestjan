@@ -22,3 +22,9 @@
 @media(min-width:768px){.today{padding-bottom:calc(100px + env(safe-area-inset-bottom))}.start-dock{position:static;order:-1;padding:0;background:none}.start-dock .btn{max-width:none}}
 /* Room for the floating button back to a running workout. */
 #app:has(>.resume) .today{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+/* The story card keeps the colours of the story in light and dark. */
+.tale{--ink:#f4f6fb;--soft:#cfc8ff;--panel2:#1d1840;--line:#4a4290;--red-ink:#8fe6ff;color:var(--ink);padding:0;gap:0;overflow:hidden;background:radial-gradient(100% 90% at 70% 10%,#33199a,#0a0720 75%);border-color:#4a4290}
+.tale .poster{height:min(46svh,380px)}.tale .told{position:relative;display:grid;gap:10px;padding:18px}.tale.drawn .told{margin-top:-84px;padding-top:44px;background:linear-gradient(transparent,#0a0720 60px)}
+.tale h2{font-size:2.5rem;line-height:.95;text-shadow:0 0 14px #05040d}.tale p{margin:0}.tale .bar{height:14px;border-radius:2px;background:#1b1238;box-shadow:0 0 0 1.5px #ffffff50;transform:skewX(-18deg)}.tale .bar i{border-radius:0;background:linear-gradient(90deg,#7a1fd8,#ff3a5e)}
+.tale .health{display:grid;gap:6px}.tale .btn:not(.main){background:#14102ccc;color:#fff}.tale .links-row{justify-content:center}
+@media(min-width:768px){.tale.drawn{grid-template-columns:1fr 1fr}.tale .poster{height:100%;min-height:320px}.tale.drawn .told{margin:0;padding:28px;background:none;align-content:center}}

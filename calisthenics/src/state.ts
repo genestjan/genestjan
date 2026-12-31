@@ -5,6 +5,7 @@ import { NODES } from './content.ts'
 import * as db from './storage/db.ts'
 import { go } from './router.ts'
 import { forgetAll } from './screens/builder/keep.ts'
+import { cleanLook } from './look.ts'
 
 export const defaults: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: true, haptics: true, autoRest: true, restSec: 90, onboardedAt: 0, safetyAcceptedAt: 0, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '', music: 60, effects: 80, look: null, relic: '', freed: [] }
 interface State extends Omit<BackupData, 'settings'> { settings: Settings; live: db.Live | null; problem: string | null; loads: number }
@@ -32,6 +33,7 @@ const tell = (what: 'changed' | 'replaced') => others?.postMessage(what)
 const startOver = () => { forgetAll(); location.reload() }
 if (others) others.onmessage = e => { if (e.data === 'replaced') startOver(); else void load() }
 
+const tidy = (s?: Settings): Settings => ({ ...defaults, ...s, look: cleanLook(s?.look) })
 async function load(): Promise<void> {
   const before = version
   const [data, live] = await Promise.all([db.readAll(), db.all('live')])
@@ -39,7 +41,7 @@ async function load(): Promise<void> {
   if (version !== before) return load()
   const row = live[0] ?? null
   hadSettings = !!data.settings[0]; base = { by: row?.by, rev: row?.rev }
-  Object.assign(state, data, { settings: { ...defaults, ...data.settings[0] }, live: row, loads: state.loads + 1 }); changed()
+  Object.assign(state, data, { settings: tidy(data.settings[0]), live: row, loads: state.loads + 1 }); changed()
 }
 export async function boot(): Promise<void> {
   const [e] = await Promise.all([createEngine(fetch(`${import.meta.env.BASE_URL}engine.wasm`)), load()])
@@ -92,7 +94,7 @@ export const deleteRoutine = (id: string) => save(db.remove('routines', id), () 
 /** False, with nothing changed, if the save fails or a workout is running, here or in another tab. */
 export async function restore(d: BackupData): Promise<boolean> {
   const work = db.replaceAll(d).then(async ok => { if (!ok) await load(); return ok })
-  const done = await save(work, () => { hadSettings = !!d.settings[0]; Object.assign(state, d, { settings: { ...defaults, ...d.settings[0] }, live: null }) })
+  const done = await save(work, () => { hadSettings = !!d.settings[0]; Object.assign(state, d, { settings: tidy(d.settings[0]), live: null }) })
   if (done) tell('replaced')
   return done
 }
@@ -157,6 +159,8 @@ function setLive(patch: Partial<db.Live>) {
 export const keepNote = (note: string) => setLive({ note })
 /** When something last happened in a workout. Its length ends here, so a phone left lying about does not make it longer. */
 export const lastActive = (l: db.Live, sets: SetLog[]) => Math.max(l.session.startedAtMs, l.session.stepStartedAtMs, ...sets.filter(s => s.sessionId === l.sessionId).map(s => s.atMs))
+/** The note written on the last page of a workout that is already saved. */
+export const noteSession = (id: string, note: string) => { const old = state.sessions.find(s => s.id === id), row = old && { ...old, note }; return !row || old.note === note ? Promise.resolve(true) : save(db.put('sessions', row), () => { state.sessions = upsert(state.sessions, row, 'id') }) }
 export async function endSession(status: 'Done' | 'Stopped', note = ''): Promise<boolean> {
   const l = state.live; if (!l) return false
   const logged = state.sets.some(s => s.sessionId === l.sessionId)

@@ -1,19 +1,18 @@
 /** Poses that are not exercises: how fighters stand, wait, hit and fall. */
-import { mix, type Pose } from './pose.ts'
+import { type Limb, type Pose } from './pose.ts'
 
-const FEET: Pose['legs'] = [{ to: [.15, .085, .30], pole: [.35, 0, 1], flat: 0, turn: -6 }, { to: [-.20, .125, -.32], pole: [-.6, 0, .9], flat: 26, turn: 44, toes: 26 }]
-/** On guard: left foot in front, hands by the chin. */
-export const GUARD: Pose = { hips: [4, -34, 0], back: [8, 0, 12], neck: [-6, 0, 24], at: [0, .93, 0], legs: FEET,
-  arms: [{ to: [.19, 1.40, .45], pole: [.75, -1, -.1], fingers: [-.35, .55, .8], palm: [-.8, .1, -.5], grip: 1 }, { to: [-.13, 1.36, .24], pole: [-.9, -1, -.2], fingers: [.30, .85, .5], palm: [.8, 0, -.5], grip: 1 }] }
-/** Under a swing: knees do the work, eyes stay up. */
-export const DUCK: Pose = { hips: [20, -26, 5], back: [20, 4, 14], neck: [-22, 0, 12], at: [.03, .56, -.14], legs: FEET,
-  arms: [{ to: [.20, 1.06, .56], pole: [.7, -1, -.1], fingers: [-.3, .8, .4], palm: [-.8, .1, -.4], grip: 1 }, { to: [-.12, 1.0, .57], pole: [-.8, -1, -.2], fingers: [.25, .85, .4], palm: [.8, 0, -.4], grip: 1 }] }
-/** The back hand, loaded. */
-export const LOAD: Pose = { hips: [4, -50, -4], back: [6, 0, -12], neck: [-2, 0, 52], at: [.02, .84, -.06], legs: [{ to: [.15, .085, .30], pole: [.35, 0, 1], flat: 0, turn: -6 }, { to: [-.20, .10, -.32], pole: [-.6, 0, .9], flat: 8, turn: 60, toes: 8 }],
-  arms: [{ to: [.16, 1.34, .42], pole: [.8, -1, 0], fingers: [-.4, .5, .8], palm: [-.8, .1, -.5], grip: 1 }, { to: [-.34, 1.24, -.10], pole: [-.8, -.2, -1], fingers: [.2, .1, 1], palm: [.2, -1, 0], grip: 1 }] }
-/** The cross: hip and back foot turn, the other hand stays home. */
-export const CROSS: Pose = { hips: [8, 30, 8], back: [6, 10, 24], neck: [-4, 0, 4], at: [-.05, .86, .08], legs: [{ to: [.15, .085, .32], pole: [.35, 0, 1], flat: 0, turn: -4 }, { to: [-.18, .155, -.30], pole: [-.2, 0, 1], flat: 44, turn: 6, toes: 44 }],
-  arms: [{ to: [.27, 1.33, .22], pole: [.9, -1, -.2], fingers: [-.3, .8, .4], palm: [-.8, .1, -.5], grip: 1 }, { to: [-.03, 1.33, .88], pole: [-1, -.35, 0], fingers: [.02, 0, 1], palm: [0, -1, 0], grip: 1 }] }
+const LEAD: Limb = { to: [.09, -.07, .36], byHead: 1, pole: [.45, -1, -.1], fingers: [-.3, .7, .65], palm: [-.85, .1, -.5], grip: 1 }, REAR: Limb = { to: [-.105, -.125, .17], byHead: 1, pole: [-.55, -1, .15], fingers: [.25, .9, .4], palm: [.9, 0, -.45], grip: 1 }
+/** On guard: left foot in front, fists under the eyes, chin down behind the front shoulder. Hands are counted from the head, so it fits any body. */
+export const GUARD: Pose = { hips: [6, -42, 0], back: [12, 0, 10], neck: [-10, 0, 32], at: [0, .95, -.03], knee: 24, legs: [{ to: [.13, .085, .28], pole: [.15, 0, 1], flat: 0, turn: -12 }, { to: [-.18, .12, -.28], pole: [-.6, 0, 1], flat: 24, turn: 42, toes: 24 }], arms: [LEAD, REAR] }
+/** Under a swing: knees and hips do the work, eyes stay up, hands never leave home. */
+export const DUCK: Pose = { hips: [30, -34, 0], back: [24, 0, 10], neck: [-34, 0, 24], at: [.04, .62, -.16], legs: [{ to: [.2, .085, .28], pole: [.35, 0, 1], flat: 0, turn: 0 }, { to: [-.2, .13, -.3], pole: [-.6, 0, 1], flat: 28, turn: 36, toes: 28 }], arms: [LEAD, REAR] }
+/** The back hand, loaded: hips and shoulders wound away from the blow. */
+export const LOAD: Pose = { hips: [10, -56, -3], back: [12, 0, -8], neck: [-10, 0, 60], at: [0, .92, -.06], knee: 36, legs: [{ to: [.13, .085, .3], pole: [.15, 0, 1], flat: 0, turn: -10 }, { to: [-.17, .1, -.28], pole: [-.7, 0, 1], flat: 10, turn: 54, toes: 10 }], arms: [LEAD, { to: [-.2, -.2, .06], byHead: 1, pole: [-.7, -.8, -.6], fingers: [.2, .4, .9], palm: [.6, -.7, -.2], grip: 1 }] }
+/** The cross: the back heel turns out, then the hip, the shoulder, the fist. */
+export const CROSS: Pose = { hips: [12, 30, 3], back: [8, 0, 26], neck: [-12, 0, -54], at: [.02, .92, .1], knee: 22, legs: [{ to: [.13, .085, .32], pole: [.2, 0, 1], flat: 0, turn: -6 }, { to: [-.15, .17, -.28], pole: [.1, 0, 1], flat: 46, turn: 2, toes: 46 }], arms: [{ to: [.13, -.12, .19], byHead: 1, pole: [.6, -1, .1], fingers: [-.25, .9, .35], palm: [-.85, .1, -.45], grip: 1 }, { to: [.02, -.1, .9], byHead: 1, pole: [-.9, -.6, 0], fingers: [0, 0, 1], palm: [0, -1, 0], grip: 1, blade: [.03, .03] }] }
+
+/** The jab: the front hand goes out and the shoulder follows to the chin. */
+export const JAB: Pose = { hips: [8, -54, 0], back: [10, 0, -6], neck: [-10, 0, 60], at: [.03, .93, .06], knee: 22, legs: [{ to: [.12, .085, .4], pole: [.15, 0, 1], flat: 0, turn: -12 }, { to: [-.17, .14, -.28], pole: [-.5, 0, 1], flat: 32, turn: 40, toes: 32 }], arms: [{ to: [-.02, -.1, .86], byHead: 1, pole: [.9, -.6, 0], fingers: [0, 0, 1], palm: [0, -1, 0], grip: 1, blade: [.03, .03] }, REAR] }
 
 const STAND: Pose['legs'] = [{ to: [.34, .09, .14], pole: [.7, 0, 1], flat: 0, turn: 26 }, { to: [-.36, .09, -.12], pole: [-.7, 0, 1], flat: 0, turn: 30 }]
 /** A giant leaning over you. */
@@ -27,12 +26,20 @@ export const PAST: Pose = { hips: [28, -36, 0], back: [28, 10, -26], neck: [-26,
 export const REEL: Pose = { hips: [-16, 10, 4], back: [-22, 6, 8], neck: [-24, 0, 6], at: [0, .84, -.22], legs: [{ to: [.32, .09, .18], pole: [.6, 0, 1], flat: 0, turn: 24 }, { to: [-.34, .09, -.34], pole: [-.6, 0, 1], flat: 0, turn: 30 }],
   arms: [{ to: [1.02, 1.52, .16], pole: [.5, -.6, -1], fingers: [.5, .7, .4], palm: [-.3, .2, 1], grip: .1 }, { to: [-.96, 1.30, .30], pole: [-.5, -.8, -1], fingers: [-.5, .5, .6], palm: [.3, .2, 1], grip: .1 }] }
 
+/** One hand held out flat over the player: this is what heavy looks like. */
+export const PRESS: Pose = { hips: [30, 4, 0], back: [26, 0, 0], neck: [-6, 0, 0], at: [0, .80, .04], legs: STAND, arms: [{ to: [.42, 1.02, 1.05], pole: [1, .5, -.2], fingers: [-.2, -.25, 1], palm: [0, -1, -.1], grip: .12 }, { to: [-.44, 1.02, 1.02], pole: [-1, .5, -.2], fingers: [.2, -.25, 1], palm: [0, -1, -.1], grip: .12 }] }
+/** On its knees, hands on the ground, head down: not beaten, only allowed to stop. */
+export const KNEEL: Pose = { hips: [34, 0, 0], back: [34, 0, 0], neck: [26, 0, 0], at: [0, .47, -.10], legs: [{ to: [.24, .09, -.46], pole: [.3, -.4, 1], flat: 62, turn: 6, toes: 40 }, { to: [-.24, .09, -.46], pole: [-.3, -.4, 1], flat: 62, turn: 6, toes: 40 }],
+  arms: [{ to: [.46, .14, .52], pole: [1, .4, -.4], fingers: [-.3, -.2, 1], palm: [0, -1, 0], grip: .3 }, { to: [-.46, .14, .52], pole: [-1, .4, -.4], fingers: [.3, -.2, 1], palm: [0, -1, 0], grip: .3 }] }
+/** Standing easy: weight on one leg, hips and shoulders tipped against each other. The fight is over. */
+export const EASE: Pose = { hips: [-3, -14, 5], back: [-2, -9, 6], neck: [5, 3, 10], at: [-.03, 1, 0], knee: 3, legs: [{ to: [.17, .085, .13], pole: [.45, 0, 1], flat: 0, turn: 24 }, { to: [-.1, .085, -.05], pole: [-.2, 0, 1], flat: 0, turn: 14 }], arms: [{ to: [.33, .93, .1], pole: [.8, 0, -1], fingers: [-.02, -1, .25], palm: [-.9, 0, -.4], grip: .55 }, { to: [-.31, .92, .02], pole: [-.7, 0, -1], fingers: [.05, -1, .2], palm: [.9, 0, -.4], grip: .7 }] }
+
 export type Ease = 'snap' | 'soft' | 'in' | 'hold'
 const E: Record<Ease, (k: number) => number> = { snap: k => 1 - (1 - k) ** 4, soft: k => k * k * (3 - 2 * k), in: k => k * k * k, hold: () => 0 }
 /** A run of poses: [second, pose, how it leaves that pose]. Drawn on twos (12 a second) unless told otherwise, as hand-drawn action is. */
 export function act(keys: [number, Pose, Ease?][], t: number, rate = 12): Pose {
   if (rate) t = Math.floor(t * rate + 1e-4) / rate; let i = 0; while (i < keys.length - 1 && keys[i + 1]![0] <= t) i++
-  const a = keys[i]!, b = keys[i + 1]; if (!b) return a[1]; return mix(a[1], b[1], E[a[2] ?? 'soft']((t - a[0]) / (b[0] - a[0])))
+  const a = keys[i]!, b = keys[i + 1]; if (!b) return a[1]; const k = E[a[2] ?? 'soft']((t - a[0]) / (b[0] - a[0])); return k <= 0 ? a[1] : { blend: [a[1], b[1], k] }
 }
 /** Breath and weight: nobody ever stands quite still. */
-export const alive = (p: Pose, t: number, much = 1): Pose => { const s = Math.sin(t * 2.6) * much, at = p.at ?? [0, .93, 0]; return { ...p, at: [at[0], at[1] + s * .008, at[2]], back: [(p.back?.[0] ?? 0) - s * 1.6, p.back?.[1] ?? 0, p.back?.[2] ?? 0] } }
+export const alive = (p: Pose, t: number, much = 1): Pose => ({ ...p, breath: Math.sin(t * 2.6) * much })

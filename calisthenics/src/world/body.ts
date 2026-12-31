@@ -6,13 +6,16 @@ import type { Look } from '../contract.ts'
 import { BufferAttribute, BufferGeometry, Matrix4, Quaternion, Vector3 } from 'three'
 
 export type { Look }
-export const LOOK: Look = { frame: 1, muscle: .15, weight: -.45, height: .35, face: [1, .6, 1], sliders: { 'nose-wide': -.8, 'nose-long': -.4, 'jaw-wide': -.7, 'mouth-wide': -.4, 'face-full': -.35, neck: -.55, shoulders: -.6, 'head-invertedtriangular': .35 }, skin: '#e2b08c', hair: 'tousled', hairColour: '#1b1a2e', eyes: '#58d8ff', top: '#1a1c2b', trousers: '#23263a', trim: '#46d7ff', drawn: { size: 1.42, sharp: 1, brow: 1 } }
+export { LOOK } from '../look.ts'
 
 const ease = (t: number) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x) }
 type Kind = 'uint8' | 'uint16' | 'int8' | 'int16' | 'float32'
 const ARRAYS = { uint8: Uint8Array, uint16: Uint16Array, int8: Int8Array, int16: Int16Array, float32: Float32Array }
 export interface Pack { head: any; get(name: string): Uint8Array | Uint16Array | Int8Array | Int16Array | Float32Array; has(name: string): boolean; extra(name: string): any }
-export async function readPack(url: string): Promise<Pack> {
+const packs = new Map<string, Promise<Pack>>()
+/** The hero and the Keepers are bent from the same file, so it is fetched once. */
+export const readPack = (url: string): Promise<Pack> => { const p = packs.get(url) ?? fetchPack(url); packs.set(url, p); p.catch(() => packs.delete(url)); return p }
+async function fetchPack(url: string): Promise<Pack> {
   const res = await fetch(url); if (!res.ok) throw new Error(`${url}: ${res.status}`)
   const b = await res.arrayBuffer(), n = new Uint32Array(b, 0, 1)[0]!, head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))
   return { head, has: k => k in head.data, extra: k => head.data[k]?.[3], get: k => { const [t, at, len] = head.data[k] as [Kind, number, number]; return new ARRAYS[t](b, 4 + n + at, len) } }

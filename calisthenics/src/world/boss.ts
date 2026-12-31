@@ -19,7 +19,7 @@ export class Boss {
   /** The Slab: the first Keeper. Stacked stone, arms to the floor, one slit of light for a face, rocks that forgot how to fall. */
   static async slab(base: string) {
     const beast: Beast = { base: '#120e26', fire: '#ff2238', edge: '#7a4dff', seams: 17, mould: (p, a, n) => {
-      const s = Math.sign(p.x) || 1, x = Math.abs(p.x); if (x > a.x) { const k = 1.34, w = 1.35; p.x = s * (a.x + (x - a.x) * k * .92); p.y = a.y + (p.y - a.y) * k; p.z = a.z + (p.z - a.z) * w }
+      const s = Math.sign(p.x) || 1, x = Math.abs(p.x); if (x > a.x && p.y > a.y * .4 /* the arms, not the feet */) { const k = 1.34, w = 1.35; p.x = s * (a.x + (x - a.x) * k * .92); p.y = a.y + (p.y - a.y) * k; p.z = a.z + (p.z - a.z) * w }
       const t = Math.max(0, Math.min(1, (p.y - n.y * .55) / (n.y * .4))); p.x *= 1 + .42 * t; p.z *= 1 + .30 * t; if (p.y > n.y) { p.y = n.y - .07 + (p.y - n.y) * .72; p.z += .10 } } }
     const h = await Hero.load(base, { ...LOOK, hair: '', muscle: 1, weight: .55, height: .6, sliders: { neck: 1, shoulders: 1, taper: 1 } }, beast), b = new Boss(h, 2.05), M = dark(beast.base, beast.fire, beast.edge, 21), J = (n: string) => h.body.joints[h.body.id[n]!]!
     const on = (bone: string, ...m: Mesh[]) => { const g = new Group(); g.add(...m); g.matrixAutoUpdate = false; b.bits.push({ o: g, bone: h.body.id[bone]! }); b.group.add(g) }

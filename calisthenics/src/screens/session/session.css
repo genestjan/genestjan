@@ -31,3 +31,17 @@
 :is(.session,.session-done) .stage{width:min(100%,320px,44svh)}
 :is(.session,.session-done) .controls{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
+/* The fight. It keeps the colours of the story in light and dark. */
+.page.session .session-body{margin-inline:-16px;padding-inline:16px}
+.arena{position:relative;height:min(42svh,400px);margin-inline:-16px;background:radial-gradient(100% 90% at 60% 40%,#2a1470,#070515 75%);color:#fff;overflow:hidden}
+.arena .world{position:absolute;inset:0}.arena .count{position:absolute;left:16px;bottom:10px;text-align:left}
+.session .arena .big-num{font:700 76px/.85 var(--head);color:#fff;text-shadow:0 0 14px #05040d,0 3px 0 #05040d,0 0 4px #05040d}.session .arena .under{color:#fff;text-shadow:0 0 8px #05040d,0 0 3px #05040d,0 0 3px #05040d}
+.count.alone{display:flex;align-items:baseline;gap:10px;justify-content:center}.session .count.alone .big-num{font-size:44px}
+.foe-hud{position:absolute;inset:0 0 auto;padding:10px 16px 26px;background:linear-gradient(#05040dd0,transparent)}.foe-hud p{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px;text-shadow:0 0 6px #05040d}
+.foe-hud b{font:700 24px/1 var(--head);text-transform:uppercase;letter-spacing:.03em}.foe-hud span{font-weight:700}.foe-hud .bar{height:14px;border-radius:2px;background:#1b1238;box-shadow:0 0 0 1.5px #ffffff50;transform:skewX(-18deg)}.foe-hud .bar i{border-radius:0;background:linear-gradient(90deg,#7a1fd8,#ff3a5e)}
+.blow{position:absolute;right:8%;top:26%;margin:0;font:400 110px/.8 Bangers,Impact,sans-serif;color:#fff;-webkit-text-stroke:.07em #14071f;paint-order:stroke fill;text-shadow:.04em .05em 0 #ff3a5e;text-align:center;animation:blow 1.5s .2s both;pointer-events:none}.blow small{display:block;font-size:30px;margin-top:10px;color:#ffd36b;text-shadow:none}
+@keyframes blow{0%{opacity:0;transform:scale(2.6) rotate(-14deg)}12%{opacity:1;transform:scale(.92) rotate(-6deg)}20%,70%{opacity:1;transform:scale(1) rotate(-6deg)}100%{opacity:0;transform:translateY(-40px) rotate(-6deg)}}
+.fallen{position:fixed;inset:0;max-width:none;padding:0;display:block}.fallen .fills{position:absolute;inset:0}.fallen .under-it{position:absolute;inset:auto 0 0;display:grid;gap:12px;padding:60px 20px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#05040de6 40%);text-align:center;justify-items:center}.fallen .under-it>*{max-width:480px;margin:0}
+.won .gain{font:700 44px/.9 var(--head);margin:0 0 4px;color:var(--gold)}.won .fire{display:grid;justify-items:center;font-size:20px}.won p{margin:0}
+@media(min-width:768px){.arena{margin-inline:0;border-radius:18px;height:min(56svh,480px)}}
+@media(max-height:700px){.arena{height:36svh}.session .arena .big-num{font-size:60px}}

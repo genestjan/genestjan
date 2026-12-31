@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { version } from '../../../package.json'
 import { MEDIA, nameOf } from '../../content.ts'
+import { unlockSound } from '../../device/index.ts'
 import { applyUpdate, onUpdateReady } from '../../offline.ts'
 import { go, href } from '../../router.ts'
 import { eraseAll, setSettings, useApp } from '../../state.ts'
@@ -21,6 +22,8 @@ function Settings() {
   const app = useApp(), s = app.settings
   return <>
     <Preferences value={s} onChange={p => void setSettings(p)} />
+    <section class="panel"><h2>Music and effects</h2><p class="soft small">With Sound off, everything is silent.</p>
+      {([['Music', 'music'], ['Fight sounds', 'effects']] as const).map(([label, key]) => <div><b>{label}</b><Stepper label={label} value={s[key]} min={0} max={100} step={10} onChange={v => { unlockSound(); void setSettings({ [key]: v }) }} /></div>)}</section>
     <Segments label="Automatic rest" value={s.autoRest ? 'on' : 'off'} options={[['on', 'On'], ['off', 'Off']]} onChange={v => void setSettings({ autoRest: v === 'on' })} />
     <section class="panel"><h2>Rest between sets</h2><Stepper label="Rest seconds" unit="s" value={s.restSec} min={0} max={600} step={15} onChange={restSec => void setSettings({ restSec })} /></section>
   </>

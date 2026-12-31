@@ -12,6 +12,8 @@ import { checkInFor, hasItems, suggestionFor, summaryFor } from './data.ts'
 import { addDays, greeting, mondayOf, showDay } from './dates.ts'
 import { advice, nextDay, suggestProgram } from './plan.ts'
 import { useToday } from './useToday.ts'
+import { Tale } from './Tale.tsx'
+import { fightDay, foeNow } from '../../story.ts'
 import '../onboarding/setup.css'
 import './today.css'
 
@@ -24,15 +26,18 @@ function Home() {
   const mastered = new Set(NODES.filter(n => treeStates().get(n.id)?.state === 'Mastered').map(n => n.id))
   const suggested = suggestProgram(PROGRAMS, mastered)
   // A newer workout wins over an earlier choice.
-  const { programId, programAt } = app.settings, choice = app.sessions.some(s => s.programId && s.startedAtMs > programAt) ? undefined : programs.find(p => p.id === programId)
+  const { programId, programAt } = app.settings, choice = app.sessions.some(s => s.programId && s.programId !== 'story' && s.startedAtMs > programAt) ? undefined : programs.find(p => p.id === programId)
   const last = nextDay(programs, app.sessions, app.sets)
   const next = choice ? { program: choice, dayIndex: last?.program.id === choice.id ? last.dayIndex : 0 } : last ?? (suggested ? { program: suggested.program, dayIndex: 0 } : null)
+  // until a programme is under way, the fight with the first Keeper is the workout of the day
+  const foe = foeNow(), lead = !choice && !last && app.settings.scenesRead > 0 && !!foe && !foe.fallen && !!fightDay(foe.keeper)
   const summary = summaryFor(today), checkIn = checkInFor(today)
   return <main class="page wide today">
     <header><div><h1>{greeting(new Date().getHours())}</h1><p class="soft">{showDay(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p></div><Badge size={52} /></header>
+    <Tale today={today} lead={lead} />
     <div class="cols">
       <div class="tcol">
-        {next && <NextWorkout key={`${next.program.id}/${next.dayIndex}/${today}`} program={next.program} dayIndex={next.dayIndex} today={today} reason={!choice && !last ? suggested?.reason : undefined} />}
+        {next && !lead && <NextWorkout key={`${next.program.id}/${next.dayIndex}/${today}`} program={next.program} dayIndex={next.dayIndex} today={today} reason={!choice && !last ? suggested?.reason : undefined} />}
         <MyWorkouts chosen={next?.program} today={today} />
       </div>
       <div class="tcol">

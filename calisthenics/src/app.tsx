@@ -1,6 +1,7 @@
 import { Component, type ComponentChildren, type ComponentType } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { go, href, useRoute } from './router.ts'
+import { volumes } from './device/sound.ts'
 import { applyUpdate, onUpdateReady } from './offline.ts'
 import { nameOf } from './content.ts'
 import { useApp } from './state.ts'
@@ -11,8 +12,8 @@ type Screen = ComponentType<{ id?: string }>
 const pages = import.meta.glob<{ default: Screen }>('./screens/*/index.tsx')
 const has = (name: string) => `./screens/${name}/index.tsx` in pages
 const TABS: [string, string, IconName][] = [['today', 'Today', 'home'], ['library', 'Library', 'book'], ['tree', 'Tree', 'tree'], ['progress', 'Progress', 'chart'], ['more', 'More', 'more']]
-const PARENT: Record<string, string> = { exercise: 'library', builder: 'today' }
-const TITLE: Record<string, string> = { today: 'Today', library: 'Library', tree: 'Skill Forge', progress: 'Progress', more: 'More', builder: 'Routine builder', session: 'Workout', onboarding: 'Welcome' }
+const PARENT: Record<string, string> = { exercise: 'library', builder: 'today', story: 'today' }
+const TITLE: Record<string, string> = { today: 'Today', library: 'Library', tree: 'Skill Forge', progress: 'Progress', more: 'More', builder: 'Routine builder', session: 'Workout', onboarding: 'Welcome', story: 'Story' }
 const loaded = new Map<string, Screen>()
 
 /** One broken page must never take the tabs, the backup or the rest of the app with it. */
@@ -37,9 +38,12 @@ export function App() {
     return () => { on = false }
   }, [name, failed])
   useEffect(() => { document.documentElement.dataset.theme = app.settings.theme }, [app.settings.theme])
+  // Sound off means silence: the workout beeps, the music and the effects
+  const { sound, music, effects } = app.settings
+  useEffect(() => { volumes(sound ? { music, effects } : { music: 0, effects: 0 }) }, [sound, music, effects])
   const [update, setUpdate] = useState(false)
   useEffect(() => onUpdateReady(() => setUpdate(true)), [])
-  const quiet = name === 'session' || name === 'onboarding', tab = PARENT[name] ?? name
+  const quiet = name === 'session' || name === 'onboarding' || (name === 'story' && !!id), tab = PARENT[name] ?? name
   useEffect(() => { document.body.classList.toggle('tabbed', !quiet) }, [quiet])
   // A new page gets its own title, and the reader's place moves to its heading. Not on the first page, and not when the page has already placed the focus itself.
   const first = useRef(true), ready = !!Page

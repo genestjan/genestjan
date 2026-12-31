@@ -1,14 +1,15 @@
-"""Packs MakeHuman's CC0 body, shapes and skeleton for the app, with our own drawn hair.
+"""Packs MakeHuman's CC0 body, shapes and skeleton for the app, with hair cut from CC0 VRoid sample characters.
 
-    python pack.py <makehuman data folder> <out folder>
+    python pack.py <makehuman data folder> <out folder> <folder of .vrm files>
 
-Everything read here is CC0 (MakeHuman community assets). Lengths become metres, Y up, facing +Z.
+Everything read here is CC0: MakeHuman community assets, and VRoid's own samples whose files say licenseName CC0.
+A file that says anything else is refused. Lengths become metres, Y up, facing +Z.
 The body under the clothes is left out: the app never shows an undressed body, so those faces are not shipped.
 """
-import json, os, sys
+import json, os, struct, sys
 import numpy as np
 
-MH, OUT = sys.argv[1:3]
+MH, OUT, VRM = sys.argv[1:4]
 os.makedirs(OUT, exist_ok=True)
 S = .1
 
@@ -124,6 +125,7 @@ for i in range(N):
     if b.startswith('shin') and n[2] < .25: z, k = 'Calves', bump(along(i, f'shin{s}', f'foot{s}'), .02, .72)
     zone[i], zk[i] = MUSCLES.index(z), k
 
+LIPS, NOSTRIL = 493, 311   # points of the base mesh on the middle line: where the lips meet, and the base of the nose
 # ---------- the eyes are drawn, so the sockets are closed with a smooth patch ----------
 EYE = ref[sorted({v for f in groups['joint-l-eye'] for v, _ in f})].mean(0); EY = EYE[1]
 socket = lambda i, s: ((s * ref[i][0] - EYE[0]) / .0235) ** 2 + ((ref[i][1] - EY) / .0185) ** 2 < 1 and ref[i][2] > .06
@@ -216,8 +218,70 @@ def style(name):
         return rows
     return []
 STYLES = ('tousled', 'spike', 'swept', 'wild', 'long', 'bob', 'ponytail', 'afro', 'buzz')
-prox |= {f'hair/{h}': clumps(style(h)) for h in STYLES}
-need = {p[0] for fs in parts.values() for f in fs for p in f if p[0] < N} | {i for l, _ in extra for i in l} | {i for ids in joint_ids for i in ids} | set(ground) | {v for g in ('joint-l-eye', 'joint-mouth') for f in groups[g] for v, _ in f} | {chin, nose}
+
+# ---------- hair from VRoid's CC0 samples: hundreds of separate locks, each two strips back to back ----------
+def vrm(name):
+    b = open(f'{VRM}/{name}.vrm', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; g = json.loads(b[20:20 + n]); B = b[28 + n:]
+    if g['extensions']['VRM']['meta'].get('licenseName') != 'CC0': sys.exit(f'{name} is not CC0')
+    def acc(i):
+        a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; t = {5126: 'f4', 5123: 'u2', 5125: 'u4'}[a['componentType']]; c = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3}[a['type']]
+        w = np.dtype(t).itemsize * c; st = v.get('byteStride') or w; r = np.frombuffer(B, 'u1', st * (a['count'] - 1) + w, v.get('byteOffset', 0) + a.get('byteOffset', 0)); r = np.lib.stride_tricks.as_strided(r, (a['count'], w), (st, 1)).copy().view(t); return r.reshape(-1, c) if c > 1 else r.ravel()
+    out = {}
+    for m in g['meshes']:
+        for q in m['primitives']:
+            ix = acc(q['indices']).astype(int); P = acc(q['attributes']['POSITION']) * [-1, 1, -1]; T = acc(q['attributes']['TEXCOORD_0']); u, inv = np.unique(ix, return_inverse=True)   # VRoid looks along -Z
+            out.setdefault(g['materials'][q['material']]['name'], []).append((P[u], T[u], inv.reshape(-1, 3)))
+    return out
+def head_box(P, eye):
+    up = P[P[:, 1] > eye]; brow = P[(P[:, 1] > eye + .025) & (P[:, 1] < eye + .05) & (abs(P[:, 0]) < .02)]; return dict(eye=eye, top=up[:, 1].max(), x=abs(up[:, 0]).max(), front=brow[:, 2].max(), back=up[:, 2].min())
+def locks(name, mats, rings=9, bend=None, skip=None):
+    """All the locks of the chosen materials, moved from their head to ours. `rings` keeps a phone happy; `bend` reshapes a lock along its length."""
+    M = vrm(name); eye = np.concatenate([p for p, _, _ in next(v for k, v in M.items() if 'EyeIris' in k)])[:, 1]; skin = np.concatenate([p for k, v in M.items() if k.endswith('_SKIN') for p, _, _ in v]); A = head_box(skin, eye.mean()); O = head_box(np.array([ref[i] for i in heads]), EY)
+    def move(P):
+        Q = P.copy(); Q[:, 0] *= O['x'] / A['x'] * 1.03; Q[:, 1] = O['eye'] + (P[:, 1] - A['eye']) * (O['top'] - O['eye']) / (A['top'] - A['eye']); Q[:, 2] = O['back'] + (P[:, 2] - A['back']) * (O['front'] - O['back']) / (A['front'] - A['back']); return Q
+    V, T, F = [], [], []
+    for k, prims in M.items():
+        if not any(k.endswith(m) for m in mats): continue
+        for P, U, I in prims:
+            par = list(range(len(P)))   # one lock at a time: points that share a face
+            def root(a):
+                while par[a] != a: par[a] = par[par[a]]; a = par[a]
+                return a
+            for a, b, c in I: par[root(b)] = root(a); par[root(c)] = root(a)
+            rt = np.array([root(i) for i in range(len(P))])
+            for r in np.unique(rt):
+                ids = np.where(rt == r)[0]; v = np.round(U[ids, 1], 4); lv = np.unique(v); row = [ids[v == x][np.argsort(U[ids[v == x], 0], kind='stable')] for x in lv]; n = len(row[0]); base_ = len(V)
+                if n < 3 or any(len(x) != n for x in row): row = None
+                Q = move(P[ids])
+                if skip and skip(Q): continue
+                if row is None:   # not a plain tube: kept as it is
+                    m = {x: base_ + j for j, x in enumerate(ids)}; u = U[ids]; lo, hi = u.min(0), u.max(0); V += list(Q); T += [((a - lo[0]) / max(hi[0] - lo[0], 1e-6), 1 - (b - lo[1]) / max(hi[1] - lo[1], 1e-6)) for a, b in u]; F += [[(m[x],) * 2 for x in t] for t in I if t[0] in m]; continue
+                if len(row) == 1: continue   # the little lid on the end of a lock, never seen
+                keep = np.unique(np.round(np.linspace(0, len(row) - 1, min(len(row), rings))).astype(int)); R = np.array([move(P[row[j]]) for j in keep])
+                t = keep / (len(row) - 1)
+                if bend is not None: R = bend(R, t)
+                # which way round the ring runs decides which side is out
+                for j in range(len(keep)):
+                    for i in range(n): V.append(R[j, i]); T.append((i / (n - 1), 1 - t[j]))
+                tr = np.array([t for t in I[np.isin(I[:, 0], ids)]]); W = move(P); nt = np.cross(W[tr[:, 1]] - W[tr[:, 0]], W[tr[:, 2]] - W[tr[:, 0]]); ct = W[tr].mean(1); G = np.array([move(P[row[j]]) for j in keep]); mid = max(0, len(keep) // 2 - 1)
+                q0 = np.cross(G[mid, 1] - G[mid, 0], G[mid + 1, 1] - G[mid, 0]); flip = q0 @ nt[np.argmin(((ct - (G[mid, 0] + G[mid + 1, 1]) / 2) ** 2).sum(1))] < 0   # the same side stays out
+                for j in range(len(keep) - 1):
+                    for i in range(n - 1): f = [base_ + j * n + i, base_ + j * n + i + 1, base_ + (j + 1) * n + i + 1, base_ + (j + 1) * n + i]; F.append([(x,) * 2 for x in (f[::-1] if flip else f)])
+    V = np.array(V); cap_ = clumps([]); k = len(V); out = []
+    for i0 in range(0, k, 512): out += [([tree_ids[j]] * 3, [1, 0, 0]) for j in np.argmin(((V[i0:i0 + 512, None] - ref[tree_ids][None]) ** 2).sum(2), 1)]
+    rows = [(r, b, list((q - ref[r[0]]) / S)) for (r, b), q in zip(out, V)]
+    return dict(T=np.concatenate([np.array(T), cap_['T']]), F=F + [[(a + k, b + k) for a, b in f] for f in cap_['F']], scale=[None] * 3, rows=rows + cap_['rows'])
+def lift(up, away, back=0.):
+    """Points the ends of the locks up and out, and lets the locks at the back grow longer. The fringe stays where the face needs it."""
+    def f(R, t):
+        c = R.mean(1); o = c - (crown + [0, .01, 0]); o /= np.linalg.norm(o, axis=1, keepdims=True); k = (t ** 1.6)[:, None]; behind = np.clip((crown[2] + .03 - c[-1, 2]) / .05, 0, 1); front = np.clip((c[-1, 2] - crown[2] - .02) / .05, 0, 1)
+        c2 = c + (o * [away, 0, away] + np.array([0, up, -.012])) * k * (1 - .85 * front) + np.array([0, -back, -.01]) * k * behind; return R + (c2 - c)[:, None]
+    return f
+ears = lambda Q: Q[:, 1].max() > top_y + .012 and abs(Q[:, 0]).max() > .045   # a costume, not hair
+quiff = lambda Q: Q[:, 1].max() > top_y + .020   # one stray lock that stands up like an aerial
+VROID = {'tousled': ('HairSample_Male', ['HAIR'], 9, None, quiff), 'swept': ('Sakurada_Fumiriya', ['HAIR_01'], 11), 'spike': ('Sakurada_Fumiriya', ['HAIR_01'], 11, lift(.034, .022)), 'wild': ('HairSample_Male', ['HAIR'], 9, lift(-.004, .014, .10), quiff), 'long': ('Sendagaya_Shino', ['HAIR_01'], 12), 'bob': ('Vita', ['HAIR_01', 'HAIR_02'], 9), 'ponytail': ('HairSample_Female', ['HAIR_01'], 12, None, ears)}
+prox |= {f'hair/{h}': locks(*VROID[h]) if h in VROID else clumps(style(h)) for h in STYLES}
+need = {p[0] for fs in parts.values() for f in fs for p in f if p[0] < N} | {i for l, _ in extra for i in l} | {i for ids in joint_ids for i in ids} | set(ground) | {v for g in ('joint-l-eye', 'joint-mouth') for f in groups[g] for v, _ in f} | {chin, LIPS, NOSTRIL}
 for p in prox.values():
     need |= {i for r in p['rows'] for i in r[0]} | {i for s in p['scale'] if s for i in s[:2]}
 src = np.array(sorted(need)); at = {v: i for i, v in enumerate(src)} | {N + k: len(need) + k for k in range(len(extra))}
@@ -262,9 +326,10 @@ for k, d in SHAPES.items():
     r = np.split(hit, np.where(np.diff(hit) != 1)[0] + 1); put(f'r:{k}', np.array([[q[0], len(q)] for q in r], 'u2'))
 wj = [np.array([at[i] for i in ids], 'u2') for ids in joint_ids] + [np.array([at[i] for i in sorted(set(ground))], 'u2')]
 put('extra.n', np.array([len(l) for l, _ in extra], 'u1')); put('extra.i', np.array([at[i] for l, _ in extra for i in l], 'u2')); put('extra.w', np.concatenate([w for _, w in extra]).astype('f4'))
-wj += [np.array([at[i] for i in sorted({v for f in groups[g] for v, _ in f})], 'u2') for g in ('joint-l-eye', 'joint-mouth')] + [np.array([at[i]], 'u2') for i in (chin, nose)]
+wj += [np.array([at[i] for i in sorted({v for f in groups[g] for v, _ in f})], 'u2') for g in ('joint-l-eye',)] + [np.array([at[i]], 'u2') for i in (LIPS, chin, NOSTRIL)]
 put('joints', np.concatenate(wj)); put('jointn', np.array([len(w) for w in wj], 'u2'))
 o4 = np.argsort(-wt_all, 1)[:, :4]; w4 = np.take_along_axis(wt_all, o4, 1); w4 /= np.maximum(w4.sum(1, keepdims=True), 1e-9)
+w8 = np.round(w4 * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)   # exactly 255, or the point slides towards the floor by up to 6 mm
 def write_part(name, faces, uvs):
     seen, vi, uv, tri = {}, [], [], []
     for f in faces:
@@ -276,7 +341,7 @@ def write_part(name, faces, uvs):
     put(f'{name}.uv', np.round(np.clip(np.array(uv), 0, 1) * 65535).astype('u2')); put(f'{name}.tri', np.array(tri, 'u2')); return np.array(vi)
 for name, faces in parts.items():
     vi = write_part(name, faces, VT)
-    put(f'{name}.src', np.array([at[i] for i in vi], 'u2')); put(f'{name}.bone', o4[vi].astype('u1')); put(f'{name}.weight', np.round(w4[vi] * 255).astype('u1'))
+    put(f'{name}.src', np.array([at[i] for i in vi], 'u2')); put(f'{name}.bone', o4[vi].astype('u1')); put(f'{name}.weight', w8[vi].astype('u1'))
     put(f'{name}.zone', zone_all[vi].astype('u1')); put(f'{name}.zk', np.round(zk_all[vi] * 255).astype('u1')); put(f'{name}.edge', np.round(np.clip(edge_all[vi] / .04, -1, 1) * 127).astype('i1') if name == 'top' else np.full(len(vi), 127, 'i1')); put(f'{name}.mark', np.round(mark_all[vi] * 255).astype('u1')); print(name, len(vi), len(faces) * 2)
 def write_proxy(name, p):
     vi = write_part(name, p['F'], p['T'])

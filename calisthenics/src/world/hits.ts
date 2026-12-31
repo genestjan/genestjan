@@ -29,3 +29,13 @@ export class Chips {
   constructor(n = 18, base = '#120e26', fire = '#ff2238', edge = '#7a4dff') { const m = dark(base, fire, edge, 6); for (let i = 0; i < n; i++) { const r = (k: number) => { const x = Math.sin((i + 1) * k) * 43758.5453; return x - Math.floor(x) }, s = .04 + .12 * r(3.3) ** 2, o = new Mesh(rock(80 + i, s, s * (.7 + r(9.1)), s), m), g = o.geometry; g.setAttribute('draw', g.getAttribute('position').clone()); const d = g.getAttribute('draw').array as Float32Array; d.forEach((_, j) => { d[j] = d[j]! * .5 + i }); this.v.push(new Vector3((r(12.9) - .5) * 5, (r(78.2) - .2) * 4.5, (r(37.7) - .35) * -5)); this.spin.push(new Vector3(r(5.5) * 14, r(6.6) * 14, r(7.7) * 14)); this.group.add(o) } this.group.visible = false }
   show(at: Vector3, t: number) { this.group.visible = t >= 0; this.from.copy(at); const k = (1 - Math.exp(-t * 3.2)) / 3.2; this.group.children.forEach((o, i) => { o.position.copy(this.from).addScaledVector(this.v[i]!, k); o.position.y += t * t * .5; o.rotation.set(this.spin[i]!.x * k, this.spin[i]!.y * k, this.spin[i]!.z * k) }) }
 }
+/** A ring of force that runs along the ground. `k` runs 0 to 1. */
+export class Wave {
+  mesh: Mesh; private u = { k: { value: 1 }, c: { value: new Color('#7fe9ff') } }
+  constructor(size = 6) {
+    this.mesh = new Mesh(new PlaneGeometry(size, size), new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: this.u, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float k; uniform vec3 c; varying vec2 p; float h(float x){ return fract(sin(x * 57.3) * 43758.5); }
+      void main(){ float r = length(p) / ${(size / 2).toFixed(1)}, a = atan(p.y, p.x), n = h(floor(a * 9.)) * .10, at = sqrt(k) * .95; float line = step(at - .10 * (1. - k) - n * (1. - k), r) * step(r, at), thin = step(abs(r - at * .72), .008); float v = line * (.5 + .5 * step(.4, h(floor(a * 9.) + 3.))) + thin * .5; gl_FragColor = vec4(mix(c, vec3(1.), line * .4) * v * (1. - k), v * (1. - k)); }` })); this.mesh.rotation.x = -Math.PI / 2; this.mesh.position.y = .012; this.mesh.visible = false
+  }
+  show(k: number) { this.mesh.visible = k >= 0 && k < 1; this.u.k.value = Math.max(0, k) }
+}

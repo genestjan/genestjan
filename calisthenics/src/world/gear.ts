@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Group,
 import type { Hero } from './hero.ts'
 import { inkLine, light, paint } from './ink.ts'
 
-const dressed = (g: BufferGeometry) => { const n = g.getAttribute('position').count; for (const [k, v] of [['edge', 1], ['mark', 0], ['zone', 0], ['zk', 0]] as const) g.setAttribute(k, new BufferAttribute(new Float32Array(n).fill(v), 1)); g.setAttribute('draw', new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('solid', new BufferAttribute(new Float32Array(n * 3), 3)); return g }
+export const dressed = (g: BufferGeometry) => { const n = g.getAttribute('position').count; for (const [k, v] of [['edge', 1], ['mark', 0], ['zone', 0], ['zk', 0]] as const) g.setAttribute(k, new BufferAttribute(new Float32Array(n).fill(v), 1)); g.setAttribute('draw', new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('solid', new BufferAttribute(new Float32Array(n * 3), 3)); return g }
 
 /** A long scarf: a chain of points that follow the neck, pulled by wind, drawn as a folded ribbon. */
 export class Scarf {

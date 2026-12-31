@@ -1,0 +1,26 @@
+@font-face{font-family:Bangers;font-display:swap;src:url(../brand/fonts/bangers.woff2) format("woff2")}
+@font-face{font-family:"Comic Neue";font-weight:700;font-display:swap;src:url(../brand/fonts/comic-neue-700.woff2) format("woff2")}
+/* The story keeps its own colours in light and dark: paper is part of the drawing. */
+.world{position:relative;overflow:hidden}.world canvas{display:block;width:100%;height:100%}.world.open canvas{animation:show .5s}
+@keyframes show{from{opacity:0}}
+.reader{--read:0;overflow-x:clip;background:#05040d;color:#fff;min-height:100dvh}
+.reader header{position:fixed;inset:0 0 auto;z-index:4;display:flex;align-items:center;gap:12px;max-width:520px;margin:auto;padding:calc(6px + env(safe-area-inset-top)) 10px 6px 14px;background:linear-gradient(#05040dd9,#05040d99 70%,transparent)}
+.reader header::before{content:'';position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#46d7ff,#b45cff);transform-origin:0 0;transform:scaleX(var(--read))}
+.reader h1{flex:1;font-size:1.125rem;letter-spacing:.06em;color:#fff;text-shadow:0 0 6px #000}.reader header .btn{background:#0b0719cc;border-color:#ffffff55;color:#fff;box-shadow:none}
+.strip{list-style:none;margin:0;padding:0}.strip li{margin:0}
+.strip figure{position:relative;margin:0 auto;width:min(100%,520px);container-type:inline-size}
+.strip .art{position:absolute;inset:0;overflow:hidden;filter:none;mix-blend-mode:normal;background:#0a0720}.strip .art.down{clip-path:polygon(0 0,100% 5%,100% 100%,0 95%)}.strip .art.up{clip-path:polygon(0 5%,100% 0,100% 95%,0 100%)}
+.strip canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .35s}.strip .drawn canvas{opacity:1}
+.w{position:absolute;margin:0;width:max-content;font:700 clamp(1rem,4.5cqw,1.3rem)/1.28 "Comic Neue",system-ui,sans-serif;text-wrap:balance;overflow-wrap:normal;opacity:0;transform:translateY(12px);transition:opacity .4s calc(.25s + var(--i)*.55s),transform .4s calc(.25s + var(--i)*.55s) cubic-bezier(.2,.9,.3,1.2)}
+.in .w{opacity:1;transform:none}
+.w.cap{text-wrap:pretty;padding:10px 14px;background:#0a0716;color:#fff;border:1.5px solid #d9ccff;box-shadow:3px 3px 0 #0008}.white .w.cap{background:#fffdf4;color:#14101f;border:2.5px solid #14101f;box-shadow:3px 3px 0 #14101f33}
+.w.say,.w.shout{padding:16px 22px;color:#14101f;text-align:center;isolation:isolate}.w.shout{padding:26px 34px;font-size:clamp(1.05rem,5cqw,1.45rem)}
+.balloon{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1}
+.w.think{padding:12px 16px;color:#fff;background:radial-gradient(closest-side,#05040df2 62%,#05040db0 82%,transparent);text-align:center;padding:20px 26px}
+.w.count{padding:6px 14px;font:500 clamp(1.05rem,5cqw,1.5rem)/1.35 Barlow,sans-serif;letter-spacing:.09em;color:#d8f8ff;background:radial-gradient(closest-side,#04030ee0,#04030e90 70%,transparent);text-shadow:0 0 6px #46d7ff,0 0 18px #46d7ff}
+.w.call{text-align:center;font:700 clamp(1.9rem,10cqw,3rem)/1 var(--head);text-transform:uppercase;color:#fff;text-shadow:0 0 14px #46d7ff,0 3px 0 #05040d,0 0 4px #05040d,0 0 4px #05040d}
+.w.name{color:#fff;text-shadow:0 0 10px #05040d,0 0 4px #05040d}.w.name b{display:block;font:700 clamp(3rem,17cqw,5.5rem)/.84 var(--head);text-transform:uppercase;letter-spacing:-.01em;border-bottom:3px solid #ff3a5e;padding-bottom:8px;margin-bottom:8px;text-shadow:0 0 18px #ff3a5e,0 4px 0 #05040d}.w.name span{font:700 clamp(1rem,4.4cqw,1.25rem)/1.25 var(--head);letter-spacing:.05em;text-transform:uppercase;background:#05040dc0;padding:3px 8px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.w.sfx{--size:1;--tilt:0deg;font:400 calc(clamp(2.6rem,17cqw,5rem)*var(--size))/.9 Bangers,Impact,sans-serif;letter-spacing:.02em;color:#fff;-webkit-text-stroke:.09em #14071f;paint-order:stroke fill;text-shadow:.05em .06em 0 #ff3a5e;white-space:nowrap;transform:rotate(var(--tilt)) scale(1.7);transition:opacity .12s .1s,transform .22s .1s cubic-bezier(.2,.9,.3,1.3)}.in .w.sfx{transform:rotate(var(--tilt))}
+.strip-end{display:grid;gap:12px;justify-items:center;padding:36px 20px calc(40px + env(safe-area-inset-bottom));background:#05040d}.strip-end.white{background:#f3f1ea;color:#14101f}.strip-end>*{width:min(100%,480px)}.strip-end p{margin:0;text-align:center}
+.strip-end .btn:not(.main){background:#14101f;border-color:#ffffff40;color:#fff;box-shadow:none}
+@media(prefers-reduced-motion:reduce){.w{transform:none}.w.sfx{transform:rotate(var(--tilt))}}

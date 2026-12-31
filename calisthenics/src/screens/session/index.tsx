@@ -3,10 +3,13 @@ import type { SessionEvent, SetLog, Step } from '../../contract.ts'
 import { nameOf, node } from '../../content.ts'
 import { buzz, cue, keepAwake, unlockSound } from '../../device/index.ts'
 import { go } from '../../router.ts'
-import { ask, dayOf, deleteSet, endSession, keepNote, lastActive, logSet, logSets, sendEvent, state, useApp, type NewSet } from '../../state.ts'
+import { ask, dayOf, deleteSet, endSession, keepNote, lastActive, logSet, logSets, noteSession, sendEvent, state, useApp, type NewSet } from '../../state.ts'
 import { Mark } from '../../ui/Brand.tsx'
 import { Icon, Ring, Sheet, Stepper, amount, clock } from '../../ui/kit.tsx'
+import type { Live } from '../../storage/db.ts'
 import { ExerciseMedia, hasMedia } from '../../video/ExerciseMedia.tsx'
+import { Arena, SHOWN } from './Arena.tsx'
+import { Ending } from './Ending.tsx'
 import { Finish } from './Finish.tsx'
 import { FullLog, QuickLog } from './SetEditor.tsx'
 import { SwapSheet } from './SwapSheet.tsx'
@@ -20,7 +23,9 @@ const sideText = (p: Step) => (p.side === 'Both' ? (node(p.exerciseId)?.perSide 
 
 /** The live workout. The engine decides what comes next; this screen shows it, makes the sounds and saves the sets. */
 export default function SessionScreen() {
-  const app = useApp(), live = app.live, s = live?.session, step = s?.steps[s.index]
+  /** ended before the last set. The workout is already closed and saved; this is only what its last page shows. */
+  const [stopped, setStopped] = useState<Live | null>(null)
+  const app = useApp(), live = app.live ?? stopped, s = live?.session, step = s?.steps[s.index]
   const [now, setNow] = useState(Date.now()), [, redraw] = useReducer((n: number) => n + 1, 0)
   const [picked, setPicked] = useState<{ key: string; n: number } | null>(null), [saves, setSaves] = useState(0)
   const [video, setVideo] = useState<'shut' | 'open' | 'hidden'>('shut'), drawer = useRef<HTMLDivElement>(null), [sheet, setSheet] = useState<'end' | 'swap' | 'last' | null>(null)
@@ -29,7 +34,7 @@ export default function SessionScreen() {
   const drafts = useRef(new Map<string, SetLog>()), changedAt = useRef(0), played = useRef(''), warned = useRef(-1), anchor = useRef<{ index: number; at: number } | null>(null)
 
   const current = (id: string) => drafts.current.get(id) ?? state.sets.find(x => x.id === id)
-  const mine = () => state.sets.filter(x => x.sessionId === state.live?.sessionId).map(x => drafts.current.get(x.id) ?? x)
+  const mine = () => state.sets.filter(x => x.sessionId === live?.sessionId).map(x => drafts.current.get(x.id) ?? x)
 
   // another tab's work replaces what was typed here but never saved
   if (loads.current !== app.loads) { loads.current = app.loads; drafts.current.clear() }
@@ -179,6 +184,8 @@ export default function SessionScreen() {
   const edited = sheet === 'last' ? current(editing) : undefined
   const lastSheet = edited && <Sheet title={`Last set: ${nameOf(edited.exerciseId)}`} onClose={() => setSheet(null)}><FullLog key={edited.id} set={edited} onEdit={patch => edit(edited.id, patch)} onDelete={remove} /></Sheet>
   const leave = async (status: 'Done' | 'Stopped', note = '') => { if (await endSession(status, note)) go('') }
+  /** Saves and closes the workout at once. If anything was done, it still gets its ending. */
+  const stop = async () => { const l = state.live, some = sets.length > 0; if (!l || !await endSession('Stopped', l.note?.trim())) return; if (some) { setSheet(null); setVideo('shut'); setStopped(l) } else go('') }
 
   // the open drawer stays open from step to step, but a step with nothing to watch has no drawer
   const media = !!step && hasMedia(step.exerciseId), watching = video === 'open' && media
@@ -188,8 +195,8 @@ export default function SessionScreen() {
   // the same when a sheet opens, as nothing may cover the player
   const open = (name: 'end' | 'swap' | 'last') => { if (watching && closed() === 'shut') setVideo('shut'); if (name === 'last' && last) setEditing(last.id); setSheet(name) }
 
-  if (s.status === 'Finished') {
-    return <main class="page session-done">{announce}<Finish sets={sets} tookMs={lastActive(live, sets) - s.startedAtMs} note={live.note ?? ''} onNote={keepNote} onFinish={note => leave('Done', note)} onEditLast={() => open('last')} />{lastSheet}</main>
+  if (s.status === 'Finished' || stopped) {
+    return <Ending><main class="page session-done">{announce}<Finish sets={sets} sessionId={live.sessionId} tookMs={lastActive(live, sets) - s.startedAtMs} note={live.note ?? ''} onNote={note => { if (stopped) setStopped({ ...stopped, note }); else keepNote(note) }} onFinish={note => (stopped ? void noteSession(stopped.sessionId, note).then(ok => { if (ok) go('') }) : leave('Done', note))} onEditLast={() => open('last')} />{lastSheet}</main></Ending>
   }
 
   const { kind, block } = step, work = kind === 'Work', paused = s.status === 'Paused', timed = step.durationMs > 0
@@ -220,17 +227,27 @@ export default function SessionScreen() {
     : work ? { label: 'Complete set', off: paused, run: tap(() => send('Done', value)) }
     : { label: 'Skip', off: false, run: tap(() => send('Skip')) }
 
+  const number = <>
+    {timed ? <div class={`big-num num${shown.length > 4 ? ' long' : ''}`} role="timer" aria-label="Time left">{shown}</div> : <div class="big-num num">{shown}</div>}
+    <div class="under">{paused ? 'Paused' : timed ? (emom && s.done ? 'to the next minute' : work && step.measure === 'Seconds' ? 'hold' : tabata ? 'work' : '') : 'reps'}</div>
+  </>
+  /** What the character does right now. It asks the clock itself, because it draws far more often than this page. */
+  const scene = () => {
+    const q = state.live?.session, p = q?.steps[q.index]
+    if (!q || !p || q.status === 'Finished' || stopped) return { act: 'still' as const, move: '', into: 0, tempo: null }
+    const act = p.kind === 'Rest' ? 'rest' as const : p.kind === 'GetReady' || q.status !== 'Running' ? 'ready' as const : SHOWN.has(p.exerciseId) && p.block !== 'Amrap' ? 'move' as const : 'still' as const
+    return { act, move: p.exerciseId, into: into(p, Date.now()), tempo: p.tempo }
+  }
+
   return <main class={`page session${watching ? ' watching' : ''}`} onPointerDown={unlockSound}>
     {announce}
     <div class="top head"><div style="flex:1"><h1>{title}</h1><p class="soft">{about}</p>{after && <p class="soft small">{after}</p>}</div><button class="btn" onClick={() => open('end')}>End</button></div>
     <div class="session-body">
-      <div class={`stage ${kind.toLowerCase()}`}>
+      {/* somebody with a character sees the fight, unless a video is open in its place; anybody else sees the ring */}
+      {!app.settings.look ? <div class={`stage ${kind.toLowerCase()}`}>
         <div class="forge"><Mark build={build} beat={saves} size={320} /></div>
-        <Ring size={320} value={timed ? left / step.durationMs : s.index / s.steps.length} tone={kind === 'Rest' ? 'var(--gold)' : 'var(--red)'}>
-          {timed ? <div class={`big-num num${shown.length > 4 ? ' long' : ''}`} role="timer" aria-label="Time left">{shown}</div> : <div class="big-num num">{shown}</div>}
-          <div class="under">{paused ? 'Paused' : timed ? (emom && s.done ? 'to the next minute' : work && step.measure === 'Seconds' ? 'hold' : tabata ? 'work' : '') : 'reps'}</div>
-        </Ring>
-      </div>
+        <Ring size={320} value={timed ? left / step.durationMs : s.index / s.steps.length} tone={kind === 'Rest' ? 'var(--gold)' : 'var(--red)'}>{number}</Ring>
+      </div> : watching ? <div class="count alone">{number}</div> : <Arena now={scene} saves={saves}>{number}</Arena>}
       <div class="info">
         {video !== 'shut' && <div ref={drawer} hidden={!watching}><ExerciseMedia exerciseId={step.exerciseId} compact /></div>}
         {tempo && <div class="tempo" role="group" aria-label="Tempo">{tempo.list.map((p, i) => <span class={i === tempo.at && !paused ? 'on' : ''} aria-current={i === tempo.at && !paused ? 'step' : undefined}>{p.word} <b class="num">{i === tempo.at && !paused ? tempo.now!.count : p.sec}</b></span>)}</div>}
@@ -257,7 +274,7 @@ export default function SessionScreen() {
       {media ? <button class="btn" aria-pressed={watching} onClick={toggleVideo}><Icon name="video" />Video</button> : <span />}
     </div>
     <div class="dock"><button class="btn main big" disabled={dock.off} onClick={dock.run}>{dock.label}</button></div>
-    {sheet === 'end' && <Sheet title="End this workout?" onClose={() => setSheet(null)}><p>The sets you finished are already saved.</p><button class="btn main big" onClick={() => leave('Stopped')}>End workout</button></Sheet>}
+    {sheet === 'end' && <Sheet title="End this workout?" onClose={() => setSheet(null)}><p>The sets you finished are already saved.</p><button class="btn main big" onClick={() => void stop()}>End workout</button></Sheet>}
     {sheet === 'swap' && canSwap && <SwapSheet id={step.exerciseId} tempo={workFrom(s, s.index)?.tempo ?? null} onClose={() => setSheet(null)} onSwap={Swap => { setSheet(null); send({ Swap }) }} />}
     {lastSheet}
   </main>

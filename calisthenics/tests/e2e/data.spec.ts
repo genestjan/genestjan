@@ -43,11 +43,11 @@ test('a backup, erase and restore give back identical data', async ({ page }) =>
   await expect(erase).toBeDisabled()
   await page.getByLabel('Type ERASE to confirm').fill('erase')
   await erase.click()
-  await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Begin', exact: true })).toBeVisible()
   for (const s of STORES) expect(await saved(page, s)).toEqual([])
   expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual(['not-ours'])
 
-  await page.getByRole('button', { name: 'Get started' }).click()
+  await page.getByText('Used the app before?').click()
   await picker(page).setInputFiles(asFile(file.name, file.text))
   await page.getByRole('button', { name: 'Replace with 2 sets from the file' }).click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
