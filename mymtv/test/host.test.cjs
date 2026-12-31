@@ -835,7 +835,7 @@ describe('service worker', () => {
     const page = await (await newContext()).newPage();
     await page.goto(base.replace(BASE_PATH, '/other/'));
     await page.evaluate(async () => {
-      await (await caches.open('other-app-v1')).put('/mymtv/watch/app.js', new Response('throw new Error("foreign")'));
+      await (await caches.open('another-site')).put('/mymtv/watch/app.js', new Response('throw new Error("foreign")'));
       await caches.open('mymtv-v1');
     });
     await page.goto(base);
@@ -856,7 +856,7 @@ describe('service worker', () => {
       }
       return { names: names.map((n) => n.replace(/app-\w+$/, 'app-N')), paths };
     });
-    assert.deepStrictEqual(got.names, ['other-app-v1', 'mymtv-app-N']);
+    assert.deepStrictEqual(got.names, ['another-site', 'mymtv-app-N']);
     assert.ok(got.paths.every((p) => p.startsWith('/mymtv/watch/')), got.paths.join());
   });
 
