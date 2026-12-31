@@ -167,6 +167,7 @@ fn Session.on_share(mut s: Session, text: str) {
             s.open_import(move i)
         }
         "songs" => {
+            s.hunting = .None
             let i = Import.new("working")
             i.name = mmimport.list_name(text)
             i.songs = what.songs.clone()
@@ -397,7 +398,7 @@ fn Session.find_by_hand(mut s: Session, arg: str) {
     s.hunting = .Some(s.wants[n].clone())
     let q = plus_words("${s.wants[n].artist} ${s.wants[n].title} official music video")
     s.cmd("goto", "https://www.youtube.com/results?search_query=$q")
-    s.toast("Pick the video, tap Share, then MyMTV")
+    s.toast("Pick the video. Share it to MyMTV, or copy its link and paste it under Add a playlist.")
 }
 
 fn Session.drop_want(mut s: Session, arg: str) {
@@ -484,6 +485,7 @@ fn Session.place_link(mut s: Session, id: str, channel: str, title: str) {
         s.hunting = .None
         if s.want_at(song) is .Some(n) {
             s.fill_want(n, id, [])
+            if s.importing { s.show_sheet(false) }
             s.toast("${song.title} has its video now")
             s.redraw_mix()
             return

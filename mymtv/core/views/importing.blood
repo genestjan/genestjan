@@ -122,7 +122,7 @@ pub fn import_button() -> str {
 /// Under a playlist: the songs with no video. Empty when there are none.
 pub fn missing_box(key: u64, rows: Vec<Missing>, total: u64, waiting: u64, youtube: bool) -> str {
     if rows.len() == 0 { return "" }
-    let s: str = "<section class=\"im-missing\"><h3>Songs without a video</h3><p class=\"im-say\">To find one, press Find. It opens YouTube. Pick the video, tap Share, then MyMTV.</p>"
+    let s: str = "<section class=\"im-missing\"><h3>Songs without a video</h3><p class=\"im-say\">To find one, press Find. It opens YouTube. Pick the video and tap Share. In the Android app, choose MyMTV. Anywhere else, copy the link and paste it under Add a playlist.</p>"
     if waiting > 0 {
         let later: str = if waiting == 1 { "1 song will be searched tomorrow." } else { "$waiting songs will be searched tomorrow." }
         s.push(tag("p", "im-say", later))

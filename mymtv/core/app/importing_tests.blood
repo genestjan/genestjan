@@ -210,10 +210,20 @@ test "missing songs of a playlist that was never saved are forgotten" {
 test "Find ends when the person goes on to something else" {
     let s = pasted("", false)
     let _ = said(mut s, "act\tfindone\t1:0")
-    let _ = said(mut s, "act\ttab\tsearch")
+    let _ = said(mut s, "act\tplayshuf\tall")
     let _ = said(mut s, "share\thttps://youtu.be/newvideo-01")
     let _ = said(mut s, "ytinfo\t${s.link_req}\tok\tNew Band - Other\tNew Band")
     assert s.wants.len() == 2 && s.adding == "newvideo-01"
+}
+
+test "Find lasts while the link is copied and pasted by hand" {
+    // As the guide tells people on an iPhone or a computer.
+    let s = pasted("", false)
+    for a in ["findone\t1:0", "tab\tcrate", "crate\tlists", "import\t", "importtext\thttps://youtu.be/newvideo-01"] {
+        let _ = said(mut s, "act\t$a")
+    }
+    let _ = said(mut s, "ytinfo\t${s.link_req}\tok\tNew Band - Other\tNew Band")
+    assert s.wants.len() == 1 && s.adding == "" && mix_ids(s).contains("newvideo-01") && !s.sheet
 }
 
 test "a shared link does not stop the waiting searches" {

@@ -103,7 +103,7 @@ test "missing songs have find and remove, 30 rows at most" {
     assert(!h.contains("data-arg=\"7:30\""))
     assert(h.contains("And 15 more."))
     assert(h.contains("Searching tomorrow"))
-    assert(h.contains("It opens YouTube. Pick the video, tap Share, then MyMTV."))
+    assert(h.contains("It opens YouTube. Pick the video and tap Share. In the Android app, choose MyMTV. Anywhere else, copy the link and paste it under Add a playlist."))
     assert(h.contains("data-act=\"findmore\" data-arg=\"7\""))
     let without = missing_box(7, imp_rows(2), 0, 0, false)
     assert(!without.contains("findmore"))

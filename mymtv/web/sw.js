@@ -8,7 +8,7 @@
 // it, and so must whatever publishes the site after it has made catalog.gz).
 'use strict';
 
-var VERSION = '58c5e0ac03bb';
+var VERSION = '77120667c020';
 var CACHE = 'mymtv-app-' + VERSION;
 var ASSETS = [
   'index.html', 'app.js', 'import.js', 'style.css', 'import.css', 'mymtv.wasm', 'catalog.gz', 'manifest.webmanifest',

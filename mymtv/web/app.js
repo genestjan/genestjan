@@ -681,7 +681,10 @@
 
   if (!bridge && navigator.mediaSession) {
     [['nexttrack', 'next'], ['previoustrack', 'prev'], ['play', 'play'], ['pause', 'pause']].forEach(function (pair) {
-      try { navigator.mediaSession.setActionHandler(pair[0], function () { window.mymtvMedia(pair[1]); }); } catch (e) { /* unsupported */ }
+      try { navigator.mediaSession.setActionHandler(pair[0], function () {
+        if (doc.visibilityState === 'hidden' && pair[1] !== 'pause') return; // not out of sight
+        window.mymtvMedia(pair[1]);
+      }); } catch (e) { /* unsupported */ }
     });
   }
 
@@ -778,7 +781,11 @@
   });
 
   doc.addEventListener('click', function (e) {
-    if (isFileBox(e.target)) return;
+    if (isFileBox(e.target)) {
+      // An app from before 1.3.0 has no file window: the tap would do nothing.
+      if (bridge && !bridge.open) { e.preventDefault(); send('oops\toldapp'); }
+      return;
+    }
     var el = e.target.closest && e.target.closest('[data-act]');
     // A form acts on submit, not when someone taps into it.
     if (el && el.tagName !== 'FORM') act(el.getAttribute('data-act'), el.getAttribute('data-arg'));

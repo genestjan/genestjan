@@ -245,7 +245,7 @@ pub fn Session.on_event(mut s: Session, event: str) {
         "full" => if s.on { s.show_full(rest == "1") },
         "share" => s.on_share(rest),
         "keys" => s.on_keys(rest),
-        "oops" => s.toast(if rest == "badkey" { "That does not look like a YouTube key" } else { "This device is full, so MyMTV cannot save. Free some space." }),
+        "oops" => s.toast(if rest == "badkey" { "That does not look like a YouTube key" } else if rest == "oldapp" { "This needs the new MyMTV app. Get it at genestjanramirez.com/mymtv" } else { "This device is full, so MyMTV cannot save. Free some space." }),
         "ytfound" => s.on_found(rest),
         "ytinfo" => s.on_info(rest),
         "later" => s.on_later(),
@@ -389,10 +389,11 @@ fn Session.on_act(mut s: Session, act: str, arg: str) {
     if act == "power" { s.power(); return }
     if act == "driving" { s.set_drive(arg); return }
     if !s.on { return }
-    // "Find" for one song ends when the person goes on to something else.
+    // "Find" for one song ends when the person starts something else. Not when they walk to
+    // the box where the copied link goes: Crate, Playlists, Add a playlist.
     match act {
-        "findone" | "import" | "importtext" | "importstop" | "sheet" | "stage" | "toggle" | "next" | "prev" | "full" | "seekto" | "seekby" => {}
-        _ => s.hunting = .None
+        "list" | "mix" | "playshuf" | "playorder" | "shuffleall" | "channel" | "year" | "play" | "pick" | "chstep" => s.hunting = .None
+        _ => {}
     }
     match act {
         "wake" => s.controls_ticks = 0,

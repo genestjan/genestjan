@@ -154,6 +154,7 @@ window.MyMTVImport = function (send, bridge) {
     var ours = u.host === 'genestjanramirez.com' && u.pathname.indexOf('/mymtv/') === 0;
     if (!ours && HOSTS.indexOf(u.host) < 0) return;
     if (bridge && typeof bridge.open === 'function') bridge.open(u.href);
+    else if (bridge) send('oops\toldapp'); // an app from before 1.3.0 cannot open other pages
     else window.open(u.href, '_blank', 'noopener');
   }
 
