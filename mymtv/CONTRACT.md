@@ -37,7 +37,7 @@ Gzip of UTF-8 text. One record per line, fields separated by TAB. No field conta
 ```
 MYMTV1 <builtISO> <videoCount> <channelCount>
 S <sectionKey> <sectionName>                                  in display order
-V <id11> <artist> <song> <year>                               artist and year may be empty; index = order of appearance from 0
+V <id11> <artist> <song> <year>                               artist and year may be empty; year is a song year ("1990") or decade ("1980s"), never the upload year; index = order of appearance from 0
 C <key> <sectionKey> <name> <icon> <blurb> <ranges>           channel, in display order inside its section
 Y <year> <ranges>                                             time machine
 D <MM-DD> <ranges>                                            this day in music history

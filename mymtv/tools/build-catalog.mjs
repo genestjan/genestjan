@@ -73,6 +73,20 @@ function year(value) {
   return /^(\d{4})(\s*-\s*\d{4})?$/.exec(clean(value))?.[1] ?? '';
 }
 
+const DECADES = { '70s': 1970, '80s': 1980, '90s': 1990, '2000s': 2000, '2010s': 2010, '2020s': 2020 };
+
+// The index mostly lists the year of the YouTube upload: "Vogue" says 2009. Checked against the
+// time machine, a listed year inside the video's decade is right for 92 to 97% of the 2010s and
+// 2020s, but for only 18% of the 2000s. So: the time machine's year, a year from before YouTube,
+// a listed year from 2010 on that fits the decade, the decade itself ("1980s"), or nothing.
+export function songYear(listed, known, decades) {
+  if (known.length) return String(Math.min(...known));
+  const y = Number(year(listed));
+  if (y && y < 2005) return String(y);
+  if (y >= 2010 && decades.some((d) => y >= d && y < d + 10)) return String(y);
+  return decades.length === 1 ? `${decades[0]}s` : '';
+}
+
 export function splitTitle(title) {
   const match = /^(.+?)(?: - | – |: )(.+)$/.exec(clean(title));
   return match ? [match[1].trim(), match[2].trim()] : ['', clean(title)];
@@ -201,6 +215,14 @@ export function build(sources, builtISO) {
     });
   }
 
+  const listsOf = (lists, value) => {
+    const by = new Map();
+    for (const list of lists) for (const id of list.ids) by.set(id, [...(by.get(id) ?? []), value(list)]);
+    return (id) => by.get(id) ?? [];
+  };
+  const known = listsOf(years.filter((y) => /^\d{4}$/.test(y.key)), (y) => Number(y.key));
+  const decades = listsOf(channels.filter((c) => DECADES[c.key]), (c) => DECADES[c.key]);
+
   const untitled = [];
   const videos = [...index.keys()].map((id) => {
     const row = found.get(id);
@@ -214,7 +236,7 @@ export function build(sources, builtISO) {
     song ||= clean(row?.t);
     if (!artist && !song) [artist, song] = fallback.get(id) ?? ['', ''];
     if (!artist && !song) untitled.push(id);
-    return `V\t${id}\t${artist}\t${song}\t${year(row?.y)}`;
+    return `V\t${id}\t${artist}\t${song}\t${songYear(row?.y, known(id), decades(id))}`;
   });
 
   const ranges = (ids) => toRanges(ids.map((id) => index.get(id)));

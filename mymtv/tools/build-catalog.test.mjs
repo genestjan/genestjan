@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import {
   SOURCES, blurb, build, check, headerCount, icon, loadSources, localFile,
-  readConfig, splitTitle, toRanges,
+  readConfig, songYear, splitTitle, toRanges,
 } from './build-catalog.mjs';
 
 const script = fileURLToPath(new URL('./build-catalog.mjs', import.meta.url));
@@ -74,10 +74,10 @@ test('fixture: layout, order, titles', () => {
   assert.deepEqual(p.D.get('01-02'), [id(6)]);
   assert.deepEqual(p.R.get('pete'), [id(7)]);
   const by = new Map(p.videos.map((v) => [v[1], v.slice(2)]));
-  assert.deepEqual(by.get(id(1)), ['Zoë Keating', 'Exurgency', '']);
+  assert.deepEqual(by.get(id(1)), ['Zoë Keating', 'Exurgency', '1981']);
   assert.deepEqual(by.get(id(2)), ['MuchMusic', 'Promo', '1990']);
-  assert.deepEqual(by.get(id(3)), ['', 'kept', '2011']);
-  assert.deepEqual(by.get(id(5)), ['', '', '']);
+  assert.deepEqual(by.get(id(3)), ['', 'kept', '']);
+  assert.deepEqual(by.get(id(5)), ['', '', '1981']);
   assert.deepEqual(by.get(id(6)), ['Day', 'Song', '']);
   assert.deepEqual(by.get(id(7)), ['Rot', 'Ation', '']);
   assert.deepEqual(by.get(id(11)), ['The Cars', 'You Might Think', '']);
@@ -98,6 +98,18 @@ test('helpers', () => {
   assert.ok(long.length <= 160 && long.endsWith('word…'));
   assert.deepEqual(splitTitle('A: B - C'), ['A', 'B - C']);
   assert.deepEqual(splitTitle('plain'), ['', 'plain']);
+});
+
+test('song years, not upload years', () => {
+  assert.equal(songYear('2009', [1990], [1980, 1990]), '1990');
+  assert.equal(songYear('2009', [1991, 1987], []), '1987');
+  assert.equal(songYear('1994', [], []), '1994');
+  assert.equal(songYear('2015', [], [2010]), '2015');
+  assert.equal(songYear('2009', [], [2000]), '2000s');
+  assert.equal(songYear('2009', [], [1990]), '1990s');
+  assert.equal(songYear('2009', [], [1980, 1990]), '');
+  assert.equal(songYear('2017', [], []), '');
+  assert.equal(songYear(undefined, [], []), '');
 });
 
 test('config script cannot reach Node', () => {

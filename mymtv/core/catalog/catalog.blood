@@ -486,6 +486,7 @@ pub fn Catalog.search(c: Catalog, query: str, limit: u64) -> Vec<u32> {
 
     let first: Vec<u32> = []
     if words.len() == 0 || limit == 0 { return first }
+    let best: Vec<u32> = []
     let second: Vec<u32> = []
     let third: Vec<u32> = []
     let hay = c.folded.view_of()
@@ -513,9 +514,11 @@ pub fn Catalog.search(c: Catalog, query: str, limit: u64) -> Vec<u32> {
         }
         if found {
             let song = std.bytes.find_byte(hay, from, to, '\n') + 1
-            if starts_at(hay, from, q) || starts_at(hay, song, q) {
-                first.push(r.to_u32())
-                if first.len() >= limit { break }
+            if names_both(hay, from, song, to, q) {
+                best.push(r.to_u32())
+                if best.len() >= limit { break }
+            } else if starts_at(hay, from, q) || starts_at(hay, song, q) {
+                if first.len() < limit { first.push(r.to_u32()) }
             } else if at_starts {
                 if second.len() < limit { second.push(r.to_u32()) }
             } else if third.len() < limit {
@@ -525,11 +528,25 @@ pub fn Catalog.search(c: Catalog, query: str, limit: u64) -> Vec<u32> {
         continue(to, r)
     }
 
-    for x in second {
-        if first.len() < limit { first.push(x) }
+    for list in [move first, move second, move third] {
+        for x in list {
+            if best.len() < limit { best.push(x) }
+        }
     }
-    for x in third {
-        if first.len() < limit { first.push(x) }
-    }
-    first
+    best
+}
+
+/// "artist song" or "song artist": the whole name of one and at least the start of the other.
+fn names_both(hay: [u8], artist: u64, song: u64, to: u64, q: [u8]) -> bool {
+    let song_end = std.bytes.find_byte(hay, song, to, '\n')
+    follows(hay, artist, song - 1, song, song_end, q) || follows(hay, song, song_end, artist, song - 1, q)
+}
+
+/// Whether `q` is hay[a..a_end], a space, and then a start of hay[b..b_end].
+fn follows(hay: [u8], a: u64, a_end: u64, b: u64, b_end: u64, q: [u8]) -> bool {
+    let n = a_end - a
+    if n == 0 || q.len() < n + 2 || q.len() - n - 1 > b_end - b || q[n] != ' ' { return false }
+    for i in 0..n { if hay[a + i] != q[i] { return false } }
+    for i in n + 1..q.len() { if hay[b + i - n - 1] != q[i] { return false } }
+    true
 }
