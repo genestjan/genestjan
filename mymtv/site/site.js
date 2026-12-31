@@ -55,6 +55,16 @@
     });
   }
 
+  // iPadOS says it is a Mac, but a Mac has no touch screen.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+    var ios = document.getElementById('get-ios');
+    var android = document.getElementById('get-android');
+    ios.classList.add('btn-main');
+    android.classList.remove('btn-main');
+    android.parentNode.insertBefore(ios, android);
+  }
+
   // Hide a screenshot frame if its picture is not there.
   Array.prototype.forEach.call(document.querySelectorAll('.shot img'), function (img) {
     function hide() { img.parentNode.hidden = true; }

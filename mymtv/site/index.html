@@ -19,10 +19,11 @@
     <h1><img class="logo" src="watch/logo.webp" width="880" height="682" alt="MyMTV"></h1>
     <p class="lead">Over 112,000 music videos from 121 channels, with videoke lyrics.</p>
     <p class="actions">
-      <a class="btn btn-main" href="MyMTV.apk" download>Download for Android</a>
+      <a class="btn btn-main" id="get-android" href="MyMTV.apk" download>Download for Android</a>
+      <a class="btn" id="get-ios" href="#iphone">iPhone and iPad</a>
       <a class="btn" href="watch/">Watch in this browser</a>
     </p>
-    <p class="for">For Android phones, tablets, TV boxes and car screens (Android 7 or newer).</p>
+    <p class="for">The app is for Android phones, tablets, TV boxes and car screens (Android 7 or newer). On iPhone and iPad it is a web app you add to the Home Screen.</p>
     <p id="release" class="release" hidden></p>
   </div>
 
@@ -32,12 +33,14 @@
     <figure class="shot shot-phone"><img src="shot-phone.webp" width="720" height="1280" alt="MyMTV on a phone held upright"></figure>
   </div>
   <nav aria-label="On this page">
-    <a href="#phone">Phones and tablets</a>
+    <a href="#phone">Android phones and tablets</a>
+    <a href="#iphone">iPhone and iPad</a>
     <a href="#float">Floating window</a>
     <a href="#lyrics">Your lyrics</a>
+    <a href="#playlists">Playlists</a>
     <a href="#car">BYD eMAX 7</a>
     <a href="#tv">TV box</a>
-    <a href="#other">iPhone and other screens</a>
+    <a href="#other">Other screens</a>
     <a href="#questions">Questions</a>
     <a href="#driving">Driving</a>
   </nav>
@@ -62,9 +65,34 @@
   </ol>
 </section>
 
+<section id="iphone" aria-labelledby="ios-h">
+  <h2 id="ios-h">iPhone and iPad</h2>
+  <p>You get MyMTV as a web app: its own picture on the Home Screen. Tap each square when you have done the step.</p>
+  <p class="warn">Opened this inside Facebook, Messenger or Instagram? There is no Add to Home Screen there, so open this page in Safari first.</p>
+  <ol class="steps">
+    <li><input type="checkbox" id="i1"><div><label for="i1">Open Safari and go to genestjanramirez.com/mymtv/</label><p>Safari is the blue compass.</p><p class="see">The MyMTV logo.</p></div></li>
+    <li><input type="checkbox" id="i2"><div><label for="i2">Tap Open MyMTV.</label><p><a class="btn btn-main" href="watch/">Open MyMTV</a></p><p class="see">The MyMTV logo and a button called Turn on the TV.</p></div></li>
+    <li><input type="checkbox" id="i3"><div><label for="i3">Find Share and tap it.</label><svg class="sym" viewBox="0 0 48 48" role="img" aria-label="Share symbol: a box with an arrow pointing up"><path d="M16 18h-5v24h26V18h-5M24 30V5M16 13l8-8 8 8"/></svg><p>Where it is depends on your iPhone or iPad:</p><ul><li><b>iOS 27:</b> tap the <b>Page Menu</b> button by the web address, then <b>Share</b>.</li><li><b>iOS 26:</b> tap the <b>More</b> button (three dots), then <b>Share</b>.</li><li><b>iOS 18:</b> tap the <b>Share</b> button in Safari's row of buttons.</li></ul><p class="see">A list of choices slides up.</p><p class="else">On iOS 26 or 27, if your tabs are set to Bottom or Top, there is a Share button to tap directly.</p></div></li>
+    <li><input type="checkbox" id="i4"><div><label for="i4">Tap Add to Home Screen.</label><svg class="sym" viewBox="0 0 48 48" role="img" aria-label="Add to Home Screen symbol: a square with a plus"><rect x="7" y="7" width="34" height="34" rx="8"/><path d="M24 15v18M15 24h18"/></svg><p class="see">A box with the name MyMTV.</p><p class="else">Not in the list? Slide to the bottom, tap <b>Edit Actions</b>, then add <b>Add to Home Screen</b>.</p></div></li>
+    <li><input type="checkbox" id="i5"><div><label for="i5">Leave Open as Web App turned on.</label><p class="see">The switch is on.</p><p class="else">No such switch? That is normal on iOS 18. Go to the next step.</p></div></li>
+    <li><input type="checkbox" id="i6"><div><label for="i6">Tap Add.</label><p class="see">The MyMTV picture on your Home Screen.</p></div></li>
+    <li><input type="checkbox" id="i7"><div><label for="i7">Tap the MyMTV picture on the Home Screen.</label><p class="see">MyMTV opens, with a button called Turn on the TV.</p></div></li>
+    <li><input type="checkbox" id="i8"><div><label for="i8">Tap Turn on the TV.</label><p class="see">A music video starts.</p><p class="else">The video does not start by itself? Tap the big play button on the picture once.</p></div></li>
+  </ol>
+  <p><b>Using Chrome?</b> Tap <b>Share</b> at the right of the address bar, then <b>Add to Home Screen</b>, then <b>Add</b> (<a href="https://support.google.com/chrome/answer/9658361?hl=en&amp;co=GENIE.Platform%3DiOS" rel="noopener">Chrome Help</a>).</p>
+  <p><b>To remove it:</b> touch and hold the MyMTV picture, tap Remove App or Delete Bookmark, and confirm.</p>
+  <h3>Good to know</h3>
+  <ul>
+    <li>It is not in the App Store, and nothing is downloaded from there.</li>
+    <li>It needs the internet.</li>
+    <li>When you leave it or lock the phone, the video stops. The small floating window is only in the Android app.</li>
+    <li>The Home Screen app keeps its favourites and playlists separately from Safari. Add it to the Home Screen first, then make them.</li>
+  </ul>
+</section>
+
 <section id="float" aria-labelledby="float-h">
   <h2 id="float-h">Keep watching while you do other things</h2>
-  <p>While a video plays, press the <b>Home</b> button (or swipe up to go home). MyMTV shrinks into a small floating window, and the lyrics keep running while you use other apps.</p>
+  <p>This is in the Android app. While a video plays, press the <b>Home</b> button (or swipe up to go home). MyMTV shrinks into a small floating window, and the lyrics keep running while you use other apps.</p>
   <dl class="how">
     <div><dt>Move it</dt><dd>Drag it anywhere on the screen.</dd></div>
     <div><dt>See the buttons</dt><dd>Tap it once.</dd></div>
@@ -84,6 +112,14 @@
     <div><dt>Colour after</dt><dd>The colour words turn as they are sung.</dd></div>
     <div><dt>Outline</dt><dd>The edge around the letters, so you can read them over a bright picture.</dd></div>
     <div><dt>Effect</dt><dd>How the colour moves across the words.</dd></div>
+  </dl>
+</section>
+
+<section id="playlists" aria-labelledby="pl-h">
+  <h2 id="pl-h">Make a playlist</h2>
+  <dl class="how">
+    <div><dt>Add a video</dt><dd>Tap the <b>plus</b> button on a video (Add to playlist). Tap a playlist, or make a new one.</dd></div>
+    <div><dt>Find your playlists</dt><dd>Tap <b>Crate</b>, then <b>Playlists</b>.</dd></div>
   </dl>
 </section>
 
@@ -235,15 +271,8 @@
 </section>
 
 <section id="other" aria-labelledby="other-h">
-  <h2 id="other-h">Put it on an iPhone or any other screen</h2>
-  <p>No download is needed. Open <a href="watch/">the browser version</a> and tap <b>Turn on the TV</b>.</p>
-  <ol class="steps">
-    <li><input type="checkbox" id="h1"><div><label for="h1">On an iPhone or iPad, open <a href="watch/">the browser version</a> in Safari.</label><p class="see">The MyMTV logo and a button called Turn on the TV.</p></div></li>
-    <li><input type="checkbox" id="h2"><div><label for="h2">Tap the Share button.</label><p>It is a square with an arrow pointing up, at the bottom or top of Safari.</p><p class="see">A list of choices.</p><p class="else">No Share button? Tap the three dots first.</p></div></li>
-    <li><input type="checkbox" id="h3"><div><label for="h3">Tap Add to Home Screen.</label><p class="see">A box with the name MyMTV.</p><p class="else">You may need to slide the list up to find it.</p></div></li>
-    <li><input type="checkbox" id="h4"><div><label for="h4">Tap Add.</label><p class="see">A MyMTV icon on your home screen.</p></div></li>
-  </ol>
-  <p>On other phones, tablets, computers and TVs, open the same link in the browser and bookmark it.</p>
+  <h2 id="other-h">Any other screen</h2>
+  <p>On computers, TVs and other phones and tablets, open <a href="watch/">the browser version</a>, tap <b>Turn on the TV</b> and bookmark it.</p>
 </section>
 
 <section id="questions" aria-labelledby="q-h">
