@@ -24,7 +24,7 @@ export class Aura {
       float cut(float x, float a){ float w = fwidth(x) * .8 + .002; return smoothstep(a - w, a + w, x); }
       void main(){ vec2 p = u * vec2(asp, 1.); float f = texture2D(v, u).r * .4 + .15 * (texture2D(v, u + px * vec2(1.5, 0.)).r + texture2D(v, u - px * vec2(1.5, 0.)).r + texture2D(v, u + px * vec2(0., 1.5)).r + texture2D(v, u - px * vec2(0., 1.5)).r);
         float n = fbm(p * vec2(13., 7.) - vec2(0., t * 2.6)), x = f - (n - .42) * .62 * (1. - f * .6), soft = 0.; for (int i = 1; i < 5; i++) soft += texture2D(v, u - vec2(0., float(i) * .012)).r; soft *= .25;
-        vec3 c = edge; float a = cut(x, .16) * .78; c = mix(c, deep, cut(x, .30)); a = max(a, cut(x, .30) * .9); c = mix(c, mid, cut(x, .50)); c = mix(c, core, cut(x, .74)); a = max(a, cut(x, .50));
+        vec3 c = edge; float a = cut(x, .16) * .78; c = mix(c, deep, cut(x, .30)); a = max(a, cut(x, .30) * .9); c = mix(c, mid, cut(x, .50)); c = mix(c, core, cut(x, .88)); a = max(a, cut(x, .50));
         float ink = cut(fbm(p * vec2(9., 4.) - vec2(t * .3, t * 1.5)) * smoothstep(.02, .30, f) * smoothstep(.62, .30, f), .47); c = mix(c, vec3(.02, .01, .08), ink); a = max(a, ink * .9);   // black smoke torn into the fire
         vec3 glow = deep * soft * .55; gl_FragColor = vec4(mix(glow, c, a), clamp(a + soft * .45, 0., 1.) * k);
         #include <colorspace_fragment>
@@ -40,5 +40,7 @@ export class Aura {
     this.feed.uniforms['last']!.value = this.a.texture; this.feed.uniforms['t']!.value = this.show.uniforms['t']!.value = time; this.feed.uniforms['k']!.value = this.power; this.show.uniforms['k']!.value = Math.min(1, this.power * 1.5)
     r.setRenderTarget(this.b); r.render(this.scene, this.cam); [this.a, this.b] = [this.b, this.a]; this.show.uniforms['v']!.value = this.a.texture; r.setRenderTarget(was); r.autoClear = clear
   }
+  /** Coarser flames for a slower phone. */
+  size(w: number, h: number, scale = 3) { for (const t of [this.a, this.b, this.mask]) t.setSize(Math.round(w / scale), Math.round(h / scale)); (this.show.uniforms['px']!.value as Vector2).set(scale / w, scale / h); this.feed.uniforms['asp']!.value = this.show.uniforms['asp']!.value = w / h }
   dispose() { for (const t of [this.a, this.b, this.mask]) t.dispose(); this.feed.dispose(); this.show.dispose(); this.white.dispose(); this.quad.geometry.dispose() }
 }

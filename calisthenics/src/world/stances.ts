@@ -6,8 +6,8 @@ const FEET: Pose['legs'] = [{ to: [.15, .085, .30], pole: [.35, 0, 1], flat: 0, 
 export const GUARD: Pose = { hips: [4, -34, 0], back: [8, 0, 12], neck: [-6, 0, 24], at: [0, .93, 0], legs: FEET,
   arms: [{ to: [.19, 1.40, .45], pole: [.75, -1, -.1], fingers: [-.35, .55, .8], palm: [-.8, .1, -.5], grip: 1 }, { to: [-.13, 1.36, .24], pole: [-.9, -1, -.2], fingers: [.30, .85, .5], palm: [.8, 0, -.5], grip: 1 }] }
 /** Under a swing: knees do the work, eyes stay up. */
-export const DUCK: Pose = { hips: [30, -26, 6], back: [30, 6, 12], neck: [-34, 0, 14], at: [.05, .55, -.16], legs: FEET,
-  arms: [{ to: [.22, .98, .40], pole: [.8, -1, -.1], fingers: [-.3, .8, .4], palm: [-.8, .1, -.4], grip: 1 }, { to: [-.04, .94, .34], pole: [-.9, -1, -.2], fingers: [.25, .85, .4], palm: [.8, 0, -.4], grip: 1 }] }
+export const DUCK: Pose = { hips: [20, -26, 5], back: [20, 4, 14], neck: [-22, 0, 12], at: [.03, .56, -.14], legs: FEET,
+  arms: [{ to: [.20, 1.06, .56], pole: [.7, -1, -.1], fingers: [-.3, .8, .4], palm: [-.8, .1, -.4], grip: 1 }, { to: [-.12, 1.0, .57], pole: [-.8, -1, -.2], fingers: [.25, .85, .4], palm: [.8, 0, -.4], grip: 1 }] }
 /** The back hand, loaded. */
 export const LOAD: Pose = { hips: [4, -50, -4], back: [6, 0, -12], neck: [-2, 0, 52], at: [.02, .84, -.06], legs: [{ to: [.15, .085, .30], pole: [.35, 0, 1], flat: 0, turn: -6 }, { to: [-.20, .10, -.32], pole: [-.6, 0, .9], flat: 8, turn: 60, toes: 8 }],
   arms: [{ to: [.16, 1.34, .42], pole: [.8, -1, 0], fingers: [-.4, .5, .8], palm: [-.8, .1, -.5], grip: 1 }, { to: [-.34, 1.24, -.10], pole: [-.8, -.2, -1], fingers: [.2, .1, 1], palm: [.2, -1, 0], grip: 1 }] }
