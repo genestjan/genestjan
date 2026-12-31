@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b0710">
+<meta name="theme-color" content="#0b0b12">
 <title>MyMTV: for Android phones, tablets, TV boxes and cars</title>
 <meta name="description" content="Over 112,000 music videos from 121 channels, with videoke lyrics.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a0b2e'/%3E%3Cpath d='M11 8l14 8-14 8z' fill='%23ff2e88'/%3E%3C/svg%3E">
+<link rel="icon" href="watch/icon-192.png">
 <link rel="stylesheet" href="site.css">
 <script src="site.js" defer></script>
 </head>
@@ -16,26 +16,34 @@
 
 <header class="hero">
   <div class="wrap">
-    <h1><span class="mark" role="img" aria-label="MyMTV"><i>My</i><b>MTV</b></span></h1>
+    <h1><img class="logo" src="watch/logo.webp" width="880" height="682" alt="MyMTV"></h1>
     <p class="lead">Over 112,000 music videos from 121 channels, with videoke lyrics.</p>
-    <p class="for">For Android phones, tablets, TV boxes and car screens (Android 7 or newer).</p>
     <p class="actions">
       <a class="btn btn-main" href="MyMTV.apk" download>Download for Android</a>
       <a class="btn" href="watch/">Watch in this browser</a>
     </p>
+    <p class="for">For Android phones, tablets, TV boxes and car screens (Android 7 or newer).</p>
     <p id="release" class="release" hidden></p>
-    <nav aria-label="On this page">
-      <a href="#phone">Phones and tablets</a>
-      <a href="#float">Floating window</a>
-      <a href="#car">BYD eMAX 7</a>
-      <a href="#tv">TV box</a>
-      <a href="#other">iPhone and other screens</a>
-      <a href="#questions">Questions</a>
-      <a href="#driving">Driving</a>
-    </nav>
-    <figure id="shot"><img src="shot-tv.webp" width="1280" height="720" alt="MyMTV playing a music video full screen, with the words of the song across the bottom lighting up as they are sung"></figure>
   </div>
+
+<div class="wrap">
+  <div class="shots">
+    <figure class="shot shot-tv"><img src="shot-tv.webp" width="1280" height="720" alt="MyMTV playing a music video on a wide screen"></figure>
+    <figure class="shot shot-phone"><img src="shot-phone.webp" width="720" height="1280" alt="MyMTV on a phone held upright"></figure>
+  </div>
+  <nav aria-label="On this page">
+    <a href="#phone">Phones and tablets</a>
+    <a href="#float">Floating window</a>
+    <a href="#lyrics">Your lyrics</a>
+    <a href="#car">BYD eMAX 7</a>
+    <a href="#tv">TV box</a>
+    <a href="#other">iPhone and other screens</a>
+    <a href="#questions">Questions</a>
+    <a href="#driving">Driving</a>
+  </nav>
+</div>
 </header>
+
 
 <main class="wrap">
 
@@ -44,7 +52,7 @@
   <p>You need Android 7 or newer and the internet. Tap each square when you have done the step.</p>
   <ol class="steps">
     <li><input type="checkbox" id="g1"><div><label for="g1">On the phone or tablet, open Chrome.</label><p class="see">A bar at the top to type in.</p></div></li>
-    <li><input type="checkbox" id="g2"><div><label for="g2">Go to genestjanramirez.com/mymtv/</label><p class="see">The big word MyMTV.</p></div></li>
+    <li><input type="checkbox" id="g2"><div><label for="g2">Go to genestjanramirez.com/mymtv/</label><p class="see">The MyMTV logo.</p></div></li>
     <li><input type="checkbox" id="g3"><div><label for="g3">Tap Download for Android.</label><p class="see">A message that the file is downloading.</p><p class="else">If Chrome warns you, tap <b>Download anyway</b> or <b>Keep</b>.</p></div></li>
     <li><input type="checkbox" id="g4"><div><label for="g4">Tap Open when the download finishes.</label><p class="see">A box asking to install MyMTV, or a message that unknown apps are not allowed.</p><p class="else">No Open button? Open the Files or Downloads app and tap MyMTV.apk.</p></div></li>
     <li><input type="checkbox" id="g5"><div><label for="g5">If it says unknown apps are not allowed, tap Settings.</label><p class="see">A switch called Allow from this source.</p><p class="else">No such message? Tick this and the next step and go on. On Android 7 the switch is called Unknown sources.</p></div></li>
@@ -66,6 +74,19 @@
   <p>The floating window needs Android 8 or newer and a device that supports it. Some car screens do not.</p>
 </section>
 
+<section id="lyrics" aria-labelledby="lyr-h">
+  <h2 id="lyr-h">Make the lyrics yours</h2>
+  <p>Tap the picture, then tap <b>Lyrics</b>. The lyrics panel opens. There you can change:</p>
+  <dl class="how">
+    <div><dt>Font</dt><dd>The style of the letters.</dd></div>
+    <div><dt>Size</dt><dd>Bigger or smaller words.</dd></div>
+    <div><dt>Colour before</dt><dd>The colour of words that are still to be sung.</dd></div>
+    <div><dt>Colour after</dt><dd>The colour words turn as they are sung.</dd></div>
+    <div><dt>Outline</dt><dd>The edge around the letters, so you can read them over a bright picture.</dd></div>
+    <div><dt>Effect</dt><dd>How the colour moves across the words.</dd></div>
+  </dl>
+</section>
+
 <section id="car" aria-labelledby="car-h">
   <h2 id="car-h">Put MyMTV in a BYD eMAX 7</h2>
   <p>Do one small step at a time. Tap the square when you have done it. The page remembers your ticks on this device.</p>
@@ -85,8 +106,8 @@
     <h3 id="p2"><span class="ch">2</span> Download the app on the computer</h3>
     <ol class="steps">
       <li><input type="checkbox" id="b1"><div><label for="b1">Turn on the computer and open Chrome.</label><p>Press the power button. Chrome is the round picture with red, yellow, green and a blue dot. Click it (on Windows you may need to click it twice).</p><p class="else">No Chrome? Edge (a blue and green swirl) or Safari (a blue compass) also work.</p></div></li>
-      <li><input type="checkbox" id="b2"><div><label for="b2">Open this page on the computer.</label><p>Click the long white bar at the very top, type <code>genestjanramirez.com/mymtv/</code> and press the <kbd>Enter</kbd> key (<kbd>Return</kbd> on a Mac).</p><p class="see">You see the big word MyMTV.</p></div></li>
-      <li><input type="checkbox" id="b3"><div><label for="b3">Click the pink button that says Download for Android.</label><p>It is near the top, under the word MyMTV.</p><p class="see">A small arrow or a file called MyMTV.apk appears at the top right (or bottom) of the browser.</p><p class="else">If it warns that this kind of file can be harmful, choose <b>Keep</b> (in some versions, <b>Download anyway</b>). Only do this for the file you just downloaded from this page. If you see MyMTV (1).apk, you downloaded it twice: use the newest one and rename it to MyMTV.apk. In Edge, click the three dots next to the file, choose <b>Keep</b>, then confirm.</p></div></li>
+      <li><input type="checkbox" id="b2"><div><label for="b2">Open this page on the computer.</label><p>Click the long white bar at the very top, type <code>genestjanramirez.com/mymtv/</code> and press the <kbd>Enter</kbd> key (<kbd>Return</kbd> on a Mac).</p><p class="see">You see the MyMTV logo.</p></div></li>
+      <li><input type="checkbox" id="b3"><div><label for="b3">Click the light blue button that says Download for Android.</label><p>It is near the top, under the MyMTV logo.</p><p class="see">A small arrow or a file called MyMTV.apk appears at the top right (or bottom) of the browser.</p><p class="else">If it warns that this kind of file can be harmful, choose <b>Keep</b> (in some versions, <b>Download anyway</b>). Only do this for the file you just downloaded from this page. If you see MyMTV (1).apk, you downloaded it twice: use the newest one and rename it to MyMTV.apk. In Edge, click the three dots next to the file, choose <b>Keep</b>, then confirm.</p></div></li>
     </ol>
   </section>
 
@@ -194,14 +215,15 @@
 
   <section class="part" aria-labelledby="p7">
     <h3 id="p7"><span class="ch">7</span> How to use it</h3>
-    <dl class="how">
-      <div><dt>See the buttons</dt><dd>Tap the picture once. They hide again after a few seconds, so tap again if they have gone.</dd></div>
-      <div><dt>Change the video</dt><dd>Tap <b>Next</b> or <b>Previous</b>. The next and previous buttons on the steering wheel should work too.</dd></div>
-      <div><dt>Channels, years, search</dt><dd>Tap <b>Guide</b>. Then tap <b>Channels</b>, <b>Years</b> or <b>Search</b>. In Search, type a singer or a song. Tap <b>Watch</b> to go back to the big picture.</dd></div>
-      <div><dt>Keep a favourite</dt><dd>Tap the heart button (<b>Save</b>). Your saved videos are under <b>Favourites</b> in the Guide.</dd></div>
-      <div><dt>Lyrics</dt><dd>Tap the <b>Lyrics</b> button to move through: on the picture, below the picture, off.</dd></div>
-      <div><dt>Lyrics early or late</dt><dd>If the words light up <b>before</b> they are sung, tap <b>plus</b>. If they light up <b>after</b>, tap <b>minus</b>. Each tap is half a second. These buttons show only when the song has timed lyrics.</dd></div>
-    </dl>
+  <dl class="how">
+    <div><dt>See the buttons</dt><dd>Tap the picture once. They hide again after a few seconds, so tap again if they have gone.</dd></div>
+    <div><dt>Change the video</dt><dd>Tap <b>Next</b> or <b>Previous</b>. The next and previous buttons on the steering wheel should work too.</dd></div>
+    <div><dt>The menu</dt><dd>Tap <b>Guide</b> on the picture. The menu has <b>Live</b>, <b>Channels</b>, <b>Crate</b>, <b>Audio</b>, <b>Search</b> and <b>Settings</b>. Tap <b>Live</b> to go back to the picture.</dd></div>
+    <div><dt>Find music</dt><dd>Tap <b>Channels</b> to pick a channel, or <b>Search</b> and type a singer or a song.</dd></div>
+    <div><dt>Keep a favourite</dt><dd>Tap the heart button. Find it again in <b>Crate</b>, under <b>Liked</b>. What you played is under <b>Recent</b>.</dd></div>
+    <div><dt>Lyrics</dt><dd>Tap the <b>Lyrics</b> button to open the lyrics panel. Choose on the picture, below the picture, or off.</dd></div>
+    <div><dt>Lyrics early or late</dt><dd>In the lyrics panel: if the words light up <b>before</b> they are sung, tap <b>plus</b>. If they light up <b>after</b>, tap <b>minus</b>. These show only when the song has timed lyrics.</dd></div>
+  </dl>
   </section>
 
   <p><button type="button" id="clear" class="copy" hidden>Clear all my ticks</button></p>
@@ -216,7 +238,7 @@
   <h2 id="other-h">Put it on an iPhone or any other screen</h2>
   <p>No download is needed. Open <a href="watch/">the browser version</a> and tap <b>Turn on the TV</b>.</p>
   <ol class="steps">
-    <li><input type="checkbox" id="h1"><div><label for="h1">On an iPhone or iPad, open <a href="watch/">the browser version</a> in Safari.</label><p class="see">The big word MyMTV and a button called Turn on the TV.</p></div></li>
+    <li><input type="checkbox" id="h1"><div><label for="h1">On an iPhone or iPad, open <a href="watch/">the browser version</a> in Safari.</label><p class="see">The MyMTV logo and a button called Turn on the TV.</p></div></li>
     <li><input type="checkbox" id="h2"><div><label for="h2">Tap the Share button.</label><p>It is a square with an arrow pointing up, at the bottom or top of Safari.</p><p class="see">A list of choices.</p><p class="else">No Share button? Tap the three dots first.</p></div></li>
     <li><input type="checkbox" id="h3"><div><label for="h3">Tap Add to Home Screen.</label><p class="see">A box with the name MyMTV.</p><p class="else">You may need to slide the list up to find it.</p></div></li>
     <li><input type="checkbox" id="h4"><div><label for="h4">Tap Add.</label><p class="see">A MyMTV icon on your home screen.</p></div></li>
@@ -227,10 +249,11 @@
 <section id="questions" aria-labelledby="q-h">
   <h2 id="q-h">Questions</h2>
   <details><summary>Why do some videos get skipped?</summary><p>YouTube has removed them, or blocks them in this country or outside youtube.com. The app moves on to the next one.</p></details>
-  <details><summary>Why are the lyrics missing or wrong?</summary><p>The words come from LRCLIB, a free library that people add to. Some songs are not there, some have words without timing, and some are matched to a different version. If the timing is off, use the minus and plus buttons.</p></details>
+  <details><summary>Why are the lyrics missing or wrong?</summary><p>The words come from LRCLIB, a free library that people add to. Some songs are not there, some have words without timing, and some are matched to a different version. If the timing is off, tap Lyrics and use minus and plus.</p></details>
   <details><summary>Does it use mobile data?</summary><p>Yes. Videos stream over the internet. Expect roughly 0.5 to 3 GB per hour, depending on the picture quality YouTube picks. This is an estimate (<a href="https://www.makeuseof.com/tag/how-much-data-does-youtube-use/" rel="noopener">source: MakeUseOf</a>), so check your data plan before a long trip.</p></details>
   <details><summary>Do I have to install it again to get updates?</summary><p>Usually not. When the car is online, the app loads the current version from this website. The list of videos is a saved copy that is refreshed when the site is updated, so new videos do not appear the moment they are released. Now and then a change to the app itself needs a new download.</p></details>
   <details><summary>Why are there adverts?</summary><p>They are YouTube's. The videos play in YouTube's own player, which decides when to show them.</p></details>
+  <p>MyMTV needs internet to play videos.</p>
 </section>
 
 <section id="driving" class="drive" aria-labelledby="drive-h">

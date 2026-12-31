@@ -55,11 +55,12 @@
     });
   }
 
-  // Hide the screenshot frame if the picture is not there.
-  var img = document.querySelector('#shot img');
-  function hideShot() { img.parentNode.hidden = true; }
-  img.addEventListener('error', hideShot);
-  if (img.complete && !img.naturalWidth) hideShot();
+  // Hide a screenshot frame if its picture is not there.
+  Array.prototype.forEach.call(document.querySelectorAll('.shot img'), function (img) {
+    function hide() { img.parentNode.hidden = true; }
+    img.addEventListener('error', hide);
+    if (img.complete && !img.naturalWidth) hide();
+  });
 
   fetch('release.json', { cache: 'no-cache' }).then(function (r) {
     return r.ok ? r.json() : null;

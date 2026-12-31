@@ -95,34 +95,97 @@ In every field `\` is written `\\`, newline `\n`, TAB `\t`. The host unescapes a
 | `fetch <reqId> <url>` | GET; answer comes back as `fetched` |
 | `save <key> <value>` | localStorage `mymtv.<key>` |
 | `captions 0` | our lyrics are showing: switch YouTube's own captions off for this video |
-| `media <title> <artist> <playing 0\|1>` | tell Android's media session |
+| `media <title> <artist> <playing 0\|1>` | tell Android's media session; 1 also while loading or buffering (the intent to play) |
+| `progress <permille> <m:ss> <m:ss>` | place in the song and its length, once a second and after a seek |
 | `watch <0\|1>` | ask the Android shell to report movement (only for "sound only") |
 | `open <url>` | open an outside link (web only) |
 
 ## Page regions (`web/index.html`)
 
-`body` classes set by the core: `is-tv` (picture fills the screen), `is-guide` (picture in the corner,
-guide open), `is-paused`, `is-controls` (controls visible in TV view), `is-driving`, `is-pip` (floating window: picture and lyrics only), `is-offline`,
-`lyrics-over`, `lyrics-under`, `lyrics-off`, `no-lyrics`.
+`body` classes set by the core: `is-tv` (Live: the picture is the main thing), `is-guide` (a page is
+open, the picture is small), `is-audio` (cassette screen), `is-sheet` (lyrics panel open over the
+picture), `is-paused`, `is-buffering` (freeze the words, nothing else), `is-controls` (controls visible in Live), `is-driving`, `is-pip` (floating
+window: picture and lyrics only), `is-offline`, `lyrics-over`, `lyrics-under`, `lyrics-off`,
+`no-lyrics`, and for the lyric style `lf-<font>`, `le-<edge>`, `lx-<effect>`.
 
 | id | Content |
 |---|---|
 | `stage` | holds `#player` (YouTube replaces it) and `#shield` (transparent, `data-act="stage"`) |
 | `lyrics` | current and next lyric lines |
-| `osd` | title card and big buttons over or under the picture |
-| `nav` | guide tabs |
-| `guide` | the open tab's content, scrolls |
-| `side` | in the guide: now playing, up next, buttons |
-| `cover` | driving cover: sound only, big Next / Previous / Pause |
+| `osd` | Live on a wide screen: clock, logo and channel chip, title card, seek bar, buttons |
+| `nav` | sidebar on wide screens, bottom bar on phones |
+| `guide` | the open page, scrolls |
+| `side` | the live panel: under the picture on phones and in split screen; small "now playing" column beside a page on wide screens |
+| `cover` | cassette screen (`is-audio`, `is-driving`) |
+| `sheet` | lyrics panel: mode, timing, font, size, colours, outline, effect |
 | `toast` | short messages |
-| `boot` | start screen ("Turn on the TV"), also holds load errors |
+| `boot` | start screen, also holds load errors |
+
+The host fills these wherever they appear, after every `html`:
+- `.clock`: local time, `HH:MM`.
+- `input.seek` (`type="range" min="0" max="1000"`): from `progress`; also `--p` (0 to 1) on the root.
+  On `change` the host sends `act seekto <0..1000>`. While a finger is on it, the host neither moves it
+  nor replaces the region around it (the newest `html` waits until the finger lifts).
+- `.t-now`, `.t-dur`: from `progress`.
+- `img[data-src]`: loaded when near the screen; class `is-missing` on the image when YouTube has none.
 
 ## Actions (`data-act`, `data-arg`)
 
-`power`, `stage`, `next`, `prev`, `toggle`, `guide`, `tv`, `tab <channels|years|today|curators|favs|search|settings>`,
-`channel <key>`, `year <yyyy>`, `yearstep <-1|1>`, `today`, `curator <key>`, `shuffleall`,
-`play <videoIndex>` (plays from the open list), `more` (longer list), `fav`, `lyrics <over|under|off>`,
-`lyricscycle`, `sync <-500|500|0>` (milliseconds), `skipmissing <0|1>`, `openlist <kind:key>`, `back`, `driving <video|sound>`, `wake` (a remote control moved: keep the buttons on screen).
+Playback: `power`, `stage`, `next`, `prev`, `toggle`, `seekto <0..1000>`, `seekby <ms>` (-15000),
+`shuffleall`, `chstep <-1|1>` (channel down or up), `channel <key>` (tune in), `year <yyyy>`, `today`,
+`curator <key>`, `play <videoIndex>` (plays from the open list), `fav` (current video),
+`favof <videoIndex>`.
+Moving around: `tv` (Live), `guide`, `tab <channels|crate|search|settings|years|today|curators>`,
+`audio <0|1>`, `openlist <kind:key>`, `section <key>` ("" = all), `crate <all|liked|recent|70|80|90|00|10|20>`,
+`pick <videoIndex>` (select in the crate), `more`, `yearstep <-1|1>`, `back`, `wake`.
+Settings: `lyrics <over|under|off>`, `sync <-500|500|0>`, `sheet <0|1>`, `lfont <key>`, `lsize <percent>`,
+`lfrom <colour>`, `lto <colour>`, `ledge <key>`, `lfx <key>`, `lpreview` (play the sample line again),
+`lreset`, `skipmissing <0|1>`, `driving <video|sound>`.
+
+## Screens (`mmviews`), frozen
+
+All functions borrow, return `str` and escape every outside text. `thumb`/`id` are YouTube ids; pictures
+are `https://i.ytimg.com/vi/<id>/mqdefault.jpg` through `img[data-src]`.
+
+```
+Row        { index: u64, id, title, artist, year: str, now, fav, broken: bool }
+Now        { id, title, artist, year: str, channel: str, position: u64, total: u64, playing, fav: bool,
+             lyrics_mode, lyrics_state: str, sync_ms: i64, driving, audio: bool }
+Card       { key: str, number: u64, name, thumb: str, count: u64, on: bool }
+CardGroup  { key, title: str, cards: Vec<Card> }
+Banner     { kicker, title, sub, thumb: str, act, arg, button: str, act2, arg2, button2: str }
+Tile, TileSection  unchanged (curators)
+KWord, KLine       unchanged
+LyricStyle { font: str, size: u64, from, to, edge, fx: str }
+LyricPanel { style: LyricStyle, mode, state: str, sync_ms: i64, sample: KLine }
+SettingsView       + lyric: LyricPanel   (lyrics_mode stays)
+
+boot(headline, detail, button_text)      drive_question()       nav(tab)        toast(text)   empty(title, hint)
+channels_page(banner: Banner, sections: Vec<(str, str)>, section: str, groups: Vec<CardGroup>)
+    sections = (key, name) for the chips, `section` = the chosen one ("" = all), groups are already filtered
+list(banner: Banner, heading, sub, rows: Vec<Row>, more, back)           banner.title empty = no banner
+crate_page(filter: str, rows: Vec<Row>, total: u64, sel: Row, sel_channel: str, more: bool)
+    sel.id empty = nothing chosen
+years(min, max, sel, count)    tiles(Vec<TileSection>)    search_page()    settings(SettingsView)
+osd(Now)    side(Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>)    cover(Now)    lyric_panel(LyricPanel)
+lyrics(..)  lyrics_after(..)  lyrics_plain(..)                           unchanged
+```
+
+`nav(tab)` tabs: `live`, `channels`, `crate`, `audio`, `search`, `settings` (years, today and curators light `channels`).
+`Now.channel` is the chip text: `CH 03 • 90s` for a channel, the list's name otherwise.
+
+## Lyric style
+
+| Setting | Values |
+|---|---|
+| font | `clean` (Rubik), `easy` (Atkinson Hyperlegible), `tall` (Big Shoulders), `marker` (Permanent Marker), `comic` (Bangers), `vhs` (VT323), `retro` (Righteous), `script` (Pacifico) |
+| size | 70, 85, 100, 125, 150 (percent), as `--ly-size` 0.7 to 1.5; always capped so a line fits the window |
+| from, to | colour before and after it is sung, as `--ly-from`, `--ly-to`: `white #ffffff`, `silver #b9bccb`, `yellow #ffe600`, `orange #ff9a1f`, `red #ff4040`, `pink #ff2e88`, `purple #b06bff`, `blue #4d9bff`, `cyan #00e5ff`, `green #3dff8b`; `to` also `neon` (cyan to pink gradient, class `lt-neon`) |
+| edge | `outline`, `shadow`, `box` |
+| fx | `wipe` (fills left to right), `fade`, `pop`, `glow`, `line` (whole line changes at its first word) |
+
+Saved as one key, `lyric` = `font,size,from,to,edge,fx`. Every value is checked against these lists.
+Each effect is another set of keyframes over the same word markup, delay and duration, so timing never changes.
 
 ## Videoke lyrics
 

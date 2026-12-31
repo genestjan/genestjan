@@ -15,7 +15,8 @@ const SONG: str = "[00:10.00] first line here\n[00:13.00] second line here\n[00:
 /// A session with the four-video test catalogue, after `boot`.
 fn started(cfg: str, saved: str) -> Session {
     let s = Session.new(cfg)
-    s.cat = try mmcatalog.parse_text(CATALOGUE)
+    let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_text(CATALOGUE)
+    if c is .Some(cat) { s.open_catalog(move cat) }
     s.on_event("boot\t$saved")
     s
 }
@@ -182,7 +183,7 @@ test "search, play a result, add a favourite" {
     assert said(mut s, "search\tso l").contains("So Long")
     assert id_of(said(mut s, "act\tplay\t2")) == "abcdefghij2"
     assert said(mut s, "act\tfav\t").contains("save\tfavs\tabcdefghij2")
-    assert said(mut s, "act\ttab\tfavs").contains("So Long")
+    assert said(mut s, "act\ttab\tcrate").contains("So Long")
 }
 
 test "bad saved values and odd events do no harm" {
@@ -200,7 +201,7 @@ test "commands escape text" {
 test "every guide screen draws, and years go round" {
     let s = started(CAR, "drive=video")
     s.on_event("act\tguide\t")
-    for tab in ["channels", "years", "today", "curators", "favs", "settings"] {
+    for tab in ["channels", "years", "today", "curators", "crate", "settings"] {
         assert said(mut s, "act\ttab\t$tab").contains("html\tguide\t<")
     }
     assert said(mut s, "act\topenlist\tchannel:80s").contains("Solar Song")
@@ -226,4 +227,174 @@ test "the floating window hides everything but picture and lyrics" {
     let o = said(mut s, "pip\t1")
     assert o.contains("cls\tbody\tis-pip\t1") && o.contains("cls\tbody\tis-guide\t0") && !o.contains("pause\t")
     assert said(mut s, "pip\t0").contains("cls\tbody\tis-pip\t0")
+}
+
+test "Android hears that a video is wanted from the moment it loads" {
+    let s = started(PHONE, "")
+    assert s.out.contains("media\t") && s.out.trim_end().ends_with("\t1")
+    // Paused before it started: YouTube sends nothing, Android must still know.
+    assert said(mut s, "media\tpause").trim_end().ends_with("\t0")
+    let n = said(mut s, "act\tnext\t")
+    assert n.trim_end().ends_with("\t1")
+    assert said(mut s, "blocked").contains("\t0\n")
+}
+
+test "leaving the app during the driving question starts nothing" {
+    let s = started(CAR, "")
+    for key in ["pause", "next", "play"] { assert !said(mut s, "media\t$key").contains("load\t") }
+    assert s.drive.len() == 0 && !s.on
+    let w = started(WEB, "")
+    assert !said(mut w, "media\tpause").contains("load\t")
+    assert said(mut w, "media\tplay").contains("load\t")
+}
+
+test "a dead video is passed in the direction the viewer was going" {
+    let s = started(CAR, "drive=video\nlast=channel:80s")
+    s.on_event("state\tplaying")
+    let first = s.pos
+    s.on_event("act\tprev\t")
+    let second = s.pos
+    s.on_event("yterror\t150")
+    assert s.pos != first && s.pos != second
+    s.on_event("state\tplaying")
+    assert s.heading == 1
+}
+
+test "a video that plays after all is no longer unavailable" {
+    let s = started(CAR, "drive=video\nhidden=abcdefghij0\nskipmissing=1")
+    s.on_event("act\tplay\t0")
+    assert said(mut s, "state\tplaying").contains("save\thidden\t\n")
+}
+
+test "the words wait while the video waits" {
+    let s = started(CAR, "drive=video")
+    assert !said(mut s, "state\tbuffering").contains("is-buffering\t1")
+    s.on_event("state\tplaying")
+    assert said(mut s, "state\tbuffering").contains("cls\tbody\tis-buffering\t1")
+    assert said(mut s, "state\tplaying").contains("cls\tbody\tis-buffering\t0")
+}
+
+test "channels have numbers and the dial goes round" {
+    let s = started(CAR, "drive=video\nlast=channel:80s")
+    assert s.now_view().channel == "CH 01 • The 80s"
+    let up = said(mut s, "act\tchstep\t1")
+    assert up.contains("CH 02 • Adverts") && id_of(up) == "abcdefghij3"
+    assert said(mut s, "act\tchstep\t1").contains("CH 01 • The 80s")
+    assert said(mut s, "act\tchstep\t-1").contains("CH 02 • Adverts")
+}
+
+test "the channels page features the channel that is on, and sections filter it" {
+    let s = started(CAR, "drive=video\nlast=channel:80s")
+    let o = said(mut s, "act\tguide\t")
+    assert o.contains("Now on air|CH 01 • The 80s|tv:") && o.contains("(1|80s|abcdefghij0|true)")
+    assert !said(mut s, "act\tsection\tnope").contains("(1|80s")
+    assert said(mut s, "act\tsection\tshows").contains("(2|commercials|abcdefghij3|false)")
+    let q = started(CAR, "drive=video")
+    assert said(mut q, "act\tguide\t").contains("Today's channel")
+}
+
+test "the seek bar moves the song and never skips past its end" {
+    let s = started(CAR, "drive=video")
+    assert !said(mut s, "act\tseekto\t500").contains("seek\t")
+    s.on_event("state\tplaying")
+    assert said(mut s, "time\t61000\t200000").contains("progress\t305\t1:01\t3:20")
+    // Once a second, not five times.
+    assert !said(mut s, "time\t61200\t200000").contains("progress\t")
+    assert said(mut s, "act\tseekto\t500").contains("seek\t100\n")
+    assert said(mut s, "act\tseekto\t1000").contains("seek\t199\n")
+    assert said(mut s, "act\tseekby\t-15000").contains("seek\t184\n")
+    assert !said(mut s, "act\tseekto\t1001").contains("seek\t")
+}
+
+test "the crate keeps liked and played videos, newest first" {
+    let s = started(CAR, "drive=video\nfavs=abcdefghij1\nrecent=abcdefghij2,nonsense")
+    s.on_event("act\tplay\t0")
+    assert said(mut s, "state\tplaying").contains("save\trecent\tabcdefghij0,abcdefghij2")
+    // Playing again after a pause is not another play.
+    s.on_event("state\tpaused")
+    assert !said(mut s, "state\tplaying").contains("save\trecent")
+    s.on_event("act\ttab\tcrate")
+    assert s.browse == [0, 2, 1]
+    s.on_event("act\tcrate\tliked")
+    assert s.browse == [1]
+    s.on_event("act\tcrate\t80")
+    assert s.browse.len() == 3
+    s.on_event("act\tcrate\t90")
+    assert s.browse.len() == 0
+    s.on_event("act\tcrate\tdrop table")
+    assert s.crate_filter == "90"
+}
+
+test "a tape can be picked, liked and played" {
+    let s = started(CAR, "drive=video\nrecent=abcdefghij2,abcdefghij1")
+    s.on_event("act\ttab\tcrate")
+    assert said(mut s, "act\tpick\t2").contains("sel=abcdefghij2:CH 01 • The 80s")
+    assert said(mut s, "act\tfavof\t2").contains("save\tfavs\tabcdefghij2")
+    assert said(mut s, "act\tback\t").contains("sel=:")
+    assert id_of(said(mut s, "act\tplay\t1")) == "abcdefghij1"
+    assert s.kind == "crate:all"
+}
+
+test "liked while watching, then the crate is opened again" {
+    let s = started(CAR, "drive=video")
+    s.on_event("act\tcrate\tliked")
+    s.on_event("act\ttv\t")
+    s.on_event("act\tfav\t")
+    assert said(mut s, "act\tguide\t").contains("<CRATE:liked:1")
+}
+
+test "previously aired plays inside the running list" {
+    let s = started(CAR, "drive=video\nlast=channel:80s\nrecent=abcdefghij3")
+    assert s.out.contains("aired=[3|")
+    let n = s.queue.len()
+    assert id_of(said(mut s, "act\tplay\t3")) == "abcdefghij3"
+    assert s.kind == "channel:80s" && s.queue.len() == n + 1
+}
+
+test "audio mode, the lyrics panel and back" {
+    let s = started(PHONE, "")
+    let o = said(mut s, "act\taudio\t1")
+    assert o.contains("cls\tbody\tis-audio\t1") && o.contains("NAV:audio") && o.contains("<COVER:false:true")
+    assert !o.contains("pause\t")
+    assert said(mut s, "act\tback\t").contains("cls\tbody\tis-audio\t0")
+    assert said(mut s, "act\tsheet\t1").contains("<PANEL:")
+    assert said(mut s, "act\tback\t").contains("cls\tbody\tis-sheet\t0")
+}
+
+test "the lyric style is checked, saved and restored" {
+    let s = with_lyrics(SONG)
+    s.on_event("time\t10500\t200000")
+    s.on_event("act\tsheet\t1")
+    let o = said(mut s, "act\tlfont\tcomic")
+    assert o.contains("cls\tbody\tlf-clean\t0") && o.contains("cls\tbody\tlf-comic\t1")
+    // The running line is drawn again from this very moment.
+    assert o.contains("animation-delay:-500ms") && o.contains("<PANEL:comic,100")
+    assert said(mut s, "act\tlsize\t85").contains("var\t--ly-size\t0.85")
+    assert said(mut s, "act\tlsize\t150").contains("var\t--ly-size\t1.50")
+    assert said(mut s, "act\tlto\tneon").contains("cls\tbody\tlt-neon\t1")
+    s.on_event("act\tlfrom\tred;}</style>")
+    s.on_event("act\tlsize\t9000")
+    assert said(mut s, "act\tlfx\tpop").contains("save\tlyric\tcomic,150,white,neon,outline,pop")
+    let again = started(CAR, "drive=video\nlyric=comic,150,white,neon,outline,pop")
+    assert again.out.contains("cls\tbody\tlf-comic\t1") && again.out.contains("var\t--ly-to\t#00e5ff")
+    let bad = started(CAR, "drive=video\nlyric=x,y")
+    assert bad.look.font == "clean" && bad.look.size == 100 && bad.look.fx == "wipe"
+    assert said(mut s, "act\tlreset\t").contains("save\tlyric\tclean,100,white,pink,outline,wipe")
+}
+
+test "a seek inside one line moves the words too" {
+    let s = with_lyrics(SONG)
+    s.on_event("state\tplaying")
+    s.on_event("time\t10200\t200000")
+    s.on_event("act\tseekto\t60")
+    // YouTube may still report the old place once.
+    s.on_event("time\t10400\t200000")
+    assert said(mut s, "time\t12000\t200000").contains("animation-delay:-2000ms")
+}
+
+test "the decades come first on the dial" {
+    let s = Session.new(PHONE)
+    let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_text("MYMTV1\t2026-12-31\t1\t2\nS\tshows\tShows\nS\tdecades\tBy decade\nV\tabcdefghij0\tRed Kites\tSolar Song\t1991\nC\traps\tshows\tYo! MTV Raps\t\t\t0\nC\t90s\tdecades\tMTV 90s\t\t\t0\n")
+    if c is .Some(cat) { s.open_catalog(move cat) }
+    assert s.list_name("channel:90s") == "CH 01 • 90s" && s.list_name("channel:raps") == "CH 02 • Yo! MTV Raps"
 }

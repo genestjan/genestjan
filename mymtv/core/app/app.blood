@@ -4,6 +4,11 @@ namespace mmapp
 
 const PAGE: u64 = 60
 const TILE_NEXT: u64 = 3
+const TILE_AIRED: u64 = 8
+const CHIPS: u64 = 12
+const KEEP_RECENT: u64 = 200
+/// Not a video number.
+const NO_VIDEO: u64 = 4_000_000_000
 /// Lines are drawn this early, because the page reports the time only every 200 ms.
 const LOOKAHEAD_MS: i64 = 160
 /// A gap this long before a line gets the videoke count-in.
@@ -30,7 +35,12 @@ pub struct Session {
     controls_ticks: u64 = 0
     driving: bool = false
     playing: bool = false
+    /// Asked to play, nothing seen yet: Android must treat this as playing.
+    loading: bool = false
     stopped: bool = false
+    audio: bool = false
+    sheet: bool = false
+    shown_second: i64 = -1
 
     // What is playing: a list of video indexes and the place in it.
     kind: str = ""
@@ -46,9 +56,17 @@ pub struct Session {
     browse: Vec<u32> = []
     shown: u64 = 0
     dial: u64 = 1985
+    section: str = ""
+    crate_filter: str = "all"
+    picked: Option<u32> = .None
+    chans: Vec<Chan> = []
+    /// The way the last skip went: a dead video is passed in the same direction.
+    heading: i64 = 1
 
     // Saved on the device.
     favs: Vec<str> = []
+    /// Played videos, newest first.
+    recent: Vec<str> = []
     hidden: Vec<str> = []
     /// Refused just now; moved to `hidden` only once another video plays, so a bad
     /// connection or a YouTube hiccup never hides good videos.
@@ -58,6 +76,7 @@ pub struct Session {
     skip: bool = true
     /// "" = not asked yet, "video" = keep the picture while moving, "sound" = hide it.
     drive: str = ""
+    look: Look = Look.new()
 
     // Lyrics of the current video.
     lyr: Option<mmlyrics.Lyrics> = .None
@@ -71,6 +90,9 @@ pub struct Session {
 }
 
 const NO_KEY: i64 = -1_000_000
+
+/// A channel with its number on the dial.
+struct Chan { key: str, name: str, section: str, blurb: str, thumb: str, number: u64, count: u64 }
 
 pub fn Session.new(cfg: str) -> Session {
     let f = cfg.split("\t")
@@ -136,6 +158,11 @@ pub fn Session.on_event(mut s: Session, event: str) {
     }
 }
 
+fn Session.open_catalog(mut s: Session, move c: mmcatalog.Catalog) {
+    s.cat = .Some(move c)
+    s.chans = s.read_channels()
+}
+
 fn Session.on_boot(mut s: Session, saved: str) {
     let last = ""
     for line in saved.split("\n") {
@@ -143,6 +170,8 @@ fn Session.on_boot(mut s: Session, saved: str) {
         let v = field(kv, 1)
         match field(kv, 0) {
             "favs" => s.favs = ids(v),
+            "recent" => s.recent = ids(v),
+            "lyric" => s.look = Look.read(v),
             "hidden" => s.hidden = ids(v),
             "offsets" => s.offsets = read_offsets(v),
             "mode" => if v == "over" || v == "under" || v == "off" { s.mode = v.clone() },
@@ -153,6 +182,9 @@ fn Session.on_boot(mut s: Session, saved: str) {
         }
     }
     s.apply_mode()
+    let plain = Look.new()
+    let look = s.look.clone()
+    s.apply_look(plain, look, true)
     let known = s.list_of(last).len() > 0
     s.kind = if known { last.clone() } else { "all" }
     if s.app {
@@ -207,24 +239,44 @@ fn Session.on_act(mut s: Session, act: str, arg: str) {
     if !s.on { return }
     match act {
         "wake" => s.controls_ticks = 0,
-        "stage" => if s.guide { s.show_guide(false) } else { let c = !s.controls; s.show_controls(c) },
+        "stage" => if s.sheet { s.show_sheet(false) } else if s.guide || s.audio { s.go_live() } else {
+            let c = !s.controls
+            s.show_controls(c)
+        },
         "next" => s.step(1),
         "prev" => s.step(-1),
         "toggle" => s.toggle(),
         "guide" => s.show_guide(true),
-        "tv" => s.show_guide(false),
+        "tv" => s.go_live(),
+        "audio" => s.show_audio(arg == "1"),
+        "sheet" => s.show_sheet(arg == "1"),
+        "seekto" => s.seek_to(std.num.parse_i64(arg) ?? 0),
+        "seekby" => { let to = s.now_ms + (std.num.parse_i64(arg) ?? 0); s.seek_ms(to) }
+        "chstep" => s.change_channel(std.num.parse_i64(arg) ?? 1),
+        "section" => { s.section = arg.clone(); s.draw_guide(); s.cmd2("scroll", "guide", "top") }
+        "crate" => s.open_crate(arg),
+        "pick" => s.pick_tape(arg),
+        "favof" => s.toggle_fav_of((std.num.parse_u64(arg) ?? 0).to_u32()),
+        "lfont" => { let l = s.look.clone(); l.font = arg.clone(); s.set_look(l) }
+        "lsize" => { let l = s.look.clone(); l.size = std.num.parse_u64(arg) ?? 100; s.set_look(l) }
+        "lfrom" => { let l = s.look.clone(); l.from = arg.clone(); s.set_look(l) }
+        "lto" => { let l = s.look.clone(); l.to = arg.clone(); s.set_look(l) }
+        "ledge" => { let l = s.look.clone(); l.edge = arg.clone(); s.set_look(l) }
+        "lfx" => { let l = s.look.clone(); l.fx = arg.clone(); s.set_look(l) }
+        "lreset" => s.set_look(Look.new()),
+        "lpreview" => s.draw_look(),
         "back" => s.back(),
         "tab" => s.open_tab(arg),
         "openlist" => s.open_list(arg),
-        "channel" => { let k = "channel:$arg"; s.play_list(k, .None); s.show_guide(false) }
-        "year" => { let k = "year:$arg"; s.play_list(k, .None); s.show_guide(false) }
+        "channel" => { let k = "channel:$arg"; s.play_list(k, .None); s.go_live() }
+        "year" => { let k = "year:$arg"; s.play_list(k, .None); s.go_live() }
         "yearstep" => s.turn_dial(arg),
-        "today" => { s.play_list("today", .None); s.show_guide(false) }
-        "curator" => { let k = "curator:$arg"; s.play_list(k, .None); s.show_guide(false) }
-        "shuffleall" => { s.play_list("all", .None); s.show_guide(false) }
+        "today" => { s.play_list("today", .None); s.go_live() }
+        "curator" => { let k = "curator:$arg"; s.play_list(k, .None); s.go_live() }
+        "shuffleall" => { s.play_list("all", .None) }
         "play" => s.play_browsed(arg),
         "more" => { s.shown += PAGE; s.draw_browse() }
-        "fav" => s.toggle_fav(),
+        "fav" => if s.pos < s.queue.len() { let i = s.queue[s.pos]; s.toggle_fav_of(i) },
         "lyrics" => s.set_mode(arg),
         "lyricscycle" => {
             let m = if s.mode == "over" { "under" } else if s.mode == "under" { "off" } else { "over" }
@@ -259,11 +311,7 @@ fn Session.list_of(s: Session, kind: str) -> Vec<u32> {
         "channel" => c.channel_list(field(p, 1)),
         "year" => c.year_list(field(p, 1)),
         "curator" => c.curator_list(field(p, 1)),
-        "favs" => {
-            let out: Vec<u32> = []
-            for id in s.favs { if c.index_of(id) is .Some(i) { out.push(i.to_u32()) } }
-            out
-        }
+        "crate" => s.crate_list(field(p, 1)),
         _ => [],
     }
 }
@@ -273,12 +321,11 @@ fn Session.list_name(s: Session, kind: str) -> str {
     let key = field(p, 1)
     match field(p, 0) {
         "today" => "This day in music",
-        "favs" => "Favourites",
+        "crate" => "My tape crate",
         "search" => "Search",
         "year" => "Time machine $key",
         "channel" => {
-            let .Some(c) = s.cat else { return key }
-            for ch in c.channels() { if ch.key == key { return ch.name.clone() } }
+            for ch in s.chans { if ch.key == key { return "CH ${two(ch.number)} • ${ch.name}" } }
             key
         }
         "curator" => {
@@ -286,13 +333,13 @@ fn Session.list_name(s: Session, kind: str) -> str {
             for cu in c.curators() { if cu.key == key { return cu.title.clone() } }
             key
         }
-        _ => "Everything, shuffled",
+        _ => "All channels",
     }
 }
 
 /// These were put in order by a person, so they are played in that order.
 fn keeps_order(kind: str) -> bool {
-    kind == "today" || kind == "search" || kind == "favs" || kind.starts_with("curator:")
+    kind == "today" || kind == "search" || kind.starts_with("crate:") || kind.starts_with("curator:")
         || kind == "channel:founders" || kind == "channel:1stday" || kind == "channel:sixtysongs90s"
         || kind == "channel:mamh45" || kind == "channel:liveaid"
 }
@@ -359,6 +406,7 @@ fn Session.is_hidden_at(s: Session, pos: u64) -> bool {
 
 /// Next (+1) or previous (-1), skipping videos YouTube refused before; wraps around.
 fn Session.step(mut s: Session, by: i64) {
+    s.heading = by
     let n = s.queue.len()
     if n == 0 { return }
     let tries: u64 = 0
@@ -385,8 +433,13 @@ fn Session.load(mut s: Session) {
     s.now_ms = 0
     s.dur_ms = 0
     s.playing = false
+    s.loading = true
+    s.shown_second = -1
+    s.cls("is-buffering", false)
+    s.cls("is-paused", false)
     s.drop_lyrics()
     s.cmd2("load", v.id, "0")
+    s.draw_progress()
     s.start_lyrics(v)
     s.draw_now()
     if s.guide { s.draw_browse_marks() }
@@ -395,26 +448,51 @@ fn Session.load(mut s: Session) {
 }
 
 fn Session.play_browsed(mut s: Session, arg: str) {
-    let i = (std.num.parse_u64(arg) ?? 0).to_u32()
-    let kind = s.open_kind.clone()
-    if !s.browse.contains(i) { return }
-    let q = s.browse.clone()
-    s.start_queue(kind, move q, .Some(i))
+    let i = (std.num.parse_u64(arg) ?? NO_VIDEO).to_u32()
+    if s.guide && s.browse.contains(i) {
+        let kind = s.open_kind.clone()
+        let q = s.browse.clone()
+        s.start_queue(kind, move q, .Some(i))
+        return
+    }
+    if s.video_at(i.to_u64()).is_none() { return }
+    // "Previously aired" and "Up next": stay in the running list.
+    let at: Option<u64> = .None
+    for k in 0..s.queue.len() { if s.queue[k] == i { at = .Some(k); break } }
+    if at is .Some(k) { s.pos = k } else {
+        let q: Vec<u32> = []
+        for k in 0..s.queue.len() { q.push(s.queue[k]); if k == s.pos { q.push(i) } }
+        if q.len() == 0 { q.push(i) } else { s.pos += 1 }
+        s.queue = move q
+    }
+    s.errors = 0
+    s.stopped = false
+    s.load()
 }
 
 // ── Player events ───────────────────────────────────────────────────────────
 
 fn Session.toggle(mut s: Session) {
     if s.stopped { s.stopped = false; s.errors = 0; s.load(); return }
-    s.cmd(if s.playing { "pause" } else { "play" }, "")
+    if s.playing || s.loading {
+        s.cmd("pause", "")
+        // A video that has not started yet sends no "paused".
+        if s.loading { s.on_state("paused") }
+    } else { s.cmd("play", "") }
 }
 
 fn Session.on_state(mut s: Session, st: str) {
     match st {
         "playing" => {
+            let first = s.loading
             s.playing = true
+            s.loading = false
+            s.stopped = false
+            s.heading = 1
             s.errors = 0
+            if first { s.remember() }
             s.hide_suspects()
+            s.cls("is-buffering", false)
             s.lyr_key = NO_KEY
             s.cls("is-paused", false)
             s.draw_now()
@@ -422,10 +500,13 @@ fn Session.on_state(mut s: Session, st: str) {
         }
         "paused" => {
             s.playing = false
+            s.loading = false
             s.cls("is-paused", true)
             s.draw_now()
             s.announce()
         }
+        // The words must not run ahead while the video waits for data.
+        "buffering" => if s.playing { s.cls("is-buffering", true) },
         "ended" => s.step(1),
         _ => {}
     }
@@ -439,6 +520,7 @@ fn Session.on_time(mut s: Session, ms: i64, dur: i64) {
     let jump = ms - s.now_ms
     if jump < -400 || jump > 1500 { s.lyr_key = NO_KEY }
     s.now_ms = ms
+    s.draw_progress()
     s.draw_lyrics()
     if s.controls && s.playing {
         s.controls_ticks += 1
@@ -453,7 +535,7 @@ fn Session.on_error(mut s: Session, code: i64) {
         return
     }
     // 100 removed, 101 and 150 not allowed outside YouTube, 2 bad id: no point in trying again.
-    if (code == 2 || code == 100 || code == 101 || code == 150) && !s.hidden.contains(v.id) {
+    if (code == 2 || code == 100 || code == 101 || code == 150) && v.id.len() == 11 && !s.hidden.contains(v.id) {
         s.suspects.push(v.id.clone())
     }
     s.errors += 1
@@ -462,7 +544,8 @@ fn Session.on_error(mut s: Session, code: i64) {
         return
     }
     s.toast("That video is not available. Next one!")
-    s.step(1)
+    let way = s.heading
+    s.step(way)
 }
 
 fn Session.hide_suspects(mut s: Session) {
@@ -480,6 +563,8 @@ fn Session.stop(mut s: Session, why: str) {
     s.stopped = true
     s.suspects = []
     s.playing = false
+    s.loading = false
+    s.announce()
     s.cls("is-paused", true)
     s.toast(why)
     s.draw_now()
@@ -488,6 +573,8 @@ fn Session.stop(mut s: Session, why: str) {
 
 fn Session.on_blocked(mut s: Session) {
     s.playing = false
+    s.loading = false
+    s.announce()
     s.cls("is-paused", true)
     s.toast("Press Play to start")
     s.draw_now()
@@ -495,12 +582,16 @@ fn Session.on_blocked(mut s: Session) {
 }
 
 fn Session.on_media(mut s: Session, key: str) {
-    if !s.on { s.power(); return }
+    if !s.on {
+        // Android also sends "pause" when the app is left: that must not start anything.
+        if key == "play" && !(s.car && s.drive.len() == 0) { s.power() }
+        return
+    }
     match key {
         "next" => s.step(1),
         "prev" => s.step(-1),
         "play" => if s.stopped { s.toggle() } else { s.cmd("play", "") },
-        "pause" => s.cmd("pause", ""),
+        "pause" => if s.playing || s.loading { s.toggle() } else { s.cmd("pause", "") },
         _ => {}
     }
 }
@@ -522,7 +613,7 @@ fn Session.cover(mut s: Session, moving: bool) {
     if s.driving == moving { return }
     s.driving = moving
     s.cls("is-driving", moving)
-    if moving { s.show_guide(false) }
+    if moving { s.show_sheet(false); s.show_guide(false) }
     s.draw_now()
     s.lyr_key = NO_KEY
 }
@@ -530,7 +621,8 @@ fn Session.cover(mut s: Session, moving: bool) {
 /// Android's floating window: only the picture and the lyrics fit in it.
 fn Session.on_pip(mut s: Session, small: bool) {
     if small {
-        s.show_guide(false)
+        s.show_sheet(false)
+        if s.guide || s.audio { s.go_live() }
         s.show_controls(false)
     }
     s.cls("is-pip", small)
@@ -545,7 +637,7 @@ fn Session.on_online(mut s: Session, online: bool) {
 /// Tells the steering wheel and the car's media card what is on.
 fn Session.announce(mut s: Session) {
     let n = s.now_view()
-    s.cmd3("media", n.title, n.artist, if s.playing { "1" } else { "0" })
+    s.cmd3("media", n.title, n.artist, if s.playing || s.loading { "1" } else { "0" })
 }
 
 // ── Screens ─────────────────────────────────────────────────────────────────
@@ -559,31 +651,79 @@ fn Session.show_controls(mut s: Session, on: bool) {
 
 fn Session.show_guide(mut s: Session, on: bool) {
     s.guide = on
+    if on { s.audio = false }
     s.cls("is-guide", on)
-    s.cls("is-tv", !on)
+    s.cls("is-audio", s.audio)
+    s.cls("is-tv", !on && !s.audio)
+    if on {
+        s.show_sheet(false)
+        s.show_controls(false)
+        if s.tab == "crate" { s.fill_crate() }
+        if s.tab == "search" { s.browse = []; s.open_kind = "" }
+        s.draw_guide()
+        s.draw_now()
+    }
+    s.draw_nav()
+}
+
+/// Back to the big picture.
+fn Session.go_live(mut s: Session) {
+    s.audio = false
+    s.show_guide(false)
+    s.lyr_key = NO_KEY
+    s.draw_now()
+}
+
+/// The cassette screen; the picture stays visible in the cassette's window.
+fn Session.show_audio(mut s: Session, on: bool) {
+    if !on { s.go_live(); return }
+    s.audio = true
+    s.show_sheet(false)
+    s.show_controls(false)
+    s.show_guide(false)
+    s.draw_now()
+}
+
+fn Session.show_sheet(mut s: Session, on: bool) {
+    if s.sheet == on { return }
+    s.sheet = on
+    s.cls("is-sheet", on)
     if on {
         s.show_controls(false)
-        s.draw_guide()
+        s.draw_look()
+    } else { s.html("sheet", "") }
+}
+
+fn Session.draw_nav(mut s: Session) {
+    let tab = if s.audio { "audio" } else if !s.guide { "live" } else {
+        match s.tab { "crate" => "crate", "search" => "search", "settings" => "settings", _ => "channels" }
     }
+    s.html("nav", mmviews.nav(tab))
 }
 
 fn Session.back(mut s: Session) {
-    if s.guide && s.open_kind.len() > 0 && s.tab != "search" && s.tab != "favs" && s.tab != "today" {
-        let t = s.tab.clone()
-        s.open_tab(t)
-    } else if s.guide { s.show_guide(false) } else { s.show_controls(false) }
+    if s.sheet { s.show_sheet(false); return }
+    if s.audio { s.go_live(); return }
+    if !s.guide { s.show_controls(false); return }
+    if s.picked.is_some() { s.picked = .None; s.draw_browse(); return }
+    match s.tab {
+        "crate" | "search" | "settings" => s.go_live(),
+        "channels" => if s.open_kind.len() > 0 { s.open_tab("channels") } else { s.go_live() },
+        "curators" => if s.open_kind.len() > 0 { s.open_tab("curators") } else { s.open_tab("channels") },
+        _ => s.open_tab("channels"),
+    }
 }
 
 fn Session.open_tab(mut s: Session, tab: str) {
+    let was_open = s.guide
     s.tab = tab.clone()
     s.open_kind = ""
     s.browse = []
+    s.picked = .None
     s.shown = PAGE
-    if tab == "today" || tab == "favs" {
-        s.open_kind = tab.clone()
-        s.browse = s.list_of(tab)
-    }
-    s.draw_guide()
+    if tab == "today" { s.open_kind = "today"; s.browse = s.list_of("today") }
+    if tab == "crate" { s.fill_crate() }
+    if was_open { s.draw_guide(); s.draw_nav() } else { s.show_guide(true) }
     s.cmd2("scroll", "guide", "top")
 }
 
@@ -597,13 +737,12 @@ fn Session.open_list(mut s: Session, kind: str) {
 
 fn Session.draw_guide(mut s: Session) {
     if !s.guide { return }
-    s.html("nav", mmviews.nav(s.tab))
     if s.tab == "search" {
         s.html("guide", mmviews.search_page())
         s.draw_browse()
         return
     }
-    if s.open_kind.len() > 0 { s.draw_browse(); return }
+    if s.tab == "crate" || s.open_kind.len() > 0 { s.draw_browse(); return }
     match s.tab {
         "years" => s.draw_dial(),
         "settings" => s.draw_settings(),
@@ -612,28 +751,88 @@ fn Session.draw_guide(mut s: Session) {
     }
 }
 
-fn Session.draw_channels(mut s: Session) {
-    let out: Vec<mmviews.TileSection> = []
-    if s.cat is .Some(c) {
-        let first: Vec<mmviews.Tile> = [mmviews.Tile {
-            act: "shuffleall", arg: "", icon: "", title: "Shuffle everything"
-            sub: "Every channel, one after another", count: c.video_count(), on: s.kind == "all"
-        }]
-        out.push(mmviews.TileSection { title: "", tiles: move first })
-        for sec in c.sections() {
-            let tiles: Vec<mmviews.Tile> = []
-            for ch in c.channels() {
-                if ch.section == sec.key {
-                    tiles.push(mmviews.Tile {
-                        act: "openlist", arg: "channel:${ch.key}", icon: ch.icon.clone(), title: ch.name.clone()
-                        sub: ch.blurb.clone(), count: ch.count, on: s.kind == "channel:${ch.key}"
-                    })
-                }
-            }
-            if tiles.len() > 0 { out.push(mmviews.TileSection { title: sec.name.clone(), tiles: move tiles }) }
+/// Sections as (key, name): the decades first, then as the source shows them.
+fn Session.sections(s: Session) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    let .Some(c) = s.cat else { return out }
+    for decades in [true, false] {
+        for sec in c.sections() { if (sec.key == "decades") == decades { out.push((sec.key.clone(), sec.name.clone())) } }
+    }
+    out
+}
+
+/// Channels in dial order, so the 90s are CH 03.
+fn Session.read_channels(s: Session) -> Vec<Chan> {
+    let out: Vec<Chan> = []
+    let .Some(c) = s.cat else { return out }
+    for (section, _) in s.sections() {
+        for ch in c.channels() {
+            if ch.section != section { continue }
+            let name = if section == "decades" && ch.name.starts_with("MTV ") { ch.name[4..].clone() } else { ch.name.clone() }
+            let first = c.channel_list(ch.key)
+            let thumb = if first.len() > 0 { if c.video(first[0].to_u64()) is .Some(v) { v.id.clone() } else { "" } } else { "" }
+            out.push(Chan {
+                key: ch.key.clone(), name, section: section.clone(), blurb: ch.blurb.clone()
+                thumb, number: out.len() + 1, count: ch.count
+            })
         }
     }
-    s.html("guide", mmviews.tiles(out))
+    out
+}
+
+fn two(n: u64) -> str { if n < 10 { "0$n" } else { "$n" } }
+
+fn Session.card(s: Session, ch: Chan) -> mmviews.Card {
+    mmviews.Card {
+        key: ch.key.clone(), number: ch.number, name: ch.name.clone(), thumb: ch.thumb.clone(), count: ch.count
+        on: s.kind == "channel:${ch.key}"
+    }
+}
+
+/// Place of the channel that is on, if a channel is on.
+fn Session.on_air(s: Session) -> Option<u64> {
+    for i in 0..s.chans.len() { if s.kind == "channel:${s.chans[i].key}" { return .Some(i) } }
+    .None
+}
+
+fn Session.change_channel(mut s: Session, by: i64) {
+    let n = s.chans.len().to_i64()
+    if n == 0 { return }
+    let to = if s.on_air() is .Some(i) { i.to_i64() + by } else if by > 0 { 0 } else { n - 1 }
+    let i = if to < 0 { n - 1 } else if to >= n { 0 } else { to }
+    let key = s.chans[i.to_u64()].key.clone()
+    let kind = "channel:$key"
+    s.play_list(kind, .None)
+    s.toast(s.list_name(kind))
+}
+
+fn Session.draw_channels(mut s: Session) {
+    if s.chans.len() == 0 { return }
+    let live = s.on_air()
+    // Nothing tuned in: feature another channel every day.
+    let day: u64 = 0
+    for b in std.bytes.of_str(s.today) { day = day * 31 + b.to_u64() }
+    let i = live ?? (day % s.chans.len())
+    let f = s.chans[i]
+    let banner = mmviews.Banner {
+        kicker: if live.is_some() { "Now on air" } else { "Today's channel" }
+        title: "CH ${two(f.number)} • ${f.name}", sub: f.blurb.clone(), thumb: f.thumb.clone()
+        act: if live.is_some() { "tv" } else { "channel" }, arg: if live.is_some() { "" } else { f.key.clone() }
+        button: if live.is_some() { "Watch" } else { "Tune in" }
+        act2: "shuffleall", arg2: "", button2: "Shuffle everything"
+    }
+    let sections: Vec<(str, str)> = []
+    let groups: Vec<mmviews.CardGroup> = []
+    for (key, title) in s.sections() {
+        let cards: Vec<mmviews.Card> = []
+        for ch in s.chans { if ch.section == key { cards.push(s.card(ch)) } }
+        if cards.len() == 0 { continue }
+        sections.push((key.clone(), title.clone()))
+        if s.section.len() == 0 || s.section == key {
+            groups.push(mmviews.CardGroup { key: key.clone(), title: title.clone(), cards: move cards })
+        }
+    }
+    s.html("guide", mmviews.channels_page(banner, sections, s.section, groups))
 }
 
 fn Session.draw_curators(mut s: Session) {
@@ -679,7 +878,7 @@ fn Session.draw_dial(mut s: Session) {
 fn Session.draw_settings(mut s: Session) {
     let v = mmviews.SettingsView {
         lyrics_mode: s.mode.clone(), skip_missing: s.skip, app: s.app, drive_rule: if s.drive == "sound" { "sound" } else { "video" }, built: "", videos: 0, channels: 0
-        hidden: s.hidden.len()
+        hidden: s.hidden.len(), lyric: s.look_panel()
     }
     if s.cat is .Some(c) {
         v.built = c.built()
@@ -707,7 +906,42 @@ fn shown_title(v: mmcatalog.Video) -> mmlyrics.Song {
     t
 }
 
+fn no_banner() -> mmviews.Banner {
+    mmviews.Banner { kicker: "", title: "", sub: "", thumb: "", act: "", arg: "", button: "", act2: "", arg2: "", button2: "" }
+}
+
+/// The big card above a list of videos, with the button that plays the whole list.
+fn Session.list_banner(s: Session) -> mmviews.Banner {
+    let b = no_banner()
+    let p = std.text.splitn(s.open_kind, ":", 2)
+    let key = field(p, 1)
+    b.title = s.list_name(s.open_kind)
+    b.act = field(p, 0)
+    b.arg = key.clone()
+    b.button = "Play all"
+    if s.browse.len() > 0 { if s.video_at(s.browse[0].to_u64()) is .Some(v) { b.thumb = v.id.clone() } }
+    match field(p, 0) {
+        "channel" => {
+            b.kicker = "Channel"
+            b.button = "Tune in"
+            for ch in s.chans { if ch.key == key { b.sub = ch.blurb.clone() } }
+        }
+        "curator" => {
+            b.kicker = "Fan playlist"
+            if s.cat is .Some(c) { for cu in c.curators() { if cu.key == key { b.sub = "Picked by ${cu.curator}" } } }
+        }
+        "today" => { b.kicker = s.today.clone(); b.sub = "Videos from this day in earlier years" }
+        _ => {}
+    }
+    b
+}
+
+fn no_row() -> mmviews.Row {
+    mmviews.Row { index: 0, id: "", title: "", artist: "", year: "", now: false, fav: false, broken: false }
+}
+
 fn Session.draw_browse(mut s: Session) {
+    if !s.guide { return }
     if s.tab == "search" && s.open_kind != "search" { return }
     let rows: Vec<mmviews.Row> = []
     let n = std.num.min(s.shown, s.browse.len())
@@ -716,21 +950,33 @@ fn Session.draw_browse(mut s: Session) {
     let more = total > n
     if s.tab == "search" {
         let h = if total == 0 { mmviews.empty("Nothing found", "Try the artist or one word of the title") } else {
-            mmviews.list("", "$total found", rows, more, false)
+            mmviews.list(no_banner(), "", "$total found", rows, more, false)
         }
         s.html("results", h)
         return
     }
-    if total == 0 {
-        let h = if s.open_kind == "favs" {
-            mmviews.empty("No favourites yet", "Tap the heart while a video plays")
-        } else { mmviews.empty("Nothing here today", "Pick a channel instead") }
-        s.html("guide", h)
+    if s.tab == "crate" {
+        let sel = no_row()
+        let where_from = ""
+        if s.picked is .Some(i) {
+            if s.row(i) is .Some(r) { sel = move r }
+            where_from = s.channel_of(i)
+        }
+        s.html("guide", mmviews.crate_page(s.crate_filter, rows, total, sel, where_from, more))
         return
     }
-    let name = s.list_name(s.open_kind)
-    let back = s.open_kind != "favs" && s.open_kind != "today"
-    s.html("guide", mmviews.list(name, "$total videos", rows, more, back))
+    if total == 0 {
+        s.html("guide", mmviews.empty("Nothing here today", "Pick a channel instead"))
+        return
+    }
+    s.html("guide", mmviews.list(s.list_banner(), "", "$total videos", rows, more, s.tab != "today"))
+}
+
+/// The first channel that plays this video, as "CH 03 • 90s".
+fn Session.channel_of(s: Session, i: u32) -> str {
+    let .Some(c) = s.cat else { return "" }
+    for ch in s.chans { if c.channel_list(ch.key).contains(i) { return s.list_name("channel:${ch.key}") } }
+    ""
 }
 
 /// The playing row moved: redraw the open list so its mark moves too.
@@ -753,11 +999,13 @@ fn Session.on_search(mut s: Session, q: str) {
 
 fn Session.now_view(s: Session) -> mmviews.Now {
     let n = mmviews.Now {
-        title: "", artist: "", year: "", list_name: s.list_name(s.kind), position: s.pos + 1, total: s.queue.len()
-        playing: s.playing, fav: false, lyrics_mode: s.mode.clone(), lyrics_state: s.lyr_state.clone(), sync_ms: 0
+        id: "", title: "", artist: "", year: "", channel: s.list_name(s.kind), position: s.pos + 1, total: s.queue.len()
+        playing: s.playing || s.loading, fav: false, lyrics_mode: s.mode.clone(), lyrics_state: s.lyr_state.clone(), sync_ms: 0
+        driving: s.driving, audio: s.audio
     }
     if s.current() is .Some(v) {
         let t = shown_title(v)
+        n.id = v.id.clone()
         n.title = t.track.clone()
         n.artist = t.artist.clone()
         n.year = v.year.clone()
@@ -770,8 +1018,66 @@ fn Session.now_view(s: Session) -> mmviews.Now {
 fn Session.draw_now(mut s: Session) {
     let n = s.now_view()
     s.html("osd", mmviews.osd(n))
-    if s.driving { s.html("cover", mmviews.cover(n)) }
-    if s.guide || !s.driving { s.html("side", mmviews.side(n, s.up_next())) }
+    if s.driving || s.audio { s.html("cover", mmviews.cover(n)) }
+    if !s.driving { s.html("side", mmviews.side(n, s.chips(), s.aired(), s.up_next())) }
+}
+
+/// The channel that is on, then the first ones on the dial.
+fn Session.chips(s: Session) -> Vec<mmviews.Card> {
+    let out: Vec<mmviews.Card> = []
+    let live = s.on_air()
+    if live is .Some(i) { out.push(s.card(s.chans[i])) }
+    for i in 0..s.chans.len() {
+        if out.len() >= CHIPS { break }
+        if live != .Some(i) { out.push(s.card(s.chans[i])) }
+    }
+    out
+}
+
+/// "Previously aired": played before, newest first, without the video that is on.
+fn Session.aired(s: Session) -> Vec<mmviews.Row> {
+    let out: Vec<mmviews.Row> = []
+    let .Some(c) = s.cat else { return out }
+    let playing = if s.current() is .Some(v) { v.id.clone() } else { "" }
+    for id in s.recent {
+        if out.len() >= TILE_AIRED { break }
+        if id == playing { continue }
+        if c.index_of(id) is .Some(i) { if s.row(i.to_u32()) is .Some(r) { out.push(move r) } }
+    }
+    out
+}
+
+fn clock_text(ms: i64) -> str {
+    let t = if ms < 0 { 0 } else { (ms / 1000).to_u64() }
+    "${t / 60}:${two(t % 60)}"
+}
+
+fn Session.draw_progress(mut s: Session) {
+    let sec = s.now_ms / 1000
+    if sec == s.shown_second && s.now_ms > 0 { return }
+    s.shown_second = sec
+    let part = if s.dur_ms > 0 { s.now_ms * 1000 / s.dur_ms } else { 0 }
+    s.cmd3("progress", "${if part > 1000 { 1000 } else { part }}", clock_text(s.now_ms), clock_text(s.dur_ms))
+}
+
+fn Session.seek_to(mut s: Session, permille: i64) {
+    if permille < 0 || permille > 1000 { return }
+    let to = s.dur_ms * permille / 1000
+    s.seek_ms(to)
+}
+
+fn Session.seek_ms(mut s: Session, ms: i64) {
+    if s.dur_ms == 0 { return }
+    // Not onto the very end: that would skip to the next video.
+    let last = s.dur_ms - 1000
+    let to = if ms > last { last } else { ms }
+    s.now_ms = if to < 0 { 0 } else { to }
+    s.cmd("seek", "${s.now_ms / 1000}")
+    s.shown_second = -1
+    s.draw_progress()
+    s.controls_ticks = 0
+    s.lyr_key = NO_KEY
+    if !s.playing { s.draw_lyrics() }
 }
 
 fn Session.up_next(s: Session) -> Vec<mmviews.Row> {
@@ -784,17 +1090,75 @@ fn Session.up_next(s: Session) -> Vec<mmviews.Row> {
     out
 }
 
-fn Session.toggle_fav(mut s: Session) {
+// ── The crate: liked and played videos ─────────────────────────────
+
+fn Session.remember(mut s: Session) {
     let .Some(v) = s.current() else { return }
+    let now = v.id.clone()
+    let out: Vec<str> = [now.clone()]
+    for id in s.recent { if id != now && out.len() < KEEP_RECENT { out.push(id.clone()) } }
+    s.recent = move out
+    // It plays after all: no longer "Unavailable".
+    if s.hidden.contains(v.id) {
+        s.hidden = s.hidden.clone().filter { x => x != v.id }
+        s.cmd2("save", "hidden", std.text.join(s.hidden, ","))
+    }
+    s.cmd2("save", "recent", std.text.join(s.recent, ","))
+}
+
+fn Session.crate_list(s: Session, filter: str) -> Vec<u32> {
+    let out: Vec<u32> = []
+    let .Some(c) = s.cat else { return out }
+    let from: Vec<str> = []
+    if filter != "liked" { for id in s.recent { from.push(id.clone()) } }
+    if filter != "recent" { for id in s.favs { if !from.contains(id) { from.push(id.clone()) } } }
+    let decade = match filter {
+        "70" => "197", "80" => "198", "90" => "199", "00" => "200", "10" => "201", "20" => "202", _ => "",
+    }
+    for id in from {
+        if c.index_of(id) is .Some(i) {
+            if decade.len() > 0 {
+                let .Some(v) = c.video(i) else { continue }
+                if !v.year.starts_with(decade) { continue }
+            }
+            out.push(i.to_u32())
+        }
+    }
+    out
+}
+
+fn Session.fill_crate(mut s: Session) {
+    s.open_kind = "crate:${s.crate_filter}"
+    s.browse = s.list_of(s.open_kind)
+}
+
+fn Session.open_crate(mut s: Session, filter: str) {
+    match filter { "all" | "liked" | "recent" | "70" | "80" | "90" | "00" | "10" | "20" => {}, _ => { return } }
+    s.crate_filter = filter.clone()
+    s.open_tab("crate")
+}
+
+fn Session.pick_tape(mut s: Session, arg: str) {
+    let i = (std.num.parse_u64(arg) ?? NO_VIDEO).to_u32()
+    if !s.browse.contains(i) { return }
+    s.picked = if s.picked == .Some(i) { .None } else { .Some(i) }
+    s.draw_browse()
+}
+
+fn Session.toggle_fav_of(mut s: Session, i: u32) {
+    let .Some(v) = s.video_at(i.to_u64()) else { return }
     if s.favs.contains(v.id) {
         s.favs = s.favs.clone().filter { x => x != v.id }
-        s.toast("Removed from favourites")
+        s.toast("Taken out of Liked")
     } else {
         s.favs.push(v.id.clone())
-        s.toast("Added to favourites")
+        s.toast("Added to Liked, in your crate")
     }
     s.cmd2("save", "favs", std.text.join(s.favs, ","))
-    if s.guide && s.tab == "favs" { s.open_tab("favs") }
+    if s.guide && s.browse.len() > 0 {
+        if s.tab == "crate" { s.fill_crate() }
+        s.draw_browse()
+    }
     s.draw_now()
 }
 
@@ -815,7 +1179,8 @@ fn Session.set_mode(mut s: Session, m: str) {
     s.toast(if m == "over" { "Lyrics on the video" } else if m == "under" { "Lyrics under the video" } else { "Lyrics off" })
     s.lyr_key = NO_KEY
     s.draw_now()
-    if s.guide && s.tab == "settings" { s.draw_settings() }
+    s.draw_lyrics()
+    s.draw_look()
 }
 
 fn Session.drop_lyrics(mut s: Session) {
@@ -888,7 +1253,7 @@ fn Session.nudge(mut s: Session, by: i64) {
     s.lyr_key = NO_KEY
     s.draw_now()
     s.draw_lyrics()
-    s.show_controls(true)
+    if s.sheet { s.draw_look() } else { s.show_controls(true) }
 }
 
 /// Draws the videoke lines, only when the line or its phase changed.
@@ -974,6 +1339,99 @@ fn draw_phase(l: mmlyrics.Lyrics, p: Phase, t: i64, follows: bool) -> str {
     mmviews.lyrics_after(gone, mmviews.KLine { words: move words, plain: line.text.clone() }, n1, n2, p.count_in)
 }
 
+// ── How the lyrics look ─────────────────────────────────────────────────────
+
+/// The owner's lyric style; every value is one of the lists in CONTRACT.md.
+struct Look { font: str, size: u64, from: str, to: str, edge: str, fx: str }
+
+fn known(what: str, v: str) -> bool {
+    match what {
+        "font" => match v { "clean" | "easy" | "tall" | "marker" | "comic" | "vhs" | "retro" | "script" => true, _ => false }
+        "edge" => match v { "outline" | "shadow" | "box" => true, _ => false }
+        "fx" => match v { "wipe" | "fade" | "pop" | "glow" | "line" => true, _ => false }
+        _ => false
+    }
+}
+
+fn size_known(n: u64) -> bool { n == 70 || n == 85 || n == 100 || n == 125 || n == 150 }
+
+fn Look.new() -> Look { Look { font: "clean", size: 100, from: "white", to: "pink", edge: "outline", fx: "wipe" } }
+
+fn Look.read(v: str) -> Look {
+    let f = v.split(",")
+    Look {
+        font: field(f, 0), size: std.num.parse_u64(field(f, 1)) ?? 100, from: field(f, 2), to: field(f, 3)
+        edge: field(f, 4), fx: field(f, 5)
+    }.checked(Look.new())
+}
+
+/// Anything unknown falls back to `old`.
+fn Look.checked(l: Look, old: Look) -> Look {
+    Look {
+        font: if known("font", l.font) { l.font.clone() } else { old.font.clone() }
+        size: if size_known(l.size) { l.size } else { old.size }
+        from: if colour(l.from).len() > 0 { l.from.clone() } else { old.from.clone() }
+        to: if l.to == "neon" || colour(l.to).len() > 0 { l.to.clone() } else { old.to.clone() }
+        edge: if known("edge", l.edge) { l.edge.clone() } else { old.edge.clone() }
+        fx: if known("fx", l.fx) { l.fx.clone() } else { old.fx.clone() }
+    }
+}
+
+fn colour(name: str) -> str {
+    match name {
+        "white" => "#ffffff", "silver" => "#b9bccb", "yellow" => "#ffe600", "orange" => "#ff9a1f", "red" => "#ff4040"
+        "pink" => "#ff2e88", "purple" => "#b06bff", "blue" => "#4d9bff", "cyan" => "#00e5ff", "green" => "#3dff8b"
+        _ => "",
+    }
+}
+
+fn Session.set_look(mut s: Session, wanted: Look) {
+    let old = s.look.clone()
+    let l = wanted.checked(old)
+    s.apply_look(old, l, false)
+    s.cmd2("save", "lyric", "${l.font},${l.size},${l.from},${l.to},${l.edge},${l.fx}")
+    s.look = l
+    // Drawn again from this moment, so the running words keep their place in the song.
+    s.lyr_key = NO_KEY
+    s.draw_lyrics()
+    s.draw_look()
+}
+
+fn Session.apply_look(mut s: Session, old: Look, l: Look, all: bool) {
+    if all || old.font != l.font { s.cls("lf-${old.font}", false); s.cls("lf-${l.font}", true) }
+    if all || old.edge != l.edge { s.cls("le-${old.edge}", false); s.cls("le-${l.edge}", true) }
+    if all || old.fx != l.fx { s.cls("lx-${old.fx}", false); s.cls("lx-${l.fx}", true) }
+    s.cls("lt-neon", l.to == "neon")
+    s.cmd2("var", "--ly-size", "${l.size / 100}.${two(l.size % 100)}")
+    s.cmd2("var", "--ly-from", colour(l.from))
+    s.cmd2("var", "--ly-to", if l.to == "neon" { colour("cyan") } else { colour(l.to) })
+}
+
+fn Session.look_panel(s: Session) -> mmviews.LyricPanel {
+    let words: Vec<mmviews.KWord> = []
+    let at: i64 = 500
+    let plain = "This is how your words light up"
+    for w in plain.split(" ") {
+        words.push(mmviews.KWord { text: w.clone(), delay_ms: at, dur_ms: 380 })
+        at += 420
+    }
+    let id = if s.current() is .Some(v) { v.id.clone() } else { "" }
+    mmviews.LyricPanel {
+        style: mmviews.LyricStyle {
+            font: s.look.font.clone(), size: s.look.size, from: s.look.from.clone(), to: s.look.to.clone()
+            edge: s.look.edge.clone(), fx: s.look.fx.clone()
+        }
+        mode: s.mode.clone(), state: s.lyr_state.clone(), sync_ms: s.offsets.lookup(id) ?? 0
+        sample: mmviews.KLine { words: move words, plain }
+    }
+}
+
+/// The style controls, wherever they are open.
+fn Session.draw_look(mut s: Session) {
+    if s.sheet { s.html("sheet", mmviews.lyric_panel(s.look_panel())) }
+    if s.guide && s.tab == "settings" { s.draw_settings() }
+}
+
 // ── Exports ─────────────────────────────────────────────────────────────────
 
 @export("mm_open")
@@ -986,8 +1444,8 @@ pub fn mm_catalog(handle: u64, gz: [u8]) -> u32 {
     let .Some(s) = std.hot.try_box_take<Session>(handle) else { return 0 }
     defer { std.hot.box_put<Session>(handle, move s) }
     let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_gz(gz)
-    if c.is_none() { return 0 }
-    s.cat = move c
+    let .Some(cat) = c else { return 0 }
+    s.open_catalog(move cat)
     1
 }
 
