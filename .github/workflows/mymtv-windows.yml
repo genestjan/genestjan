@@ -100,23 +100,6 @@ jobs:
         with:
           name: mymtv-windows
           path: mymtv/windows/output
-      - name: Show the old fault once
-        continue-on-error: true
-        run: |
-          Invoke-WebRequest https://genestjanramirez.com/mymtv/MyMTV-Setup.exe -OutFile old.exe
-          (Get-FileHash old.exe).Hash
-          Start-Process .\old.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
-          $exe = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B0C2A7E4-93D5-4C1B-8E6A-5F7D21C94A60}_is1','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B0C2A7E4-93D5-4C1B-8E6A-5F7D21C94A60}_is1' -ErrorAction SilentlyContinue | Select-Object -First 1).InstallLocation + 'MyMTV.exe'
-          Start-Process $exe
-          Start-Sleep 12
-          New-Item shots -ItemType Directory -Force | Out-Null
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size)
-          $m.Save("$PWD\shots\old.png")
-          Stop-Process -Name MyMTV -Force -ErrorAction SilentlyContinue
-
       - name: Install it and try it
         run: |
           $p = Start-Process output\MyMTV-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS=desktopicon','/LOG=shots-install.log' -Wait -PassThru

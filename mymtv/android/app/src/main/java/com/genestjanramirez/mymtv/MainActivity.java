@@ -543,7 +543,8 @@ public class MainActivity extends Activity {
         openedAt = now;
         Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
         try {
-            startActivity(Intent.createChooser(send, null));
+            // Without the flag the menu counts as leaving, and the video would shrink into the floating window.
+            startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION));
         } catch (ActivityNotFoundException e) {
             say(R.string.no_browser);
         }
