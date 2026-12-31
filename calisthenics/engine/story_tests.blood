@@ -77,16 +77,40 @@ test "the next Keeper is whole, is met the day after, and takes nothing from the
     let k = s.keeper ?? Foe { id: "", health: 0, left: 0, weak: [], opens: true }
     assert s.chapter == 2 && k.id == "stilts" && k.left == 300 && !k.opens && s.episodes == 2 && s.next == .Tomorrow
     let after = story_on(logs, [], [], [], "2026-03-03")?
-    assert after.episodes == 3 && after.next == .Train && left_of(after) == 300 && (after.keeper ?? k).opens
+    assert after.episodes == 3 && after.next == .Free && left_of(after) == 300 && (after.keeper ?? k).opens
 }
 
-test "episodes open one at a time: the day after a Keeper falls, and the day after the first blow to the next" {
+test "one episode for each Keeper: it opens the day after the last one fell, and no training opens another" {
     let logs = first_fight("2026-03-02")
     kit_join(mut logs, sets_of("squat", 3, "2026-03-04"))
     let same = story_on(logs, [], [], [], "2026-03-04")?
-    assert same.episodes == 3 && same.next == .Tomorrow
+    assert same.episodes == 3 && same.next == .Free
     let next = story_on(logs, [], [], [], "2026-03-05")?
-    assert next.episodes == 4 && next.next == .Free
+    assert next.episodes == 3 && next.next == .Free
+    let two = story_on([], [], [], ["2026-03-01", "2026-03-02"], "2026-03-02")?
+    assert two.episodes == 3 && two.next == .Tomorrow
+    assert story_on([], [], [], ["2026-03-01", "2026-03-02"], "2026-03-03")?.episodes == 4
+}
+
+test "one side of a kick lands half, the other side brings the rest, and the pair is still one hit" {
+    let one = sets_of("front-kick", 1, "2026-03-04")
+    one[0].side = .Left
+    let left = story_on(one, [], [], ["2026-03-01"], "2026-03-04")?
+    assert left.today.hits == 1 && left.today.damage == 8 + 10
+    let pair = sets_of("front-kick", 2, "2026-03-04")
+    pair[0].side = .Left
+    pair[1].side = .Right
+    let both = story_on(pair, [], [], ["2026-03-01"], "2026-03-04")?
+    assert both.today.hits == 1 && both.today.damage == 15 + 10
+}
+
+test "the nurse's scarf makes a day of rest worth more, once it is owned" {
+    let logs = sets_of("squat", 3, "2026-03-04")
+    kit_join(mut logs, sets_of("squat", 3, "2026-03-05"))
+    let before = story_on(logs, [felt("2026-03-06", 2)], [], ["2026-03-01"], "2026-03-06")?
+    assert before.today.recovery && before.today.damage == 40
+    let owned = story_on(logs, [felt("2026-03-06", 2)], [], ["2026-03-01", "2026-03-02"], "2026-03-06")?
+    assert owned.today.damage == 60
 }
 
 test "a day lands at most twelve hits, the hard ones first, and the gift lands once" {
@@ -145,7 +169,7 @@ test "an episode that was read never closes, and there is an end" {
         days.push("2026-03-${10 + i}")
     }
     let end = story_on([], [], [], days, "2026-03-19")?
-    assert end.keeper.is_none() && end.chapter == 10 && end.episodes == 21 && end.next == .Never && end.freed.len() == 10
+    assert end.keeper.is_none() && end.chapter == 10 && end.episodes == 12 && end.next == .Never && end.freed.len() == 10
 }
 
 test "a breath outside the calendar is refused" {

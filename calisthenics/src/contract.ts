@@ -108,7 +108,7 @@ export interface Foe { id: string; health: number; left: number; weak: string[];
 export interface Story {
   /** 1 to 10 */ chapter: number; /** none when the season is over */ keeper: Foe | null
   /** what today has landed; on a recovery day nothing can fall */ today: { hits: number; most: number; damage: number; recovery: boolean }
-  freed: { id: string; day: string }[]; /** open so far, the prologue included */ episodes: number; /** what opens the next one */ next: 'Tomorrow' | 'Train' | 'Free' | 'Never'
+  freed: { id: string; day: string }[]; /** open so far, the prologue included */ episodes: number; /** what opens the next one */ next: 'Tomorrow' | 'Free' | 'Never'
 }
 export interface Problem { code: string; path: string; message: string }
 

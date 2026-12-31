@@ -100,3 +100,15 @@ differ from it, the webtoon wins. The app follows it like this:
 
 **His pictures are not in this repository.** It is public, so they go in only when he says so. Without them the story shows its live
 panels and the fight has no cut-in pictures; nothing else changes.
+
+## ADR-009: One episode for each Keeper, half a hit for each side, and the scarf's power (2026-12-31)
+
+**Decision.**
+- One episode opens for each Keeper, on the day it is met, and one more for the end: 12 in all. Before, there were two for each Keeper.
+- A one-sided set lands half a hit (rounded up) and the other side brings the rest. Before, the second side landed nothing.
+- Once Stilts is free, a recovery day lands 60 instead of 40. That is the nurse's scarf. It still never frees a Keeper.
+
+**Why.** The owner's comic has one chapter for each boss, so the old rule promised episodes that do not exist. Stilts is fought with kicks and knees,
+left and right, and every finished set must be felt. The comic says of the scarf that recovery days hit harder.
+
+**Cost.** Changed in the engine and its tests on purpose, before anybody has a saved game past the first Keeper.

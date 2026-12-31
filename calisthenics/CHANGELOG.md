@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Story rules: one episode for each Keeper; each side of a kick lands half a hit; the nurse's scarf makes a recovery day land 60 instead of 40 (ADR-009).
 - The story reader and the first fight follow the owner's webtoon: comic lettering, black and electric blue, a flooded gym, a cracked-stone Slab with one red eye, blue lightning. His pictures are not in the repository yet.
 - Push-ups on screen are built from the character's real arm and leg lengths: straight arms at the top, hands and knees on the floor, chest stopping above it, body in one line. The wall version has a pane of light to push against.
 - When the Slab goes to its knees it looks up, and both fighters are in the picture on an upright phone.

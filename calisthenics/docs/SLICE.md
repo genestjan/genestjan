@@ -23,16 +23,17 @@ closing the app in the middle comes back to the same step.
 Everything is worked out again from the logs, like the rewards. The one thing kept is the day each Keeper was set free, so neither a deleted set nor a
 later change to the numbers can put one back.
 - One set is one hit of 10. A move the Keeper is weak to hits for 15. Reps, holds, wall and floor all hit alike, and so does a set that broke down: an
-  honest answer about form never costs anything. The left and right of a one-sided move are one hit. Warm-up mobility is none.
+  honest answer about form never costs anything. The left and right of a one-sided move are one hit: the first side
+  lands half, rounded up, and the other brings the rest. Warm-up mobility is none.
 - A day lands at most 12 hits, the hard ones first. More sets are logged as always and do nothing to the Keeper: nobody is paid to overtrain.
-- On a recovery day (the same test the rewards use) a check-in, a breathing exercise or easy mobility lands 40. Training all the same lands no more
+- On a recovery day (the same test the rewards use) a check-in, a breathing exercise or easy mobility lands 40, or 60 once the nurse's scarf is owned. Training all the same lands no more
   than that, and nothing can fall: the last 10 are kept for a day of training.
 - Health: 120 for the first Keeper, 300 to 600 for the rest. The opening push-up and the first fight do 130, and the last jab is the one that ends
   it. At three days a week and twelve sets a day the season takes two to four months (a test plays it through).
 - Damage left over never carries over. The next Keeper is met the day after.
 - Gifts always work, worn or not, so changing what you wear never changes the past. Docker's guards: the first hit of a day does 10 more.
-- Episodes: the prologue and episode 1 are open from the start. Then two for each Keeper: one the day after the last Keeper fell, one the day after
-  the first blow to the new one. So never more than one a day, never ahead of the fight, and none ever closes. The last one opens at once.
+- Episodes: the prologue and episode 1 are open from the start. Then one for each Keeper, the day after the last one fell
+  (ADR-009). So never more than one a day, never ahead of the fight, and none ever closes. The last one opens at once.
 - The single rep of the prologue counts as a rep and a hit, and is never used to set a target.
 
 ## New stored data (one commit)

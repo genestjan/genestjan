@@ -68,9 +68,8 @@ picked it up.
 So: every victory makes the city more afraid of you, until chapter 6, when it turns on you. The reader sees it coming and cannot stop it.
 
 ## The shape
-Ten chapters. In each: two episodes, a boss fight, and a **quiet page** that opens on a rest day (camp, soup, jokes, clues: resting moves the
-story too). One episode opens the day after a Keeper is set free: what it left behind, and who is next. The other opens the day after your first blow
-to the new one: who it was. So never faster than one a day, never ahead of the fight, and none closes again. A boss takes damage from any real training, plus its own
+Ten chapters. In each: one episode (the owner's comic has one chapter per boss, ADR-009), a boss fight, and a **quiet page** that opens on a rest day (camp, soup, jokes, clues: resting moves the
+story too). The episode opens the day after a Keeper is set free: what it left behind, and who is next. So never faster than one a day, never ahead of the fight, and none closes again. A boss takes damage from any real training, plus its own
 fight rounds. A missed day does nothing: *the Count holds its breath when you do.* At three days a week a season lasts two to four months. Exact rules: SLICE.md.
 
 | Ch. | Place | Keeper | Its body | The fight (ids from the exercise library) | Who it is |
