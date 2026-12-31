@@ -980,6 +980,7 @@ describe('with the real core', () => {
       document.body.appendChild(b); b.click(); b.remove();
     }, [a, v || '']);
     await page.click('#boot [data-act="power"]');
+    await page.evaluate(() => document.querySelector('#nav [data-act="tv"]').click()); // the app opens on Home
     await page.waitForSelector('#lyrics .w', { state: 'attached' });
     return page;
   }

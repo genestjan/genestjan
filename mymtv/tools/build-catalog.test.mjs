@@ -203,7 +203,7 @@ test('saved data: nothing lost, order kept', { skip: !existsSync(saved) && 'no s
   assert.equal(gunzipSync(gz).toString('utf8'), out.text);
 });
 
-test('our additions come after the source and hide sound-only uploads', () => {
+test('our playlists replace the source channels, keep every video and hide sound-only uploads', () => {
   const extra = {
     sections: [['videoke', 'Videoke']],
     channels: [{ key: 'mine', section: 'videoke', name: 'Mine', icon: '🎤', blurb: 'x', ids: [id(20), id(1), id(21), id(99)] }],
@@ -213,7 +213,10 @@ test('our additions come after the source and hide sound-only uploads', () => {
   };
   const before = parse(build(fixture(), 'T').text);
   const after = parse(build(fixture(), 'T', extra).text);
-  assert.deepEqual([...after.C.keys()].slice(0, before.C.size), [...before.C.keys()]);
+  assert.deepEqual([...after.C.keys()], ['mine']);
+  assert.equal(after.R.size, 0);
+  assert.ok(after.D.get('ads').includes(id(8)));
+  for (const v of before.videos) assert.ok(after.videos.some((w) => w[1] === v[1]));
   assert.deepEqual(after.C.get('mine'), [id(20), id(1), id(21)]);
   assert.equal(after.videos.filter((v) => v[1] === id(1)).length, 1);
   assert.deepEqual(after.Y.get('2024'), [id(20)]);

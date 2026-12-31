@@ -1,6 +1,6 @@
 namespace mmapp
 
-const CATALOGUE: str = "MYMTV1\t2026-12-31\t4\t2\nS\tshows\tShows\nV\tabcdefghij0\tRed Kites\tSolar Song (Official Video)\t1985\nV\tabcdefghij1\tBlue Door\tSoft Rain\t1985\nV\tabcdefghij2\tGreen Sofa\tSo Long\t1986\nV\tabcdefghij3\t\tSoap advert\t\nC\t80s\tshows\tThe 80s\t\tBig hair\t0-2\nC\tcommercials\tshows\tAdverts\t\t\t3\nY\t1985\t0-1\nY\t1986\t2\nD\t12-31\t1\nR\tpete\tPete's picks\tPete\t2 0\n"
+const CATALOGUE: str = "MYMTV1\t2026-12-31\t4\t2\nS\tshows\tShows\nV\tabcdefghij0\tRed Kites\tSolar Song (Official Video)\t1985\nV\tabcdefghij1\tBlue Door\tSoft Rain\t1985\nV\tabcdefghij2\tGreen Sofa\tSo Long\t1986\nV\tabcdefghij3\t\tSoap advert\t\nC\t80s\tshows\tThe 80s\t\tBig hair\t0-2\nC\tcommercials\tshows\tAdverts\t\t\t3\nY\t1985\t0-1\nY\t1986\t2\nD\t12-31\t1\nD\tads\t3\nR\tpete\tPete's picks\tPete\t2 0\n"
 
 /// An LRCLIB answer for whatever is playing, with invented lines.
 fn answer(s: Session, lrc: str) -> str {
@@ -274,23 +274,40 @@ test "the words wait while the video waits" {
     assert said(mut s, "state\tplaying").contains("cls\tbody\tis-buffering\t0")
 }
 
-test "channels have numbers and the dial goes round" {
+test "the next playlist button goes round" {
     let s = started(CAR, "drive=video\nlast=channel:80s")
-    assert s.now_view().channel == "CH 01 • The 80s"
+    assert s.now_view().channel == "The 80s"
     let up = said(mut s, "act\tchstep\t1")
-    assert up.contains("CH 02 • Adverts") && id_of(up) == "abcdefghij3"
-    assert said(mut s, "act\tchstep\t1").contains("CH 01 • The 80s")
-    assert said(mut s, "act\tchstep\t-1").contains("CH 02 • Adverts")
+    assert up.contains("Adverts") && id_of(up) == "abcdefghij3"
+    assert said(mut s, "act\tchstep\t1").contains("The 80s")
+    assert said(mut s, "act\tchstep\t-1").contains("Adverts")
 }
 
-test "the channels page features the channel that is on, and sections filter it" {
+test "home features the first playlist, and sections filter it" {
     let s = started(CAR, "drive=video\nlast=channel:80s")
-    let o = said(mut s, "act\tguide\t")
-    assert o.contains("Now on air") && o.contains("data-act=\"tv\"") && o.contains("vi/abcdefghij0/") && o.contains("The 80s, on air")
-    assert !said(mut s, "act\tsection\tnope").contains("data-act=\"channel\" data-arg=\"80s\"")
+    let o = said(mut s, "act\ttab\tchannels")
+    assert o.contains("Now playing") && o.contains("data-act=\"tv\"") && o.contains("vi/abcdefghij0/") && o.contains("The 80s, playing now")
+    assert !said(mut s, "act\tsection\tnope").contains("card-songs")
     assert said(mut s, "act\tsection\tshows").contains("data-act=\"channel\" data-arg=\"commercials\"")
     let q = started(CAR, "drive=video")
-    assert said(mut q, "act\tguide\t").contains(mmviews.esc("Today's channel"))
+    let h = said(mut q, "act\ttab\tchannels")
+    assert h.contains("See the 3 songs") && !h.contains("CH 0")
+}
+
+test "the app opens on Home with a video playing" {
+    let s = started(PHONE, "")
+    assert s.guide && s.tab == "channels" && s.out.contains("load\t") && s.out.contains("html\tguide\t<")
+    let w = started(WEB, "")
+    assert said(mut w, "act\tpower\t").contains("html\tguide\t<")
+}
+
+test "an ordered list goes on where it was left" {
+    let text = CATALOGUE.replace("C\t80s", "C\tchart-x")
+    let s = Session.new(PHONE)
+    let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_text(text)
+    if c is .Some(cat) { s.open_catalog(move cat) }
+    s.on_event("boot\tlast=channel:chart-x\nrecent=abcdefghij1")
+    assert s.pos == 1 && s.queue[0] == 0 && s.queue[2] == 2
 }
 
 test "the seek bar moves the song and never skips past its end" {
@@ -329,7 +346,7 @@ test "a tape can be picked, liked and played" {
     let s = started(CAR, "drive=video\nrecent=abcdefghij2,abcdefghij1")
     s.on_event("act\ttab\tcrate")
     let picked = said(mut s, "act\tpick\t2")
-    assert picked.contains("has-sel") && picked.contains("CH 01 • The 80s")
+    assert picked.contains("has-sel") && picked.contains("The 80s")
     assert said(mut s, "act\tfavof\t2").contains("save\tfavs\tabcdefghij2")
     let closed = said(mut s, "act\tback\t")
     assert closed.contains("class=\"tapes\"") && !closed.contains("has-sel")
@@ -440,13 +457,6 @@ test "words that run away from the player are drawn again, without flying in" {
     assert !said(mut s, "time\t10400\t200000\t2150").contains("html\tlyrics")
     assert said(mut s, "resync\t") == ""
     assert said(mut s, "time\t10600\t200000\t2350").contains("html\tlyrics")
-}
-
-test "the decades come first on the dial" {
-    let s = Session.new(PHONE)
-    let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_text("MYMTV1\t2026-12-31\t1\t2\nS\tshows\tShows\nS\tdecades\tBy decade\nV\tabcdefghij0\tRed Kites\tSolar Song\t1991\nC\traps\tshows\tYo! MTV Raps\t\t\t0\nC\t90s\tdecades\tMTV 90s\t\t\t0\n")
-    if c is .Some(cat) { s.open_catalog(move cat) }
-    assert s.list_name("channel:90s") == "CH 01 • 90s" && s.list_name("channel:raps") == "CH 02 • Yo! MTV Raps"
 }
 
 test "a playlist is made, filled, played and kept" {
@@ -863,7 +873,7 @@ test "a seek with a saved timing lights the same place as playing there" {
 }
 
 test "sound-only uploads stay out of search and shuffle but play in their own channel" {
-    let text = CATALOGUE.replace("D\t12-31\t1\n", "D\t12-31\t1\nD\tsound\t2\n")
+    let text = CATALOGUE.replace("D\tads\t3\n", "D\tads\t3\nD\tsound\t2\n")
     let s = Session.new(CAR)
     let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_text(text)
     if c is .Some(cat) { s.open_catalog(move cat) }
@@ -872,11 +882,4 @@ test "sound-only uploads stay out of search and shuffle but play in their own ch
     assert s.list_of("channel:80s").len() == 3
     s.on_event("act\ttab\tsearch")
     assert !said(mut s, "search\tso l").contains("So Long")
-}
-
-test "browse lists follow the decades on the page and nothing is lost" {
-    let all: Vec<(str, str)> = [("curated", "A"), ("decades", "B"), ("genres", "C"), ("charts", "D")]
-    let o = browse_order(all)
-    assert o.len() == 4
-    assert o[0].0 == "decades" && o[1].0 == "charts" && o[2].0 == "genres" && o[3].0 == "curated"
 }

@@ -149,6 +149,7 @@ fn icon_path(name: str) -> str {
         "replay" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5.5 8A8 8 0 1012 4.5H8M10.5 2L8 4.5 10.5 7"/>"#,
         "shuffle" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 7h4l9 10h4M3 17h4l9-10h4M17 4l3 3-3 3M17 14l3 3-3 3"/>"#,
         "live" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 10.4a1.6 1.6 0 110 3.2 1.6 1.6 0 010-3.2zM8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.5 5.5a9 9 0 000 13M18.5 5.5a9 9 0 010 13"/>"#,
+        "home" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 11l9-8 9 8M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>"#,
         "channels" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 8h18v12H3zM8 3l4 5 4-5M7 12h2M11 12h2M15 12h2M7 16h2M11 16h2M15 16h2"/>"#,
         "tape" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 8h18v12H3zM5 5h14M8 12.5a1.8 1.8 0 110 3.6 1.8 1.8 0 010-3.6zM16 12.5a1.8 1.8 0 110 3.6 1.8 1.8 0 010-3.6zM8 12.5h8M8 16h8"/>"#,
         "audio" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 10v4M7 6v12M11 9v6M15 3v18M19 8v8M22 11v2"/>"#,
@@ -333,8 +334,8 @@ pub fn nav(tab: str) -> str {
     let channels = tab == "channels" || tab == "years" || tab == "today" || tab == "curators"
     let s: str = "<div class=\"nav-in\">"
     s.push(logo("logo-nav"))
+    s.push(tab_button("tab", "channels", channels, "home", "Home"))
     s.push(tab_button("tv", "", tab == "live", "live", "Live"))
-    s.push(tab_button("tab", "channels", channels, "channels", "Channels"))
     s.push(tab_button("tab", "crate", tab == "crate", "tape", "Crate"))
     s.push(tab_button("audio", "1", tab == "audio", "audio", "Audio"))
     s.push(tab_button("tab", "search", tab == "search", "search", "Search"))
@@ -367,7 +368,7 @@ fn banner_html(mut s: str, b: Banner) {
     s.push(tag("p", "banner-sub", b.sub))
     s.push("<div class=\"banner-btns\">")
     if !b.button.is_empty() { s.push(button("btn-main", b.act, b.arg, "play", b.button, b.button)) }
-    if !b.button2.is_empty() { s.push(button("", b.act2, b.arg2, "shuffle", b.button2, b.button2)) }
+    if !b.button2.is_empty() { s.push(button("", b.act2, b.arg2, if b.act2 == "openlist" { "songs" } else { "shuffle" }, b.button2, b.button2)) }
     s.push("</div></div></div>")
 }
 
@@ -379,8 +380,6 @@ pub fn channels_page(banner: Banner, sections: Vec<(str, str)>, section: str, gr
     for sec in sections { s.push(chip("section", sec.0, sec.1, section == sec.0)) }
     s.push("<span class=\"sep\"></span>")
     s.push(chip("tab", "years", "Years", false))
-    s.push(chip("tab", "today", "Today", false))
-    s.push(chip("tab", "curators", "Fan playlists", false))
     s.push("</div>")
     for g in groups {
         s.push("<section class=\"sec\">")
@@ -388,17 +387,16 @@ pub fn channels_page(banner: Banner, sections: Vec<(str, str)>, section: str, gr
         s.push("<div class=\"cards\">")
         for c in g.cards {
             let k = c.number % 6
-            let n = two(c.number)
             let on: str = if c.on { " is-on" } else { "" }
-            let label = joined("CH $n", c.name)
+            let label = c.name.clone()
             s.push("<div class=\"cell\"><button type=\"button\" class=\"card c$k$on\" data-act=\"channel\" data-arg=\"")
             s.push(esc(c.key))
             s.push("\" aria-label=\"")
             s.push(esc(label))
-            if c.on { s.push(", on air") }
+            if c.on { s.push(", playing now") }
             s.push("\">")
             s.push(pic(c.thumb, "card-pic"))
-            if c.on { s.push("<span class=\"onair badge\">On air</span>") }
+            if c.on { s.push("<span class=\"onair badge\">Playing</span>") }
             s.push(tag("span", "card-label", label))
             s.push("</button>")
             s.push(button("card-songs", "openlist", "channel:${c.key}", "songs", "Songs", "Songs on $label"))
@@ -446,7 +444,7 @@ fn row_html(mut s: str, r: Row, with_id: bool, end_icon: str, extra: str) {
     s.push(tag("span", "rt", r.title))
     s.push(tag("span", "ra", joined(r.artist, r.year)))
     s.push("</span>")
-    if r.now { s.push("<span class=\"onair\">On air</span>") }
+    if r.now { s.push("<span class=\"onair\">Playing</span>") }
     if r.broken { s.push("<span class=\"gone\">Unavailable</span>") }
     if r.fav { s.push(icon("heartfull")) }
     s.push(icon(end_icon))
@@ -666,14 +664,14 @@ pub fn years(min: u64, max: u64, sel: u64, count: u64) -> str {
     let unit: str = if count == 1 { "video" } else { "videos" }
     s.push("<p class=\"dial-count\">$count $unit from $y</p>")
     let ys = "$y"
-    s.push(button("btn-tune", "year", ys, "play", "Tune in", "Tune in to $y"))
+    s.push(button("btn-tune", "year", ys, "play", "Play", "Play $y"))
     s.push(button("btn-tune-songs", "openlist", "year:$y", "songs", "Songs", "Songs from $y"))
     s.push("<div class=\"decades\">")
     let d: u64 = (min / 10) * 10
     while d <= hi {
         let target: u64 = if d < min { min } else { d }
         let on: str = if (y / 10) * 10 == d { " is-on" } else { "" }
-        s.push("<button type=\"button\" class=\"decade$on\" data-act=\"year\" data-arg=\"$target\" aria-label=\"Tune in to $target\">${d}s</button>")
+        s.push("<button type=\"button\" class=\"decade$on\" data-act=\"year\" data-arg=\"$target\" aria-label=\"Play $target\">${d}s</button>")
         d += 10
     }
     s.push("</div></div>")
@@ -702,7 +700,7 @@ pub fn tiles(sections: Vec<TileSection>) -> str {
             s.push("\" aria-label=\"")
             s.push(esc(t.title))
             s.push("\">")
-            if t.on { s.push("<span class=\"onair\">On air</span>") }
+            if t.on { s.push("<span class=\"onair\">Playing</span>") }
             s.push(tag("span", "ticon", t.icon))
             s.push(tag("span", "tt", t.title))
             s.push(tag("span", "ts", t.sub))
@@ -721,7 +719,7 @@ pub fn osd(n: Now) -> str {
     let s: str = "<div class=\"osd-in\"><div class=\"clockpill\"><span class=\"clock\"></span></div><div class=\"brand\">"
     s.push(logo("logo-osd"))
     songs_pill(mut s, n.channel)
-    s.push("</div><div class=\"titlecard\"><p class=\"kicker\">Now on air</p>")
+    s.push("</div><div class=\"titlecard\"><p class=\"kicker\">Now playing</p>")
     s.push(tag("h2", "card-title", n.title))
     s.push(tag("p", "card-artist", n.artist))
     s.push(tag("p", "card-year", n.year))
@@ -750,7 +748,7 @@ fn songs_pill(mut s: str, name: str) {
     s.push("\">")
     s.push(icon("songs"))
     s.push(tag("b", "chname", name))
-    s.push("<span class=\"onair\">On air</span></button>")
+    s.push("<span class=\"onair\">Playing</span></button>")
 }
 
 fn row_block(mut s: str, title: str, rows: Vec<Row>, end_icon: str) {
@@ -791,7 +789,7 @@ pub fn side(n: Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>) -> str {
         s.push("</div>")
     }
     row_block(mut s, "Up next", next, "play")
-    s.push(button("btn-more btn-songs", "songs", "", "songs", "See all songs", "See all songs on this channel"))
+    s.push(button("btn-more btn-songs", "songs", "", "songs", "See all songs", "See all songs in this playlist"))
     row_block(mut s, "Previously aired", aired, "replay")
     s.push("</div>")
     s
@@ -840,8 +838,8 @@ pub fn cover(n: Now) -> str {
         s.push(button("btn-text btn-video", "audio", "0", "tv", "Video", "Back to the video"))
     }
     s.push("<span class=\"clock\"></span></header>")
-    s.push(button("chtab ch-down", "chstep", "-1", "down", "CH −", "Channel down"))
-    s.push(button("chtab ch-up", "chstep", "1", "up", "CH +", "Channel up"))
+    s.push(button("chtab ch-down", "chstep", "-1", "down", "List −", "Previous playlist"))
+    s.push(button("chtab ch-up", "chstep", "1", "up", "List +", "Next playlist"))
     s.push("<div class=\"deck\">")
     equaliser(mut s, "left")
     s.push(cassette())
@@ -1097,14 +1095,14 @@ pub fn settings(v: SettingsView) -> str {
     let channels = v.channels
     let hidden = v.hidden
     s.push("</div><p class=\"stats\">")
-    if videos > 0 { s.push("$videos videos, $channels channels, ") }
+    if videos > 0 { s.push("$videos videos, $channels playlists, ") }
     s.push("$hidden unavailable.")
     if !v.built.is_empty() {
         s.push(" Catalogue saved ")
         s.push(esc(v.built))
         s.push(".")
     }
-    s.push("</p><p class=\"credits\">Videos play from YouTube. Channels and video list: MTV Rewind (wantmymtv.org), MIT licence. Support them at buymeacoffee.com/flexasaurusrex. Lyrics: LRCLIB. Automatic lyrics timing: SponsorBlock (sponsor.ajay.app), data licensed CC BY-NC-SA 4.0. MyMTV is a personal, independent app and is not affiliated with MTV, Paramount or YouTube.</p>")
+    s.push("</p><p class=\"credits\">Videos play from YouTube. Most of the video list: MTV Rewind (wantmymtv.org), MIT licence. Support them at buymeacoffee.com/flexasaurusrex. Lyrics: LRCLIB. Automatic lyrics timing: SponsorBlock (sponsor.ajay.app), data licensed CC BY-NC-SA 4.0. MyMTV is a personal, independent app and is not affiliated with MTV, Paramount or YouTube.</p>")
     if !v.app {
         s.push("<p class=\"links\">")
         s.push(link("https://wantmymtv.org", "MTV Rewind"))

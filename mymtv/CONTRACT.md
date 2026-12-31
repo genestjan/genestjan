@@ -48,7 +48,8 @@ R <key> <title> <curator> <ranges>                            fan curator playli
 `icon` is one emoji or empty (never markup). `blurb` is at most 160 characters.
 Record order in the file: header, S, V, C, Y, D, R.
 `D sound <ranges>` is not a day: it lists still-picture uploads. They play only in the channel that holds them, never in search, shuffle or a year.
-`tools/playlists/extra.json.gz` adds our own sections, channels, videos and years; they come after the source's own, so channel numbers never move.
+`D ads <ranges>` lists commercials: they stay out of the shuffle.
+`tools/playlists/extra.json.gz` holds our own sections, playlists (`C` records), videos and years. They replace the source's channels and fan playlists, whose videos stay in the catalogue. Home shows sections and playlists in file order, and its first playlist is the big banner.
 
 ## Wasm exports
 
@@ -191,8 +192,8 @@ osd(Now)    side(Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>)    cove
 lyrics(..)  lyrics_after(..)  lyrics_plain(..)                           unchanged
 ```
 
-`nav(tab)` tabs: `live`, `channels`, `crate`, `audio`, `search`, `settings` (years, today and curators light `channels`).
-`Now.channel` is the chip text: `CH 03 • 90s` for a channel, the list's name otherwise.
+`nav(tab)` tabs: `channels` (shown as Home), `live`, `crate`, `audio`, `search`, `settings` (years, today and curators light `channels`).
+`Now.channel` is the chip text: the name of the list that is on.
 
 ## Lyric style
 

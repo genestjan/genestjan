@@ -248,7 +248,7 @@ fn Session.on_boot(mut s: Session, saved: str) {
     if s.app {
         if s.car && s.drive.len() == 0 { s.html("boot", mmviews.drive_question()) } else { s.power() }
     } else {
-        s.html("boot", mmviews.boot("Every channel. Every video.", "With videoke lyrics.", "Turn on the TV"))
+        s.html("boot", mmviews.boot("Your music. Every video.", "With videoke lyrics.", "Turn on the TV"))
     }
 }
 
@@ -303,9 +303,19 @@ fn Session.power(mut s: Session) {
     s.html("boot", "")
     s.cls("is-on", true)
     if s.drive == "sound" { s.cmd("watch", "1") }
-    s.show_guide(false)
+    // The app opens on Home, with the video playing beside it.
+    s.show_guide(true)
     let kind = s.kind.clone()
-    s.play_list(kind, .None)
+    // An ordered list goes on where it was left; a shuffled one starts anywhere.
+    let start: Option<u32> = .None
+    if keeps_order(kind) && s.recent.len() > 0 {
+        if s.cat is .Some(c) {
+            if c.index_of(s.recent[0]) is .Some(i) {
+                if s.list_of(kind).contains(i.to_u32()) { start = .Some(i.to_u32()) }
+            }
+        }
+    }
+    s.play_list(kind, start)
 }
 
 fn Session.on_act(mut s: Session, act: str, arg: str) {
@@ -391,9 +401,9 @@ fn Session.list_of(s: Session, kind: str) -> Vec<u32> {
     let p = std.text.splitn(kind, ":", 2)
     match field(p, 0) {
         "all" => {
-            // Commercials have their own channel; they do not belong in the shuffle.
+            // Commercials do not belong in the shuffle.
             let ads: Set<u32> = Set.new()
-            for i in c.channel_list("commercials") { ads.insert(i) }
+            for i in c.day_list("ads") { ads.insert(i) }
             for i in c.day_list("sound") { ads.insert(i) }
             c.all_list().filter { i => !ads.contains(i) }
         }
@@ -418,7 +428,7 @@ fn Session.list_name(s: Session, kind: str) -> str {
         "queue" => "Lined up",
         "year" => "Time machine $key",
         "channel" => {
-            for ch in s.chans { if ch.key == key { return "CH ${two(ch.number)} • ${ch.name}" } }
+            for ch in s.chans { if ch.key == key { return ch.name.clone() } }
             key
         }
         "curator" => {
@@ -426,16 +436,14 @@ fn Session.list_name(s: Session, kind: str) -> str {
             for cu in c.curators() { if cu.key == key { return cu.title.clone() } }
             key
         }
-        _ => "All channels",
+        _ => "All videos",
     }
 }
 
 /// These were put in order by a person, so they are played in that order.
 fn keeps_order(kind: str) -> bool {
     kind == "today" || kind == "search" || kind.starts_with("crate:") || kind.starts_with("list:") || kind.starts_with("curator:")
-        || kind == "channel:founders" || kind == "channel:1stday" || kind == "channel:sixtysongs90s"
-        || kind == "channel:mamh45" || kind == "channel:liveaid" || kind == "channel:bangladesh"
-        || kind == "channel:makingthevideo" || kind == "channel:flexlist"
+        || kind.starts_with("channel:chart-") || kind == "channel:pinoys-guilty-pleasures"
 }
 
 fn Session.play_list(mut s: Session, kind: str, start: Option<u32>) {
@@ -929,42 +937,32 @@ fn Session.draw_guide(mut s: Session) {
     }
 }
 
-/// Sections as (key, name): the decades first, then as the source shows them.
+/// Sections as (key, name), in the catalogue's order.
 fn Session.sections(s: Session) -> Vec<(str, str)> {
     let out: Vec<(str, str)> = []
-    let .Some(c) = s.cat else { return out }
-    for decades in [true, false] {
-        for sec in c.sections() { if (sec.key == "decades") == decades { out.push((sec.key.clone(), sec.name.clone())) } }
-    }
+    if s.cat is .Some(c) { for sec in c.sections() { out.push((sec.key.clone(), sec.name.clone())) } }
     out
 }
 
-/// The order on the Channels page: the browse lists come right after the decades. The dial keeps the
-/// source's order, so a channel never changes its number.
-fn browse_order(all: Vec<(str, str)>) -> Vec<(str, str)> {
-    let front: Vec<str> = ["decades", "videoke", "charts", "opm", "genres", "moods", "bestof"]
-    let out: Vec<(str, str)> = []
-    for key in front { for x in all { if x.0 == key { out.push((x.0.clone(), x.1.clone())) } } }
-    for x in all {
-        let placed = false
-        for key in front { if x.0 == key { placed = true } }
-        if !placed { out.push((x.0.clone(), x.1.clone())) }
-    }
-    out
-}
-
-/// Channels in dial order, so the 90s are CH 03.
+/// Every playlist in the order Home shows them. Each card gets a picture no earlier card has.
 fn Session.read_channels(s: Session) -> Vec<Chan> {
     let out: Vec<Chan> = []
     let .Some(c) = s.cat else { return out }
+    let used: Set<u32> = Set.new()
     for (section, _) in s.sections() {
         for ch in c.channels() {
             if ch.section != section { continue }
-            let name = if section == "decades" && ch.name.starts_with("MTV ") { ch.name[4..].clone() } else { ch.name.clone() }
-            let first = c.channel_list(ch.key)
-            let thumb = if first.len() > 0 { if c.video(first[0].to_u64()) is .Some(v) { v.id.clone() } else { "" } } else { "" }
+            let list = c.channel_list(ch.key)
+            let face: Option<u32> = .None
+            for i in list { if !used.contains(i) { face = .Some(i); break } }
+            if face.is_none() && list.len() > 0 { face = .Some(list[0]) }
+            let thumb = ""
+            if face is .Some(i) {
+                used.insert(i)
+                if c.video(i.to_u64()) is .Some(v) { thumb = v.id.clone() }
+            }
             out.push(Chan {
-                key: ch.key.clone(), name, section: section.clone(), blurb: ch.blurb.clone()
+                key: ch.key.clone(), name: ch.name.clone(), section: section.clone(), blurb: ch.blurb.clone()
                 thumb, number: out.len() + 1, count: ch.count
             })
         }
@@ -1001,21 +999,19 @@ fn Session.change_channel(mut s: Session, by: i64) {
 fn Session.draw_channels(mut s: Session) {
     if s.chans.len() == 0 { return }
     let live = s.on_air()
-    // Nothing tuned in: feature another channel every day.
-    let day: u64 = 0
-    for b in std.bytes.of_str(s.today) { day = day * 31 + b.to_u64() }
-    let i = live ?? (day % s.chans.len())
-    let f = s.chans[i]
+    // The first playlist is the big one, always.
+    let f = s.chans[0]
+    let on = live == .Some(0)
     let banner = mmviews.Banner {
-        kicker: if live.is_some() { "Now on air" } else { "Today's channel" }
-        title: "CH ${two(f.number)} • ${f.name}", sub: f.blurb.clone(), thumb: f.thumb.clone()
-        act: if live.is_some() { "tv" } else { "channel" }, arg: if live.is_some() { "" } else { f.key.clone() }
-        button: if live.is_some() { "Watch" } else { "Tune in" }
-        act2: "shuffleall", arg2: "", button2: "Shuffle everything"
+        kicker: if on { "Now playing" } else { "Playlist" }
+        title: f.name.clone(), sub: f.blurb.clone(), thumb: f.thumb.clone()
+        act: if on { "tv" } else { "channel" }, arg: if on { "" } else { f.key.clone() }
+        button: if on { "Watch" } else { "Play" }
+        act2: "openlist", arg2: "channel:${f.key}", button2: "See the ${f.count} songs"
     }
     let sections: Vec<(str, str)> = []
     let groups: Vec<mmviews.CardGroup> = []
-    for (key, title) in browse_order(s.sections()) {
+    for (key, title) in s.sections() {
         let cards: Vec<mmviews.Card> = []
         for ch in s.chans { if ch.section == key { cards.push(s.card(ch)) } }
         if cards.len() == 0 { continue }
@@ -1115,15 +1111,15 @@ fn Session.list_banner(s: Session) -> mmviews.Banner {
     if s.browse.len() > 0 { if s.video_at(s.browse[0].to_u64()) is .Some(v) { b.thumb = v.id.clone() } }
     match field(p, 0) {
         "channel" => {
-            b.kicker = "Channel"
-            b.button = "Tune in"
+            b.kicker = "Playlist"
+            b.button = "Play"
             for ch in s.chans { if ch.key == key { b.sub = ch.blurb.clone() } }
         }
         "curator" => {
             b.kicker = "Fan playlist"
             if s.cat is .Some(c) { for cu in c.curators() { if cu.key == key { b.sub = "Picked by ${cu.curator}" } } }
         }
-        "year" => { b.kicker = "Time machine"; b.title = key.clone(); b.button = "Tune in" }
+        "year" => { b.kicker = "Time machine"; b.title = key.clone(); b.button = "Play" }
         "today" => { b.kicker = s.today.clone(); b.sub = "Videos from this day in earlier years" }
         "all" => { b.act = "shuffleall"; b.button = "Shuffle everything" }
         "queue" => b.button = "",
@@ -1167,7 +1163,7 @@ fn Session.draw_browse(mut s: Session) {
         return
     }
     if total == 0 {
-        s.html("guide", mmviews.empty("Nothing here today", "Pick a channel instead"))
+        s.html("guide", mmviews.empty("Nothing here today", "Pick a playlist instead"))
         return
     }
     s.html("guide", mmviews.list(s.list_banner(), "", "$total videos", rows, more, s.tab != "today"))

@@ -78,7 +78,7 @@ test "channel cards are labelled and the one on air is marked" {
     secs.push(("g", "Group"))
     let b = Banner { kicker: "", title: "", sub: "", thumb: "", act: "", arg: "", button: "", act2: "", arg2: "", button2: "" }
     let h = channels_page(b, secs, "g", groups)
-    assert(h.contains("CH 01 • 70s"))
+    assert(h.contains(">70s<"))
     assert(h.contains("card c1 is-on"))
     assert(h.contains("chip is-on\" data-act=\"section\" data-arg=\"g\""))
     assert(!h.contains("class=\"banner\""))

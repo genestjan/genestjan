@@ -228,6 +228,15 @@ export function build(sources, builtISO, extra = {}) {
   const known = listsOf(years.filter((y) => /^\d{4}$/.test(y.key)), (y) => Number(y.key));
   const decades = listsOf(channels.filter((c) => DECADES[c.key]), (c) => DECADES[c.key]);
 
+  // With our own playlists, the source's channels and fan playlists only supply videos.
+  const sourceChannels = channels.length;
+  if (extra.channels) {
+    sections.length = 0;
+    channels.length = 0;
+    curators.length = 0;
+    seen.clear();
+    if (commercials.length) days.push({ key: 'ads', ids: commercials });
+  }
   const own = new Map((extra.videos ?? []).filter((v) => ID.test(v[0]) && !index.has(v[0])).map((v) => [v[0], v]));
   own.forEach((_, id) => add(id));
   const listed = (ids) => validIds(ids).filter((id) => index.has(id)); // a video may have left the source
@@ -285,14 +294,15 @@ export function build(sources, builtISO, extra = {}) {
     text: lines.join('\n') + '\n',
     videoCount: videos.length,
     channelCount: channels.length,
+    sourceChannels,
     untitled,
   };
 }
 
 // Throws when the result is too small to publish.
-export function check({ videoCount, channelCount }, previousCount) {
+export function check({ videoCount, channelCount, sourceChannels = channelCount }, previousCount) {
   if (videoCount < MIN_VIDEOS) throw new Error(`only ${videoCount} videos (need ${MIN_VIDEOS})`);
-  if (channelCount < MIN_CHANNELS) throw new Error(`only ${channelCount} channels (need ${MIN_CHANNELS})`);
+  if (sourceChannels < MIN_CHANNELS) throw new Error(`only ${sourceChannels} channels (need ${MIN_CHANNELS})`);
   if (previousCount !== undefined && videoCount < previousCount * 0.9) {
     throw new Error(`${videoCount} videos is less than 90% of the previous ${previousCount}`);
   }
