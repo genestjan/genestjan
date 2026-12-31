@@ -37,6 +37,8 @@ MEASURED from "Male 2" of the ACCAD motion data: one trained person, 30 frames a
 
 For slips, ducks and the block, "travel" is start to the deepest point and "joint" is both knees. How far the head goes: slip, one way 34 cm sideways and 25 cm down; slip, other way 30 cm sideways and 11 cm down; duck, one way 12 cm sideways and 45 cm down; duck, other way 15 cm sideways and 36 cm down.
 
+How far the trunk tilts from upright at contact, hips to head (`scripts/measure_lean.py`): front kick 21 degrees, side kick 47, rear-leg round kick to body and head 20, lead-leg round kick 43, back kick 63, spinning back kick 42. In guard it is 6 to 12.
+
 Guard bounce: E8_Bounce, frames 0 to 226, S. Feet stand 0.55 to 0.77 leg lengths apart in all of them.
 
 Take care:

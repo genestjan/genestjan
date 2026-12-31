@@ -4,7 +4,7 @@ There is no free recording of a real hit that suits us. These rules come from fi
 
 ## A hit, in order
 
-0. **The one who is hit does not move before the fist is there.** Not even one drawing early. SEEN x4
+0. **The one who is hit does not move before the fist is there.** Not even one drawing early. SEEN where the contact is shown at all (clearest in Dragon Ball). Many films hide it behind a flash or a cut
 1. The struck part goes first. The trunk follows 40 to 80 ms later, the arms last and widest. Hair and cloth go on travelling.
 2. Eyes shut on contact. They open again **before** the body recovers, and they find the opponent first.
 3. The loser never stands still, and never springs back to the ready pose.

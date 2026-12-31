@@ -33,7 +33,7 @@ YouTube asks this machine to sign in to prove it is not a robot, so nothing coul
 - Time is spent on the wind-up and on the finished pose. Between them there is one drawing or none.
 - A fast exchange is a new readable pose every 83 ms, not smoother movement.
 - The one who is hit does not move before the fist is there. Then the head, the chest, the arms, the hair.
-- The free hand always has a job. In a kick the guard does not move.
+- The free hand always has a job. In a kick the far fist stays up and the other arm balances.
 - Fists: four stacked blocks, thumb across the outside, little finger closes first and the thumb last.
 - Every Virtua Fighter lesson says what makes a move **work**, not what it looks like. Our form cues should do the same.
 
@@ -76,6 +76,10 @@ YouTube asks this machine to sign in to prove it is not a robot, so nothing coul
 ## The pass marks were tested too
 
 The parts of our checklist that need only joint positions were run over the 23 recorded moves, at guard and at contact. Four of its limits would have failed a trained fighter: the planted foot, the resting fist, the hip turn of a front-hand hook, and the back heel. They were corrected, or marked as a choice of ours. The script is `scripts/measure_gate.py` in the skill.
+
+## What was corrected after a second look
+
+A reviewer checked the rules against the notes. Several had been written more strongly than the evidence allowed: a guard that "never moves" in kicks, lean angles called measured that were only read by eye, and claims about all four films that held for two or three. The lean was then really measured from the recordings: a round kick with the rear leg tilts the trunk only 20 degrees, much less than anime draws. The tags in the skill now say what each rule rests on.
 
 ## Not settled
 

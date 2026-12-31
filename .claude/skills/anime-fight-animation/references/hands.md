@@ -11,7 +11,7 @@ Angles in degrees. 0 is straight. "Knuckle" is where the finger meets the hand.
 | Ring | 89 | 100 | 68 |
 | Little | 92 | 100 | 65 |
 
-GUESS for the exact numbers. The shape is SEEN x4, in fifteen close-ups:
+GUESS for the exact numbers. The shape is SEEN x4 in close-ups:
 
 - Four stacked blocks with one line between each. Every block is a little shorter toward the little finger.
 - The knuckle row is an arc: the middle knuckle highest, the little finger's about a tenth of the fist's height lower.
@@ -44,7 +44,7 @@ GUESS for the exact numbers. The shape is SEEN x4, in fifteen close-ups:
 | Last two drawings, contact and the hold | 1.0 |
 | Back to guard | over 170 to 250 ms |
 
-**How a hand becomes a fist** (SEEN twice, from start to end): the little and ring fingers curl first, then the middle, then the index, and the **thumb comes last**, over the top, and presses. 300 ms when quick, 700 when slow and threatening. A trembling hold follows.
+**How a hand becomes a fist** (two close-ups, SEEN): the fingers roll in one after another and the **thumb comes last**, over the top, and presses. In the one where the order can be read, the little and ring fingers lead. 300 ms when quick, 700 when slow and threatening. A trembling hold follows.
 
 A fist never opens on the way. The forearm turns the palm down in the **last third** of the travel, not at the start. In guard the palm faces in.
 
