@@ -6,8 +6,8 @@ import { calm } from './calm.ts'
 const V = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }'
 export class Lens {
   /** 0 none, 1 black ink on white, 2 white on black (never red: a red flash is the risky kind) */ impact = 0
-  /** white lines that point at `at`, 0 to 1 */ focus = 0; at = new Vector2(.5, .55); /** colour shift, 0 to 1 */ shift = 0; /** glow */ glow = .6; /** fade: 0 clear, 1 black */ dark = 0; seed = 0; /** a clock that only goes forwards; flashes pass through one gate */ now = 0
-  private full: WebGLRenderTarget; private a: WebGLRenderTarget; private b: WebGLRenderTarget; private cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1); private scene = new Scene(); private quad: Mesh; private bright: ShaderMaterial; private blur: ShaderMaterial; private out: ShaderMaterial
+  /** white lines that point at `at`, 0 to 1. Drawn once each time they appear and then left alone: lines that change all the time flicker */ focus = 0; at = new Vector2(.5, .55); /** colour shift, 0 to 1 */ shift = 0; /** glow */ glow = .6; /** fade: 0 clear, 1 black */ dark = 0; seed = 0; /** a clock that only goes forwards; flashes pass through one gate */ now = 0
+  private drawn = false; private full: WebGLRenderTarget; private a: WebGLRenderTarget; private b: WebGLRenderTarget; private cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1); private scene = new Scene(); private quad: Mesh; private bright: ShaderMaterial; private blur: ShaderMaterial; private out: ShaderMaterial
   constructor(w: number, h: number, samples = 4) {
     const s = { minFilter: LinearFilter, magFilter: LinearFilter }, W = w >> 2, H = h >> 2
     this.full = new WebGLRenderTarget(w, h, { ...s, samples, type: HalfFloatType, stencilBuffer: true }); this.a = new WebGLRenderTarget(W, H, { ...s, type: UnsignedByteType, depthBuffer: false }); this.b = this.a.clone()
@@ -29,7 +29,7 @@ export class Lens {
   render(r: WebGLRenderer, scene: Scene, cam: Camera) {
     const pass = (m: ShaderMaterial, to: WebGLRenderTarget | null) => { this.quad.material = m; r.setRenderTarget(to); r.render(this.scene, this.cam) }, d = this.blur.uniforms['d']!.value as Vector2, U = this.out.uniforms
     r.setRenderTarget(this.full); r.clear(); r.render(scene, cam); pass(this.bright, this.a); for (const s of [1, 2]) { this.blur.uniforms['p']!.value = this.a.texture; d.set(s / this.a.width, 0); pass(this.blur, this.b); this.blur.uniforms['p']!.value = this.b.texture; d.set(0, s / this.a.height); pass(this.blur, this.a) }
-    U['g']!.value = this.a.texture; U['k']!.value = this.glow; U['mode']!.value = this.impact && calm.flash(this.now) ? this.impact : 0; U['focus']!.value = this.focus; U['shift']!.value = this.shift; U['dim']!.value = this.dark; U['seed']!.value = this.seed; pass(this.out, null)
+    U['g']!.value = this.a.texture; U['k']!.value = this.glow; U['mode']!.value = this.impact && calm.flash(this.now) ? this.impact : 0; const lines = calm.still ? 0 : this.focus; if (lines > 0 && !this.drawn) U['seed']!.value = this.seed; this.drawn = lines > 0; U['focus']!.value = lines; U['shift']!.value = this.shift; U['dim']!.value = this.dark; pass(this.out, null)
   }
   dispose() { for (const t of [this.full, this.a, this.b]) t.dispose(); for (const m of [this.bright, this.blur, this.out]) m.dispose(); this.quad.geometry.dispose() }
 }

@@ -12,16 +12,37 @@ export class Trail {
   /** Two points that ride on the limb: knuckles and wrist, or toe and shin. */
   add(p: Vector3, q: Vector3) { this.a.unshift(p.clone()); this.b.unshift(q.clone()); this.a.length = Math.min(this.a.length, this.n); this.b.length = this.a.length; const P = this.mesh.geometry.getAttribute('position'); for (let i = 0; i < this.n; i++) { const k = Math.min(i, this.a.length - 1), f = i / (this.n - 1), x = this.a[k]!, y = this.b[k]!; P.setXYZ(i * 2, x.x, x.y, x.z); P.setXYZ(i * 2 + 1, y.x + (x.x - y.x) * f, y.y + (x.y - y.y) * f, y.z + (x.z - y.z) * f) } P.needsUpdate = true }
   clear() { this.a = []; this.b = [] }
+  /** The whole path at once, newest first. */ path(a: Vector3[], b: Vector3[]) { this.clear(); for (let i = Math.min(a.length, this.n) - 1; i >= 0; i--) this.add(a[i]!, b[i]!); this.mesh.visible = true }
 }
-/** A torn star, drawn flat to the camera. `k` runs 0 to 1 over about a quarter of a second. */
+/** Where a hit lands, flat to the camera and drawn as ink would be: a small torn flash, two broken rings that open out, short dashes flung off the edge. `k` runs 0 to 1 over about half a second, in six drawings. */
 export class Star {
   mesh: Mesh; private u: Record<string, { value: any }>
   constructor(colour = '#7fe9ff') {
-    this.u = { k: { value: 1 }, s: { value: 0 }, c: { value: new Color(colour) } }
-    this.mesh = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.u, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float k, s; uniform vec3 c; varying vec2 p; float h(float x){ return fract(sin(x * 91.7 + s * 3.7) * 43758.5453); }
-      void main(){ float a = atan(p.y, p.x) / 6.28318 * 22., i = floor(a), f = abs(fract(a) - .5) * 2., r = length(p), len = (.25 + .75 * h(i)) * (.35 + .65 * sqrt(k)), spike = len * (1. - f) , inner = spike * (1. - k * k) ; float body = step(r, spike) * step(spike * k * 1.02 - .02, r), hot = step(r, inner * .72) * step(spike * k, r); float ring = step(abs(r - .30 - .62 * sqrt(k) - .03 * h(floor(a * 1.7))), .022 * (1. - k) * step(.35, h(floor(a * .6) + 3.))); if (body + ring < .5) discard; gl_FragColor = vec4(mix(c, vec3(1.), max(hot, ring)), 1.); }` })); this.mesh.renderOrder = 7; this.mesh.visible = false
+    this.u = { k: { value: 1 }, s: { value: 0 }, core: { value: 1 }, c: { value: new Color(colour) } }
+    this.mesh = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: this.u, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float k, s, core; uniform vec3 c; varying vec2 p;
+      float h(float x){ return fract(sin(x * 91.7 + s * 3.7) * 43758.5453); }
+      float wob(float a, float n){ float x = a * n, i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(h(i), h(mod(i + 1., n)), f); }
+      float cut(float x){ float w = fwidth(x) * .7 + 1e-4; return smoothstep(-w, w, x); }
+      float ring(float r, float a, float at, float w){ float v = wob(a, 7.); return cut(w * smoothstep(.42, .9, v) - abs(r - at - .11 * (wob(a, 5.) - .5))) * step(.43, v); }
+      void main(){ float a = atan(p.y, p.x) / 6.28318 + .5, r = length(p), o = 1. - (1. - k) * (1. - k), tooth = abs(fract(a * 13.) - .5) * 2., i = floor(a * 13.);
+        float flash = core * step(k, .17) * cut((.10 + .20 * h(i) + .16 * h(i + 7.) * step(.5, h(i + 3.))) * (1. - tooth * .85) * (1. - k * 1.4) - r), hot = core * step(k, .17) * cut((.07 + .13 * h(i)) * (1. - tooth * .8) - r);
+        float rings = max(ring(r, a, .22 + .62 * o, .060 * (1. - k)), .8 * ring(r, fract(a + .37), .10 + .44 * o, .042 * (1. - k)));
+        float n = 26., j = floor(a * n), x = (fract(a * n) - .5) * r * 6.28318 / n, from = .24 + .30 * h(j + 21.) + .34 * o, len = (.05 + .11 * h(j + 33.)) * (1. - k * .5); float dash = step(.42, h(j + 50.)) * cut(.0085 * (1. - k) * (1. - abs(r - from) / len) - abs(x)) * step(abs(r - from), len);
+        float w = max(hot, dash), all = max(max(flash, w), rings * .62 * (1. - k * .4)); if (all < .01) discard; gl_FragColor = vec4(mix(c, vec3(1.), max(w, rings * .75)), all); }` })); this.mesh.renderOrder = 7; this.mesh.visible = false
   }
-  show(at: Vector3, cam: Camera, size: number, k: number, seed = 0) { this.mesh.visible = k >= 0 && k < 1; this.mesh.position.copy(at); this.mesh.quaternion.copy(cam.quaternion); this.mesh.scale.setScalar(size); this.u['k']!.value = Math.max(0, k); this.u['s']!.value = seed }
+  /** `core` 0 leaves out the flash in the middle, so that what is behind stays in sight. */
+  show(at: Vector3, cam: Camera, size: number, k: number, seed = 0, core = 1) { this.mesh.visible = k >= 0 && k < 1; this.mesh.position.copy(at); this.mesh.quaternion.copy(cam.quaternion); this.mesh.scale.setScalar(size); this.u['k']!.value = Math.floor(Math.max(0, k) * 6) / 6; this.u['s']!.value = seed; this.u['core']!.value = core }
+}
+/** Dust that rolls away from a place on the ground: round, two flat tones, soft only at the rim. */
+export class Dust {
+  group = new Group(); private u: { k: { value: number }; s: { value: number } }[] = []
+  constructor(n = 9, tone = '#3a3350', lit = '#8d84b4') {
+    for (let i = 0; i < n; i++) { const u = { k: { value: 1 }, s: { value: i * 7.3 }, a: { value: new Color(tone) }, b: { value: new Color(lit) } }; this.u.push(u)
+      const m = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float k, s; uniform vec3 a, b; varying vec2 p; float h(vec2 x){ return fract(sin(dot(x, vec2(12.9, 78.2)) + s) * 43758.5); } float no(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
+        void main(){ float lump = no(p * 2.6 + s) * .6 + no(p * 5.5 - s) * .4, r = length(p) + (lump - .5) * .55, v = 1. - smoothstep(.62, .80, r + k * k * .75), top = smoothstep(.02, .10, p.y * .5 + p.x * .2 + (lump - .45) * .9 - .06); if (v < .01) discard; gl_FragColor = vec4(mix(a, b, top * (1. - k * .4)), v * .88 * (1. - k * .5)); }` })); m.renderOrder = 4; this.group.add(m) } this.group.visible = false
+  }
+  /** `t` in seconds since the ground was struck. */
+  show(at: Vector3, cam: Camera, t: number, size = 1, long = 1.3) { this.group.visible = t >= 0 && t < long; const n = this.u.length, k = Math.floor(Math.max(0, t) * 12) / 12 / long, go = 1 - Math.exp(-k * 4.5); this.group.children.forEach((o, i) => { const f = i / n, a = f * Math.PI * 2 + i, d = (.18 + .95 * go * (.55 + .45 * Math.sin(i * 5.1) ** 2)) * size; o.position.set(at.x + Math.cos(a) * d, at.y + (.06 + .30 * go * Math.abs(Math.sin(i * 3.3))) * size, at.z + Math.sin(a) * d); o.quaternion.copy(cam.quaternion); o.scale.setScalar((.13 + .34 * go * (.6 + .4 * Math.sin(i * 9.1))) * size); this.u[i]!.k.value = k }) }
 }
 /** Stone that breaks off and falls upwards: gravity is awake here. */
 export class Chips {

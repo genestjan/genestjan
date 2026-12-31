@@ -11,7 +11,7 @@ import { Boss } from './boss.ts'
 import { calm } from './calm.ts'
 import { type Plate, Scarf, bracers } from './gear.ts'
 import { Hero } from './hero.ts'
-import { Chips, Star, Trail, Wave } from './hits.ts'
+import { Chips, Dust, Star, Trail, Wave } from './hits.ts'
 import { light, lightFrom } from './ink.ts'
 import { Lens } from './lens.ts'
 import { disc } from './stage.ts'
@@ -29,12 +29,12 @@ const GIFTS: Record<string, (h: Hero) => Plate[]> = { 'docker-guards': h => brac
 
 export class Theatre {
   cam = new PerspectiveCamera(40, 1, .05, 60); scene = new Scene(); time = 0
-  hero: Hero; foe: Boss | null = null; fire: Aura; dread: Aura | null = null; lens: Lens; star = new Star(); trail = new Trail(6); claw = new Trail(7, '#ff3a5e'); chips = new Chips(26); wave = new Wave(); floor = disc(2.2)
+  hero: Hero; foe: Boss | null = null; fire: Aura; dread: Aura | null = null; lens: Lens; star = new Star(); trail = new Trail(6); claw = new Trail(7, '#ff3a5e'); chips = new Chips(26); dust = new Dust(); /** light that trails from burning eyes */ eyes = [new Trail(12, '#7fdcff'), new Trail(12, '#7fdcff')]; wave = new Wave(); floor = disc(2.2)
   /** in the scene behind everybody, for props of one shot */ props = new Group()
   private r: WebGLRenderer; private sky; private asp = { value: 1 }; private base: string; private gear: Plate[] = []; private worn = ''; private bits; private scarf: Scarf | null = null; w = 1; h = 1; private level = 1
   private constructor(r: WebGLRenderer, hero: Hero, base: string) {
     this.r = r; this.hero = hero; this.base = base; this.sky = backdrop(undefined, this.asp); this.lens = new Lens(2, 2, 2); this.fire = new Aura(hero.group, 2, 2); this.floor.rotation.x = -Math.PI / 2; this.floor.position.y = .006; this.bits = shards(90)
-    this.scene.add(this.sky, hero.group, this.bits, this.floor, this.wave.mesh, this.fire.sheet, this.trail.mesh, this.claw.mesh, this.star.mesh, this.chips.group, this.props)
+    this.scene.add(this.sky, hero.group, this.bits, this.floor, this.wave.mesh, this.fire.sheet, this.trail.mesh, this.claw.mesh, this.star.mesh, this.chips.group, this.dust.group, ...this.eyes.map(e => e.mesh), this.props)
   }
   /** Fails when the phone has no WebGL; the caller keeps its words and pictures. */
   static async open(canvas: HTMLCanvasElement, base: string, look: Look | null): Promise<Theatre> {
@@ -67,14 +67,19 @@ export class Theatre {
   place(at: V3, turn = Math.PI) { const g = this.foe?.group; if (!g) return; g.position.copy(V(at)); g.rotation.y = turn; g.updateMatrixWorld() }
   /** Everything back to quiet. Each moment sets what it needs. */
   quiet() {
-    const l = this.lens, f = this.hero.face; l.impact = l.focus = l.shift = l.dark = 0; l.seed = Math.floor(this.time * 12); this.star.mesh.visible = this.trail.mesh.visible = this.claw.mesh.visible = this.chips.group.visible = this.wave.mesh.visible = false; this.outside(true)
+    const l = this.lens, f = this.hero.face; l.impact = l.focus = l.shift = l.dark = 0; l.seed = Math.floor(this.time * 12); this.star.mesh.visible = this.trail.mesh.visible = this.claw.mesh.visible = this.chips.group.visible = this.dust.group.visible = this.wave.mesh.visible = false; this.outside(true); this.sky.material.uniforms['dim']!.value = this.sky.material.uniforms['rush']!.value = 0
     light.sun.value.set('#fff6f2'); light.shade.value.set('#6a58c4'); light.rim.value.set('#5fe0ff'); f.burn.value = 0; this.hero.feel('focus'); this.hero.group.visible = true; this.hero.headless = false; if (this.foe) this.foe.group.visible = true; this.fire.power = .5; if (this.dread) this.dread.power = .7
+  }
+  /** How dark the sky is, and how much it is smeared by speed. */ night(dim: number, rush = 0) { const u = this.sky.material.uniforms; u['dim']!.value = dim; u['rush']!.value = calm.still ? 0 : rush }
+  /** A line of light behind each eye, for as long as they burn. */
+  private glare() {
+    const h = this.hero, on = h.group.visible && h.face.burn.value > .75, i = h.body.id['head']!, J = h.body.joints[i]!, e = h.body.tip['eye']!; this.eyes.forEach((tr, k) => { tr.mesh.visible = on; if (!on) return tr.clear(); const at = new Vector3(e.x * (k ? -1 : 1), e.y, e.z + .012).sub(J), up = at.clone(); up.y += .013; for (const p of [at, up]) p.applyQuaternion(h.frame.rot[i]!).add(h.frame.pos[i]!).applyMatrix4(h.group.matrixWorld); tr.add(up, at) })
   }
   /** Draws one frame. `side` is where the light comes from. */
   draw(dt: number, side = 1) {
     this.time += dt; light.time.value = this.time; this.lens.now = this.time; lightFrom(this.cam, side); this.gear.forEach(g => g.step())
     if (this.scarf) for (let k = Math.max(1, Math.min(4, Math.round(dt * 48))); k > 0; k--) this.scarf.step(1 / 48)
-    this.scene.updateMatrixWorld(); this.faces()
+    this.scene.updateMatrixWorld(); this.faces(); this.glare()
     for (const [a, on] of [[this.fire, this.hero.group.visible], [this.dread, !!this.foe?.group.visible]] as const) if (a) { a.sheet.visible = on && a.power > .02; if (a.sheet.visible) a.step(this.r, this.scene, this.cam, dt + 1e-5, this.time) }
     this.lens.render(this.r, this.scene, this.cam)
   }

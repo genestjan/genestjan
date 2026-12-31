@@ -29,7 +29,7 @@ async function train(page: Page) {
 test('a beginner starts, trains twice, once offline, and moves to a new phone with a backup', async ({ page, context }) => {
   test.setTimeout(180_000)
   const problems: string[] = []
-  page.on('pageerror', e => problems.push(e.message)); page.on('console', m => { if (m.type() === 'error') problems.push(m.text()) })
+  page.on('pageerror', e => problems.push(e.message)); page.on('console', m => { if (m.type() === 'error') problems.push(m.text() + ' ' + m.location().url) })
   await page.clock.install({ time: new Date('2026-12-28T18:00:00') })
   await page.goto('./')
 

@@ -67,7 +67,7 @@ export class Rig {
     const b = this.body, J = b.joints, id = (n: string) => b.id[n]!, rest = (n: string) => J[id(n)]!
     const set = (n: string, pos: Vector3, rot: Quaternion) => { f.pos[id(n)]!.copy(pos); f.rot[id(n)]!.copy(rot) }
     /** a bone carried by its parent */ const follow = (n: string, by: string, turn?: Quaternion) => { const r = f.rot[id(by)]!; f.pos[id(n)]!.copy(rest(n)).sub(rest(by)).applyQuaternion(r).add(f.pos[id(by)]!); f.rot[id(n)]!.copy(r); if (turn) f.rot[id(n)]!.multiply(turn) }
-    const hips = q3(p.hips ?? [0, 0, 0]), back = p.back ?? [0, 0, 0], neck = p.neck ?? [0, 0, 0], part = (a: V3, k: number) => q3(a.map(x => x * k) as V3)
+    const hips = q3(p.hips ?? [0, 0, 0]), back = p.back ?? [0, 0, 0], neck = p.neck ?? [0, 0, 0], /* back and neck are written bend, tip, turn; the hips are bend, turn, tip */ part = (a: V3, k: number) => q3([a[0] * k, a[2] * k, a[1] * k])
     const trunk = () => { follow('spine1', 'hips', part(back, .3)); follow('spine2', 'spine1', part(back, .4)); follow('chest', 'spine2', part(back, .3)); follow('neck', 'chest', part(neck, .5)); follow('head', 'neck', part(neck, .5)) }
     const arms: Limb[] = Array.isArray(p.arms) ? [...p.arms] : [p.arms ?? {}, p.arms ?? {}], legs = Array.isArray(p.legs) ? p.legs : [p.legs ?? {}, p.legs ?? {}], one = { arms: !Array.isArray(p.arms), legs: !Array.isArray(p.legs) }
     const flip = (a: V3 | undefined, m: number): V3 | undefined => a && [a[0] * m, a[1], a[2]]

@@ -2,8 +2,10 @@
 import type { Tempo } from '../contract.ts'
 import { calm } from './calm.ts'
 import { move, swap } from './moves.ts'
+import { Vector3 } from 'three'
+import { Frame } from './body.ts'
 import { mix, type Pose, type V3 } from './pose.ts'
-import { CROSS, DUCK, EASE, GUARD, JAB, KNEEL, LOAD, LOOM, PAST, PRESS, READY, REEL, SWEEP, WIND, act, alive } from './stances.ts'
+import { COIL, CROSS, DUCK, EASE, GUARD, JAB, KNEEL, LOAD, LOOM, LUNGE, PAST, PRESS, READY, REEL, SWEEP, WIND, type Ease, act, alive } from './stances.ts'
 import { type Theatre, lerp, out } from './theatre.ts'
 
 /** What the workout is doing now. `into`: milliseconds into the set. */
@@ -13,9 +15,16 @@ export const PACE: Record<string, number> = { 'jab-cross': 1.8, 'duck-under': 3 
 export const pace = (id: string, t: Tempo | null) => (t && t.down + t.pause + t.up + t.top) || PACE[id] || 3
 /** `fallen` holds the last picture of the fall until something else is played. */
 export type Cut = 'meet' | 'blow' | 'fall' | 'fallen'
-export type Beat = 'swing' | 'duck' | 'jab' | 'hit' | 'push'
+export type Beat = 'swing' | 'duck' | 'jab' | 'hit' | 'push' | 'draw' | 'heavy' | 'crack'
 
-const AT: V3 = [0, -.1, 2.35], STANDING = new Set(['duck-under', 'jab-cross'])
+const AT: V3 = [0, -.1, 2.35], NEAR: V3 = [0, -.1, 1.95], FAR: V3 = [0, -.1, 2.05], STANDING = new Set(['duck-under', 'jab-cross'])
+/** The Keeper as the camera needs it in a close exchange: the arm and leg on the near side drawn back, so that nothing stands in front of the hero. */
+const OVER: Pose = { ...swap(LOOM), hips: [16, -26, 0], legs: [{ to: [.34, .09, -.34], pole: [.7, 0, 1], flat: 0, turn: 50 }, { to: [-.34, .09, .16], pole: [-.6, 0, 1], flat: 0, turn: 10 }], arms: [{ to: [.92, 1.30, -.42], pole: [.6, .3, -1], fingers: [.4, .3, -.6], palm: [-.4, -.2, .8], grip: .8 }, { to: [-.80, .74, .46], pole: [-1, .4, -.6], fingers: [.1, -1, .4], palm: [.6, -.2, -.6], grip: .35 }] }
+/** After the hit: the same punch, a hand's width deeper. */
+const deeper = (p: Pose, z: number): Pose => ({ ...p, at: [p.at![0], p.at![1], p.at![2] + z], hips: [p.hips![0] + 3, p.hips![1] + 4, p.hips![2]] }), SUNK = deeper(CROSS, .05), DEEP = deeper(LUNGE, .08)
+/** Eye, target, lens. All from the player's open side, so left and right never swap. The first two reps are always from the side: that one shows how the move goes. */
+/** Hit, from the same side: the near leg stays back. */ const STRUCK: Pose = { ...REEL, legs: OVER.legs! }
+const VIEWS: [V3, V3, number][] = [[[-3.7, .80, .95], [0, 1.42, 1.02], 50], [[-1.55, 1.22, 1.30], [.02, 1.36, .34], 42], [[-1.75, .80, -2.05], [0, 1.42, .95], 48]]
 /** 0 at the top of a rep, 1 at the bottom. */
 const depth = (s: number, t: Tempo | null) => { const { down, pause, up } = t ?? { down: 1.5, pause: .3, up: 1.2 }, soft = (k: number) => k * k * (3 - 2 * k); return s < down ? soft(s / down) : s < down + pause ? 1 : s < down + pause + up ? 1 - soft((s - down - pause) / up) : 0 }
 
@@ -31,7 +40,7 @@ export class Duel {
     const T = this.t, c = this.cut; T.quiet(); T.place(AT); let side = 1
     const heat = .22 + .55 * (1 - now.left); T.foe?.burn(heat + .05 * Math.sin(T.time * 5))
     if (c) {
-      const t = T.time - c.from, long = { meet: 1.9, blow: 1.55, fall: 4.6, fallen: Infinity }[c.kind]
+      const t = T.time - c.from, long = { meet: 1.9, blow: 2.5, fall: 4.6, fallen: Infinity }[c.kind]
       side = this[c.kind](t, heat); if (t >= long) { this.cut = null; c.done?.() }
     } else if (now.act === 'move') side = this.moving(now)
     else side = this.waiting(now)
@@ -74,20 +83,29 @@ export class Duel {
     if (u > .36) this.say('swing', rep); if (u > .42) this.say('duck', rep); T.lens.focus = u > .40 && u < .56 ? .5 : 0; T.shake(u > .44 ? .55 * (1 - (u - .44) * 5) : 0); T.fire.power = .5
     return -1
   }
+  /** Where the fist went between two poses: worked out once, so the streak is a clean arc and not a row of steps. */
+  private sweep(a: Pose, b: Pose, hand: 'L' | 'R') {
+    const T = this.t, B = T.hero.body, f = this.probe ??= new Frame(B.names.length), P: Vector3[] = [], Q: Vector3[] = []
+    for (let i = 6; i >= 0; i--) { T.hero.rig.solve({ blend: [a, b, i / 6] }, f); P.push(f.pos[B.id[`f31${hand}`]!]!.clone().applyMatrix4(T.hero.group.matrixWorld)); Q.push(f.pos[B.id[`fore${hand}`]!]!.clone().applyMatrix4(T.hero.group.matrixWorld)) } T.trail.path(P, Q)
+  }
+  private probe?: Frame
+  /** Jab and cross. Each lands, both bodies stop dead for a tenth of a second, then it sinks in. */
   private box(t: number, P: number, rep: number): number {
-    const T = this.t, u = t / P; T.hero.pose(act([[0, GUARD, 'hold'], [.08, GUARD, 'snap'], [.16, JAB, 'hold'], [.26, JAB, 'soft'], [.42, LOAD, 'in'], [.56, CROSS, 'hold'], [.74, CROSS, 'soft'], [.96, GUARD, 'hold']], u, 0))
-    const hit = u > .56 ? u - .56 : u > .16 ? u - .16 : -1, big = u > .56, flinch = hit >= 0 ? Math.max(0, 1 - hit * (big ? 3 : 6)) * (big ? .55 : .25) : 0; T.foe?.pose(mix(alive(LOOM, T.time, 1), REEL, flinch)); T.look([3.25, 1.15, -.95], [0, 1.36, .98], 45, .03)
-    const hand = big ? 'R' : 'L', knuckle = T.bone(`f31${hand}`), wrist = T.bone(`fore${hand}`); if ((u > .10 && u < .26) || (u > .48 && u < .70)) { T.trail.add(knuckle, wrist); T.trail.mesh.visible = true } else T.trail.clear()
-    if (hit >= 0) T.star.show(knuckle.setZ(knuckle.z + .14), T.cam, big ? .62 : .36, hit * P / .28, rep * 2 + (big ? 1 : 0)); if (u > .15) this.say('jab', rep); if (u > .55) this.say('hit', rep)
-    T.hero.feel(big ? 'shout' : 'grit'); T.shake(big ? .7 * (1 - hit * 4) : 0); T.fire.power = .55 + .4 * (big ? 1 - hit : 0)
-    return -1
+    const T = this.t, u = t / P, K = (k: [number, Pose, Ease?][]) => k.map(([x, p, e]) => [x * P, p, e] as [number, Pose, Ease?]), J = .14, C = .56, big = u >= C, hit = big ? u - C : u >= J ? u - J : -1, s = hit * P
+    T.hero.pose(act(K([[0, GUARD, 'hold'], [.06, GUARD, 'in'], [J, JAB, 'hold'], [.20, JAB, 'soft'], [.30, GUARD, 'out'], [.48, LOAD, 'hold'], [.51, LOAD, 'in'], [C, CROSS, 'hold'], [.62, CROSS, 'soft'], [.80, SUNK, 'soft'], [.98, GUARD, 'hold']]), t, u > .06 && u < J || u > .51 && u < C ? 24 : 12))
+    const flinch = hit < 0 ? 0 : (big ? .42 : .16) * (s < .1 ? 1 : Math.max(0, 1 - (s - .1) / (big ? .55 : .25))); T.place(NEAR); T.foe?.pose(mix(OVER, STRUCK, flinch))
+    const [eye, at, fov] = VIEWS[rep < 2 ? 0 : Math.floor(rep / 2) % VIEWS.length]!, push = s > .1 || hit < 0 ? 0 : 1; T.look(lerp(eye, at, .05 * push * (big ? 1 : .4)), at, fov, .03); T.night(.75, u > .53 && u < C + .02 ? .7 : 0)
+    const hand = big ? 'R' : 'L', knuckle = T.bone(`f31${hand}`); if (hit >= 0 && s < .13) big ? this.sweep(LOAD, CROSS, 'R') : this.sweep(GUARD, JAB, 'L')
+    if (hit >= 0) T.star.show(knuckle.setZ(knuckle.z + .05), T.cam, big ? .8 : .42, s / (big ? .5 : .3), rep * 2 + (big ? 1 : 0)); if (big && s < .05) T.foe?.burn(.6, calm.flash(T.lens.now) ? .5 : 0); if (u >= J) this.say('jab', rep); if (big) this.say('hit', rep)
+    T.hero.feel(u < J - .08 ? 'focus' : u > .48 && u < .82 ? 'grit' : 'focus', undefined, 2); T.shake(big ? .6 - s * 2.4 : hit >= 0 ? .3 - s * 2 : 0); T.fire.power = .16 + .5 * (big ? Math.max(0, 1 - s * 2) : 0); if (T.dread) T.dread.power = .3
+    return 1
   }
   private push(n: Now, t: number, rep: number): number {
     const T = this.t, wall = n.move === 'wall-push-up'; let keys = this.keys.get(n.move); if (!keys) this.keys.set(n.move, keys = (move(n.move, T.hero.body) ?? move('knee-push-up', T.hero.body)!).keys)
     const d = depth(t, n.tempo), P = pace(n.move, n.tempo); T.hero.pose(mix(keys[0]!, keys[keys.length - 1]!, d))
     const since = T.time - this.hitAt, jolt = Math.max(0, 1 - since * 2.2); T.place([0, -.1, wall ? 2.9 : 1.95]); T.foe?.pose(mix(mix(PRESS, { ...PRESS, at: [0, .74, .06] }, d), LOOM, jolt * .8)); T.wave.show(since < .7 ? since / .7 : -1)
     if (wall) T.look([3.3, 1.35, -1.35], [0, 1.28, .75], 42, .02); else T.look([3.25, 1.2, -2.6], [0, .90, -.08], 45, .03)
-    if (rep > 0 && since < .3) this.say('push', rep); T.hero.feel(d < .9 && t > P * .7 ? 'grit' : 'focus'); T.fire.power = .35 + .6 * jolt + .2 * (1 - d); T.shake(.6 * jolt * jolt); T.lens.focus = since < .16 ? .5 : 0
+    if (rep > 0 && since < .3) this.say('push', rep); T.hero.feel(d < .9 && t > P * .7 ? 'grit' : 'focus', undefined, 2); T.fire.power = .35 + .6 * jolt + .2 * (1 - d); T.shake(.6 * jolt * jolt); T.lens.focus = since < .16 ? .5 : 0
     return -1
   }
 
@@ -95,20 +113,24 @@ export class Duel {
     const T = this.t; T.hero.group.visible = false; T.place([0, -.1, 2.2]); T.foe?.pose(act([[0, { ...LOOM, neck: [38, 0, 0] }, 'soft'], [.42, LOOM, 'snap'], [.8, { ...LOOM, neck: [-14, 0, -6], back: [16, 0, 4] }, 'soft'], [1.9, LOOM]], t)); T.foe?.burn(t < .42 ? .05 : .35 + .1 * Math.sin(T.time * 20))
     T.look(lerp([0, .55, -2.9], [.05, .45, -2.35], out(t / 1.8)), [-.22, 2.45, 2], 44, .07); if (T.dread) T.dread.power = .4 + .6 * out((t - .4) * 3); T.lens.focus = t > .5 && t < 1 ? .7 : 0; T.shake(t > .5 ? .85 - (t - .5) * 1.4 : 0); return -1
   }
+  /** The finished set lands. Four shots: the wind-up, the fist coming at you, the hit and its long hold, the Keeper thrown back. */
   private blow(t: number, heat: number): number {
-    const T = this.t; if (T.foe) T.foe.group.visible = t >= .5
-    if (t < .5) {
-      const hit = t > .20; T.hero.pose(act([[0, LOAD, 'hold'], [.08, LOAD, 'in'], [.20, CROSS, 'hold']], t, 24)); T.look(lerp([-.02, 1.20, 2.15], [.02, 1.22, 1.88], out(t * 2)), [.17, 1.33, .1], 58, .08); T.fire.power = 1.1; T.hero.feel(hit ? 'shout' : 'grit'); T.hero.face.burn.value = 1
-      const k = T.bone('f31R'); T.trail.add(k, T.bone('foreR')); T.trail.mesh.visible = t > .1; T.lens.focus = .9; if (hit && t < .25) T.lens.impact = 1; T.star.show(k.clone().setZ(k.z - .22), T.cam, .75, hit ? (t - .20) / .30 : -1, 3); T.shake(hit ? 1 - (t - .2) * 3 : 0); return 1
+    const T = this.t, a = .55, b = .72, c = 1.62; T.place(FAR); T.hero.feel(t < a ? 'grit' : 'shout', undefined, 2); T.hero.face.burn.value = 1; T.fire.power = t < a ? .2 + .5 * out(t / a) : t < b + .3 ? 1 : .45; if (T.dread) T.dread.power = .3
+    if (t < a) { if (T.foe) T.foe.group.visible = false; T.hero.pose(act([[0, LOAD, 'out'], [.42, COIL, 'hold']], t)); T.look(lerp([-.85, 1.00, 1.95], [-.72, .98, 1.72], t / a), [-.02, 1.24, -.10], 33, -.08); T.night(.85); this.say('draw', 0); return 1 }
+    if (t < b) { if (T.foe) T.foe.group.visible = false; const k = (t - a) / (b - a); T.hero.pose({ blend: [COIL, LUNGE, k ** 1.6] }); T.look([-.10, 1.18, 1.62], [.02, 1.26, .1], 60, .10); T.night(.6, 1); return 1 }
+    if (t < c) {
+      const s = t - b, sink = out((s - .25) / .7); T.hero.pose(sink > 0 ? { blend: [LUNGE, DEEP, sink] } : LUNGE); T.foe?.pose(mix(OVER, STRUCK, .30 + .12 * sink)); T.foe?.burn(heat + .7 * (1 - sink), 0)
+      const near = s < .25 ? 0 : .10 * sink; T.look(lerp([-3.05, .80, .35], [0, 1.2, .75], near), [0, 1.24, .86], 44, .06); T.night(s < .12 ? .5 : .8, s < .08 ? .9 : 0); if (s < .09) { T.lens.impact = 2; T.fire.power = 0 }
+      const k = T.bone('f31R'); k.z += .04; T.star.show(k, T.cam, 1.35, s / .62, 8); if (s < .17) this.sweep(COIL, LUNGE, 'R'); T.chips.show(k, s < .25 ? s * .5 : .125 + (s - .25) * .45); T.dust.show(T.bone('footR').setY(.05), T.cam, s, .9, 1.6); T.shake(s < .25 ? .9 - s * 1.5 : .2 * (1 - sink)); T.lens.focus = s > .09 && s < .34 ? .45 : 0; this.say('heavy', 0); return 1
     }
-    const u = t - .5; T.hero.pose(CROSS); T.foe?.pose(act([[0, LOOM, 'snap'], [.26, REEL, 'soft'], [.95, { ...REEL, at: [0, .70, -.30], hips: [-6, 14, 8] }]], u)); T.foe?.burn(heat + .4 * (1 - u), u < .06 && calm.flash(T.lens.now) ? .8 : 0); T.look(lerp([1.15, .9, -2.2], [1.25, .8, -2.75], out(u)), [0, 1.65, 1.5], 48, .08)
-    if (T.foe) { const at = T.bone('spine2', true); at.z -= .75; T.star.show(at, T.cam, 1.7, u / .34, 8); T.chips.show(at, u) } T.fire.power = 1; T.lens.focus = u < .3 ? .8 : 0; T.shake(1 - u * 1.6); return -1
+    const s = t - c, z = 1.5 * out(s / .6), hero = T.hero; hero.pose(DEEP); T.place([FAR[0], FAR[1], FAR[2] + z]); T.foe?.pose(act([[0, mix(OVER, STRUCK, .42), 'snap'], [.16, REEL, 'soft'], [.88, { ...REEL, at: [0, .66, -.30], hips: [-10, 14, 8] }]], s)); T.foe?.burn(heat + .5 * (1 - s))
+    T.look(lerp([-1.05, .62, -1.75], [-1.15, .58, -1.95], out(s)), [.05, 1.42, 1.9], 52, .07); T.night(.65, s < .1 ? .8 : 0); if (T.foe) { const at = T.bone('spine2', true); at.z -= .6; T.chips.show(at, .15 + s); T.dust.show(T.bone('hips', true).setY(.1), T.cam, s, 1.7, 1.6) } T.wave.show(s < .7 ? s / .7 : -1); T.shake(.9 - s * 1.5); hero.feel(s < .35 ? 'shout' : 'grit'); this.say('crack', 0); return 1
   }
   private fallen(t: number): number { return this.fall(t + 4.6) }
   private fall(t: number): number {
     const T = this.t, down = act([[0, REEL, 'soft'], [.9, LOOM, 'in'], [1.7, KNEEL, 'hold']], t, 0), lay: Pose = { ...KNEEL, neck: [38, 0, 0], at: [0, .43, -.10] }
     T.foe?.pose(t < 1.9 ? down : mix(KNEEL, lay, out((t - 1.9) / 1.6))); T.foe?.burn(1.1 * Math.max(0, 1 - t / 3.2)); T.hero.pose(t < 1.6 ? alive(GUARD, T.time) : { blend: [GUARD, EASE, out((t - 1.6) / 1.4)] }); T.look(lerp([2.6, 1.0, -2.0], [3.7, .95, -.35], out((t - .5) / 2.4)), lerp([0, 1.6, 1.3], [0, .98, 1.15], out((t - .7) / 1.2)), 46, 0)
     T.shake(t > 1.68 ? 1 - (t - 1.68) * 1.5 : 0); T.wave.show(t > 1.7 && t < 2.6 ? (t - 1.7) / .9 : -1); if (t > 1.7 && T.foe) { const at = T.bone('hips', true); at.y = .2; T.chips.show(at, t - 1.7) }
-    if (T.dread) T.dread.power = Math.max(0, .8 - t * .35); T.fire.power = Math.max(.1, .9 - t * .25); T.hero.face.burn.value = Math.max(0, 1 - t * .4); T.hero.feel(t < 1.6 ? 'grit' : t < 3 ? 'tired' : 'calm'); return -1
+    if (T.dread) T.dread.power = Math.max(0, .8 - t * .35); T.fire.power = Math.max(.1, .9 - t * .25); T.hero.face.burn.value = Math.max(0, 1 - t * .4); T.hero.feel(t < 1.6 ? 'grit' : t < 3 ? 'tired' : 'calm', undefined, 2); return -1
   }
 }
