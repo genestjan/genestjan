@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- The story reader and the first fight follow the owner's webtoon: comic lettering, black and electric blue, a flooded gym, a cracked-stone Slab with one red eye, blue lightning. His pictures are not in the repository yet.
+- Push-ups on screen are built from the character's real arm and leg lengths: straight arms at the top, hands and knees on the floor, chest stopping above it, body in one line. The wall version has a pane of light to push against.
+- When the Slab goes to its knees it looks up, and both fighters are in the picture on an upright phone.
 - No tools, ever: 72 exercises done with a floor and a wall. Everything that needed equipment is gone, and so are the equipment questions and the weight and band inputs.
 - New Fight category (punches, dodges, kicks and clasped-hand chops and slashes) and a Fight Camp programme. Pull is now called Back.
 - Three starting questions give a start in all seven categories. A video is optional.

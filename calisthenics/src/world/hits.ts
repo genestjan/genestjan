@@ -61,3 +61,15 @@ export class Wave {
   }
   show(k: number) { this.mesh.visible = k >= 0 && k < 1; this.u.k.value = Math.max(0, k) }
 }
+/** A pane of light to push against, where the move needs a wall. It stands across the way the hero looks. */
+export class Shield {
+  mesh: Mesh; private u = { press: { value: 0 } }
+  constructor() {
+    this.mesh = new Mesh(new PlaneGeometry(1.5, 2.1), new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, uniforms: this.u, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform float press; varying vec2 p;
+      void main(){ vec2 e = vec2(.75, 1.05) - abs(p); float cut = e.x + e.y - .16; if (cut < 0.) discard; float edge = 1. - step(.022, min(min(e.x, e.y), cut * .7)), grid = step(.965, max(cos(p.x * 25.13), cos(p.y * 25.13))) * .35, hand = min(length(p - vec2(.29, .42)), length(p + vec2(.29, -.42))), ring = step(abs(hand - .16 - .10 * press), .010) * press, glow = step(hand, .15 + .10 * press) * .30;
+        float a = max(max(edge, ring), .13 + grid * .5 + glow); gl_FragColor = vec4(mix(vec3(.04, .30, .95), vec3(.45, .88, 1.), max(max(edge, ring), glow)), a); }` })); this.mesh.visible = false
+  }
+  /** `press`: 0 arms long, 1 nose near it */
+  show(z: number, press: number) { this.mesh.visible = true; this.mesh.position.set(0, 1.06, z); this.u.press.value = press }
+}

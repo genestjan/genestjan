@@ -13,6 +13,14 @@ Last updated: 2026-12-30
 | 6. Package v1.0.0 | Not started |
 | 7. Maintenance system | Guide and draft workflows written; the drafts are not switched on |
 
+## Redesign as a story game (since 30 Dec 2026)
+
+The owner's webtoon is the reference for story and look (DECISIONS, ADR-008). Playable from the first page to the end of the first fight;
+a private test page holds the version with his pictures. Waiting for: his reaction, and his yes to put the pictures in this public repository.
+Checked close up: the three push-ups, duck-under, jab-cross. Not yet: every other move, nine Keepers, voices, breathing screen, logo in the new colours, a real phone.
+
+Known to fail now and then when the machine is busy, and to pass alone and on a quiet machine: `builder.spec.ts:178`, `session.spec.ts:85`, `:140`, `:306`.
+
 ## Verified so far
 
 - Blood 0.0.28 (linux-x86_64) installed from the official GitHub release, SHA-256 checked by its installer.

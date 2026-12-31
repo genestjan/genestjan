@@ -59,11 +59,12 @@ export class Duel {
   /** The first push-up of the story: nobody has a face yet. `up` counts the seconds since the player got up. */
   first(dt: number, id: string, up: number) {
     const T = this.t, t = T.time, wall = id === 'wall-push-up', keys = (move(id, T.hero.body) ?? move('knee-push-up', T.hero.body)!).keys, k = up >= 0 ? 0 : depth(t % 4, null)
-    T.quiet(); if (T.foe) T.foe.group.visible = false; T.hero.group.position.set(0, 0, 0); T.hero.group.rotation.set(0, 0, 0); T.hero.group.updateMatrixWorld(); T.hero.pose(mix(keys[0]!, keys[keys.length - 1]!, k)); T.shadow('#46d7ff'); T.hero.face.burn.value = up >= 0 ? 1 : .3
+    T.quiet(); if (T.foe) T.foe.group.visible = false; T.hero.group.position.set(0, 0, 0); T.hero.group.rotation.set(0, 0, 0); T.hero.group.updateMatrixWorld(); T.hero.pose(mix(keys[0]!, keys[keys.length - 1]!, k)); T.shadow('#46d7ff'); if (wall) T.shield.show(this.pane(id), k); T.hero.face.burn.value = up >= 0 ? 1 : .3
     // a phone held upright is narrow: look from further away, so that the whole body is in the picture
-    const wide = Math.min(80, 40 * Math.max(1, .95 / T.cam.aspect)); if (wall) T.look([3.3, 1.2, -1.0], [0, 1.0, .25], wide, .02); else T.look([2.9, .95, -1.5], [0, .40, -.35], wide, .03)
+    const wide = Math.min(80, 40 * Math.max(1, .95 / T.cam.aspect)); if (wall) T.look([3.3, 1.2, -1.0], [0, 1.0, .25], wide, .02); else T.look([2.9, .95, -1.5], [0, .40, -.35 - .22 * (wide > 41 ? 1 : 0)], wide, .03)
     T.fire.power = up >= 0 ? 1.1 : .25 + .35 * (1 - k); T.wave.show(up >= 0 && up < .9 ? up / .9 : -1); T.lens.focus = up >= 0 ? Math.max(0, .9 - up) : 0; T.shake(up >= 0 ? .7 - up : 0); T.draw(dt, -1)
   }
+  /** Where the wall of this move stands. */ private pane(id: string) { const p = move(id, this.t.hero.body)?.props?.find(p => p.kind === 'wall'); return p && 'z' in p ? p.z! : .7 }
   private waiting(n: Now): number {
     const T = this.t, t = T.time, rest = n.act === 'rest', s = n.into / 1000, spent = rest && s < 12
     // seen from the front, with the Keeper waiting behind: this is the picture that stays up longest, so it is the one with the face in it
@@ -114,6 +115,7 @@ export class Duel {
     const T = this.t, wall = n.move === 'wall-push-up'; let keys = this.keys.get(n.move); if (!keys) this.keys.set(n.move, keys = (move(n.move, T.hero.body) ?? move('knee-push-up', T.hero.body)!).keys)
     const d = depth(t, n.tempo), P = pace(n.move, n.tempo); T.hero.pose(mix(keys[0]!, keys[keys.length - 1]!, d))
     const since = T.time - this.hitAt, jolt = Math.max(0, 1 - since * 2.2); T.place([0, -.1, wall ? 2.9 : 1.95]); T.foe?.pose(mix(mix(PRESS, { ...PRESS, at: [0, .74, .06] }, d), LOOM, jolt * .8)); T.wave.show(since < .7 ? since / .7 : -1)
+    if (wall) T.shield.show(this.pane(n.move), d)
     if (wall) T.look([3.3, 1.35, -1.35], [0, 1.28, .75], 42, .02); else T.look([3.25, 1.2, -2.6], [0, .90, -.08], 45, .03)
     if (rep > 0 && since < .3) this.say('push', rep); T.hero.feel(d < .9 && t > P * .7 ? 'grit' : 'focus', undefined, 2); T.fire.power = .35 + .6 * jolt + .2 * (1 - d); T.shake(.6 * jolt * jolt); T.lens.focus = since < .16 ? .5 : 0
     return -1
@@ -138,8 +140,8 @@ export class Duel {
   }
   private fallen(t: number): number { return this.fall(t + 4.6) }
   private fall(t: number): number {
-    const T = this.t, down = act([[0, REEL, 'soft'], [.9, LOOM, 'in'], [1.7, KNEEL, 'hold']], t, 0), lay: Pose = { ...KNEEL, neck: [38, 0, 0], at: [0, .43, -.10] }
-    T.foe?.pose(t < 1.9 ? down : mix(KNEEL, lay, out((t - 1.9) / 1.6))); T.foe?.burn(1.1 * Math.max(0, 1 - t / 3.2)); T.hero.pose(t < 1.6 ? alive(HOME, T.time) : { blend: [HOME, EASE, out((t - 1.6) / 1.4)] }); T.look(lerp([2.6, 1.0, -2.0], [3.7, .95, -.35], out((t - .5) / 2.4)), lerp([0, 1.6, 1.3], [0, .98, 1.15], out((t - .7) / 1.2)), 46 * Math.min(1.45, Math.max(1, .95 / T.cam.aspect)) /* a phone held upright still shows both of them */, 0)
+    const T = this.t, down = act([[0, REEL, 'soft'], [.9, LOOM, 'in'], [1.7, KNEEL, 'hold']], t, 0), /* it looks up at the one who beat it: that is when it stops being a monster */ knelt: Pose = { ...KNEEL, hips: [26, 0, 0], back: [22, 0, 0], neck: [18, 0, 0] }, lay: Pose = { ...knelt, hips: [20, 0, 0], back: [14, 0, 0], neck: [-24, 0, 0], at: [0, .45, -.10] }
+    T.foe?.pose(t < 1.9 ? down : t < 2.7 ? mix(KNEEL, knelt, out((t - 1.9) / .8)) : mix(knelt, lay, out((t - 2.7) / 1.5))); T.foe?.burn(1.1 * Math.max(0, 1 - t / 3.2)); T.hero.pose(t < 1.6 ? alive(HOME, T.time) : { blend: [HOME, EASE, out((t - 1.6) / 1.4)] }); T.look(lerp([2.6, 1.0, -2.0], [2.1, 1.0, -2.0], out((t - .5) / 2.4)), lerp([0, 1.6, 1.3], [0, .75, 1.0], out((t - .7) / 1.2)), 48 * Math.min(1.38, Math.max(1, .95 / T.cam.aspect)) /* a phone held upright still shows both of them */, 0)
     T.shake(t > 1.68 ? 1 - (t - 1.68) * 1.5 : 0); T.wave.show(t > 1.7 && t < 2.6 ? (t - 1.7) / .9 : -1); if (t > 1.7 && T.foe) { const at = T.bone('hips', true); at.y = .2; T.chips.show(at, t - 1.7) }
     if (T.dread) T.dread.power = Math.max(0, .8 - t * .35); T.fire.power = Math.max(.1, .9 - t * .25); T.hero.face.burn.value = Math.max(0, 1 - t * .4); T.hero.feel(t < 1.6 ? 'grit' : t < 3 ? 'tired' : 'calm', undefined, 2); return -1
   }

@@ -14,16 +14,19 @@ export interface Move {
 const FLOOR: V3 = [0, -1, 0], AHEAD: V3 = [0, 0, 1], W = .045
 
 /** Named lengths of this body. */
-const measure = (b: Body) => { const j = (n: string) => b.joints[b.id[n]!]!, s = b.size; return { ...s, up: j('armL').y - j('hips').y, sy: j('armL').y, hy: j('hips').y, ball: j('toeL').z - j('hips').z, ty: j('toeL').y, hipDrop: j('hips').y - j('thighL').y } }
+const measure = (b: Body) => { const j = (n: string) => b.joints[b.id[n]!]!, s = b.size; return { ...s, up: j('armL').y - j('hips').y, sy: j('armL').y, hy: j('hips').y, ball: j('toeL').z - j('hips').z, ty: j('toeL').y, hipDrop: j('hips').y - j('thighL').y, /* in front of the hips: the shoulder when it reaches forward, the hip joint; and the ball of the foot in front of the ankle */ sz: j('armL').z - j('hips').z + .02, hz: j('thighL').z - j('hips').z, toe: j('toeL').z - j('footL').z } }
 type M = ReturnType<typeof measure>
 
-/** A straight body on hands and toes. `h`: shoulder above the hands. `hand`, `foot`: height of what they stand on. */
+/** A straight body on hands and toes, or on hands and knees. `h`: shoulder above the hands, never more than the arm can reach. `hand`, `foot`: height of what they stand on. */
 function plank(m: M, h: number, o: { x?: number; hand?: number; foot?: number; pole?: V3; lean?: number; arms?: Limb | [Limb, Limb]; legs?: Limb; back?: V3; neck?: V3; fingers?: V3; knees?: boolean; spread?: number } = {}): Pose {
-  const yb = m.up + (o.knees ? m.hy - (m.ankle + m.shin) : m.hy) - (o.knees ? 0 : 0), zb = o.knees ? .03 : -m.ball, base = o.knees ? .05 : m.ty + (o.foot ?? 0), H = h + W + (o.hand ?? 0) - base
-  const R = Math.hypot(yb, zb), th = Math.acos(Math.max(-1, Math.min(1, H / R))) - Math.atan2(zb, yb), top = Math.acos(Math.max(-1, Math.min(1, (m.arm + W + (o.hand ?? 0) - base) / R))) - Math.atan2(zb, yb)
-  const reach = yb * Math.sin(top) + zb * Math.cos(top), z = -reach + (o.lean ?? 0), x = o.x ?? m.shoulder * 1.12
+  const x = o.x ?? m.shoulder * 1.2, hand = W + (o.hand ?? 0), base = o.knees ? .05 : m.ty + (o.foot ?? 0), full = Math.sqrt(Math.max(.01, (m.arm * .996) ** 2 - (x - m.shoulder) ** 2 - (o.lean ?? 0) ** 2))
+  // from what stands on the floor (ball of the foot, or knee) to the shoulder, on somebody upright: up, and forward
+  const up = m.up + m.hipDrop + (o.knees ? m.thigh : m.leg + m.ankle - m.ty), fwd = m.sz - m.hz - (o.knees ? 0 : m.toe), R = Math.hypot(up, fwd)
+  const lean = (r: number) => Math.acos(Math.max(-1, Math.min(1, (r + hand - base) / R))) - Math.atan2(fwd, up), th = lean(Math.min(h, full)), top = lean(full), z = (o.lean ?? 0) - up * Math.sin(top) - fwd * Math.cos(top)
+  // on the knees: thighs in line with the back, shins along the floor with the feet just clear of it
+  const fold = Math.PI / 2 - th + .14, shins: Limb = { dir: [.02, -m.thigh - m.shin * Math.cos(fold), -m.shin * Math.sin(fold)], bend: fold * 180 / Math.PI, foot: 52 }
   return { hips: [th * 180 / Math.PI, 0, 0], back: o.back ?? [0, 0, 0], neck: o.neck ?? [-14, 0, 0], pin: o.knees ? { shinL: [m.hip, base, z], shinR: [-m.hip, base, z] } : { toeL: [m.hip * (o.spread ?? .8), base, z], toeR: [-m.hip * (o.spread ?? .8), base, z] },
-    legs: o.legs ?? (o.knees ? { dir: [.02, -1, .0], bend: 78, foot: 45 } : { dir: [.02, -1, 0], bend: 1, foot: 0, toes: 62 }), arms: o.arms ?? { to: [x, W + (o.hand ?? 0), 0], pole: o.pole ?? [.75, .15, -1], fingers: o.fingers ?? [.12, 0, 1], palm: FLOOR, grip: 0 } }
+    legs: o.legs ?? (o.knees ? shins : { dir: [.02, -1, 0], bend: 1, foot: 0, toes: 62 }), arms: o.arms ?? { to: [x, hand, 0], pole: o.pole ?? [.75, .15, -1], fingers: o.fingers ?? [.12, 0, 1], palm: FLOOR, grip: 0 } }
 }
 /** Hanging from hands at height `y`; `r` is how far the shoulders are below them, as a share of the arm. */
 const GRIP = .085
@@ -50,12 +53,15 @@ const BAR = 2.32, LOW = 1.0, DIP = 1.12, PAR = .3, BENCH = .45, RING = 2.4
 type Make = (m: M) => Move
 const ALL: Record<string, Make> = {
   // ---------- push ----------
-  'wall-push-up': m => { const z = m.arm * 1.02 + .1, at = (k: number): Pose => ({ hips: [9 + k * 13, 0, 0], neck: [-6, 0, 0], pin: { toeL: [m.hip, m.ty, -.1], toeR: [-m.hip, m.ty, -.1] }, legs: { dir: [.02, -1, 0], bend: 1, foot: -9 - k * 13 }, arms: { to: [m.shoulder * 1.1, m.sy - .06, z], pole: [.7, -.9, -.2], fingers: [0, 1, 0], palm: AHEAD, grip: 0 } }); return { keys: [at(0), at(1)], yaw: 74, props: [{ kind: 'wall', z: z + .05 }] } },
+  'wall-push-up': m => { // feet flat, the body one line from ankle to shoulder: from straight arms to the nose near the wall
+    const x = m.shoulder * 1.15, y = m.sy - .09, ankle = -.1 - m.toe, up = m.up + m.hipDrop + m.leg, fwd = m.sz - m.hz, at = (deg: number) => ankle + up * Math.sin(deg * Math.PI / 180) + fwd * Math.cos(deg * Math.PI / 180), z = at(11) + Math.sqrt((m.arm * .995) ** 2 - (x - m.shoulder) ** 2 - .07 ** 2)
+    const key = (deg: number): Pose => ({ hips: [deg, 0, 0], neck: [-6, 0, 0], pin: { toeL: [m.hip, m.ty, -.1], toeR: [-m.hip, m.ty, -.1] }, legs: { dir: [.02, -1, 0], bend: 1, foot: -deg }, arms: { to: [x, y, z], pole: [.7, -.9, -.2], fingers: [0, 1, 0], palm: AHEAD, grip: 0 } })
+    return { keys: [key(11), key(24)], yaw: 74, props: [{ kind: 'wall', z: z + .05 }] } },
   'incline-push-up': m => ({ keys: [plank(m, m.arm * 1.05, { hand: BENCH }), plank(m, m.arm * .42, { hand: BENCH })], yaw: 68, props: [{ kind: 'box', y: BENCH, z: .1, w: 1.1, d: .42 }] }),
-  'knee-push-up': m => ({ keys: [plank(m, m.arm * 1.05, { knees: true }), plank(m, m.arm * .3, { knees: true })], yaw: 68 }),
-  'push-up': m => ({ keys: [plank(m, m.arm * 1.05), plank(m, m.arm * .3)], yaw: 64 }),
+  'knee-push-up': m => ({ keys: [plank(m, m.arm, { knees: true }), plank(m, m.arm * .42, { knees: true })], yaw: 68 }),
+  'push-up': m => ({ keys: [plank(m, m.arm), plank(m, m.arm * .42)], yaw: 64 }),
   'diamond-push-up': m => ({ keys: [plank(m, m.arm * 1.01, { x: .07, pole: [.6, .1, -1], fingers: [-.75, 0, 1] }), plank(m, m.arm * .33, { x: .07, pole: [.6, .1, -1], fingers: [-.75, 0, 1] })], yaw: 50 }),
-  'decline-push-up': m => ({ keys: [plank(m, m.arm * 1.05, { foot: BENCH }), plank(m, m.arm * .3, { foot: BENCH })], yaw: 64, props: [{ kind: 'box', y: BENCH, z: -(m.hy + m.up - .05), w: .9, d: .45 }] }),
+  'decline-push-up': m => ({ keys: [plank(m, m.arm, { foot: BENCH }), plank(m, m.arm * .42, { foot: BENCH })], yaw: 64, props: [{ kind: 'box', y: BENCH, z: -(m.hy + m.up - .05), w: .9, d: .45 }] }),
   'pike-push-up': m => { const at = (k: number): Pose => ({ hips: [128 + k * 14, 0, 0], back: [-6, 0, 0], neck: [k * 10 + 8, 0, 0], pin: { armL: [m.shoulder, W + m.arm * (.98 - k * .6), .04 + k * .12], armR: [-m.shoulder, W + m.arm * (.98 - k * .6), .04 + k * .12] }, arms: { to: [m.shoulder * 1.15, W, .1], pole: [.7, .2, -1], fingers: AHEAD, palm: FLOOR, grip: 0 }, legs: { to: [m.hip, m.ankle + .1, -(m.leg * .80)], pole: [.05, 0, 1], flat: 48, turn: 0, toes: 48 } }); return { keys: [at(0), at(1)], yaw: 72 } },
   dip: m => { const at = (r: number, l: number): Pose => ({ hips: [l, 0, 0], neck: [-l * .4, 0, 0], pin: { armL: [m.shoulder, DIP + .06 + m.arm * r, 0], armR: [-m.shoulder, DIP + .06 + m.arm * r, 0] }, arms: { to: [m.shoulder * 1.2, DIP + .075, .0], pole: [.35, .1, -1], fingers: [-.1, -.35, 1], palm: [-.25, -1, -.1], grip: 1 }, legs: { dir: [.03, -1, .02], bend: 62, foot: 40 } }); return { keys: [at(.98, 4), at(.42, 24)], yaw: 62, props: [{ kind: 'rails', y: DIP, x: m.shoulder * 1.2, len: 1 }] } },
   'archer-push-up': m => { const x = m.shoulder * 2.5, arms = (): [Limb, Limb] => [{ to: [x, W, 0], pole: [.4, .3, -1], fingers: [.5, 0, 1], palm: FLOOR, grip: 0 }, { to: [-x, W, 0], pole: [-.4, .3, -1], fingers: [-.9, 0, .5], palm: FLOOR, grip: 0 }], p = plank(m, m.arm * .72, { spread: 2.2, arms: arms() }), q = plank(m, m.arm * .3, { spread: 2.2, arms: arms() }); const side = (n: Pose, d: number): Pose => ({ ...n, pin: Object.fromEntries(Object.entries(n.pin!).map(([k, a]) => [k, [a![0], a![1], a![2]]])) as Pose['pin'], hips: [n.hips![0], d, 0] }); return { keys: [p, side(q, 13)], yaw: 14 } },

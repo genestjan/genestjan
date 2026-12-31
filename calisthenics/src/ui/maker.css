@@ -1,7 +1,7 @@
 .maker{position:relative;display:grid;gap:12px}
 .maker .figure{height:min(44svh,420px);border-radius:18px;background:radial-gradient(120% 90% at 50% 20%,#2a1f7a,#0b0824 75%);border:1px solid var(--line);display:grid;place-items:center}.maker .figure p{color:#cfc8ff}
 .maker .spin{position:absolute;inset:0 0 auto;height:min(44svh,420px);touch-action:pan-y;cursor:grab}
-.starts-row,.tabs-row{display:flex;gap:8px}.starts-row{overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}.starts-row .chip{flex:none;display:inline-flex;align-items:center;gap:6px}.tabs-row .btn{flex:1;padding-inline:6px}
+.starts-row,.tabs-row{display:flex;gap:8px}.starts-row{overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}.starts-row .chip{flex:none;display:inline-flex;align-items:center;gap:6px}.tabs-row .btn{flex:1 1 auto;padding-inline:6px}
 .maker .fields{display:grid;gap:14px}.maker .fields p{margin:0}
 .range{display:grid;gap:0;font-weight:700}.range input{width:100%;height:48px;margin:0;accent-color:var(--red)}.range small{display:flex;justify-content:space-between;color:var(--soft);font-weight:500;margin-top:-8px}
 .colours{border:0;margin:0;padding:0}.colours legend{font-weight:700;margin-bottom:8px;padding:0}.colours>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}

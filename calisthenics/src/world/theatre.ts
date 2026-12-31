@@ -14,7 +14,7 @@ import { CastShadow } from './cast-shadow.ts'
 import { type Plate, Scarf, bracers } from './gear.ts'
 import { DUSK, Hall, LEVEL } from './hall.ts'
 import { Hero } from './hero.ts'
-import { Chips, Dust, Star, Trail, Wave } from './hits.ts'
+import { Chips, Dust, Shield, Star, Trail, Wave } from './hits.ts'
 import { MOODS, type Mood, type MoodId } from './moods.ts'
 import { light, lightFrom } from './ink.ts'
 import { Lens } from './lens.ts'
@@ -33,12 +33,12 @@ const GIFTS: Record<string, (h: Hero) => Plate[]> = { 'docker-guards': h => brac
 
 export class Theatre {
   cam = new PerspectiveCamera(40, 1, .05, 60); scene = new Scene(); time = 0
-  hero: Hero; foe: Boss | null = null; fire: Aura; dread: Aura | null = null; lens: Lens; star = new Star(); trail = new Trail(6); claw = new Trail(7, '#a99be8'); chips = new Chips(26); dust = new Dust(); /** light that trails from burning eyes */ eyes = [new Trail(12, '#7fdcff'), new Trail(12, '#7fdcff')]; wave = new Wave(); bolts = new Bolts(); hall: Hall | null = null; private inside = false; floor = disc(2.2)
+  hero: Hero; foe: Boss | null = null; fire: Aura; dread: Aura | null = null; lens: Lens; star = new Star(); shield = new Shield(); trail = new Trail(6); claw = new Trail(7, '#a99be8'); chips = new Chips(26); dust = new Dust(); /** light that trails from burning eyes */ eyes = [new Trail(12, '#7fdcff'), new Trail(12, '#7fdcff')]; wave = new Wave(); bolts = new Bolts(); hall: Hall | null = null; private inside = false; floor = disc(2.2)
   /** in the scene behind everybody, for props of one shot */ props = new Group()
   private r: WebGLRenderer; private sky; private asp = { value: 1 }; private base: string; private gear: Plate[] = []; private worn = ''; private bits; private scarf: Scarf | null = null; w = 1; h = 1; private level = 1
   private constructor(r: WebGLRenderer, hero: Hero, base: string) {
     this.r = r; this.hero = hero; this.base = base; this.sky = backdrop(undefined, this.asp); this.lens = new Lens(2, 2, 2); this.fire = new Aura(hero.group, 2, 2); this.floor.rotation.x = -Math.PI / 2; this.floor.position.y = .006; this.bits = shards(90)
-    this.scene.add(this.sky, hero.group, this.bits, this.floor, this.wave.mesh, this.fire.sheet, this.trail.mesh, this.claw.mesh, this.star.mesh, this.chips.group, this.dust.group, this.bolts.mesh, ...this.eyes.map(e => e.mesh), this.props)
+    this.scene.add(this.sky, hero.group, this.bits, this.floor, this.wave.mesh, this.fire.sheet, this.trail.mesh, this.claw.mesh, this.star.mesh, this.shield.mesh, this.chips.group, this.dust.group, this.bolts.mesh, ...this.eyes.map(e => e.mesh), this.props)
   }
   /** Fails when the phone has no WebGL; the caller keeps its words and pictures. */
   static async open(canvas: HTMLCanvasElement, base: string, look: Look | null): Promise<Theatre> {
@@ -71,7 +71,7 @@ export class Theatre {
   place(at: V3, turn = Math.PI) { const g = this.foe?.group; if (!g) return; g.position.copy(V(at)); g.rotation.y = turn; g.updateMatrixWorld() }
   /** Everything back to quiet. Each moment sets what it needs. */
   quiet() {
-    const l = this.lens, f = this.hero.face; l.impact = l.focus = l.shift = l.dark = 0; l.seed = Math.floor(this.time * 12); this.star.mesh.visible = this.trail.mesh.visible = this.claw.mesh.visible = this.chips.group.visible = this.dust.group.visible = this.wave.mesh.visible = false; this.outside(true); this.inside = false; this.stand = null; if (this.hall) this.hall.group.visible = false; this.paint(NIGHT, 1); this.dust.tint('#3a3350', '#8d84b4'); this.wave.mesh.position.y = .012; this.sky.material.uniforms['dim']!.value = this.sky.material.uniforms['rush']!.value = 0
+    const l = this.lens, f = this.hero.face; l.impact = l.focus = l.shift = l.dark = 0; l.seed = Math.floor(this.time * 12); this.star.mesh.visible = this.shield.mesh.visible = this.trail.mesh.visible = this.claw.mesh.visible = this.chips.group.visible = this.dust.group.visible = this.wave.mesh.visible = false; this.outside(true); this.inside = false; this.stand = null; if (this.hall) this.hall.group.visible = false; this.paint(NIGHT, 1); this.dust.tint('#3a3350', '#8d84b4'); this.wave.mesh.position.y = .012; this.sky.material.uniforms['dim']!.value = this.sky.material.uniforms['rush']!.value = 0
     this.mood('sky'); this.level0 = 0; f.burn.value = 0; this.hero.feel('focus'); this.hero.group.visible = true; this.hero.headless = false; if (this.foe) this.foe.group.visible = true; this.fire.power = .5; if (this.dread) this.dread.power = .7
   }
   private light_: Mood = MOODS.sky

@@ -44,4 +44,5 @@
 .fallen{position:fixed;inset:0;max-width:none;padding:0;display:block}.fallen .fills{position:absolute;inset:0}.fallen .under-it{position:absolute;inset:auto 0 0;display:grid;gap:12px;padding:60px 20px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#05040de6 40%);text-align:center;justify-items:center}.fallen .under-it>*{max-width:480px;margin:0}
 .won .gain{font:700 44px/.9 var(--head);margin:0 0 4px;color:var(--gold)}.won .fire{display:grid;justify-items:center;font-size:20px}.won p{margin:0}
 @media(min-width:768px){.arena{margin-inline:0;border-radius:18px;height:min(56svh,480px)}}
+@media(max-width:767px) and (max-height:820px){.arena{height:36svh}}
 @media(max-height:700px){.arena{height:36svh}.session .arena .big-num{font-size:60px}}
