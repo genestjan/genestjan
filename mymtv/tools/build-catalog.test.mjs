@@ -147,7 +147,7 @@ test('refuses a small catalogue with exit 1 and writes nothing', () => {
     const out = join(dir, 'catalog.gz');
     assert.throws(
       () => execFileSync(process.execPath, [script, '--out', out, '--from', dir], { stdio: 'pipe' }),
-      (e) => e.status === 1 && /only 11 videos/.test(e.stderr),
+      (e) => e.status === 1 && /only \d+ videos/.test(e.stderr),
     );
     assert.ok(!existsSync(out));
   } finally {
@@ -201,4 +201,23 @@ test('saved data: nothing lost, order kept', { skip: !existsSync(saved) && 'no s
   }
   const gz = gzipSync(out.text, { level: 9 });
   assert.equal(gunzipSync(gz).toString('utf8'), out.text);
+});
+
+test('our additions come after the source and hide sound-only uploads', () => {
+  const extra = {
+    sections: [['videoke', 'Videoke']],
+    channels: [{ key: 'mine', section: 'videoke', name: 'Mine', icon: '🎤', blurb: 'x', ids: [id(20), id(1), id(21), id(99)] }],
+    videos: [[id(20), 'New', 'Song', '2024'], [id(21), 'Still', 'Picture', '2001'], [id(1), 'Repeat', 'Repeat', '1999']],
+    years: { [id(2)]: '1990' },
+    sound: [id(21)],
+  };
+  const before = parse(build(fixture(), 'T').text);
+  const after = parse(build(fixture(), 'T', extra).text);
+  assert.deepEqual([...after.C.keys()].slice(0, before.C.size), [...before.C.keys()]);
+  assert.deepEqual(after.C.get('mine'), [id(20), id(1), id(21)]);
+  assert.equal(after.videos.filter((v) => v[1] === id(1)).length, 1);
+  assert.deepEqual(after.Y.get('2024'), [id(20)]);
+  assert.deepEqual(after.Y.get('1990'), [id(2)]);
+  assert.equal(after.Y.has('2001'), false);
+  assert.deepEqual(after.D.get('sound'), [id(21)]);
 });

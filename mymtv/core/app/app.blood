@@ -394,6 +394,7 @@ fn Session.list_of(s: Session, kind: str) -> Vec<u32> {
             // Commercials have their own channel; they do not belong in the shuffle.
             let ads: Set<u32> = Set.new()
             for i in c.channel_list("commercials") { ads.insert(i) }
+            for i in c.day_list("sound") { ads.insert(i) }
             c.all_list().filter { i => !ads.contains(i) }
         }
         "today" => c.day_list(s.today),
@@ -938,6 +939,20 @@ fn Session.sections(s: Session) -> Vec<(str, str)> {
     out
 }
 
+/// The order on the Channels page: the browse lists come right after the decades. The dial keeps the
+/// source's order, so a channel never changes its number.
+fn browse_order(all: Vec<(str, str)>) -> Vec<(str, str)> {
+    let front: Vec<str> = ["decades", "videoke", "charts", "opm", "genres", "moods", "bestof"]
+    let out: Vec<(str, str)> = []
+    for key in front { for x in all { if x.0 == key { out.push((x.0.clone(), x.1.clone())) } } }
+    for x in all {
+        let placed = false
+        for key in front { if x.0 == key { placed = true } }
+        if !placed { out.push((x.0.clone(), x.1.clone())) }
+    }
+    out
+}
+
 /// Channels in dial order, so the 90s are CH 03.
 fn Session.read_channels(s: Session) -> Vec<Chan> {
     let out: Vec<Chan> = []
@@ -1000,7 +1015,7 @@ fn Session.draw_channels(mut s: Session) {
     }
     let sections: Vec<(str, str)> = []
     let groups: Vec<mmviews.CardGroup> = []
-    for (key, title) in s.sections() {
+    for (key, title) in browse_order(s.sections()) {
         let cards: Vec<mmviews.Card> = []
         for ch in s.chans { if ch.section == key { cards.push(s.card(ch)) } }
         if cards.len() == 0 { continue }
@@ -1177,7 +1192,12 @@ fn Session.on_search(mut s: Session, q: str) {
         s.html("results", "")
         return
     }
-    if s.cat is .Some(c) { s.browse = c.search(t, 300) }
+    if s.cat is .Some(c) {
+        // Still pictures with sound stay in the playlist they were picked for.
+        let hidden: Set<u32> = Set.new()
+        for i in c.day_list("sound") { hidden.insert(i) }
+        s.browse = c.search(t, 300).filter { i => !hidden.contains(i) }
+    }
     s.open_kind = "search"
     s.shown = PAGE
     s.draw_browse()

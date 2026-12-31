@@ -408,6 +408,12 @@ body.is-guide #side { overflow-x: hidden; overflow-y: auto; }
 .ctrl-end { grid-column: 3; justify-self: end; display: -webkit-flex; display: flex; }
 .ctrl-end .btn { margin-left: 8px; }
 
+.sync-hint, .sync-use, .sync-line { width: 100%; margin: 0 0 6px; }
+.sync-use { margin-top: 8px; color: var(--dim); }
+.sync-line { padding: 8px 12px; border-radius: 10px; background: var(--yellow); color: #14140a; font-weight: 800; }
+.sync-label { -webkit-align-self: center; align-self: center; margin: 0 10px 8px 0; }
+.btn-undo.is-off { opacity: .4; }
+
 /* ---------- cassette screen (audio, and driving) ---------- */
 body.is-audio #cover, body.is-driving #cover { display: block; position: fixed; z-index: 6; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden;
   background: var(--bg) linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px) 0 0 / 100% 64px; }
@@ -482,6 +488,9 @@ body.lf-script .wf, .lf-script .wf { left: -.3em; right: -.3em; top: -.4em; bott
 body.lf-script .wi, .lf-script .wi { padding: .4em .3em; }
 body.is-paused #lyrics .w, body.is-paused #lyrics .wf, body.is-paused #lyrics .wi, body.is-paused #lyrics .cd i,
 body.is-buffering #lyrics .w, body.is-buffering #lyrics .wf, body.is-buffering #lyrics .wi, body.is-buffering #lyrics .cd i { animation-play-state: paused; }
+/* after a seek the words wait for the player; a line drawn again stays where it is */
+body.is-seeking #lyrics .w, body.is-seeking #lyrics .wf, body.is-seeking #lyrics .wi, body.is-seeking #lyrics .cd i { animation-play-state: paused; }
+body.is-resync #lyrics .kl-now, body.is-resync #lyrics .kl-next, body.is-resync #lyrics .kl-next2, body.is-resync #lyrics .lp-line { animation: none; }
 @keyframes kfill { from { transform: translateX(-100%); } to { transform: translateX(0); } }
 @keyframes kunfill { from { transform: translateX(100%); } to { transform: translateX(0); } }
 @keyframes klift { 0% { transform: none; } 12%, 88% { transform: translateY(-.09em); } 100% { transform: none; } }
@@ -539,7 +548,7 @@ body.is-sheet #sheet { display: block; position: fixed; z-index: 9; overflow-x: 
 body.is-offline::after { content: "No internet"; position: fixed; z-index: 19; top: 4px; left: 50%; margin-left: -80px; width: 160px; text-align: center; background: var(--yellow); color: #14140a; font-weight: 700; border-radius: 999px; pointer-events: none; }
 
 /* ============ wide windows: full picture with overlays, sidebar beside pages ============ */
-@media (orientation: landscape) and (min-width: 700px) {
+@media (orientation: landscape) and (min-width: 560px) {
   body.is-tv.is-controls #osd { display: block; }
   body.is-tv #lyrics { --base: 30px; padding: 0 4% 7vh; }
   body.is-tv.lyrics-over.is-controls #lyrics { padding: 0 calc(1% + var(--sar)) calc(var(--bh) + 8px) calc(32% + var(--sal)); }
@@ -582,8 +591,16 @@ body.is-offline::after { content: "No internet"; position: fixed; z-index: 19; t
   body.is-audio:not(.is-driving) #lyrics { display: none; }
 }
 
+/* ---------- the thin progress line while the controls are hidden; a touch on the picture brings them up ---------- */
+@media (orientation: landscape) and (min-width: 560px) {
+  body.is-tv:not(.is-controls):not(.is-sheet):not(.is-driving):not(.is-pip):not(.is-blocked) #stage::after {
+    content: ""; position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 4px; pointer-events: none;
+    background: linear-gradient(90deg, var(--pink), var(--cyan)) left center / calc(var(--p, 0) * 100%) 100% no-repeat, rgba(255,255,255,.28);
+  }
+}
+
 /* ---------- short wide screens (phone on its side) ---------- */
-@media (orientation: landscape) and (min-width: 700px) and (max-height: 500px) {
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) {
   body { --phb: 52px; --mwb: 260px; --nwb: 108px; }
   .nav-in { padding: 2px 4px; }
   .logo-nav { display: none; }
@@ -622,8 +639,18 @@ body.is-offline::after { content: "No internet"; position: fixed; z-index: 19; t
   .detail-btns .btn-main .ic + .lb { margin: 0; }
 }
 
+/* the smallest phones on their side: narrower columns, so the page keeps some room */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 699px) {
+  body { --mwb: 216px; --nwb: 104px; }
+  /* four round buttons fit this column; "shuffle everything" is on the Channels page */
+  .side-in .rounds [data-act="shuffleall"] { display: none; }
+  .side-in .switch .btn { padding-left: 10px; padding-right: 10px; }
+  .ctrl-mid .btn { margin: 0 1px; }
+  .ctrl-end .btn { margin-left: 4px; }
+}
+
 /* the bottom sheet of the crate sits inside the page */
-@media (orientation: landscape) and (min-width: 700px) {
+@media (orientation: landscape) and (min-width: 560px) {
   .detail-btns .btn-plist .lb { display: none; }
   .detail-btns .btn-plist { -webkit-flex: none; flex: none; }
   .detail { left: calc(var(--nw) + 10px); right: calc(var(--mw) + 10px); bottom: 8px; }
@@ -702,7 +729,7 @@ body.is-offline::after { content: "No internet"; position: fixed; z-index: 19; t
 }
 
 /* ============ narrow or upright windows: phones, tablets, split screen ============ */
-@media (orientation: portrait), (max-width: 699px) {
+@media (orientation: portrait), (max-width: 559px) {
   body { --pic: calc((100vw - 24px) * .5625); }
   body.is-tv { --sx: 12px; --sy: var(--ph); --sw: calc(100vw - 24px); --sh: var(--pic); }
   body.is-tv #stage { border: 2px solid var(--cyan); border-radius: 16px; box-shadow: 0 0 16px rgba(0,229,255,.4); }
@@ -824,7 +851,7 @@ body.is-sheet #sheet { padding-bottom: calc(30px + var(--sab)); }
 #toast { top: calc(14px + var(--sat)); }
 body.is-offline::after { top: calc(4px + var(--sat)); }
 .detail { margin-bottom: 0; }
-@media (orientation: landscape) and (min-width: 700px) {
+@media (orientation: landscape) and (min-width: 560px) {
   body.is-guide #nav { padding-left: var(--sal); padding-bottom: var(--sab); }
   body.is-guide #side { padding-right: var(--sar); padding-bottom: var(--sab); }
   body.is-guide #guide { padding-top: calc(14px + var(--sat)); }
@@ -837,7 +864,7 @@ body.is-offline::after { top: calc(4px + var(--sat)); }
   .ch-down { left: var(--sal); } .ch-up { right: var(--sar); }
   .cover-btns { padding-bottom: var(--sab); }
 }
-@media (orientation: portrait), (max-width: 699px) {
+@media (orientation: portrait), (max-width: 559px) {
   body.is-tv #side { padding-left: var(--sal); padding-right: var(--sar); }
 }
 
@@ -847,17 +874,17 @@ body.is-blocked #lyrics, body.is-blocked .titlecard { display: none !important; 
 
 /* ---------- a panel over the cassette screen: the player stays clear, the words step aside ---------- */
 body.is-sheet.is-audio #lyrics, body.is-sheet.is-driving #lyrics { display: none !important; }
-@media (orientation: landscape) and (min-width: 700px) {
+@media (orientation: landscape) and (min-width: 560px) {
   body.is-sheet.is-audio, body.is-sheet.is-driving { --cx: 30vw; }
   body.is-sheet .eq, body.is-sheet .ch-up { display: none; }
   body.is-sheet .ctext { right: calc(40vw + 8px); }
   body.is-sheet .chead { right: 40vw; }
   body.is-sheet .cover-btns { right: 40vw; }
 }
-@media (orientation: landscape) and (min-width: 700px) and (max-height: 500px) {
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) {
   body.is-sheet .ctext { display: none; }
 }
-@media (orientation: portrait), (max-width: 699px) {
+@media (orientation: portrait), (max-width: 559px) {
   body.is-tv.is-audio.is-sheet #sheet { top: calc(var(--ph) + 20px + 52vw); }
   .chead .clock { font-size: 1.25em; }
   .chead { padding-left: 10px; padding-right: 10px; }
@@ -868,19 +895,19 @@ body.is-sheet.is-audio #lyrics, body.is-sheet.is-driving #lyrics { display: none
 }
 
 /* ---------- the narrow column beside a page has room for five round buttons ---------- */
-@media (orientation: landscape) and (min-width: 700px) {
+@media (orientation: landscape) and (min-width: 560px) {
   .side-in .rounds { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
   .side-in .rounds .btn-back { display: none; }
   .side-in .switch { margin-right: 6px; }
   .crate .chips { -webkit-flex-wrap: wrap; flex-wrap: wrap; overflow: visible; }
   .crate .chips .chip { margin-bottom: 8px; }
 }
-@media (orientation: landscape) and (min-width: 700px) and (max-width: 999px), (orientation: landscape) and (min-width: 700px) and (max-height: 599px) {
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 999px), (orientation: landscape) and (min-width: 560px) and (max-height: 599px) {
   .side-in .rounds .btn { margin: 0 1px; }
 }
 
 /* ---------- upright windows: messages sit low, the headline is smaller, the cassette wraps the window ---------- */
-@media (orientation: portrait), (max-width: 699px) {
+@media (orientation: portrait), (max-width: 559px) {
   #toast { top: auto; bottom: calc(var(--nh) + 12px); }
   body.is-audio #toast, body.is-driving #toast { bottom: calc(190px + var(--sab)); }
   .boot-head { font-size: 1.4em; }

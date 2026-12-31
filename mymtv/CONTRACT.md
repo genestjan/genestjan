@@ -47,6 +47,8 @@ R <key> <title> <curator> <ranges>                            fan curator playli
 `ranges` = space-separated video indexes, runs of consecutive indexes written `a-b` (inclusive), in play order.
 `icon` is one emoji or empty (never markup). `blurb` is at most 160 characters.
 Record order in the file: header, S, V, C, Y, D, R.
+`D sound <ranges>` is not a day: it lists still-picture uploads. They play only in the channel that holds them, never in search, shuffle or a year.
+`tools/playlists/extra.json.gz` adds our own sections, channels, videos and years; they come after the source's own, so channel numbers never move.
 
 ## Wasm exports
 

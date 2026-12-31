@@ -106,8 +106,12 @@ export function toRanges(indexes) {
   return out.join(' ');
 }
 
-// `sources` holds the parsed JSON files plus `config` from readConfig().
-export function build(sources, builtISO) {
+// Our own additions (tools/playlists/extra.json.gz): new videos, the browse categories, song years
+// and the owner's playlist. Names and years come from Wikidata, MusicBrainz and the owner.
+export const EXTRA = new URL('./playlists/extra.json.gz', import.meta.url);
+
+// `sources` holds the parsed JSON files plus `config` from readConfig(); `extra` is optional.
+export function build(sources, builtISO, extra = {}) {
   const { playlists, search, thisDay, timeMachine, rotation, founders, config } = sources;
   const info = config.info ?? {};
   const commercials = validIds([
@@ -224,8 +228,34 @@ export function build(sources, builtISO) {
   const known = listsOf(years.filter((y) => /^\d{4}$/.test(y.key)), (y) => Number(y.key));
   const decades = listsOf(channels.filter((c) => DECADES[c.key]), (c) => DECADES[c.key]);
 
+  const own = new Map((extra.videos ?? []).filter((v) => ID.test(v[0]) && !index.has(v[0])).map((v) => [v[0], v]));
+  own.forEach((_, id) => add(id));
+  const listed = (ids) => validIds(ids).filter((id) => index.has(id)); // a video may have left the source
+  for (const [key, name] of extra.sections ?? []) sections.push({ key: clean(key), name: clean(name), channels: [] });
+  for (const c of extra.channels ?? []) {
+    const ids = listed(c.ids);
+    if (!ids.length) continue;
+    if (seen.has(c.key)) throw new Error(`two channels called ${c.key}`);
+    seen.add(c.key);
+    channels.push({ key: clean(c.key), section: clean(c.section), name: clean(c.name), icon: icon(c.icon), blurb: blurb(c.blurb), ids });
+  }
+  const sound = listed(extra.sound);
+  const hidden = new Set(sound);
+  const exact = new Map(Object.entries(extra.years ?? {}).filter(([id]) => index.has(id)));
+  for (const [id, , , y] of own.values()) if (!hidden.has(id)) exact.set(id, y);
+  const byYear = new Map(years.map((y) => [y.key, y]));
+  const dated = new Set(years.filter((y) => /^\d{4}$/.test(y.key)).flatMap((y) => y.ids));
+  for (const [id, y] of exact) {
+    if (!/^(19[5-9]\d|20\d\d)$/.test(y) || dated.has(id)) continue;
+    if (!byYear.has(y)) byYear.set(y, { key: y, ids: [] });
+    byYear.get(y).ids.push(id);
+  }
+  const allYears = [...byYear.values()].sort((a, b) => a.key.localeCompare(b.key));
+  if (sound.length) days.push({ key: 'sound', ids: sound });
+
   const untitled = [];
   const videos = [...index.keys()].map((id) => {
+    if (own.has(id)) return `V\t${own.get(id).map(clean).join('\t')}`;
     const row = found.get(id);
     let artist = clean(row?.a);
     let song = clean(row?.s);
@@ -238,7 +268,7 @@ export function build(sources, builtISO) {
     if (!artist && fallback.get(id)?.[0]) [artist, song] = fallback.get(id);
     if (!artist && !song) song = fallback.get(id)?.[1] ?? '';
     if (!artist && !song) untitled.push(id);
-    return `V\t${id}\t${artist}\t${song}\t${songYear(row?.y, known(id), decades(id))}`;
+    return `V\t${id}\t${artist}\t${song}\t${known(id).length ? songYear(row?.y, known(id), []) : exact.get(id) || songYear(row?.y, [], decades(id))}`;
   });
 
   const ranges = (ids) => toRanges(ids.map((id) => index.get(id)));
@@ -247,7 +277,7 @@ export function build(sources, builtISO) {
     ...sections.map((s) => `S\t${clean(s.key)}\t${s.name}`),
     ...videos,
     ...channels.map((c) => `C\t${c.key}\t${c.section}\t${c.name}\t${c.icon}\t${c.blurb}\t${ranges(c.ids)}`),
-    ...years.map((y) => `Y\t${y.key}\t${ranges(y.ids)}`),
+    ...allYears.map((y) => `Y\t${y.key}\t${ranges(y.ids)}`),
     ...days.map((d) => `D\t${d.key}\t${ranges(d.ids)}`),
     ...curators.map((r) => `R\t${r.key}\t${r.title}\t${r.curator}\t${ranges(r.ids)}`),
   ];
@@ -320,7 +350,8 @@ async function main(argv) {
   if (!options.out) throw new Error('--out is required');
   const previous = options.previous ? headerCount(readFileSync(options.previous)) : undefined;
   const builtISO = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-  const result = build(await loadSources(options.from), builtISO);
+  const extra = JSON.parse(gunzipSync(readFileSync(EXTRA)).toString('utf8'));
+  const result = build(await loadSources(options.from), builtISO, extra);
   check(result, previous);
   const raw = Buffer.from(result.text, 'utf8');
   const gz = gzipSync(raw, { level: 9 });
