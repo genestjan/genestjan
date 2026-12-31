@@ -477,6 +477,8 @@ fn Session.on_act(mut s: Session, act: str, arg: str) {
         "findone" => s.find_by_hand(arg),
         "dropmissing" => s.drop_want(arg),
         "swap" => { let id = s.adding.clone(); s.swap(id) }
+        "goto-support" => s.cmd("goto", "https://genestjanramirez.com/mymtv/support.html"),
+        "goto-credits" => s.cmd("goto", "https://genestjanramirez.com/mymtv/watch/licences.txt"),
         "goto-guide" => s.cmd("goto", "https://genestjanramirez.com/mymtv/add-playlist.html"),
         "skipmissing" => {
             s.skip = arg != "0"

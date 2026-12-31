@@ -337,8 +337,11 @@ body.is-keys .qbox:focus-within { outline: 4px solid #fff; }
 .choices .btn { margin: 0 8px 8px 0; }
 .choice.is-on { background: var(--cyan); border-color: var(--cyan); color: #04121a; }
 .stats { margin-top: 22px; }
-.credits { margin-top: 12px; max-width: 36em; color: var(--dim); }
-.links a { display: inline-block; min-height: var(--tap); line-height: var(--tap); margin-right: 26px; }
+.support { margin: 24px 0 16px; max-width: 36em; }
+.support p { margin: 6px 0 12px; }
+.support .btn { margin: 0 10px 10px 0; text-decoration: none; }
+.btn-credits { margin-bottom: 24px; }
+.support-qr { display: block; width: 260px; max-width: 100%; height: auto; border-radius: 16px; background: #fff; }
 .drives { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; }
 .btn.drive { -webkit-flex: 1 1 260px; flex: 1 1 260px; -webkit-flex-direction: column; flex-direction: column; margin: 0 8px 14px; padding: 18px; border-radius: 22px; border-width: 2px; white-space: normal; text-align: center; }
 .drive .ic { width: 52px; height: 52px; margin-bottom: 8px; }

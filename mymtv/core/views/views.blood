@@ -1126,10 +1126,6 @@ pub fn lyric_panel(p: LyricPanel) -> str {
     s
 }
 
-fn link(href: str, label: str) -> str {
-    "<a href=\"$href\" target=\"_blank\" rel=\"noopener\">$label</a>"
-}
-
 pub fn settings(v: SettingsView) -> str {
     let s: str = "<div class=\"settings\"><header class=\"crate-head\"><h2>Settings</h2></header>"
     if v.app {
@@ -1151,17 +1147,18 @@ pub fn settings(v: SettingsView) -> str {
         s.push(esc(v.built))
         s.push(".")
     }
-    s.push("</p><p class=\"credits\">Videos play from YouTube. Most of the video list: MTV Rewind (wantmymtv.org), MIT licence. Support them at buymeacoffee.com/flexasaurusrex. Lyrics: LRCLIB. Automatic lyrics timing: SponsorBlock (sponsor.ajay.app), data licensed CC BY-NC-SA 4.0. MyMTV is a personal, independent app and is not affiliated with MTV, Paramount or YouTube.</p>")
-    if !v.app {
-        s.push("<p class=\"links\">")
-        s.push(link("https://wantmymtv.org", "MTV Rewind"))
-        s.push(link("https://buymeacoffee.com/flexasaurusrex", "Support MTV Rewind"))
-        s.push(link("https://lrclib.net", "LRCLIB"))
-        s.push(link("https://sponsor.ajay.app", "SponsorBlock"))
-        s.push(link("https://creativecommons.org/licenses/by-nc-sa/4.0/", "CC BY-NC-SA 4.0"))
-        s.push(link("licences.txt", "Licences"))
-        s.push("</p>")
+    s.push("</p><section class=\"support\"><h3>Buy me a can of Coke</h3><p>Do you like MyMTV? You can support me with any amount. Scan this with your bank or e-wallet app: MariBank, GCash, Maya and others with InstaPay.</p>")
+    s.push("<img class=\"support-qr\" src=\"support-qr.png\" width=\"260\" height=\"260\" alt=\"InstaPay QR code to support the maker of MyMTV\">")
+    s.push("<p>On this same phone? Save the picture, then choose it in your bank app.</p>")
+    if v.app {
+        s.push(button("btn-main", "goto-support", "", "", "Save the QR code", "Save the QR code"))
+    } else {
+        s.push("<a class=\"btn btn-main\" href=\"support-qr.png\" download=\"MyMTV-support-QR.png\"><span class=\"lb\">Save the QR code</span></a>")
     }
+    s.push(button("btn-steps", "goto-support", "", "", "Show me how", "Show me how to send it, step by step"))
+    s.push("</section>")
+    // The licences of the video list and the timing data ask for this to be in reach.
+    s.push(button("btn-credits", "goto-credits", "", "", "Credits and licences", "Credits and licences"))
     s.push("</div>")
     s
 }

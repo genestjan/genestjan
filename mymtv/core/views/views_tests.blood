@@ -90,15 +90,15 @@ test "the cassette screen shows the drive pill only while driving" {
     assert(cover(sample_now("a", false)).contains("data-act=\"audio\" data-arg=\"0\""))
 }
 
-test "settings holds the lyric panel and only the web links out" {
+test "settings holds the lyric panel, the support code and the credits button" {
     let web = settings(settings_view(false))
-    assert(web.contains("target=\"_blank\" rel=\"noopener\""))
+    assert(web.contains("src=\"support-qr.png\"") && web.contains("data-act=\"goto-credits\"") && web.contains("download=\"MyMTV-support-QR.png\""))
     assert(!web.contains("data-act=\"driving\""))
     assert(web.contains("--ly-size:1.25"))
     assert(web.split("Skip unavailable videos").len() == 2)
     assert(web.contains("lf-vhs le-box lx-line lt-neon"))
     let app = settings(settings_view(true))
-    assert(!app.contains("<a "))
+    assert(app.contains("support-qr.png") && !app.contains("<a "))
     assert(app.contains("data-arg=\"sound\" aria-pressed=\"true\""))
     assert(!drive_question().contains("aria-pressed"))
 }

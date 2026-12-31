@@ -133,3 +133,4 @@ main li { margin-bottom: 4px; }
 main > section.part { margin-top: 0; }
 main a { overflow-wrap: anywhere; }
 .steps code.big { white-space: normal; overflow-wrap: anywhere; }
+.qr { display: block; margin: 18px auto; width: 300px; max-width: 86%; height: auto; border-radius: 16px; background: #fff; }

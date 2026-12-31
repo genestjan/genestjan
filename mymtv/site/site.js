@@ -65,6 +65,15 @@
     android.parentNode.insertBefore(ios, android);
   }
 
+  // A Windows computer gets the Windows button first.
+  if (document.getElementById('get-windows') && /Windows NT/.test(navigator.userAgent)) {
+    var win = document.getElementById('get-windows');
+    var apk = document.getElementById('get-android');
+    win.classList.add('btn-main');
+    apk.classList.remove('btn-main');
+    apk.parentNode.insertBefore(win, apk);
+  }
+
   // Hide a screenshot frame if its picture is not there.
   Array.prototype.forEach.call(document.querySelectorAll('.shot img'), function (img) {
     function hide() { img.parentNode.hidden = true; }

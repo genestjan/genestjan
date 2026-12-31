@@ -8,11 +8,11 @@
 // it, and so must whatever publishes the site after it has made catalog.gz).
 'use strict';
 
-var VERSION = '56e4808babfa';
+var VERSION = '29c64d2f0946';
 var CACHE = 'mymtv-app-' + VERSION;
 var ASSETS = [
   'index.html', 'app.js', 'import.js', 'style.css', 'import.css', 'mymtv.wasm', 'catalog.gz', 'manifest.webmanifest',
-  'logo.webp', 'logo-small.webp', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'licences.txt',
+  'logo.webp', 'logo-small.webp', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'licences.txt', 'support-qr.png',
   // Every web/fonts/*.woff2 (the tests compare this list with the folder).
   'fonts/atkinson-hyperlegible-400-latin-ext.woff2',
   'fonts/atkinson-hyperlegible-400-latin.woff2',
