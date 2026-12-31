@@ -242,6 +242,7 @@ fn lyrics_note(state: str) -> str {
     match state {
         "loading" => "Looking for lyrics",
         "none" => "No lyrics for this one",
+        "unreached" => "Lyrics could not be reached",
         "plain" => "Lyrics without timing",
         _ => "",
     }.clone()
@@ -475,6 +476,7 @@ fn tape(mut s: str, r: Row, selected: bool) {
     s.push("<li class=\"tape t$k")
     if selected { s.push(" is-sel") }
     if r.broken { s.push(" is-broken") }
+    if r.now { s.push(" is-now") }
     s.push("\"><button type=\"button\" class=\"tape-main\" data-act=\"pick\" data-arg=\"$i\" aria-label=\"")
     s.push(esc(joined(r.title, joined(r.artist, r.year))))
     s.push("\"><span class=\"tape-top\"><span class=\"tape-label\">")
@@ -482,7 +484,7 @@ fn tape(mut s: str, r: Row, selected: bool) {
     s.push("</span></span>")
     s.push(pic(r.id, "tape-pic"))
     s.push(tag("span", "rt", r.title))
-    let under: str = if r.broken { "Unavailable" } else if r.now { "On air" } else { r.artist.clone() }
+    let under: str = if r.broken { "Unavailable" } else { r.artist.clone() }
     s.push(tag("span", "ra", under))
     s.push("</button><button type=\"button\" class=\"tape-heart")
     if r.fav { s.push(" is-fav") }
@@ -753,17 +755,16 @@ pub fn side(n: Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>) -> str {
     s.push(seek_row())
     s.push("<div class=\"rounds\">")
     s.push(button("btn-round", "shuffleall", "", "shuffle", "", "Shuffle every video"))
-    s.push(button("btn-round", "seekby", "-15000", "back15", "", "Back 15 seconds"))
+    s.push(button("btn-round btn-back", "seekby", "-15000", "back15", "", "Back 15 seconds"))
+    s.push(button("btn-round", "prev", "", "prev", "", "Previous video"))
     s.push(play_button(n.playing, "btn-round btn-white btn-play"))
     s.push(button("btn-round", "next", "", "next", "", "Next video"))
     s.push(fav_button(n.fav, "btn-round"))
-    s.push(button("btn-round add-row", "plist", "", "plist", "", "Add to playlist"))
     s.push("</div><div class=\"modes\"><div class=\"switch\">")
     choice(mut s, "audio", "0", "Video", !n.audio)
     choice(mut s, "audio", "1", "Audio", n.audio)
     s.push("</div>")
     s.push(button("btn-text", "sheet", "1", "lyrics", "Lyrics", "Lyrics settings"))
-    // The narrow "now playing" column has no room for a sixth round button: CSS shows this one there.
     s.push(button("btn-round add-mode", "plist", "", "plist", "", "Add to playlist"))
     s.push("</div>")
     if chips.len() > 0 {
@@ -911,14 +912,12 @@ pub fn lyrics_after(prev: str, now: KLine, next: str, next2: str, count_in_ms: i
     karaoke(prev, now, next, next2, count_in_ms)
 }
 
-pub fn lyrics_plain(lines: Vec<str>) -> str {
-    let s: str = "<div class=\"lp\" tabindex=\"0\" aria-label=\"Lyrics\">"
-    for line in lines {
-        if line.trim().is_empty() {
-            s.push("<p class=\"lp-gap\"></p>")
-        } else {
-            s.push(tag("p", "lp-line", line))
-        }
+/// A few lines of lyrics without times. `mid` is the one small windows keep.
+pub fn lyrics_plain(lines: Vec<str>, mid: u64) -> str {
+    let s: str = "<div class=\"lp\">"
+    for i in 0..lines.len() {
+        let cls: str = if i == mid { "lp-line lp-mid" } else { "lp-line" }
+        s.push(tag("p", cls, lines[i]))
     }
     s.push("</div>")
     s

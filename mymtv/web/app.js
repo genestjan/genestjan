@@ -165,6 +165,20 @@
     if (isText && from !== null) next.setSelectionRange(from, to);
   }
 
+  // Long lines in a big font: shrink them until the box holds them, never cut them off.
+  function fitLyrics() {
+    var box = byId('lyrics'), words = box.firstElementChild, fit = 1;
+    if (!words) return;
+    box.style.removeProperty('--fit');
+    for (var i = 0; i < 4; i++) {
+      var css = getComputedStyle(box);
+      var room = box.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+      if (!(room > 0) || words.offsetHeight <= room) return;
+      fit = Math.max(0.4, fit * Math.max(0.6, Math.sqrt(room / words.offsetHeight) * 0.98));
+      box.style.setProperty('--fit', String(fit));
+    }
+  }
+
   function scrollRegion(el, where) {
     if (where === 'top') { el.scrollTop = 0; el.scrollLeft = 0; return; }
     var child = where.indexOf('into:') === 0 && doc.getElementById(where.slice(5));
@@ -249,7 +263,7 @@
     if (held && el.contains(held)) { waiting[id] = html; return; }
     delete waiting[id];
     setHtml(el, html);
-    if (id === 'lyrics') return;
+    if (id === 'lyrics') { fitLyrics(); return; }
     if (id === 'toast') {
       // A timer, not only CSS: with reduced motion there is no animation to hide it.
       clearTimeout(toastTimer);
@@ -275,6 +289,9 @@
   }
 
   doc.addEventListener('pointerdown', function (e) { if (isSeekBar(e.target)) held = e.target; });
+  // The focus ring is for a remote or a keyboard. Old Chromium also draws it after a tap.
+  doc.addEventListener('keydown', function (e) { if (e.keyCode !== 229) doc.body.classList.add('is-keys'); }, true);
+  doc.addEventListener('pointerdown', function () { doc.body.classList.remove('is-keys'); }, true);
   ['pointerup', 'touchend', 'touchcancel'].forEach(function (name) { doc.addEventListener(name, release); });
   // A touch that turns into a drag "cancels" the pointer while the finger is still down.
   doc.addEventListener('pointercancel', function (e) { if (e.pointerType !== 'touch') release(); });
@@ -301,8 +318,8 @@
     progress: function (at, now, length) { place = { at: at, now: now, length: length }; paintProgress(doc); },
     text: function (id, text) { byId(id).textContent = text; },
     captions: function (on) { noCaptions = on === '0'; dropCaptions(); },
-    cls: function (id, name, on) { byId(id).classList.toggle(name, on === '1'); },
-    var: function (name, value) { if (name.indexOf('--') === 0) doc.documentElement.style.setProperty(name, value); },
+    cls: function (id, name, on) { byId(id).classList.toggle(name, on === '1'); if (/^(is-controls|is-tv|is-sheet|is-audio|lyrics-|l[fe]-)/.test(name)) fitLyrics(); },
+    var: function (name, value) { if (name.indexOf('--') === 0) { doc.documentElement.style.setProperty(name, value); fitLyrics(); } },
     scroll: function (id, where) { scrollRegion(byId(id), where); },
     load: function (id, start) { loadVideo(id, parseFloat(start) || 0); },
     play: function () { playPause(true); },
@@ -565,6 +582,7 @@
     });
   }
 
+  window.addEventListener('resize', fitLyrics);
   window.addEventListener('online', function () { send('online\t1'); });
   window.addEventListener('offline', function () { send('online\t0'); });
   // Playback is never stopped when hidden; only the wake lock needs asking for again.
@@ -653,7 +671,7 @@
     }
     // Up and down leave the search box; left and right move its cursor.
     if (typing && key !== 'escape' && !(panel && (key === 'arrowup' || key === 'arrowdown'))) return;
-    if (arrow && panel) { e.preventDefault(); moveFocus(panel, key); return; }
+    if (panel && (arrow || !panel.contains(t))) { e.preventDefault(); moveFocus(panel, key); return; }
     // Nothing open: up, down or OK bring up the controls.
     if (key === 'arrowup' || key === 'arrowdown' || (key === 'enter' && !panel && (t === doc.body || !shown(t)))) {
       e.preventDefault();

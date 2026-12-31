@@ -93,6 +93,8 @@ pub struct Session {
     lyr_next: u64 = 0
     lyr_body: str = ""
     lyr_key: i64 = NO_KEY
+    /// The lyrics site did not answer for this song.
+    lyr_unreached: bool = false
     lyr_drawn: i64 = -1
 }
 
@@ -667,6 +669,11 @@ fn Session.on_pip(mut s: Session, small: bool) {
 fn Session.on_online(mut s: Session, online: bool) {
     s.cls("is-offline", !online)
     if !online { s.toast("No internet"); return }
+    if s.lyr_state == "unreached" {
+        let .Some(v) = s.current() else { return }
+        s.start_lyrics(v)
+        s.draw_now()
+    }
     if s.on && s.stopped { s.toggle() }
 }
 
@@ -1257,13 +1264,15 @@ fn Session.drop_lyrics(mut s: Session) {
 fn Session.start_lyrics(mut s: Session, v: mmcatalog.Video) {
     if !mmlyrics.worth_trying(v.artist, v.song) { return }
     s.lyr_urls = mmlyrics.queries(v.artist, v.song)
+    s.lyr_next = 0
+    s.lyr_unreached = false
     s.lyr_state = "loading"
     s.ask_lyrics()
 }
 
 fn Session.ask_lyrics(mut s: Session) {
     if s.lyr_next >= s.lyr_urls.len() {
-        s.lyr_state = "none"
+        s.lyr_state = if s.lyr_unreached { "unreached" } else { "none" }
         s.draw_now()
         return
     }
@@ -1275,7 +1284,12 @@ fn Session.ask_lyrics(mut s: Session) {
 
 fn Session.on_fetched(mut s: Session, req: u64, status: str, body: str) {
     if req != s.lyr_req || s.lyr_state != "loading" { return }
-    if status != "200" { s.ask_lyrics(); return }
+    if status != "200" {
+        // 0: no internet or no answer. That says nothing about the song.
+        if status == "0" { s.lyr_unreached = true }
+        s.ask_lyrics()
+        return
+    }
     s.lyr_body = body.clone()
     s.try_pick()
 }
@@ -1288,11 +1302,6 @@ fn Session.try_pick(mut s: Session) {
     let got = mmlyrics.pick(body, v.artist, v.song, s.dur_ms.to_u64())
     if got is .Some(l) {
         s.lyr_state = if l.synced { "synced" } else { "plain" }
-        if !l.synced {
-            let lines: Vec<str> = []
-            for x in l.lines { lines.push(x.text.clone()) }
-            s.html("lyrics", mmviews.lyrics_plain(lines))
-        }
         s.lyr = got
         s.lyr_key = NO_KEY
         if s.mode != "off" { s.cmd("captions", "0") }
@@ -1326,7 +1335,15 @@ fn Session.draw_lyrics(mut s: Session) {
     let line: i64 = -1
     let h = ""
     if s.lyr is .Some(l) {
-        if !l.synced { return }
+        if !l.synced {
+            let lines: Vec<str> = []
+            for x in l.lines { if x.text.trim().len() > 0 { lines.push(x.text.clone()) } }
+            let at = plain_at(lines.len(), t, s.dur_ms)
+            if at == s.lyr_key { return }
+            s.lyr_key = at
+            s.html("lyrics", plain_window(lines, at.to_u64()))
+            return
+        }
         let p = phase(l, t)
         if p.key == s.lyr_key { return }
         key = p.key
@@ -1338,6 +1355,24 @@ fn Session.draw_lyrics(mut s: Session) {
     s.lyr_key = key
     s.lyr_drawn = line
     s.html("lyrics", h)
+}
+
+/// Lyrics without times move along evenly with the song: a guess, never lit up as sung.
+fn plain_at(count: u64, t: i64, dur: i64) -> i64 {
+    if count == 0 || dur <= 0 || t <= 0 { return 0 }
+    let at = t * count.to_i64() / dur
+    let last = count.to_i64() - 1
+    if at > last { last } else { at }
+}
+
+/// Three lines, so that the picture stays visible.
+fn plain_window(lines: Vec<str>, at: u64) -> str {
+    let n = lines.len()
+    let from: u64 = if at == 0 || n <= 3 { 0 } else if at + 2 > n { n - 3 } else { at - 1 }
+    let to: u64 = if from + 3 > n { n } else { from + 3 }
+    let few: Vec<str> = []
+    for i in from..to { few.push(lines[i].clone()) }
+    mmviews.lyrics_plain(few, at - from)
 }
 
 /// Where the song is: `line` is being sung, or is the one coming after a break.

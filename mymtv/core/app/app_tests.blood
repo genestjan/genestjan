@@ -162,7 +162,7 @@ test "a wrong answer tries the next address, then gives up" {
     let s = started(CAR, "drive=video")
     s.on_event("time\t0\t200000")
     assert said(mut s, "fetched\t${s.lyr_req}\t200\t[]").contains("fetch\t")
-    s.on_event("fetched\t${s.lyr_req}\t0\t")
+    s.on_event("fetched\t${s.lyr_req}\t200\t[]")
     assert s.lyr_state == "none"
 }
 
@@ -520,4 +520,39 @@ test "numbers no player sends do not stop the app" {
         s.on_event("time\t$n\t$n")
     }
     assert said(mut s, "act\tnext\t").contains("load\t")
+}
+
+test "lyrics without times are three lines that move along with the song" {
+    let s = started(CAR, "drive=video")
+    let assert .Some(v) = s.current()
+    let t = shown_title(v)
+    let text = "verse0\\nverse1\\n\\nverse2\\nverse3\\nverse4\\nverse5\\nverse6\\nverse7\\nverse8\\nverse9"
+    s.on_event("time\t0\t200000")
+    let got = said(mut s, "fetched\t${s.lyr_req}\t200\t[{\"id\":1,\"trackName\":\"${t.track}\",\"artistName\":\"${t.artist}\",\"duration\":200.0,\"instrumental\":false,\"plainLyrics\":\"$text\",\"syncedLyrics\":null}]")
+    assert s.lyr_state == "plain"
+    assert got.contains("verse0") && got.contains("verse2") && !got.contains("verse3")
+    // Nothing is redrawn while the lines stay the same.
+    assert !said(mut s, "time\t1000\t200000").contains("html\tlyrics")
+    let mid = said(mut s, "time\t100000\t200000")
+    assert mid.contains("verse4") && mid.contains("lp-mid\">verse5") && mid.contains("verse6") && !mid.contains("verse3") && !mid.contains("verse7")
+    let end = said(mut s, "time\t200000\t200000")
+    assert end.contains("verse7") && end.contains("lp-mid\">verse9") && !end.contains("verse6")
+}
+
+test "a song with one untimed line shows it once" {
+    assert plain_window(["only"], 0).contains("lp-mid\">only")
+    assert plain_at(0, 5, 10) == 0 && plain_at(4, 5, 0) == 0 && plain_at(4, 999, 10) == 3 && plain_at(4, -5, 10) == 0
+}
+
+test "no answer from the lyrics site is not the same as no lyrics, and it tries again" {
+    let s = started(CAR, "drive=video")
+    s.on_event("time\t0\t200000")
+    for _ in 0..6 { if s.lyr_state == "loading" { s.on_event("fetched\t${s.lyr_req}\t0\t") } }
+    assert s.lyr_state == "unreached"
+    s.on_event("online\t0")
+    assert said(mut s, "online\t1").contains("fetch\t")
+    assert s.lyr_state == "loading"
+    for _ in 0..6 { if s.lyr_state == "loading" { s.on_event("fetched\t${s.lyr_req}\t200\t[]") } }
+    assert s.lyr_state == "none"
+    assert !said(mut s, "online\t1").contains("fetch\t")
 }

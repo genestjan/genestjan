@@ -162,14 +162,8 @@ fn screens(input: str) -> str {
     kara(mut out, "kja", "かみの|つきが|まどの|そとで|ゆっくり|まわる|ラジオの|よる", "|", 1750, 0)
     kara(mut out, "khi", "काग़ज़ का चाँद छत पर धीरे धीरे घूमे", " ", 1750, 0)
     kara(mut out, "kes", "¿Dónde está la mañana? ¡Niño, qué añoranza!", " ", 1250, 0)
-    let plain: Vec<str> = []
-    for i in 0..4 {
-        plain.push("The kettle sang a tiny tune")
-        plain.push("to three teaspoons and a fork")
-        plain.push("काग़ज़ का चाँद, かみのつき, 종이 달")
-        plain.push("")
-    }
-    emit(mut out, "plain", mmviews.lyrics_plain(plain))
+    let plain: Vec<str> = ["The kettle sang a tiny tune", "to three teaspoons and a fork", "काग़ज़ का चाँद, かみのつき, 종이 달"]
+    emit(mut out, "plain", mmviews.lyrics_plain(plain, 1))
     out
 }
 
