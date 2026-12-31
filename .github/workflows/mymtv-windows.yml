@@ -46,7 +46,7 @@ jobs:
       - name: Build the installer
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=1.3.0.${{ github.run_number }}" installer.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=1.4.1.${{ github.run_number }}" installer.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-Item output\MyMTV-Setup.exe | Format-List Length
           Get-FileHash output\MyMTV-Setup.exe | Format-List Hash
@@ -81,8 +81,69 @@ jobs:
           path: mymtv/windows/output/MyMTV-Setup.exe
           retention-days: 3
 
-  publish:
+  # ARM laptops (Snapdragon) are a different kind of computer: the same installer is tried on one.
+  arm:
     needs: build
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mymtv/windows
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: mymtv/windows
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: mymtv-windows
+          path: mymtv/windows/output
+      - name: Show the old fault once
+        continue-on-error: true
+        run: |
+          Invoke-WebRequest https://genestjanramirez.com/mymtv/MyMTV-Setup.exe -OutFile old.exe
+          (Get-FileHash old.exe).Hash
+          Start-Process .\old.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait
+          $exe = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B0C2A7E4-93D5-4C1B-8E6A-5F7D21C94A60}_is1','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B0C2A7E4-93D5-4C1B-8E6A-5F7D21C94A60}_is1' -ErrorAction SilentlyContinue | Select-Object -First 1).InstallLocation + 'MyMTV.exe'
+          Start-Process $exe
+          Start-Sleep 12
+          New-Item shots -ItemType Directory -Force | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $m = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size)
+          $m.Save("$PWD\shots\old.png")
+          Stop-Process -Name MyMTV -Force -ErrorAction SilentlyContinue
+
+      - name: Install it and try it
+        run: |
+          $p = Start-Process output\MyMTV-Setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/TASKS=desktopicon','/LOG=shots-install.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content shots-install.log; throw "Installer said $($p.ExitCode)" }
+          $app = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B0C2A7E4-93D5-4C1B-8E6A-5F7D21C94A60}_is1','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B0C2A7E4-93D5-4C1B-8E6A-5F7D21C94A60}_is1' -ErrorAction SilentlyContinue | Select-Object -First 1)
+          Get-ChildItem $app.InstallLocation -Recurse | Select-Object FullName, Length | Format-Table -AutoSize
+          npm init -y | Out-Null
+          npm install --no-save --no-audit --no-fund playwright-core@1.66.1
+          # Only on this throwaway test machine: lets the test look inside the window (the variable is ignored for administrators).
+          New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' -Force | New-ItemProperty -Name 'MyMTV.exe' -Value '--remote-debugging-port=9333' -Force | Out-Null
+          node smoke.cjs "$($app.InstallLocation)MyMTV.exe"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $u = Start-Process "$($app.InstallLocation)unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
+          Start-Sleep 3
+          if (Test-Path "$($app.InstallLocation)MyMTV.exe") { throw 'The uninstaller left the program behind' }
+          'ok   uninstalls'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mymtv-windows-arm-shots
+          path: mymtv/windows/shots/
+          retention-days: 3
+          if-no-files-found: ignore
+
+  publish:
+    needs: [build, arm]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

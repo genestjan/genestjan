@@ -4,6 +4,9 @@
     <OutputType>WinExe</OutputType>
     <!-- Part of Windows 10 (1903) and later, so nothing big has to be shipped along. -->
     <TargetFramework>net48</TargetFramework>
+    <!-- One kind of program for every computer. Without this it starts as an ARM program on ARM laptops
+         and cannot load the 32-bit WebView2Loader.dll next to it (error 0x8007000B). -->
+    <PlatformTarget>x86</PlatformTarget>
     <UseWindowsForms>true</UseWindowsForms>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
@@ -11,7 +14,7 @@
     <RootNamespace>MyMtv</RootNamespace>
     <Product>MyMTV</Product>
     <AssemblyTitle>MyMTV</AssemblyTitle>
-    <Version>1.3.0</Version>
+    <Version>1.4.1</Version>
     <ApplicationIcon>icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DebugType>none</DebugType>

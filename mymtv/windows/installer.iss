@@ -2,7 +2,7 @@
 ; from the files in publish\. Installs for one person, so no administrator is needed.
 
 #ifndef AppVersion
-  #define AppVersion "1.3.0"
+  #define AppVersion "1.4.1"
 #endif
 
 [Setup]

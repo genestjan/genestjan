@@ -57,6 +57,13 @@ namespace MyMtv
                 Close();
                 return;
             }
+            catch (Exception e) when (e is BadImageFormatException || e is DllNotFoundException || e is System.Runtime.InteropServices.COMException || e is UnauthorizedAccessException)
+            {
+                MessageBox.Show(this, "MyMTV could not start.\n\nRestart the computer and try again. If it still happens, download the newest MyMTV from the page that opens now.\n\nFor the maker: " + e.Message, "MyMTV");
+                OpenOutside("https://genestjanramirez.com/mymtv/#windows");
+                Close();
+                return;
+            }
             var core = web.CoreWebView2;
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsStatusBarEnabled = false;
