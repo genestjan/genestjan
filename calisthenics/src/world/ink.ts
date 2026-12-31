@@ -40,6 +40,10 @@ void main(){
   vec4 w = modelMatrix * vec4(transformed, 1.); vP = w.xyz; vN = normalize(mat3(modelMatrix) * objectNormal); vV = normalize(cameraPosition - w.xyz);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`
+/** How far inside the vest a point of the body is, in centimetres; below 0 there is no cloth. The neck is an oval, the armhole one round line that lies on the ribs. */
+const VEST = /* glsl */`
+float vest(vec3 d, vec4 collar, out float nk){ vec2 q = d.xy; float dy = collar.x + 1.6 - q.y, ax = abs(q.x); nk = dy < 0. ? ax - 7.4 : (length(vec2(q.x / 7.4, dy / (d.z > collar.y ? 6.4 : 3.2))) - 1.) * 5.;
+  float ar = collar.w - 4.2 + 4.8 * clamp((collar.z + 1. - q.y) / 12., 0., 1.) - ax; if (ax > collar.w - 9.) ar = min(ar, (length(vec2((q.y - collar.z + 4.5) / 10.5, (d.z - collar.y - .7) / 8.8)) - 1.) * 9.); return min(nk, ar); }`
 const LIGHT = /* glsl */`
 uniform vec3 key, rimDir, sun, shade, rim, glowCol, base, accent, inkCol; uniform float rimK, time; uniform vec4 collar;
 varying vec3 vN, vV, vP, vD; varying vec2 vUv2; varying float vGlow, vEdge, vMark, vHead;
@@ -49,7 +53,9 @@ float stroke(vec2 p, vec2 a, vec2 b, float ra, float rb){ vec2 d = b - a; float 
 vec3 skinDusk(vec3 c){ return c * mix(vec3(.72, .64, .66), shade * 1.25, .16); }   // skin in shadow stays skin
 vec3 dusk(vec3 c){ return mix(c * shade * 1.15, shade * .34, .28); }
 vec3 finish(vec3 col, vec3 n, float k, float thin){
-  float v = max(0., dot(n, vV)), side = dot(n, rimDir); col = mix(col, rim * rimK, band((1. - v) * smoothstep(-.1, .45, side), thin) * k);
+  // the edge light is a line, never a patch: at most a centimetre wide, so a flat back seen from the side stays dark
+  float v = max(0., dot(n, vV)), side = dot(n, rimDir), e = (1. - v) * smoothstep(-.1, .45, side); vec2 q = (viewMatrix * vec4(vP, 1.)).xy; float px = max(1e-5, min(length(dFdx(q)), length(dFdy(q))));
+  col = mix(col, rim * rimK, band(e, max(thin, 1. - fwidth(e) / px * .010)) * k);
   if (vGlow > .001) { float p = .74 + .26 * sin(time * 5.), l = .84 + .16 * sin(vP.y * 420. + time * 6.); col = mix(col, glowCol * (1.1 + .5 * (1. - v)), clamp(vGlow * p * l, 0., .92)); }
   return col;
 }
@@ -59,15 +65,16 @@ const TAIL = /* glsl */`
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`
-const SKIN = /* glsl */`${LIGHT}
+const SKIN = /* glsl */`${LIGHT}${VEST}
 uniform sampler2D plate; uniform vec2 chin; uniform float burn;
 void main(){
   if (vEdge < 0.) discard;
+  if (vD.y > collar.z - 34. && vHead < .5) { float nk; if (vest(vD, collar, nk) > .3) discard; }   // skin well under the cloth can never come through it
   vec3 n = normalize(vN), c = base; vec2 p = vD.xy; bool front = vD.z > 3.; float l = dot(n, key), lit = band(l, .12);
   bool wrapped = vMark > .5 && p.y < -20.;
   if (wrapped) { float w = fract((vD.y + vD.x * .35 + vD.z * .2) * .46); c = mix(vec3(.90, .89, .95), vec3(.48, .46, .60), cut(w - .10)); }
   // Under the jaw: solid black that follows its edge, then the soft shadow of the head on the neck.
-  float ax = abs(p.x), under = 0.; bool neck = p.y < chin.x + 6. && p.y > collar.x - 6. && ax < 9. && vHead < .5;
+  float ax = abs(p.x), under = 0.; bool neck = vD.z > collar.y - 1. && p.y < chin.x + 6. && p.y > collar.x - 6. && ax < 9. && vHead < .5;
   if (neck) { if (p.y > chin.x - 3.9 + abs(p.x - 1.2) * .50 + (vD.z - collar.y) * .10) lit = 0.; under = cut(chin.x - 2.3 + ax * .86 - p.y); }
   vec3 col = mix(skinDusk(c), c * sun, lit); if (wrapped) col = mix(dusk(c), c * sun, lit); col = mix(col, inkCol * .9, under);
   if (vD.z > 4.) {
@@ -81,19 +88,19 @@ void main(){
   }
   col = finish(col, n, (vD.z > 5. && p.y > chin.x + 1. ? .0 : 1.), .80);
 ${TAIL}`
-const CLOTH = /* glsl */`${LIGHT}
+const CLOTH = /* glsl */`${LIGHT}${VEST}
 void main(){
-  float hem = 9.;
+  float hem = 9., sew = 9.;
 #ifdef VEST
-  { vec2 q = vD.xy; bool fr = vD.z > collar.y; float dy = collar.x + 1.6 - q.y, nk = (length(vec2(q.x / 7.4, max(0., dy) / (fr ? 6.4 : 3.2))) - 1.) * 5.; if (dy < 0.) nk = abs(q.x) - 7.4; float ar = collar.w - 1.6 + 2.6 * clamp((collar.z + 1. - q.y) / 12., 0., 1.) - abs(q.x); hem = min(nk, ar); if (hem < 0.) discard; }
+  { float nk; hem = vest(vD, collar, nk); if (hem < 0.) discard; sew = hem; }
 #endif
-  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 c = base; if (hem < .75) c = accent * .75; else if (hem < 1.05) c = base * .4; if (vMark > .86) c = accent * .85; else if (vMark > .79) c = base * .35;
+  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 c = base; if (!gl_FrontFacing) c = base * .5; else if (sew < .5) c = accent * .75; else if (sew < .8) c = base * .4; if (vMark > .86) c = accent * .85; else if (vMark > .79) c = base * .35;
   float s = 9., ax = abs(vD.x);   // seams, drawn where a tailor would sew them
 #ifdef VEST
   s = min(abs(ax - 5.2 - .010 * (vD.y - collar.z) * (vD.y - collar.z)), abs(vD.x + .0) + step(vD.z, 0.) * 9.); s = min(s, abs(vD.y - collar.z + 9. - ax * .5) + step(vD.z, 0.) * 9.); if (vD.z < 0.) s = min(s, abs(vD.y - collar.z + 6. + ax * .35));
 #endif
 #ifdef PANTS
-  float leg = vD.y; s = min(abs(leg + 112. + 1.2 * cos(vD.x)), abs(leg + 124. + 1.2 * cos(vD.x))); s = min(s, abs(leg + 118.) + step(vD.z, 1.) * 9.); if (ax > 11.5 && abs(vD.z + .8) < 1.5 && leg > -112.) c = accent * .55; s = min(s, ax > 11.5 ? abs(abs(vD.z + .8) - 1.8) : 9.);
+  float leg = vD.y; s = min(abs(leg + 112. + 1.2 * cos(vD.x)), abs(leg + 124. + 1.2 * cos(vD.x))); s = min(s, abs(leg + 118.) + step(vD.z, 1.) * 9.); if (ax > 11.5 && abs(vD.z + .8) < .55) c = accent * .5; s = min(s, ax > 11.5 ? abs(abs(vD.z + .8) - .8) : 9.);
 #endif
   c = mix(c, base * .28, 1. - smoothstep(.16, .30, s));
   float l = dot(n, key) + .035 * sin(vD.y * .9 - vD.x * .5);   // folds break the edge of the shadow
@@ -165,9 +172,10 @@ void main(){ vEdge = edge; vD = draw * 100.; float k = 1., deep = 0.; vK = 1.;
   if (mid) k = smoothstep(.80, .45, dot(normalize(mat3(modelMatrix) * (skinMatrix * vec4(0., 0., 1., 0.)).xyz), normalize(cameraPosition - (modelMatrix * vec4(transformed, 1.)).xyz))); vK = k;
   #endif
   vec4 m = modelViewMatrix * vec4(transformed, 1.); vec3 o = normalize(normalMatrix * objectNormal); m.xy += o.xy * ink * k * clamp(-m.z * .45, .5, 3.); m.z -= .0015 + (1. - k) * .02 + deep; gl_Position = projectionMatrix * m; }`,
-  fragmentShader: /* glsl */`uniform vec3 inkCol; uniform vec4 collar; varying float vEdge, vK; varying vec3 vD; void main(){ if (vK < .5) discard;
+  fragmentShader: /* glsl */`uniform vec3 inkCol; uniform vec4 collar; varying float vEdge, vK; varying vec3 vD;${VEST}
+void main(){ if (vK < .5) discard;
 #ifdef VEST
-  vec2 q = vD.xy; float dy = collar.x + 1.6 - q.y, nk = (length(vec2(q.x / 7.4, max(0., dy) / (vD.z > collar.y ? 6.4 : 3.2))) - 1.) * 5.; if (dy < 0.) nk = abs(q.x) - 7.4; if (min(nk, collar.w - 1.6 + 2.6 * clamp((collar.z + 1. - q.y) / 12., 0., 1.) - abs(q.x)) < 0.) discard;
+  float nk; if (vest(vD, collar, nk) < 0.) discard;
 #else
   if (vEdge < 0.) discard;
 #endif

@@ -5,7 +5,7 @@
  */
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { Frame, type Body } from './body.ts'
-import { type Bones, readBones, setBones } from './bones.ts'
+import { type Bones, fingers, gripped, readBones, setBones } from './bones.ts'
 
 export type V3 = [number, number, number]
 export interface Limb {
@@ -116,21 +116,13 @@ export class Rig {
     const qa = between(u0, back, mid.clone().sub(sh), side), qf = between(w0, back, end.clone().sub(mid), side)
     f.pos[id('arm')]!.copy(sh); f.rot[id('arm')]!.copy(qa); f.pos[id('fore')]!.copy(mid); f.rot[id('fore')]!.copy(qf)
     // Hand: fingers along the bone to the middle finger, palm across the knuckles.
-    const h = r('hand'), fingers = r('f31').clone().sub(h), across = r('f21').clone().sub(r('f51')), palm = across.clone().cross(fingers).multiplyScalar(-m).normalize()
+    const h = r('hand'), along = r('f31').clone().sub(h), across = r('f21').clone().sub(r('f51')), palm = across.clone().cross(along).multiplyScalar(-m).normalize()
     let qh = qf.clone()
-    if (A.fingers || A.palm) { const F = A.fingers ? v(flip(A.fingers, ma)!) : fingers.clone().applyQuaternion(qf), P = A.palm ? v(flip(A.palm, ma)!) : palm.clone().applyQuaternion(qf); qh = between(fingers, palm, F, P) }
+    if (A.fingers || A.palm) { const F = A.fingers ? v(flip(A.fingers, ma)!) : along.clone().applyQuaternion(qf), P = A.palm ? v(flip(A.palm, ma)!) : palm.clone().applyQuaternion(qf); qh = between(along, palm, F, P) }
     // The forearm turns half of the way the hand turns.
     const rel = qf.clone().invert().multiply(qh), ax = w0.clone().normalize(), tw = new Quaternion(...ax.clone().multiplyScalar(new Vector3(rel.x, rel.y, rel.z).dot(ax)).toArray() as V3, rel.w).normalize(); if (tw.w < 0) tw.set(-tw.x, -tw.y, -tw.z, -tw.w)
     f.pos[id('twist')]!.copy(r('twist')).sub(r('fore')).applyQuaternion(qf).add(mid); f.rot[id('twist')]!.copy(qf).multiply(new Quaternion().slerp(tw, .6)); f.pos[id('hand')]!.copy(end); f.rot[id('hand')]!.copy(qh)
-    const g = A.grip ?? .25, hinge = palm.clone().cross(fingers).normalize()
-    const little = across.clone().negate().normalize(), F = fingers.clone().normalize(), aim = (a: number, b: number, c: number) => F.clone().multiplyScalar(a).addScaledVector(palm, b).addScaledVector(little, c).normalize()
-    // The thumb has its own way round: in under the hand, then across the curled fingers.
-    const wrap = [aim(.80, .46, .22), aim(.42, .22, .86), aim(-.10, -.06, 1)]
-    for (let k = 1; k <= 5; k++) for (let j = 1; j <= 3; j++) {
-      const n = `f${k}${j}`, p = j === 1 ? 'hand' : `f${k}${j - 1}`, pr = f.rot[id(p)]!; f.pos[id(n)]!.copy(r(n)).sub(r(p)).applyQuaternion(pr).add(f.pos[id(p)]!)
-      if (k === 1) { const d = (j < 3 ? r(`f1${j + 1}`).clone().sub(r(n)) : r(n).clone().sub(r('f12'))).normalize(); f.rot[id(n)]!.copy(qh).multiply(new Quaternion().slerp(new Quaternion().setFromUnitVectors(d, wrap[j - 1]!), Math.max(0, (g - .2) / .8))); continue }
-      const a = g * [80, 98, 62][j - 1]!; f.rot[id(n)]!.copy(pr).multiply(new Quaternion().setFromAxisAngle(hinge, -a * D))
-    }
+    fingers(b, f, s, m, gripped(A.grip ?? .25))
   }
   private leg(s: 'L' | 'R', L: Limb, ml: number, m: number, f: Frame, flip: (a: V3 | undefined, m: number) => V3 | undefined) {
     const b = this.body, id = (n: string) => b.id[n + s]!, r = (n: string) => b.joints[id(n)]!, H = b.id['hips']!, hr = f.rot[H]!, hip = r('thigh').clone().sub(b.joints[H]!).applyQuaternion(hr).add(f.pos[H]!), la = r('thigh').distanceTo(r('shin')), lb = r('shin').distanceTo(r('foot'))

@@ -131,6 +131,10 @@ Nobody sees a move until every line passes. A "nearly" is a fail.
 | Foot that carries weight | the **ball** of the foot moves less than 2 cm (recorded: 0 to 4 when not stepping, about 10 while turning through a roundhouse, which is allowed there). It may turn on the ball and lift its heel. Nothing goes through the floor. A foot that steps leaves the floor, it does not slide |
 | Balance | the middle of the body is over the feet (recorded: always, spinning kick 2 cm out) unless falling or dashing |
 | Resting fist in a punch, far fist in a kick | TEACH: its middle not lower than 10 cm below the chin. **On purpose:** stricter than the recording. FIGHT: in the load, contact and hold keys it is closed and at the chin, the ribs, the hip or cocked by the head. On its way between them it may be anywhere |
+| Palm | at rest it faces the middle of the body: palm direction dot inward above 0.35, in every drawing. Down only where a straight punch lands. **Measure it on the drawn body.** Wrist and twist can both pass while the whole forearm is half a turn wrong; that happened here |
+| Palm, drawing to drawing | turns less than 100 degrees, except into and out of the contact |
+| Round kick, standing foot | turned 55 degrees or more away from the target by contact, knee with it |
+| Front kick | thigh level or higher before the leg goes out; at contact the toes point up and the ball of the foot leads |
 | Hands | no fingertip inside the palm by more than 3 mm, no hand inside a body part |
 | Hip turn from guard to contact | jabs 10 or more (recorded 19, 21), front-hand hooks and uppercuts 20 (25 to 39), every back-hand punch 40 (46 to 56) |
 | Contact | the fist or foot touches the target: gap under 2 cm |

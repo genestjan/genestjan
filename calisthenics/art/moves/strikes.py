@@ -1,0 +1,162 @@
+"""Recorded martial arts (ACCAD, CC BY 3.0) to the joints of src/world/bones.ts. Writes src/world/strikes.json.
+usage: python3 strikes.py <folder with Male2_*.bvh> [out.json] [move ...]     (needs numpy)
+Body, elbows and feet come from the recording. Forearm roll, wrist and fingers are set by hand (.claude/skills/anime-fight-animation/references/hands.md),
+because the recording has no fingers and its forearm roll cannot be trusted. On purpose stricter than the recording: the fist that does not work stays at
+the jaw, the eyes stay on the opponent, and every move starts from one stance, so that moves join up without a sliding foot.
+World: +Z ahead, +X to the left, floor at 0. Lengths are in leg lengths, so any body can use them."""
+import sys, glob, os, json, functools, numpy as np
+sys.dont_write_bytecode=True; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(HERE,'../../../.claude/skills/anime-fight-animation/scripts'))
+import measure_gate as M
+SRC=sys.argv[1]
+MAP=dict(hips='Hips',spine1='ToSpine',spine2='Spine',chest='Spine1',neck='Neck',head='Head'); MX=np.diag([-1.,1,1])
+u=lambda a:a/np.linalg.norm(a)
+def ortho(a,s): return u(s-a*np.dot(a,s))
+def Ry(t): c,s=np.cos(t),np.sin(t); return np.array([[c,0,s],[0,1,0],[-s,0,c]])
+def quat(m):
+    t=np.trace(m)
+    if t>0: s=np.sqrt(t+1)*2; q=[(m[2,1]-m[1,2])/s,(m[0,2]-m[2,0])/s,(m[1,0]-m[0,1])/s,s/4]
+    else:
+        i=int(np.argmax(np.diag(m))); j,k=(i+1)%3,(i+2)%3; s=np.sqrt(max(1e-12,1+m[i,i]-m[j,j]-m[k,k]))*2; q=[0]*4; q[i]=s/4; q[3]=(m[k,j]-m[j,k])/s; q[j]=(m[j,i]+m[i,j])/s; q[k]=(m[k,i]+m[i,k])/s
+    q=np.array(q); q=q/np.linalg.norm(q); return q if q[3]>=0 else -q
+@functools.lru_cache(None)
+def raw(c): return M.bvh(glob.glob(os.path.join(SRC,'**',f'Male2_{c}.bvh'),recursive=True)[0])
+@functools.lru_cache(None)
+def stand():
+    n,P,R=raw('A1_Stand'); I=n.index; f=len(P)//2; across=P[f,I('LeftUpLeg')]-P[f,I('RightUpLeg')]; fwd=np.cross(across,[0,1,0]); Y=Ry(-np.arctan2(fwd[0],fwd[2]))
+    floor=min(P[f,I(s+'ToeBase'),1] for s in('Left','Right')); hip=(P[f,I('LeftUpLeg')]+P[f,I('RightUpLeg')])/2
+    leg=np.mean([np.linalg.norm(P[f,I(s+'UpLeg')]-P[f,I(s+'Leg')])+np.linalg.norm(P[f,I(s+'Leg')]-P[f,I(s+'Foot')]) for s in('Left','Right')])
+    return dict(R={k:Y@R[f,I(k)] for k in n},hip=hip[1]-floor,ankle={s:P[f,I(s+'Foot'),1]-floor for s in('Left','Right')},leg=leg)
+def face(c,a,b,limb):
+    """The turn that points the blow down +Z: from between the shoulders to the fist or foot at contact."""
+    n,P,R=raw(c); I=n.index
+    if limb: e=P[b,I(limb)]-(P[b,I('LeftArm')]+P[b,I('RightArm')])/2 if 'Hand' in limb else P[b,I(limb)]-(P[b,I('LeftUpLeg')]+P[b,I('RightUpLeg')])/2
+    else: s=(P[a,I('LeftToeBase')]-P[a,I('RightToeBase')]); e=s if np.dot(s,np.cross(P[a,I('LeftUpLeg')]-P[a,I('RightUpLeg')],[0,1,0]))>0 else -s
+    return Ry(-np.arctan2(e[0],e[2]))
+PALM=dict(**{'in':[-1,.1,-.25],'down':None,'self':[0,.1,-1],'up':None,'side':[-1,0,0]})
+def frame(c,f,Y,O,mir,hands):
+    """hands: for the left and right of OUR fighter: (palm, wrist flex, hand name)"""
+    n,P,R=raw(c); I=n.index; S=stand(); W=lambda k:Y@P[f,I(k)]-O; T=lambda k:Y@R[f,I(k)]@S['R'][k].T; v=(lambda a:MX@a) if mir else (lambda a:a); q=(lambda m:quat(MX@m@MX)) if mir else quat; L=S['leg']
+    hip=(W('LeftUpLeg')+W('RightUpLeg'))/2; o=dict(at=v((hip-[0,S['hip'],0])/L),spine=[q(T(k)) for k in MAP.values()]); ch=T('Spine1'); C=MX@ch@MX if mir else ch; look(o,T,q); arms={};legs={}
+    for s in('Left','Right'):
+        us=s if not mir else {'Left':'Right','Right':'Left'}[s]; m=1 if us=='Left' else -1; U=v(u(W(s+'ForeArm')-W(s+'Arm'))); F=v(u(W(s+'Hand')-W(s+'ForeArm'))); bend=np.degrees(np.arccos(np.clip(U@F,-1,1)))
+        # the way the elbow points: from the bend while there is one, from the upper arm's own turn when it is almost straight
+        pole=ortho(U,U-F) if bend>12 else ortho(U,v(T(s+'Arm')@np.array([0,0,-1.]))); hinge=ortho(F,U-F) if bend>12 else ortho(F,pole)
+        pn,flex,hand=hands[0 if us=='Left' else 1]; pw=dict(down=np.array([0,-1.,0]),up=np.array([0,1.,0])).get(pn); pw=C@(np.array(PALM[pn])*[m,1,1]) if pw is None else pw
+        fl=ortho(F,pw); nn=np.cross(hinge,F)*m; roll=float(np.clip(np.degrees(np.arctan2(fl@hinge,fl@nn)),-80,95))
+        arms[us]=dict(clav=q(T('Spine1').T@T(s+'Shoulder')),up=C.T@U,fore=C.T@F,pole=C.T@pole,roll=roll,flex=flex,dev=0,hand=hand,want=float(np.degrees(np.arctan2(fl@hinge,fl@nn))),bend=float(bend))
+        a,b_,k=W(s+'UpLeg'),W(s+'Foot'),W(s+'Leg'); t=u(k-a); w=u(b_-k); kb=np.degrees(np.arccos(np.clip(t@w,-1,1))); kp=ortho(u(b_-a),k-(a+b_)/2) if kb>12 else ortho(u(b_-a),T(s+'UpLeg')@np.array([0,0,1.])); to=(b_-[0,S['ankle'][s],0])/L
+        foot=T(s+'Foot'); toe=foot.T@T(s+'ToeBase'); d=foot@np.array([0,0,1.]); pitch=np.degrees(np.arcsin(-d[1]))
+        if abs(to[1])<.052 and abs(pitch)<13: foot=Ry(np.arctan2(d[0],d[2])); toe=np.eye(3); to=to*[1,0,1]   # flat on the floor
+        legs[us]=dict(to=v(to),pole=v(kp),foot=q(foot),toe=q(toe),pitch=float(pitch),knee=float(180-kb))
+    o['arms']=[arms['Left'],arms['Right']];o['legs']=[legs['Left'],legs['Right']]; o['src']=lines(n,Y@P[f].T,O,mir,L); return o
+def look(o,T,q):
+    """Chin down, eyes on the opponent. The recorded man often looks at the floor; the turn of his head is kept by a third."""
+    d=T('Head')@np.array([0,0,1.]); y=np.arctan2(d[0],d[2])*.35; p=np.radians(np.clip(np.degrees(np.arcsin(-d[1])),5,11)); c,s=np.cos(p),np.sin(p); H=Ry(y)@np.array([[1,0,0],[0,c,-s],[0,s,c]])
+    o['spine'][5]=q(H); a,b=o['spine'][3],o['spine'][5]; b=b if np.dot(a,b)>0 else -b; o['spine'][4]=(a*.5+b*.5)/np.linalg.norm(a*.5+b*.5)
+def lines(n,P,O,mir,L):
+    P=(P.T-O)*(.84/L); P=P@MX if mir else P; I=n.index; out=[]; X=(('Hips','Spine','#fff'),('Spine','Neck','#fff'),('Neck','Head_end','#fff'))
+    for s,col in(('Left','#f55'),('Right','#5af')):
+        if mir: col='#5af' if s=='Left' else '#f55'
+        X+=tuple((s+a,s+b,col) for a,b in(('Arm','ForeArm'),('ForeArm','Hand'),('Hand','Hand_end'),('UpLeg','Leg'),('Leg','Foot'),('Foot','ToeBase_end')))
+    return [[P[I(a)].tolist(),P[I(b)].tolist(),c] for a,b,c in X]
+@functools.lru_cache(None)
+def guard(): return move('E1_JabLeft',29,35,'LeftHand',[('g',29,(('in',0,'guard'),('in',0,'guard')))],0,True)[0]['bones']['arms']
+def flip(a):
+    v=lambda x:np.array(x)*[-1,1,1]; return dict(a,clav=np.array(a['clav'])*[1,-1,-1,1],up=v(a['up']),fore=v(a['fore']),pole=v(a['pole']))
+def jaw(k): return guard()[1] if k==1 else flip(guard()[1])
+def mixarm(a,b,w):
+    q=np.array(b['clav']); q=q if np.dot(a['clav'],q)>0 else -q
+    return dict(a,**{n:u(np.array(a[n])*(1-w)+np.array(b[n])*w) for n in('up','fore','pole')},roll=a['roll']*(1-w)+b['roll']*w,clav=u(np.array(a['clav'])*(1-w)+q*w))
+BALL=np.array([0,0,.155])   # from the ankle to the ball of the foot, in leg lengths
+# round kick: the standing foot turns away from the target before the hips do, or the knee is twisted
+TURN={'G15_RoundhouseBodyRight':dict(step=-10,push=15,lift=38,knee=54,turn=66,contact=72,sink=72,fold=64,down=48,land=30)}
+STANCE=[np.array([.045,0,.25]),np.array([-.215,0,-.41])]   # ankles in guard: front (left) and back (right), about two feet of length apart
+def rm(q): x,y,z,w=q; return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
+def toes(l):
+    """A bent knee points where its toes point: the foot turns on its ball until they are within 15 degrees."""
+    if l['to'][1]>.09 or l['knee']>165: return
+    R=rm(l['foot']); d=R@[0,0,1.]; k=l['pole']; off=(np.degrees(np.arctan2(k[0],k[2])-np.arctan2(d[0],d[2]))+180)%360-180; t=np.radians(np.sign(off)*max(0,abs(off)-15)); 
+    if t: ball=l['to']+R@BALL; R=Ry(t)@R; l['foot']=quat(R); l['to']=ball-R@BALL
+def shift(bones,by):
+    """Moves the feet into our stance and the body with them. A foot in the air keeps its own aim."""
+    for l,d in zip(bones['legs'],by): l['to']=l['to']+d*np.clip(1-(l['to'][1]-.12)/.4,0,1)
+    bones['at']=bones['at']+(by[0]+by[1])/2*[1,0,1]*.6
+def aim(l,yaw):
+    """Turns a planted foot on its ball until it points `yaw` degrees to his left of the opponent; the knee goes with it, at most 15 degrees behind."""
+    R=rm(l['foot']); d=R@[0,0,1.]; t=np.radians(yaw)-np.arctan2(d[0],d[2]); ball=l['to']+R@BALL; R=Ry(t)@R; l['foot']=quat(R); l['to']=ball-R@BALL
+    k=l['pole']; off=(yaw-np.degrees(np.arctan2(k[0],k[2]))+180)%360-180; l['pole']=Ry(np.radians(np.sign(off)*max(0,abs(off)-15)))@k
+def ball_first(bones,i,lean=25):
+    """Front kick: toes up and pulled back, so that the ball of the foot lands."""
+    l=bones['legs'][i]; h=bones['at']+[0,1,0]+rm(bones['spine'][0])@[.105*(1-2*i),-.02,0]; w=u(l['to']-h); up=ortho(w,np.array([0,1.,0])); t=np.radians(lean); z=up*np.cos(t)+w*np.sin(t); y=up*np.sin(t)-w*np.cos(t); l['foot']=quat(np.array([np.cross(y,z),y,z]).T); c,q=np.cos(np.radians(-35)),np.sin(np.radians(-35)); l['toe']=quat(np.array([[1,0,0],[0,c,-q],[0,q,c]]))
+def soft(bones):
+    """A leg that carries weight is never locked: the hips come down until the knee is bent."""
+    R=rm(bones['spine'][0]); worst=0
+    for l,m in zip(bones['legs'],(1,-1)):
+        if l['to'][1]>.10: continue
+        d=bones['at']+[0,1,0]+R@[.105*m,-.02,0]-l['to']; flat=np.hypot(d[0],d[2]); worst=max(worst,d[1]-np.sqrt(max(.2,.978**2-flat**2)))
+    bones['at']=bones['at']-[0,min(worst,.09),0]
+def chamber(bones,i,rise,bend):
+    """Folds a kicking leg by hand: the thigh `rise` degrees above level, the knee closed to `bend`. The foot turns with the shin."""
+    l=bones['legs'][i]; h=bones['at']+[0,1,0]+rm(bones['spine'][0])@[.105*(1-2*i),-.02,0]; d=l['to']-h; side=u(d*[1,0,1]); r=np.radians(rise); t=side*np.cos(r)+np.array([0,np.sin(r),0]); b=np.radians(rise-180+bend); w=side*np.cos(b)+np.array([0,np.sin(b),0])
+    dist=np.linalg.norm(d); knee=h+d/2+l['pole']*np.sqrt(max(0,.25-dist*dist/4)); old=u(l['to']-knee); ax=np.cross(old,w); n=np.linalg.norm(ax); l['to']=h+t*.5+w*.5; l['pole']=ortho(u(l['to']-h),t)
+    if n>1e-4: k=ax/n; K=np.array([[0,-k[2],k[1]],[k[2],0,-k[0]],[-k[1],k[0],0]]); g=np.arctan2(n,old@w); l['foot']=quat((np.eye(3)+np.sin(g)*K+(1-np.cos(g))*K@K)@rm(l['foot']))
+def mixq(a,b,w): b=np.array(b); b=b if np.dot(a,b)>0 else -b; return u(np.array(a)*(1-w)+b*w)
+def mixb(a,b,w,legs):
+    """Between two poses; `legs`: for each foot how far it is on its way, and how high it is lifted."""
+    L=[dict(to=x['to']*(1-k)+y['to']*k+np.array([0,up,0]),pole=u(x['pole']*(1-k)+y['pole']*k),foot=mixq(x['foot'],y['foot'],k),toe=mixq(x['toe'],y['toe'],k)) for x,y,(k,up) in zip(a['legs'],b['legs'],legs)]
+    return dict(at=a['at']*(1-w)+b['at']*w,spine=[mixq(x,y,w) for x,y in zip(a['spine'],b['spine'])],arms=[dict(mixarm(x,y,w),flex=x['flex']*(1-w)+y['flex']*w,dev=x['dev']*(1-w)+y['dev']*w) for x,y in zip(a['arms'],b['arms'])],legs=L)
+def move(c,a,b,limb,keys,mir,raw_=False):
+    """keys: [(name, frame, hands)]"""
+    n,P,R=raw(c); I=n.index; Y=face(c,a,b,limb); floor=min(P[:,I(s+'ToeBase'),1].min() for s in('Left','Right')); mid=Y@((P[a,I('LeftFoot')]+P[a,I('RightFoot')])/2); O=np.array([mid[0],floor,mid[2]])
+    out=[dict(name=k,frame=f,bones=frame(c,f,Y,O,mir,h)) for k,f,h in keys]
+    if raw_: return out
+    g=home(); by=[s-l['to']*[1,0,1] for s,l in zip(STANCE,out[0]['bones']['legs'])]
+    turn=TURN.get(c,{})
+    for o in out:
+        B=o['bones']; shift(B,by); [toes(l) for l in B['legs']]; f=B['legs'][0]; d=rm(f['foot'])@[0,0,1.]; y=np.degrees(np.arctan2(d[0],d[2]))
+        if o['name'] in turn: aim(f,turn[o['name']])
+        elif f['to'][1]<.09 and y<-35: aim(f,-35+(y+35)*.25)   # the lead foot points at the opponent, not across him
+        a,z=B['spine'][0],B['spine'][3]; B['spine'][1]=mixq(B['spine'][1],mixq(a,z,.36),.8); B['spine'][2]=mixq(B['spine'][2],mixq(a,z,.70),.8)   # the turn is shared by the whole back, not one joint
+        soft(B)
+    # one guard for every move, so they join up; and the fist that does not work stays at the jaw
+    out[0]['bones']=g; left=(limb[0]=='L')!=bool(mir); idle=1 if left else 0
+    if c!='E1_JabLeft':
+        for o in out[1:]: A=o['bones']['arms']; A[idle]=mixarm(A[idle],jaw(idle),.85)
+    B={o['name']:o['bones'] for o in out}
+    if c=='E1_JabLeft': B['load']['arms'][0]=mixarm(B['load']['arms'][0],g['arms'][0],.6); B['launch']['arms'][0]=mixarm(B['launch']['arms'][0],g['arms'][0],.15)
+    # the recorded man lifts his knee less than a coach asks for, and swings his arm across his own face on the way back
+    if c=='G2_FrontKick': i=0 if left else 1; chamber(B['knee'],i,8,72); chamber(B['fold'],i,6,78); [ball_first(B[k],i,v) for k,v in(('out',38),('contact',22),('sink',28))]
+    if c=='G15_RoundhouseBodyRight':
+        for k,w in(('fold',.45),('down',.75),('land',.92)): B[k]['arms'][1]=mixarm(B['sink']['arms'][1],jaw(1),w)
+    # and home again: a foot that has to go back is lifted, it does not slide; the back foot first
+    z=out[-1]['bones']; far=[np.linalg.norm((z['legs'][i]['to']-g['legs'][i]['to'])[[0,2]]) for i in(0,1)]; up=[.05 if d>.05 else 0 for d in far]
+    if far[1]>.05: out.append(dict(name='home1',frame=None,bones=mixb(z,g,.35,[(0,0),(.5,up[1])])))
+    out.append(dict(name='home2',frame=None,bones=mixb(z,g,.75,[(.5,up[0]),(1,0)]))); out.append(dict(name='home',frame=None,bones=g)); return out
+@functools.lru_cache(None)
+def home():
+    o=move('E1_JabLeft',29,35,'LeftHand',[('guard',29,(G,G))],0,True)[0]['bones']; shift(o,[s-l['to']*[1,0,1] for s,l in zip(STANCE,o['legs'])]); [toes(l) for l in o['legs']]; aim(o['legs'][0],-28); aim(o['legs'][1],-62); o['arms'][0]=mixarm(o['arms'][0],jaw(0),.38)   # lead fist up at the cheek line, elbow in
+    # on guard the front foot is flat and the back heel is just off the floor
+    for i,(l,up) in enumerate(zip(o['legs'],(0,14))):
+        d=rm(l['foot'])@[0,0,1.]; t=np.radians(up); Y=Ry(np.arctan2(d[0],d[2])); l['foot']=quat(Y@np.array([[1,0,0],[0,np.cos(t),-np.sin(t)],[0,np.sin(t),np.cos(t)]])); l['toe']=quat(np.array([[1,0,0],[0,np.cos(t),np.sin(t)],[0,-np.sin(t),np.cos(t)]])); l['to']=l['to']*[1,0,1]+[0,.155*np.sin(t),0]
+    soft(o); return o
+def clean(o):
+    f=lambda x:[f(i) for i in x] if isinstance(x,(list,tuple,np.ndarray)) else round(float(x),3)
+    return dict(at=f(o['at']),spine=f(o['spine']),arms=[{k:(a[k] if k=='hand' else f(a[k])) for k in('clav','up','fore','pole','roll','flex','dev','hand')} for a in o['arms']],legs=[{k:f(l[k]) for k in('to','pole','foot','toe')} for l in o['legs']])
+# palm, bend of the wrist, shape of the hand. The palm turns down in the last third of a straight punch, not before.
+G=('in',0,'guard'); FI=('in',0,'fist'); DN=('down',0,'fist')
+def keys(hand,*k): return [(n,f,(hand(n),G) if side=='L' else (G,hand(n))) for side in hand.__name__ for n,f in k]
+def L(n): return DN if n=='contact' else FI
+def R(n): return DN if n=='contact' else FI
+def N(*k): return [(n,f,(G,FI)) for n,f in k]
+MOVES=dict(
+ jab=('E1_JabLeft',29,35,'LeftHand',keys(L,('guard',29),('load',30),('launch',32),('go',33),('near',34),('contact',35),('back',38)),0),
+ cross=('E3_CrossLeft',17,24,'LeftHand',keys(R,('guard',17),('load',19),('launch',21),('go',22),('near',23),('contact',24),('back',29),('after',34)),1),
+ round=('G15_RoundhouseBodyRight',2,19,'RightFoot',N(('guard',2),('step',7),('push',11),('lift',14),('knee',16),('turn',18),('contact',21),('sink',23),('fold',27),('down',31),('land',35)),0),
+ front=('G2_FrontKick',6,22,'RightFoot',N(('guard',6),('step',11),('push',15),('knee',19),('out',21),('contact',22),('sink',24),('fold',26),('down',29),('land',33)),1))
+if __name__=='__main__':
+    out={}
+    for m in sys.argv[3:] or MOVES:
+        c,a,b,limb,k,mir=MOVES[m]; ks=move(c,a,b,limb,k,mir); limb_=limb if not mir else limb.replace('Left','R#').replace('Right','L#').replace('R#','Right').replace('L#','Left')
+        out[m]=dict(limb=('foot' if 'Foot' in limb else 'hand')+limb_[0],keys=[dict(name=x['name'],at=x['frame'],bones=clean(x['bones'])) for x in ks])
+        for x in ks: print(m,x['name'],'feet',[[round(float(v)*84) for v in l['to']] for l in x['bones']['legs']])
+    p=sys.argv[2] if len(sys.argv)>2 else os.path.join(HERE,'../../src/world/strikes.json'); json.dump(out,open(p,'w'),separators=(',',':')); print(os.path.getsize(p)//1024,'KB')

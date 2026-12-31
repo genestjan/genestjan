@@ -91,6 +91,8 @@ function Credits() {
         <b>{nameOf(m.exerciseId)}</b><br />{m.attribution}.{m.changes && ` Changes: ${m.changes}.`}<br />
         <Out href={m.authorUrl}>{m.author}</Out> · <Out href={m.licenceUrl}>{m.licence}</Out>
       </li>)}</ul></details>)}</section>
+    <section class="panel"><h2>Movement</h2><p>The punches and kicks are based on recordings of a trained fighter: Open Motion Project by ACCAD/The Ohio State University. Changes: moved to our own character, with hands, gaze, stance and timing set by us.</p>
+      <p><Out href="https://accad.osu.edu/research/motion-lab/mocap-system-and-data">Source</Out> · <Out href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</Out></p></section>
     <section class="panel"><h2>Fonts and software</h2>{LICENCES.map(([name, note, url, text]) => <div class="licence"><h3>{name}</h3><p>{note} <Out href={url}>Source</Out></p><LicenceText name={name} text={text} /></div>)}</section>
   </>
 }

@@ -25,8 +25,8 @@ export interface Bones { /** hips against standing, in leg lengths */ at: V3; /*
 const same = (c: V3): Hand['curl'] => [c, c, c, c]
 /** The hands a fighter uses. */
 export const HANDS = {
-  /** rolled tight, thumb across: anything that lands */ fist: { curl: [[82, 100, 70], [86, 100, 70], [89, 100, 68], [92, 100, 65]], spread: 0, thumb: 1 },
-  /** closed, not clenched: a guard */ guard: { curl: [[62, 84, 48], [70, 88, 50], [76, 92, 52], [82, 94, 52]], spread: 0, thumb: .85 },
+  /** rolled tight, thumb across: anything that lands */ fist: { curl: [[86, 104, 76], [88, 102, 72], [90, 100, 68], [92, 100, 65]], spread: 0, thumb: 1 },
+  /** closed, not clenched: a guard */ guard: { curl: [[86, 104, 76], [88, 102, 72], [90, 100, 68], [92, 100, 65]], spread: 0, thumb: 1 },
   /** held in the air, half open */ easy: { curl: [[18, 28, 14], [26, 36, 20], [34, 44, 25], [42, 52, 30]], spread: 3, thumb: .15 },
   open: { curl: [[2, 8, 4], [4, 10, 6], [6, 12, 8], [10, 16, 10]], spread: 7, thumb: 0 },
   blade: { curl: same([0, 5, 2]), spread: 0, thumb: .2 },
@@ -46,6 +46,8 @@ const slerp = (a: Q4, b: Q4, k: number): Q4 => uq(Q(a).slerp(Q(b), k))
 const swing = (a: V3, b: V3, k: number): V3 => { const p = V(a).normalize(), q = V(b).normalize(); if (p.dot(q) < -.98) q.addScaledVector(new Vector3(0, 1, 0), .3).normalize(); return un(p.clone().applyQuaternion(new Quaternion().slerp(new Quaternion().setFromUnitVectors(p, q), k))) }
 const vec = (a: V3, b: V3, k: number): V3 => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]
 export const mixHand = (a: Hand, b: Hand, k: number): Hand => (k <= 0 || a === b ? a : k >= 1 ? b : { curl: a.curl.map((c, i) => vec(c, b.curl[i]!, k)) as Hand['curl'], spread: lerp(a.spread, b.spread, k), thumb: lerp(a.thumb, b.thumb, k) })
+/** One number for a hand: 0 open and flat, 1 a fist. */
+export const gripped = (g: number): Hand => (g > .5 ? mixHand(HANDS.guard, HANDS.fist, (g - .5) * 2) : mixHand(HANDS.open, HANDS.guard, g * 2))
 const mixArm = (a: Arm, b: Arm, k: number): Arm => {
   const reach = a.reach || b.reach ? [vec(a.reach?.[0] ?? b.reach![0], b.reach?.[0] ?? a.reach![0], k), lerp(a.reach?.[1] ?? 0, b.reach?.[1] ?? 0, k)] as [V3, number] : undefined
   return { clav: slerp(a.clav, b.clav, k), up: swing(a.up, b.up, k), fore: swing(a.fore, b.fore, k), pole: swing(a.pole, b.pole, k), roll: lerp(a.roll, b.roll, k), flex: lerp(a.flex, b.flex, k), dev: lerp(a.dev, b.dev, k), hand: mixHand(a.hand, b.hand, k), ...(reach ? { reach } : {}) }
@@ -88,7 +90,8 @@ export function setBones(b: Body, p: Bones, f: Frame) {
       const now = sh.clone().addScaledVector(up, la).addScaledVector(fore, lb), t = reachFor(sh, now.lerp(V(A.reach[0]), A.reach[1]), la, lb, side)
       up = t.mid.clone().sub(sh).normalize(); fore = t.end.clone().sub(t.mid).normalize(); side = square(t.side, up)
     }
-    const bent = square(up.clone().sub(fore).lengthSq() > .02 ? up.clone().sub(fore) : side, fore), hinge = bent.dot(side) > .2 ? bent : square(side, fore)
+    // the way the elbow points, carried from the upper arm on to the forearm. (Comparing the two directly turns the forearm half round once an elbow folds past a right angle.)
+    const open = up.clone().sub(fore), hinge = open.lengthSq() > .02 && square(open, up).dot(side) > .2 ? square(open, fore) : square(side.clone().applyQuaternion(new Quaternion().setFromUnitVectors(up, fore)), fore)
     put('arm' + s, sh, between(u0, BACK, up, side)); const el = sh.clone().addScaledVector(up, la); const qf = between(w0, BACK, fore, hinge); put('fore' + s, el, qf)
     // the hand: rolled on the forearm, then bent at the wrist. A closed fist hardly bends at all; an open hand on the floor may.
     const shut = cl((A.hand.curl[1][1] - 40) / 45, 0, 1), roll = cl(A.roll, -88, 95) * D, fx = cl(A.flex, lerp(-85, -14, shut), lerp(70, 12, shut)) * D, dv = cl(A.dev, lerp(-22, -8, shut), lerp(32, 12, shut)) * D
@@ -106,23 +109,35 @@ export function setBones(b: Body, p: Bones, f: Frame) {
     put('toe' + s, on('toe' + s, 'foot' + s), Q(G.foot).multiply(Q(G.toe)))
   })
 }
-/** Finger by finger. The thumb goes in under the hand, then lies across the first two fingers. */
-function fingers(b: Body, f: Frame, s: 'L' | 'R', m: number, h: Hand, R: ReturnType<typeof restHand>) {
-  const id = (n: string) => b.id[n + s]!, r = (n: string) => b.joints[id(n)]!, F = R.fingers.clone().normalize(), palm = R.palm, little = square(R.across.clone().negate(), F), hinge = palm.clone().cross(F).normalize(), qh = f.rot[id('hand')]!
-  const aim = (a: number, p: number, l: number) => F.clone().multiplyScalar(a).addScaledVector(palm, p).addScaledVector(little, l).normalize(), wrap = [aim(.80, .46, .22), aim(.42, .22, .86), aim(-.10, -.06, 1)]
-  for (let k = 1; k <= 5; k++) for (let j = 1; j <= 3; j++) {
-    const n = `f${k}${j}`, by = j === 1 ? 'hand' : `f${k}${j - 1}`, pr = f.rot[id(by)]!; f.pos[id(n)]!.copy(r(n)).sub(r(by)).applyQuaternion(pr).add(f.pos[id(by)]!)
-    if (k === 1) { const d = (j < 3 ? r(`f1${j + 1}`).clone().sub(r(n)) : r(n).clone().sub(r('f12'))).normalize(); f.rot[id(n)]!.copy(qh).multiply(new Quaternion().slerp(new Quaternion().setFromUnitVectors(d, wrap[j - 1]!), cl(h.thumb, 0, 1))); continue }
-    const q = f.rot[id(n)]!.copy(pr); if (j === 1 && h.spread) q.multiply(new Quaternion().setFromAxisAngle(palm, (k - 3.3) * h.spread * m * D)); q.multiply(new Quaternion().setFromAxisAngle(hinge, -h.curl[k - 2]![j - 1]! * D))
+/** Every finger is folded from flat, side by side with its neighbours, whatever fan the hand was modelled in. The thumb goes round the outside and lies across the first two. */
+export function fingers(b: Body, f: Frame, s: 'L' | 'R', m: number, h: Hand, R = restHand(b, s, m)) {
+  const id = (n: string) => b.id[n + s]!, r = (n: string) => b.joints[id(n)]!, F = R.fingers.clone().normalize(), palm = R.palm, little = square(R.across.clone().negate(), F), qh = f.rot[id('hand')]!, shut = cl((h.curl[1][1] - 40) / 45, 0, 1)
+  const carry = (n: string, by: string) => f.pos[id(n)]!.copy(r(n)).sub(r(by)).applyQuaternion(f.rot[id(by)]!).add(f.pos[id(by)]!)
+  const fold = (way: Vector3, a: number) => [way.clone().multiplyScalar(Math.cos(a)).addScaledVector(palm, Math.sin(a)), palm.clone().multiplyScalar(Math.cos(a)).addScaledVector(way, -Math.sin(a))] as const
+  for (let k = 2; k <= 5; k++) {
+    // a closed hand draws its fingers together, towards the middle one
+    const lean = ((k - 3.3) * h.spread - LEAN[k - 2]! * shut) * D, way = F.clone().multiplyScalar(Math.cos(lean)).addScaledVector(little, Math.sin(lean)); let sum = 0, was = 0
+    for (let j = 1; j <= 3; j++) {
+      const n = `f${k}${j}`, d = j < 3 ? r(`f${k}${j + 1}`).clone().sub(r(n)) : null, flat = d ? Math.atan2(d.dot(palm), d.dot(F)) : was + .2, w0 = square(d ? d.clone().addScaledVector(palm, -d.dot(palm)) : r(`f${k}3`).clone().sub(r(`f${k}2`)), palm), [a0, p0] = fold(w0, flat); was = flat; sum += h.curl[k - 2]![j - 1]! * D
+      const [a1, p1] = fold(way, sum); carry(n, j === 1 ? 'hand' : `f${k}${j - 1}`); f.rot[id(n)]!.copy(qh).multiply(between(a0, p0, a1, p1))
+    }
   }
+  const aim = (a: V3) => F.clone().multiplyScalar(a[0]).addScaledVector(palm, a[1]).addScaledVector(little, a[2]).normalize()
+  for (let j = 1; j <= 3; j++) { const n = `f1${j}`, d = (j < 3 ? r(`f1${j + 1}`).clone().sub(r(n)) : r(n).clone().sub(r('f12'))).normalize(); carry(n, j === 1 ? 'hand' : `f1${j - 1}`); f.rot[id(n)]!.copy(qh).multiply(new Quaternion().slerp(new Quaternion().setFromUnitVectors(d, aim(WRAP[j - 1]!)), cl(h.thumb, 0, 1))) }
+  // a closed fist is drawn a little larger than it is, from the wrist out
+  const k = 1 + FIST * shut, w = f.pos[id('hand')]!; f.big[id('hand')] = k
+  for (let i = 1; i <= 5; i++) for (let j = 1; j <= 3; j++) { const n = id(`f${i}${j}`); f.big[n] = k * (i === 1 && j < 3 ? 1 + [.28, .16][j - 1]! * shut : 1); f.pos[n]!.sub(w).multiplyScalar(k).add(w) }
 }
+const FIST = .13
+/** How far each finger leans in to the middle one in a fist, and the way the thumb goes: along the fingers, out of the palm, towards the little finger. */
+const LEAN = [-5, 0, 5, 11], WRAP: V3[] = [[.74, .58, -.06], [.76, .52, .28], [-.10, -.02, .99]]
 /** Reads the joints back out of a body that was posed another way, so that typed poses and recorded ones can be blended. */
 export function readBones(b: Body, f: Frame, grip: [number, number] = [.25, .25]): Bones {
   const id = (n: string) => b.id[n]!, L = legLength(b), rest = (n: string) => b.joints[id(n)]!, mid = rest('thighL').clone().add(rest('thighR')).multiplyScalar(.5), at = f.pos[id('thighL')]!.clone().add(f.pos[id('thighR')]!).multiplyScalar(.5).sub(mid).multiplyScalar(1 / L), inv = f.rot[id('chest')]!.clone().invert()
   const arms = SIDES.map((s, i): Arm => {
-    const m = i ? -1 : 1, P = (n: string) => f.pos[id(n + s)]!, up = P('fore').clone().sub(P('arm')).normalize(), fore = P('hand').clone().sub(P('fore')).normalize(), side = square(new Vector3(0, 0, -1).applyQuaternion(f.rot[id('arm' + s)]!), up), bent = up.clone().sub(fore), hinge = square(bent.lengthSq() > .02 ? bent : side, fore)
+    const m = i ? -1 : 1, P = (n: string) => f.pos[id(n + s)]!, up = P('fore').clone().sub(P('arm')).normalize(), fore = P('hand').clone().sub(P('fore')).normalize(), side = square(new Vector3(0, 0, -1).applyQuaternion(f.rot[id('arm' + s)]!), up), bent = up.clone().sub(fore), folded = bent.lengthSq() > .02, hinge = square(folded ? bent : side, fore), pole = folded ? square(bent, up) : side
     const R = restHand(b, s, m), qh = f.rot[id('hand' + s)]!, F = R.fingers.clone().normalize().applyQuaternion(qh), p = R.palm.clone().applyQuaternion(qh), n = hinge.clone().cross(fore).multiplyScalar(m), flat = square(p, fore), little = fore.clone().cross(flat).multiplyScalar(m)
-    return { clav: uq(inv.clone().multiply(f.rot[id('clav' + s)]!)), up: un(up.clone().applyQuaternion(inv)), fore: un(fore.clone().applyQuaternion(inv)), pole: un(hinge.clone().applyQuaternion(inv)), roll: Math.atan2(flat.dot(hinge), flat.dot(n)) / D, flex: Math.asin(cl(F.dot(flat), -1, 1)) / D, dev: Math.asin(cl(F.dot(little), -1, 1)) / D, hand: grip[i]! > .5 ? mixHand(HANDS.guard, HANDS.fist, (grip[i]! - .5) * 2) : mixHand(HANDS.open, HANDS.guard, grip[i]! * 2) }
+    return { clav: uq(inv.clone().multiply(f.rot[id('clav' + s)]!)), up: un(up.clone().applyQuaternion(inv)), fore: un(fore.clone().applyQuaternion(inv)), pole: un(pole.clone().applyQuaternion(inv)), roll: Math.atan2(flat.dot(hinge), flat.dot(n)) / D, flex: Math.asin(cl(F.dot(flat), -1, 1)) / D, dev: Math.asin(cl(F.dot(little), -1, 1)) / D, hand: gripped(grip[i]!) }
   }) as [Arm, Arm]
   const legs = SIDES.map((s): Leg => { const P = (n: string) => f.pos[id(n + s)]!, foot = f.rot[id('foot' + s)]!, to = P('foot').clone(); to.y -= rest('foot' + s).y; return { to: un(to.multiplyScalar(1 / L)), pole: un(new Vector3(0, 0, 1).applyQuaternion(f.rot[id('thigh' + s)]!)), foot: uq(foot), toe: uq(foot.clone().invert().multiply(f.rot[id('toe' + s)]!)) } }) as [Leg, Leg]
   return { at: un(at), spine: SPINE.map(n => uq(f.rot[id(n)]!)), arms, legs }

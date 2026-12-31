@@ -73,6 +73,9 @@ def edge_top(p):
     x, yy, zz = abs(p[0]), p[1], p[2]; front = zz > jp['neck'][2]
     neck = (np.hypot(x / .082, max(0, collar + .035 - yy) / (.125 if front else .075)) - 1) * .07 if yy < collar + .035 else -.04
     arm = .148 + .03 * np.clip((jp['armL'][1] + .02 - yy) / .13, 0, 1) - x
+    # under the arm the cloth is cut in one round line that lies on the ribs, not in the fold, so it stays smooth when the arm goes up
+    k = jp['armL'][0] / .251
+    if x > jp['armL'][0] - .09 * k: arm = min(arm, (np.hypot((yy - jp['armL'][1] + .045 * k) / (.105 * k), (zz - jp['armL'][2]) / (.088 * k)) - 1) * .09 * k)
     return min(neck, arm)
 edge = np.array([edge_top(p) for p in ref])
 cover = set('hips spine1 spine2 chest thighL thighR shinL shinR clavL clavR'.split())

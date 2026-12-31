@@ -17,7 +17,10 @@ const packs = new Map<string, Promise<Pack>>()
 export const readPack = (url: string): Promise<Pack> => { const p = packs.get(url) ?? fetchPack(url); packs.set(url, p); p.catch(() => packs.delete(url)); return p }
 async function fetchPack(url: string): Promise<Pack> {
   const res = await fetch(url); if (!res.ok) throw new Error(`${url}: ${res.status}`)
-  const b = await res.arrayBuffer(), n = new Uint32Array(b, 0, 1)[0]!, head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))
+  return openPack(await res.arrayBuffer())
+}
+export function openPack(b: ArrayBuffer): Pack {
+  const n = new Uint32Array(b, 0, 1)[0]!, head = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n)))
   return { head, has: k => k in head.data, extra: k => head.data[k]?.[3], get: k => { const [t, at, len] = head.data[k] as [Kind, number, number]; return new ARRAYS[t](b, 4 + n + at, len) } }
 }
 
@@ -140,6 +143,7 @@ export class Body {
     this.soft.set(a)
   }
   private fill(name: string) {
+    const hipY = this.joints[this.id['hips']!]!.y, chestY = this.joints[this.id['chest']!]!.y
     const g = this.parts[name]!, s = this.pack.get(`${name}.src`), pos = g.getAttribute('position'), nor = g.getAttribute('normal'), P = pos.array as Float32Array, N = nor.array as Float32Array, si = g.getAttribute('skinIndex').array, cloth = name !== 'body', D = g.getAttribute('draw').array as Float32Array, ey = this.tip['eye']!.y, neck = this.joints[this.id['neck']!]!, chin = this.tip['chin']!.y - ey, low = this.joints[this.id['armL']!]!.y * .8 + neck.y * .2 - ey, head = this.id['head']!
     for (let i = 0; i < s.length; i++) {
       const k = s[i]! * 3; let off = 0
@@ -147,6 +151,8 @@ export class Body {
         const b = this.names[si[i * 4]!]!, limb = b.replace(/[LR]$/, ''), f = LOOSE[limb] ?? LOOSE['hips']!; let t = 0
         if (limb === 'thigh' || limb === 'shin') { const a = this.joints[this.id[b]!]!, z = this.joints[this.id[`${limb === 'thigh' ? 'shin' : 'foot'}${b.slice(-1)}`]!]!; t = Math.max(0, Math.min(1, (a.y - this.pts[k + 1]!) / (a.y - z.y))) }
         off = f(t)
+        // the shirt hangs from the chest instead of clinging to the waist, so the trunk is one straight wedge
+        if (limb === 'hips' || limb.startsWith('spine') || limb === 'chest' || limb === 'thigh') { const y = (this.pts[k + 1]! - hipY) / (chestY - hipY), x = Math.abs(this.nrm[k]!); off += .024 * ease((y + .9) / 1.2) * ease((1.3 - y) / .8) * (.35 + .65 * x) }
       }
       D[i * 3] = this.pts[k]!; D[i * 3 + 1] = this.pts[k + 1]! - ey; D[i * 3 + 2] = this.pts[k + 2]!
       for (let j = 0; j < 3; j++) { P[i * 3 + j] = this.pts[k + j]! + this.nrm[k + j]! * off; N[i * 3 + j] = this.soft[k + j]! }
@@ -178,8 +184,8 @@ export class Body {
 
 /** World place and turn of every bone. Filled by a pose, read by the skin. */
 export class Frame {
-  pos: Vector3[]; rot: Quaternion[]
-  constructor(n: number) { this.pos = Array.from({ length: n }, () => new Vector3()); this.rot = Array.from({ length: n }, () => new Quaternion()) }
-  matrix(i: number, rest: Vector3, out: Matrix4) { return out.compose(this.pos[i]!, this.rot[i]!, ONE).multiply(SHIFT.makeTranslation(-rest.x, -rest.y, -rest.z)) }
+  pos: Vector3[]; rot: Quaternion[]; /** how much larger than life a bone is drawn: closed fists */ big: Float32Array
+  constructor(n: number) { this.pos = Array.from({ length: n }, () => new Vector3()); this.rot = Array.from({ length: n }, () => new Quaternion()); this.big = new Float32Array(n).fill(1) }
+  matrix(i: number, rest: Vector3, out: Matrix4) { return out.compose(this.pos[i]!, this.rot[i]!, ONE.setScalar(this.big[i]!)).multiply(SHIFT.makeTranslation(-rest.x, -rest.y, -rest.z)) }
 }
 const ONE = new Vector3(1, 1, 1), SHIFT = new Matrix4()
