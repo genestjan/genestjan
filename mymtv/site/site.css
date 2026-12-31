@@ -116,3 +116,5 @@ code.big { white-space: nowrap; }
 .sym { display: block; width: 44px; height: 44px; margin-top: 10px; fill: none; stroke: var(--air); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .steps ul { padding-left: 1.2em; margin: 6px 0 0; }
 main li { margin-bottom: 4px; }
+
+@media (max-width: 360px) { code.big { white-space: pre-wrap; } }
