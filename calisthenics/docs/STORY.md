@@ -1,16 +1,18 @@
 # The story
 
-Working title: **WEIGHTBREAKER**. *No iron. Just you.* (Name not final: Jan chooses. A quick web search on 31 Dec 2026 found no game,
-app or webtoon with this name; a proper trademark search is still needed before money is spent on it.)
+Working title: **SKYWEIGHT**. *No iron. Just you.* Other candidates: Weightbreaker (may sound like weight loss or lifting on a fitness
+app), Ironless. Jan chooses. Quick web searches on 31 Dec 2026 found no game, app or webtoon with these names; that is not a legal
+check, and a proper trademark search is needed before money is spent on one.
 
 A manhwa you scroll, drawn live, with the player's own character as the hero. One season, ten Keepers, an ending that was planned
 before the first page. World, names, creatures and pictures are ours.
 
 ## In one breath
-Seven years ago the sky dropped, and everyone alive was pressed to the floor. Then a number appeared above the clouds: **0**.
-You are the first person who gets back up. A voice you nearly recognise counts your push-ups. Each time you beat a Keeper, the number
-in the sky goes up, and the whole world thinks it is a referee counting them out. At ten, it is over. They are right about the ten.
-They are wrong about what is over.
+Seven years ago the sky dropped. For nine minutes everyone alive was pressed to the floor. Then most of the world got up again, heavier,
+and a number appeared above the clouds: **0**. Some places never let go. Inside those **Wells** people are still lying down, and nobody
+stands in one without strength bought by the tin. You are the first who stands up with nothing. A voice you nearly recognise counts your
+push-ups. Each time you free a Keeper the number in the sky goes up, and the whole world thinks it is a referee counting them out. At
+ten, it is over. They are right about the ten. They are wrong about what is over.
 
 ## The law of the world: why there are no tools
 The Weight pulls on everything you **carry**, twice. Steel, engines, guns, a kettle: the more you hold, the heavier it gets, until it nails
@@ -18,26 +20,28 @@ you to the ground. It cannot touch what you **are**. A body that can move itself
 This is the reason, inside the story, for Jan's rule that nobody ever needs equipment. The heroes' base is a gym where every dumbbell sank
 into the floor on the first day and has never moved since.
 
-- **The Weight**: gravity, awake and angry. In most places it is only a heaviness. In a **Well** it is ten times worse.
-- **Wells**: domes of violet dusk where it is strongest. A district, a school, a hospital. People are still inside, lying down.
-- **Keepers**: one at the bottom of each Well. The Weight ends there when the Keeper falls.
-- **Marks**: when you do a true rep, a burning line cuts itself into the air by your wrist. Marks are your strength. They cannot be faked,
-  bought or lost. Nobody loses one by resting, being ill or staying away.
+- **The Weight**: gravity, awake. In most places it is only a heaviness. In a **Well** it is ten times worse.
+- **Wells**: domes of violet dusk over a district, a school, a hospital. The rule everyone learns: lie flat, wait for a Crew, pay.
+- **The ten shares**: the secret under everything. The sky is held up in ten shares. A share must always be on somebody.
+- **Keepers**: *anybody who takes more than they can carry and will not put it down turns to stone standing up.* One rule, no exceptions, for
+  all ten. A Well is what it looks like round someone who has not rested for years. It ends when they are set free.
+- **Marks**: master a move and its Mark burns itself into you. There is one for each skill. They cannot be faked, bought or lost. Nobody
+  loses one by resting, being ill or staying away.
 - **Edge**: a hand with enough Marks leaves light behind it. Swing it like a blade and it is a blade: sword, staff, spear, fan. Your real
   hands are empty. Only the hero's are full.
-- **Relics**: ordinary things go dead in a Well. Things cut from a fallen Keeper do not, because they have already carried the Weight.
-  That is why a scarf or a bracer can help you when a crowbar cannot.
-- **Climbers** go into Wells. **Crews** do it for money.
-- **Loans**: strength bought from the company Highline. It works at once. The Weight collects later. (The story's word for every shortcut.)
+- **Relics**: what a freed Keeper **gives** you: the docker's wrist guards, the nurse's long red scarf. Ordinary things go dead in a Well.
+  These have already been under the sky, so they do not. Nothing is ever taken from a Keeper. Taking is what Highline does.
+- **Crews** go into Wells for money, on **Loans**: strength in a tin from the company Highline. It works at once. The Weight collects
+  later. (The story's word for every shortcut.)
 
 ## Who
 | | Wants | Lacks | Hides |
 |---|---|---|---|
 | **You** | To find the one who went up the stairs without you | Belief that you can get up twice | On the day it fell, you stayed on the floor. Tala held out a hand. You did not take it |
 | **The Count** | You to do one more | Company | It is not a machine. It is **Tala** |
-| **Dado** | The gym to be loud again | Working knees | He trained the man who dropped the sky |
+| **Dado**, trainer, wheelchair user, very funny | The gym to be loud again | Patience | He trained the man who dropped the sky |
 | **Pim**, 11, next door | To draw the first map of the Wells | Permission | Has been going in alone, to bring water to the people lying down |
-| **Sena Vael**, best Climber alive | Never to be carried again | A day off, for four years | Her left hand is already stone |
+| **Sena Vael**, best Climber alive | Never to be carried again | A day off, for four years | Her left hand is already stone, and nobody has told her why |
 | **The Anchor** | That nobody ever falls again | The one who fell | It is not evil. It is afraid |
 
 **Tala** was your training partner and best friend. The name means *bright star* in Tagalog, and with the stress on the other end, a *written
@@ -49,48 +53,58 @@ record*. Both are true. Tala cheats at one thing only: "last one" is never the l
 | Everyone believes | The truth | Where the reader could have known |
 |---|---|---|
 | The Weight is an attack | Ten people have always held up the sky, in secret, taking turns. Seven years ago the strongest one let go | Ch. 1: an old mural of ten figures with their arms up, taken for a dance |
-| Keepers are monsters | They are the holders. Each took on more than a share, refused to put it down, and turned to stone standing up | Every Keeper has a human thing on it: a name badge, a wedding ring, a whistle |
-| The number is a knockout count | It is a rep count. It goes up when a Keeper is set free, because another pair of shoulders is back under the sky | The voice is *happy* when the number rises |
+| Keepers are monsters | They are people holding a share and refusing to put it down | Every Keeper has a human thing on it: a name badge, a wedding ring, a whistle |
+| The number is a knockout count | It is a rep count. It goes up when a share is back on somebody who can also put it down | The voice is *happy* when the number rises |
 | Ten means the end | Ten is the last rep of the set | Tala always counts sets of ten |
-| The Count is a gift that chose you | Tala has been holding the gap alone for seven years, counting to stay awake. You are the first who counted back. Anyone could have | Page 1: the voice is already at "nine hundred and four thousand and twelve" before it says "one" |
+| The Count is a gift that chose you | Tala has been holding the gap alone for seven years, counting to stay awake. You are the first who counted back. Anyone could have | Page 1: the voice is already far into a very large number before it says "one" |
+
+**Where the ten shares are.** Six were with holders who turned to stone where they stood when the First let go: chapters 1 to 6. Two landed on
+nobody, and Highline found them: one it put on a single young Climber's back and never told her what it was (Sena, 7), the other it cut into
+tins and sold (the Loans, so the Crowd carries it between them, 8). The ninth is falling with Ione. The tenth is the First's own, and Tala
+picked it up.
 
 So: every victory makes the city more afraid of you, until chapter 6, when it turns on you. The reader sees it coming and cannot stop it.
 
 ## The shape
-Ten chapters. In each: three episodes, a boss fight, and a **quiet page** that opens on a rest day (camp, soup, jokes, clues: resting moves
-the story too). Episodes open by training days, never by reps, never faster than one a day, and never close again. A missed day does
-nothing: *the Count holds its breath when you do.* At three days a week a season lasts about four months.
+Ten chapters. In each: two episodes, a boss fight, and a **quiet page** that opens on a rest day (camp, soup, jokes, clues: resting moves the
+story too). Episodes open by training days, never by reps, never faster than one a day, and never close again. A boss takes damage from any
+real training, plus its own fight rounds. A missed day does nothing: *the Count holds its breath when you do.* At three days a week a season
+lasts about three months.
 
-| Ch. | Place | Keeper | Its body | What you must learn to do | Who it was |
+| Ch. | Place | Keeper | Its body | The fight (ids from the exercise library) | Who it is |
 |---|---|---|---|---|---|
-| 1 | The stairs of Block Nine | **The Slab** | Stacked stone, arms to the floor, one slit of light for a face | Duck the sweep, cross to the chest | A docker who held up a falling wall for forty people |
-| 2 | St Orrin's hospital | **Stilts** | Four metres of leg, a lamp for a head, white cloth | Low kicks, knees, get out from under | A night nurse who never sat down |
-| 3 | The drowned underpass | **The Undertow** | A long black eel made of tram cables and water light | Slip left and right, hook as it passes | A ferry pilot who went back for one more, and one more |
-| 4 | Hallow Street School | **The Choir** | A wall of plaster faces, all singing | Hold still while it sings, breathe with it, strike in the silence | A teacher who answered every question |
-| 5 | Highline's works | **The Shift** | Nine arms on a rail, a clock where the heart should be | Rhythm: block, block, uppercut | A machinist who never clocked out |
-| 6 | The Hall of Glass | **The Better You** | Your own character in cracked mirror, moving like your best day | Stop copying it. Do what it cannot: change | A champion who could not stand second place |
-| 7 | The top road | **Sena** | Half woman, half statue, a spear of white light | Outlast her. The last move is not a punch: you breathe together until she stops | Your rival. Nobody made her do this |
-| 8 | The market | **The Crowd** | Hundreds of Loaners climbing into one giant | Sprawl, throw off, roundhouse | Everyone who bought a shortcut |
-| 9 | The upside-down tower | **The Faller** | A long-haired figure in white, falling upwards for seven years | Everything turned over: hands on the floor, feet on the wall | Ione, who slipped. The Anchor's other half |
-| 10 | Under the sky | **The Anchor** | A mountain sitting cross-legged, chained to every rooftop in the world | All of it | The First, who let go |
+| 1 | The stairs of Block Nine | **The Slab** | Stacked stone, arms to the floor, one slit of light for a face | `duck-under` the sweep, `jab-cross` to the chest | A docker who held up a falling wall for forty people |
+| 2 | St Orrin's hospital | **Stilts** | Four metres of leg, a lamp for a head, white cloth | `front-kick`, `knee-strike`, `duck-under` to get out from below | A night nurse who never sat down |
+| 3 | The drowned underpass | **The Undertow** | A long black eel made of tram cables and water light | `slip` left and right, `hook` as it passes | A ferry pilot who went back for one more, and one more |
+| 4 | Hallow Street School | **The Choir** | A wall of plaster faces, all singing | Hold a `plank` or `dead-bug` while it sings, breathe with it, `jab-cross` in the silence | A teacher who answered every question |
+| 5 | Highline's works | **The Shift** | Nine arms on a rail, a clock where the heart should be | A rhythm: `slip`, `jab-cross`, `uppercut` | A machinist who never clocked out |
+| 6 | The Hall of Glass | **The Better You** | Your own character in cracked mirror, moving like your best day | It knows every move but the newest: `blade-slash`, `overhead-chop` | A champion who could not stand second place |
+| 7 | The top road | **Sena** | Half woman, half statue, a spear of white light | Easy pace on purpose. The last move is not a punch: you breathe together until she stops | Your rival, carrying a share she was never told about |
+| 8 | The market | **The Crowd** | Hundreds of Loaners climbing into one giant | `sprawl`, `side-kick`, `roundhouse-kick` | Everyone who bought a shortcut |
+| 9 | The upside-down tower | **The Faller** | A long-haired figure in white, falling upwards for seven years | Hands on the floor: `bird-dog`, `plank`, `pike-push-up` or `wall-handstand`. All four count the same | Ione, who slipped. The First's other half |
+| 10 | Under the sky | **The Anchor** | A mountain sitting cross-legged, chained to every rooftop in the world | All of it, at your own level | The First, who let go |
+
+Every move in every fight has an easier version that does the same damage, so no fight, and no page of the ending, is locked behind strength.
 
 No two share a shape, a colour, a rhythm, a theme tune or a way of breaking. Small enemies between them: **Sinkers** (lumps of heaviness
 that hop), **Drags** (hands that hold your ankles), **Loaners** (people half gone to stone; you never kill one, you wake them).
 
 ## Chapter by chapter
-**Prologue. Get up.** Black. A voice, tired, far away: "Nine hundred and four thousand and twelve." Your cheek is on the lift floor. So is
-everybody's: a whole city lying down, polite about it, seven years of living on hands and knees. Pim is on the stairs above, stuck, and
-the Drags are coming up. Nobody stands inside a Well. *Your hands are under you.* **The first real rep happens here.** The world goes white,
-your palm leaves the floor, and the voice stops. Then, very quietly, as if it had forgotten the word: "...One."
+**Prologue. Get up.** Black. A voice, tired, far away, in the middle of an enormous number. Your cheek is on the lift floor. Block Nine went
+under this morning, and everybody in it is doing what you are told to do in a Well: lying flat, being polite about it, waiting for a Crew they
+cannot pay. Pim is on the stairs above, stuck, and the Drags are coming up. Nobody stands in a Well without a Loan. *Your hands are under you.*
+**The first real rep happens here.** The page goes white, your chest leaves the floor, and the voice stops. Then, very quietly, as if it had
+forgotten the word: "...One."
 
-**1. The stairs.** You carry nothing down nine floors and it takes three days of training. Dado, in a chair he refuses to have pushed,
-watches you do it badly and laughs until he cries: he has not seen anybody stand up in seven years. The mural of the ten dancers.
-Tala's locker, still shut. The Slab has a docker's badge: *H. Moreau*. It falls to its knees and says "Is everybody out?" Pim says yes.
-It was forty people. It was seven years ago. It lies down like a man at the end of a shift. **The sky says 1.** The city screams.
+**1. The stairs.** Nine floors down, and it takes days. Dado, who refuses to have his chair pushed, watches you do it badly and laughs until
+he cries: in seven years he has not seen anybody stand up in a Well with nothing. The gym with the sunk dumbbells. The mural of the ten dancers.
+Tala's locker, still shut. The Slab has a docker's badge: *H. Moreau*. It goes down on its knees and says "Is everybody out?" Pim says yes. It
+was forty people. It was seven years ago. He lies down like a man at the end of a shift, and before he sleeps he undoes his wrist guards and
+holds them out to you. **The sky says 1.** The city screams.
 
 **2. The night shift.** The Crews arrive, with cameras. Sena steps out of a Well with the light behind her, does not look at you, and looks
 again. "Who trains you?" "Someone who counts." St Orrin's: patients in neat rows, all alive, all tucked in, and something with four-metre
-legs straightening the blankets. You win by getting it to sit. **2.**
+legs straightening the blankets. You win by getting her to sit. The red scarf is hers. **2.**
 
 **3. One more.** Highline offers you a Loan in a small silver tin. Dado throws it further than a man in a chair should be able to. In the
 underpass the Undertow keeps bringing up shoes and setting them in pairs. Tala's voice says "last one" at the end of a set, then adds another.
@@ -100,21 +114,23 @@ You stop breathing for a second. Only one person ever did that. **3.**
 would be. The Choir answers instead: every face asks a question you do not want. *Why did you stay down?* You tell Pim the truth.
 In the quiet the voice comes back, smaller: "You were hurt. I was in a hurry. I should have sat down with you." **4.**
 
-**5. The clock.** Highline shows its hand: Loans are cut from living Keepers, and it has kept the Shift alive on purpose. Sena works for
-them. She fights beside you for one night, faster than anything you have seen, and in the morning cannot open her left hand. **5.** Half the
+**5. The clock.** Highline shows its hand: a share fell into its yard seven years ago, and it has kept the Shift running ever since, because only
+he can cut it into tins. Sena works for them. She fights beside you for one night, faster than anything you have seen, and in the morning cannot open her left hand. **5.** Half the
 city has started counting out loud.
 
 **6. The better you.** A Keeper that is you, on the best day you ever had, every record you ever set, for ever. It cannot be beaten by being
 the same as it. Your own numbers fight here. You win with something it never saw: a move you learned this month. **6.** That night the city
-sends the Crews for you. *Every Keeper you break brings us nearer to ten.* Dado stands up to stop them. For nine seconds.
+sends the Crews for you. *Every Keeper you free brings us nearer to ten.* Dado rolls into the gym doorway and locks his wheels. Four Loaners try
+to shift him and cannot. "What you carry," he says, "goes heavy. This is not something I carry. This is what I am."
 
 **7. The one who never stopped.** Sena is sent to end it. Four years without a rest day; the stone has reached her throat. There is no
-winning blow. You fight until both of you are empty, and then you sit down in front of her, in the middle of the road, and breathe.
+winning blow. You do not try to match her. You go easy, on purpose, until she notices, and then you sit down in front of her, in the middle of
+the road, and breathe.
 In for four. Out for six. It takes the longest page in the book. The stone lets go of her face first. **7.** She sleeps for three days.
 
 **8. What we owe.** The Loans come due, all at once, all over the city. The Crowd. Everyone you have woken comes back to help: the docker,
 the nurse, the pilot, the teacher, the machinist, and none of them holds more than a share. Dado sees them standing with their arms up and
-goes white: it is the mural. **8.** *It was never a knockout count.*
+goes white: it is the mural. He takes a corner too, from the chair, and is unbearable about it for a week. **8.** *It was never a knockout count.*
 
 **9. The one who fell.** Up the tower where down is up. Ione has been falling for seven years because the First could not bear to see her
 land. He stopped the whole world so she would never reach the ground. You catch her. It is the only fight you win with open hands. **9.**
@@ -125,14 +141,16 @@ Every Keeper you freed takes their corner. The Anchor has the last one. You brea
 "And if it falls again?" "Then we pick it up again." It stands. Tala's voice gives out at nine. The whole city can see it stop.
 **So you count for them. The last rep of the season is real, and you say the number yourself.**
 
-**After.** The sky is up and there is a rota on the gym wall: ten names, two days on, one day off. Tala owes you a liar's rep. The dumbbells can be
+**After.** The sky is up and there is a rota on the gym wall: ten names and more under them, everybody with days off. Tala owes you a liar's rep. The dumbbells can be
 lifted again. Nobody does. Far away, in a city you have never seen, someone lies on a lift floor with their hands under them.
 You close your eyes, and very quietly, so as not to frighten them, you say: "One."
 
 *(After the season the player is a Count: new Wells open, with new Keepers, and the story is told from the other side of the voice.)*
 
 ## How it is told
-- One canvas, scrolled with a thumb. 25 to 40 panels an episode, two to three minutes, always one big slow panel at the end.
+- One canvas, scrolled with a thumb. 8 to 14 panels an episode, about a minute and a half, always one big slow panel at the end.
+- A panel is a record: place, camera, who is there, their poses, the words. The same engine that runs the fights draws it. Panels are drawn once and
+  kept as pictures; only the one in view moves.
 - Gaps are time: small between lines of talk, a full dark screen before a reveal.
 - Real text in every bubble, so it can be read aloud, enlarged and searched. Sound words are drawn letters with a spoken label.
 - The hero in every panel is the player's own character, in the gear they are wearing today, a little stronger each chapter.
@@ -143,7 +161,8 @@ You close your eyes, and very quietly, so as not to frighten them, you say: "One
 
 ## What the story must never do
 Praise training through pain. Shame a missed day. Make the hero special by blood: anybody could have got up. Mock a body. Kill for spectacle.
-Sell anything. Show head injuries as cool. Make rest and "stay down" sound like the same thing: rest is chosen, planned, and you come back.
+Sell anything. Show head injuries as cool. Make rest and "stay down" sound like the same thing: rest is chosen, planned, and you come back. Ask
+anybody to train to exhaustion, in any chapter. Take something from a Keeper. Treat Dado's chair as a problem to be fixed.
 
 ## Kept away from other people's work
 From the title everyone will compare this with: no "system" that picks one player, no weakest-of-all opening, no fixed hundred-a-day routine and
