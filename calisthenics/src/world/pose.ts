@@ -5,6 +5,7 @@
  */
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import { Frame, type Body } from './body.ts'
+import { type Bones, readBones, setBones } from './bones.ts'
 
 export type V3 = [number, number, number]
 export interface Limb {
@@ -24,6 +25,7 @@ export interface Pose {
   /** part of the way from one pose to another. Each is worked out for this body first, so nothing jumps */ blend?: [Pose, Pose, number]; /** the chest rising and falling, -1 to 1 */ breath?: number
   /** or: put this bone at this place. Several are averaged. */ pin?: Partial<Record<string, V3>>
   arms?: Limb | [Limb, Limb]; legs?: Limb | [Limb, Limb]
+  /** or: every joint given. Recorded movement, and any blend of it, comes this way; nothing else is read then */ bones?: Bones
 }
 
 const D = Math.PI / 180, X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 1)
@@ -54,6 +56,11 @@ export class Rig {
     const up = (l: Limb): Limb => (l.to && l.to[1] > .35 ? { ...l, to: [l.to[0], l.to[1] + b * .010, l.to[2]] } : l), arms = q.arms && (Array.isArray(q.arms) ? q.arms.map(up) as [Limb, Limb] : up(q.arms))
     return { ...q, at: [at[0], at[1] + b * .006, at[2]], back: [(q.back?.[0] ?? 0) - b * 1.6, q.back?.[1] ?? 0, q.back?.[2] ?? 0], ...(arms ? { arms } : {}) }
   }
+  /** Any pose as joints. */
+  bones(p: Pose): Bones {
+    if (p.bones) return p.bones; const f = new Frame(this.body.names.length), a = Array.isArray(p.arms) ? p.arms : [p.arms, p.arms]; this.solve(p, f)
+    return readBones(this.body, f, [a[0]?.grip ?? .25, a[1]?.grip ?? .25])
+  }
   /** The same pose with everything that depends on the body worked out, so that two poses can be mixed without a jump. */
   settle(p: Pose): Pose {
     const limbs = Array.isArray(p.arms) ? p.arms : p.arms ? [p.arms, p.arms] : []
@@ -63,7 +70,7 @@ export class Rig {
     return { ...rest, at: [at.x, at.y, at.z], ...(limbs.length && (one ? limbs[0]!.to : true) ? { arms: arms as [Limb, Limb] } : p.arms ? { arms: p.arms } : {}) }
   }
   solve(asked: Pose, f: Frame) {
-    const p = this.plain(asked)
+    const p = this.plain(asked); if (p.bones) { setBones(this.body, p.bones, f); return }
     const b = this.body, J = b.joints, id = (n: string) => b.id[n]!, rest = (n: string) => J[id(n)]!
     const set = (n: string, pos: Vector3, rot: Quaternion) => { f.pos[id(n)]!.copy(pos); f.rot[id(n)]!.copy(rot) }
     /** a bone carried by its parent */ const follow = (n: string, by: string, turn?: Quaternion) => { const r = f.rot[id(by)]!; f.pos[id(n)]!.copy(rest(n)).sub(rest(by)).applyQuaternion(r).add(f.pos[id(by)]!); f.rot[id(n)]!.copy(r); if (turn) f.rot[id(n)]!.multiply(turn) }
