@@ -286,11 +286,11 @@ test "channels have numbers and the dial goes round" {
 test "the channels page features the channel that is on, and sections filter it" {
     let s = started(CAR, "drive=video\nlast=channel:80s")
     let o = said(mut s, "act\tguide\t")
-    assert o.contains("Now on air|CH 01 • The 80s|tv:") && o.contains("(1|80s|abcdefghij0|true)")
-    assert !said(mut s, "act\tsection\tnope").contains("(1|80s")
-    assert said(mut s, "act\tsection\tshows").contains("(2|commercials|abcdefghij3|false)")
+    assert o.contains("Now on air") && o.contains("data-act=\"tv\"") && o.contains("vi/abcdefghij0/") && o.contains("The 80s, on air")
+    assert !said(mut s, "act\tsection\tnope").contains("data-act=\"channel\" data-arg=\"80s\"")
+    assert said(mut s, "act\tsection\tshows").contains("data-act=\"channel\" data-arg=\"commercials\"")
     let q = started(CAR, "drive=video")
-    assert said(mut q, "act\tguide\t").contains("Today's channel")
+    assert said(mut q, "act\tguide\t").contains(mmviews.esc("Today's channel"))
 }
 
 test "the seek bar moves the song and never skips past its end" {
@@ -328,9 +328,11 @@ test "the crate keeps liked and played videos, newest first" {
 test "a tape can be picked, liked and played" {
     let s = started(CAR, "drive=video\nrecent=abcdefghij2,abcdefghij1")
     s.on_event("act\ttab\tcrate")
-    assert said(mut s, "act\tpick\t2").contains("sel=abcdefghij2:CH 01 • The 80s")
+    let picked = said(mut s, "act\tpick\t2")
+    assert picked.contains("has-sel") && picked.contains("CH 01 • The 80s")
     assert said(mut s, "act\tfavof\t2").contains("save\tfavs\tabcdefghij2")
-    assert said(mut s, "act\tback\t").contains("sel=:")
+    let closed = said(mut s, "act\tback\t")
+    assert closed.contains("class=\"tapes\"") && !closed.contains("has-sel")
     assert id_of(said(mut s, "act\tplay\t1")) == "abcdefghij1"
     assert s.kind == "crate:all"
 }
@@ -340,12 +342,14 @@ test "liked while watching, then the crate is opened again" {
     s.on_event("act\tcrate\tliked")
     s.on_event("act\ttv\t")
     s.on_event("act\tfav\t")
-    assert said(mut s, "act\tguide\t").contains("<CRATE:liked:1")
+    let title = s.now_view().title
+    let o = said(mut s, "act\tguide\t")
+    assert o.contains("class=\"tapes\"") && o.contains(title)
 }
 
 test "previously aired plays inside the running list" {
     let s = started(CAR, "drive=video\nlast=channel:80s\nrecent=abcdefghij3")
-    assert s.out.contains("aired=[3|")
+    assert s.out.contains("Previously aired") && s.out.contains("Soap advert")
     let n = s.queue.len()
     assert id_of(said(mut s, "act\tplay\t3")) == "abcdefghij3"
     assert s.kind == "channel:80s" && s.queue.len() == n + 1
@@ -354,10 +358,10 @@ test "previously aired plays inside the running list" {
 test "audio mode, the lyrics panel and back" {
     let s = started(PHONE, "")
     let o = said(mut s, "act\taudio\t1")
-    assert o.contains("cls\tbody\tis-audio\t1") && o.contains("NAV:audio") && o.contains("<COVER:false:true")
+    assert o.contains("cls\tbody\tis-audio\t1") && o.contains("html\tcover\t<") && !o.contains("Drive mode")
     assert !o.contains("pause\t")
     assert said(mut s, "act\tback\t").contains("cls\tbody\tis-audio\t0")
-    assert said(mut s, "act\tsheet\t1").contains("<PANEL:")
+    assert said(mut s, "act\tsheet\t1").contains("class=\"ly-panel\"")
     assert said(mut s, "act\tback\t").contains("cls\tbody\tis-sheet\t0")
 }
 
@@ -368,7 +372,7 @@ test "the lyric style is checked, saved and restored" {
     let o = said(mut s, "act\tlfont\tcomic")
     assert o.contains("cls\tbody\tlf-clean\t0") && o.contains("cls\tbody\tlf-comic\t1")
     // The running line is drawn again from this very moment.
-    assert o.contains("animation-delay:-500ms") && o.contains("<PANEL:comic,100")
+    assert o.contains("animation-delay:-500ms") && o.contains("preview lf-comic")
     assert said(mut s, "act\tlsize\t85").contains("var\t--ly-size\t0.85")
     assert said(mut s, "act\tlsize\t150").contains("var\t--ly-size\t1.50")
     assert said(mut s, "act\tlto\tneon").contains("cls\tbody\tlt-neon\t1")
