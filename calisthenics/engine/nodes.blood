@@ -10,7 +10,7 @@ pub const MAX_NODES: u64 = 2_000
 
 @derive(Copy, std.Json, Eq)
 @std.Json(rename_all: "lowercase")
-pub enum Category { Push, Pull, Core, Legs, Skill, Mobility }
+pub enum Category { Push, Pull, Core, Legs, Skill, Mobility, Fight }
 
 @derive(Copy, std.Json, Eq)
 pub enum Form { Clean, Ok, BrokeDown }
@@ -35,7 +35,6 @@ pub struct Node {
     name: str
     category: Category
     level: u64
-    equipment: Vec<str>
     measure: Measure
     mastery: Mastery
     perSide: bool

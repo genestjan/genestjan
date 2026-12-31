@@ -6,7 +6,7 @@ import { go, href } from '../../router.ts'
 import { eraseAll, setSettings, useApp } from '../../state.ts'
 import { clearMedia } from '../../storage/cache.ts'
 import { Icon, Stepper } from '../../ui/kit.tsx'
-import { BaselineFields, GearChoice, Preferences, Result, Segments, Starts, noAnswers, placement, saveSetup, unanswered } from '../onboarding/setup.tsx'
+import { BaselineFields, Preferences, Result, Segments, Starts, noAnswers, placement, saveSetup, unanswered } from '../onboarding/setup.tsx'
 import { showDay, dayText } from '../today/dates.ts'
 import { canShare, saveBackup, saveCsv, shareBackup } from './files.ts'
 import { LICENCES } from './licences.ts'
@@ -25,30 +25,25 @@ function Settings() {
     <section class="panel"><h2>Rest between sets</h2><Stepper label="Rest seconds" unit="s" value={s.restSec} min={0} max={600} step={15} onChange={restSec => void setSettings({ restSec })} /></section>
   </>
 }
-function Equipment() {
-  const app = useApp()
-  return <><p class="soft">We only suggest what you can do with what you have. The floor and a wall are always counted.</p>
-    <GearChoice value={app.settings.equipment} onChange={equipment => void setSettings({ equipment })} /></>
-}
 function Baseline() {
-  const app = useApp(), equipment = app.settings.equipment
+  const app = useApp()
   const [answers, setAnswers] = useState(noAnswers), [shown, setShown] = useState(false), [error, setError] = useState(''), [saved, setSaved] = useState(false)
   if (app.live) return <p>Finish or end your workout first. Then you can check your starting point again.</p>
-  const place = shown ? placement(answers, equipment) : null
+  const place = shown ? placement(answers) : null
   if (saved) return <><p role="status">Your new starting point is saved.</p><a class="btn main" href={href('')}>Go to Today</a></>
   if (place) return <>
-    <Starts starts={place.starts} /><Result equipment={equipment} mastered={place.mastered} />
+    <Starts starts={place.starts} /><Result mastered={place.mastered} />
     <button class="btn main big" onClick={() => void saveSetup({}, place.mastered).then(ok => { if (ok) setSaved(true) })}>Use this starting point</button>
     <button class="btn" onClick={() => setShown(false)}>Change my answers</button>
   </>
   return <form noValidate class="stack" onSubmit={e => {
     e.preventDefault()
-    const missing = unanswered(answers, equipment)
+    const missing = unanswered(answers)
     if (missing.length) return setError(`Give a number or tick "I don't know" for: ${missing.join(', ')}.`)
     setError(''); setShown(true)
   }}>
     <p class="soft">Your logged sets and the skills you marked yourself stay as they are. Only the marks from your earlier check are replaced.</p>
-    <BaselineFields value={answers} equipment={equipment} onChange={setAnswers} />
+    <BaselineFields value={answers} onChange={setAnswers} />
     {error && <p class="form-error" role="alert">{error}</p>}
     <button type="submit" class="btn main big">See my starting point</button>
   </form>
@@ -111,8 +106,7 @@ function About() {
 }
 
 const PAGES: Record<string, [title: string, note: string, page: () => preact.JSX.Element]> = {
-  settings: ['Settings', 'Theme, units, sound and rest', Settings],
-  equipment: ['My equipment', 'What you can train with', Equipment],
+  settings: ['Settings', 'Theme, sound and rest', Settings],
   baseline: ['Check my starting point again', 'A few questions, one minute', Baseline],
   backup: ['Backup and export', 'Save, restore or export your data', Backup],
   storage: ['Storage and offline', 'Save clips and see space used', Storage],

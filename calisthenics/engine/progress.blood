@@ -178,12 +178,12 @@ priv fn mastered_on(index: Map<str, u64>, found: Vec<Record>, id: str) -> Option
     if found[n].mastered { .Some(found[n].day) } else { .None }
 }
 
-/// The first day with a counting pull-up of at least one rep.
-priv fn first_pull_up(nodes: Vec<Node>, index: Map<str, u64>, logs: Vec<SetLog>, days: Vec<i64>) -> Option<i64> {
-    let .Some(n) = index.lookup("pull-up") else { return .None }
+/// The first day with a counting full bridge.
+priv fn first_bridge(nodes: Vec<Node>, index: Map<str, u64>, logs: Vec<SetLog>, days: Vec<i64>) -> Option<i64> {
+    let .Some(n) = index.lookup("full-bridge") else { return .None }
     let first: Option<i64> = .None
     for i in 0..logs.len() {
-        if logs[i].exerciseId != "pull-up" || logs[i].value == 0 || !counts(logs[i], nodes[n]) {
+        if logs[i].exerciseId != "full-bridge" || logs[i].value == 0 || !counts(logs[i], nodes[n]) {
             continue
         }
         let earlier = if first is .Some(f) { days[i] < f } else { true }
@@ -268,8 +268,8 @@ pub fn summary(req: SummaryReq) -> Summary fails { Fault } {
             trophy("sessions-50", fifty)
             trophy("streak-7", week7)
             trophy("streak-30", month30)
-            trophy("iron-grip", mastered_on(index, found, "dead-hang"))
-            trophy("first-pull-up", first_pull_up(req.nodes, index, req.logs, days))
+            trophy("iron-table", mastered_on(index, found, "reverse-tabletop"))
+            trophy("first-bridge", first_bridge(req.nodes, index, req.logs, days))
             trophy("levitator", mastered_on(index, found, "l-sit"))
             trophy("upside-down", mastered_on(index, found, "wall-handstand"))
         ]

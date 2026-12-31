@@ -46,7 +46,7 @@ test "reps and seconds are kept apart, and each side counts" {
     let s = sum_up(logs, "2026-03-02")?
     assert s.days[0].reps == 5 && s.days[0].seconds == 30 && s.days[0].sets == 2 && s.days[0].sessions == 1
     assert s.weeks[0].monday == "2026-03-02" && s.weeks[0].days == 1 && s.sessions == 1
-    let node = kit_node("lunge", .Legs, 1, ["floor"], [])
+    let node = kit_node("lunge", .Legs, 1, [])
     node.perSide = true
     let one = summary(SummaryReq { nodes: [node.clone()], logs: [kit_set("lunge", "a", "2026-03-02", 8)], today: "2026-03-02" })?
     assert one.days[0].reps == 16 && one.days[0].sets == 1
@@ -80,16 +80,18 @@ test "challenges: a mobility set today and three training days this week" {
 }
 
 test "trophies carry the day they were first earned" {
-    let logs = kit_sets("pull-up", "p", "2026-03-09", [1])
+    let logs = kit_sets("full-bridge", "p", "2026-03-09", [1])
     let days: Vec<str> = ["2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06", "2026-03-07"]
     kit_join(mut logs, on_days(days))
-    let hang = kit_sets("dead-hang", "h", "2026-03-08", [30, 30, 30])
+        let table = kit_sets("reverse-tabletop", "t", "2026-03-08", [30, 30, 30])
     for i in 0..3 {
-        hang[i].measure = .Seconds
+        table[i].measure = .Seconds
     }
-    kit_join(mut logs, hang)
-    let s = sum_up(logs, "2026-03-09")?
-    assert earned(s, "first-session") && earned(s, "streak-7") && earned(s, "iron-grip") && earned(s, "first-pull-up")
+    kit_join(mut logs, table)
+    let nodes = kit_nodes()
+    nodes.push(kit_hold("reverse-tabletop", .Pull, 1, []))
+    let s = summary(SummaryReq { nodes: nodes, logs: logs.clone(), today: "2026-03-09" })?
+    assert earned(s, "first-session") && earned(s, "streak-7") && earned(s, "iron-table") && earned(s, "first-bridge")
     assert !earned(s, "sessions-10") && !earned(s, "sessions-50") && !earned(s, "streak-30") && !earned(s, "levitator") && !earned(s, "upside-down")
     assert s.trophies[0].day == .Some("2026-03-01") && s.trophies[3].day == .Some("2026-03-07")
 }

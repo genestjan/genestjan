@@ -1,7 +1,6 @@
 /** The parts of the live screen that need no page: what to save, when, and how to show it. */
-import type { Cue, Load, SetLog, Session, Step, Tempo } from '../../contract.ts'
+import type { Cue, SetLog, Session, Step, Tempo } from '../../contract.ts'
 
-export const KG_PER_LB = 0.45359237
 export const stepId = (sessionId: string, { uid }: Pick<Step, 'uid'>) => `${sessionId}:${uid}`
 /**
  * One step writes one set id for each exercise, so a replay, a reload or Back then Done replaces the set instead of
@@ -30,11 +29,6 @@ export function doneValue(s: Session, p: Step, early: number | null, chosen: num
   }
   return chosen ?? p.target
 }
-
-/** Weight as shown: the user's units, to the nearest half. Stored weight is always kg and not rounded. */
-export const shownWeight = (kg: number, units: 'kg' | 'lb') => Math.round((units === 'lb' ? kg / KG_PER_LB : kg) * 2) / 2
-export const storedWeight = (typed: number, units: 'kg' | 'lb') => Math.min(500, Math.max(0, units === 'lb' ? typed * KG_PER_LB : typed))
-export const loadText = (l: Load, units: 'kg' | 'lb') => (l.kind === 'None' ? '' : `${shownWeight(l.amount, units)} ${units} ${l.kind === 'Band' ? 'band help' : 'added weight'}`)
 
 const PHASE: Partial<Record<Cue['sound'], string>> = { Down: 'Down', Pause: 'Pause', Up: 'Up', Top: 'Top' }
 export interface Phase { word: string; count: number; of: number; startMs: number }

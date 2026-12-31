@@ -22,13 +22,13 @@ async function noOverlap(page: Page) {
 test('a phone shows one path at a time, without overlaps, and remembers which', async ({ page }) => {
   await openApp(page, 'tree', { sets: mastered })
   const group = page.getByRole('group', { name: 'Category' })
-  for (const [name, count] of [['Push', 12], ['Pull', 9], ['Core', 10], ['Legs', 11], ['Skills', 10], ['Mobility', 8]] as const) {
+  for (const [name, count] of [['Push', 11], ['Back', 8], ['Core', 11], ['Legs', 16], ['Skills', 7], ['Mobility', 7], ['Fight', 12]] as const) {
     await group.getByRole('button', { name: new RegExp(`^${name}`) }).click()
     await expect(nodes(page)).toHaveCount(count); await noOverlap(page)
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   }
-  await expect(group.getByRole('button', { name: /^Push/ })).toContainText('1/12')
-  await page.reload(); await expect(group.getByRole('button', { name: /^Mobility/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(group.getByRole('button', { name: /^Push/ })).toContainText('1/11')
+  await page.reload(); await expect(group.getByRole('button', { name: /^Fight/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('a node says its standard, what is missing, and can be trained anyway', async ({ page }) => {
@@ -48,17 +48,10 @@ test('a node says its standard, what is missing, and can be trained anyway', asy
   await expect(page.getByRole('heading', { level: 1, name: 'Full push-up' })).toBeVisible()
 })
 
-test('missing equipment is said in words', async ({ page }) => {
-  await openApp(page, 'tree')
-  await expect(page.locator('[data-node="incline-push-up"]')).toContainText('no kit')
-  await page.locator('[data-node="incline-push-up"]').click()
-  await expect(page.getByRole('dialog')).toContainText('You do not have the equipment: bench.')
-})
-
 test('the list gives the same information and works by keyboard', async ({ page }) => {
   await openApp(page, 'tree')
   await page.getByRole('button', { name: 'List', exact: true }).focus(); await page.keyboard.press('Enter')
-  await expect(page.locator('.tree-list li.panel')).toHaveCount(60)
+  await expect(page.locator('.tree-list li.panel')).toHaveCount(72)
   const item = page.locator('.tree-list li.panel', { has: page.getByRole('heading', { name: 'Full push-up', exact: true }) })
   await expect(item).toContainText('Locked')
   await expect(item).toContainText('To master: 3 sets of 12 reps in one session.')
@@ -74,7 +67,7 @@ test('the list gives the same information and works by keyboard', async ({ page 
   await expect(page.getByRole('link', { name: 'Full push-up', exact: true })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { level: 1, name: 'Full push-up' })).toBeVisible()
-  await page.goBack(); await expect(page.locator('.tree-list li.panel')).toHaveCount(60)
+  await page.goBack(); await expect(page.locator('.tree-list li.panel')).toHaveCount(72)
 })
 
 test.describe('on a wide screen', () => {
@@ -82,7 +75,7 @@ test.describe('on a wide screen', () => {
 
   test('the whole graph is drawn without overlaps and can be moved and zoomed', async ({ page }) => {
     await openApp(page, 'tree', { sets: mastered })
-    await expect(nodes(page)).toHaveCount(60); await noOverlap(page)
+    await expect(nodes(page)).toHaveCount(72); await noOverlap(page)
     const at = async () => (await page.locator('[data-node="push-up"]').boundingBox())!
     const inside = () => page.evaluate(() => {
       const p = document.querySelector('.port')!.getBoundingClientRect()
@@ -93,7 +86,7 @@ test.describe('on a wide screen', () => {
     await expect.poll(async () => (await at()).x).toBeLessThan(start.x - 100)
     await expect(page.getByRole('dialog')).toHaveCount(0) // a drag that starts on a node does not open it
     await page.getByRole('button', { name: 'Fit' }).click()
-    await expect.poll(inside).toBe(60); await noOverlap(page)
+    await expect.poll(inside).toBe(72); await noOverlap(page)
     const small = (await at()).width
     await page.getByRole('button', { name: 'Zoom in' }).click()
     await expect.poll(async () => (await at()).width).toBeGreaterThan(small * 1.2)
@@ -108,7 +101,7 @@ test.describe('on a wide screen', () => {
 
   test('a node reached by keyboard is brought into view', async ({ page }) => {
     await openApp(page, 'tree')
-    await expect(nodes(page)).toHaveCount(60)
+    await expect(nodes(page)).toHaveCount(72)
     const last = nodes(page).last()
     await page.getByRole('button', { name: 'List', exact: true }).focus(); await page.keyboard.press('Tab')
     await last.evaluate((e: HTMLElement) => e.focus())
@@ -117,7 +110,7 @@ test.describe('on a wide screen', () => {
 
   for (const theme of ['dark', 'light'] as const) test(`is readable and reachable, ${theme}`, async ({ page }) => {
     await openApp(page, 'tree', { settings: { theme }, sets: mastered })
-    await expect(nodes(page)).toHaveCount(60); await looksRight(page)
+    await expect(nodes(page)).toHaveCount(72); await looksRight(page)
     await page.getByRole('button', { name: 'List', exact: true }).click(); await looksRight(page)
   })
 })
@@ -133,8 +126,8 @@ test('the current rings pulse, and hold still when motion is reduced', async ({ 
 
 for (const theme of ['dark', 'light'] as const) test(`the tree, its sheet and its list are readable and reachable, ${theme}`, async ({ page }) => {
   await openApp(page, 'tree', { settings: { theme }, sets: mastered })
-  await expect(nodes(page)).toHaveCount(12); await looksRight(page)
+  await expect(nodes(page)).toHaveCount(11); await looksRight(page)
   await page.locator('[data-node="push-up"]').click(); await expect(page.getByRole('dialog')).toBeVisible(); await looksRight(page)
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'List', exact: true }).click(); await expect(page.locator('.tree-list li.panel')).toHaveCount(60); await looksRight(page)
+  await page.getByRole('button', { name: 'List', exact: true }).click(); await expect(page.locator('.tree-list li.panel')).toHaveCount(72); await looksRight(page)
 })

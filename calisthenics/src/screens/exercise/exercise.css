@@ -20,11 +20,10 @@
 .step{flex:none;width:148px;min-height:84px;display:grid;gap:2px;align-content:start;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);text-decoration:none;line-height:1.2}
 .step .tag{background:none;padding:0;justify-self:start}.step.here{border:2px solid var(--red)}
 .routine{display:grid;gap:8px}
-.nokit{color:var(--gold);font-weight:700}
 .actions{display:grid;gap:8px}
 @media(max-width:767px){.actions{position:sticky;bottom:calc(68px + env(safe-area-inset-bottom));z-index:4;padding-block:8px;background:var(--bg);box-shadow:0 8px var(--bg)}}
 .missing{text-align:center;padding-top:64px}
 @media(min-width:768px){
   .body{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto 1fr}.body>.media{grid-area:1/1}.rest{display:contents}.rest>*+*{margin-top:0}
-  .col.first{grid-area:2/1}.col.second{grid-area:1/2/span 2}.foot,.actions{grid-column:1/-1}.actions{grid-auto-flow:column;grid-auto-columns:1fr}
+  .col.first{grid-area:2/1}.body:not(:has(>.media)) .col.first{grid-area:1/1/span 2}.col.second{grid-area:1/2/span 2}.foot,.actions{grid-column:1/-1}.actions{grid-auto-flow:column;grid-auto-columns:1fr}
 }

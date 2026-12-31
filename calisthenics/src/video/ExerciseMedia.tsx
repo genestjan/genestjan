@@ -6,9 +6,13 @@ import { YouTubePlayer } from './YouTube.tsx'
 
 const Own = ({ media }: { media: Media }) => <>{media.type === 'local-loop' ? <LoopPlayer media={media} /> : <Drawing media={media} />}{media.note && <p>{media.note}</p>}<Credit media={media} /></>
 
-/** Every way of seeing one exercise: the online video, our own clip or drawing, or a plain "read the steps". */
+/** Whether there is anything to show for an exercise besides its written steps. */
+export const hasMedia = (id: string) => !!(onlineClip(id) || offlineClip(id))
+
+/** Every way of seeing one exercise: the online video, or our own clip or drawing. With neither, nothing: no empty box. */
 export function ExerciseMedia({ exerciseId, compact }: { exerciseId: string; compact?: boolean }) {
   // The key gives each exercise a fresh player, and keeps it through the parent's re-renders.
+  if (!hasMedia(exerciseId)) return null
   return <Choice key={exerciseId} exerciseId={exerciseId} compact={compact} />
 }
 function Choice({ exerciseId, compact }: { exerciseId: string; compact?: boolean }) {
@@ -21,7 +25,6 @@ function Choice({ exerciseId, compact }: { exerciseId: string; compact?: boolean
       <button class="btn" aria-pressed={useOwn} onClick={() => setUseOwn(true)}>{own.type === 'drawing' ? 'Offline drawing' : 'Offline clip'}</button>
     </div>}
     {useOwn && own ? <Own media={own} />
-      : online ? <YouTubePlayer media={online} own={own} fallback={own && <Own media={own} />} />
-        : <div class="player"><div class="player-msg"><p>There is no video or drawing for this exercise yet. Only the written steps are available.</p></div></div>}
+      : online && <YouTubePlayer media={online} own={own} fallback={own && <Own media={own} />} />}
   </div>
 }

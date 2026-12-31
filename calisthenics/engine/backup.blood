@@ -28,7 +28,6 @@ pub struct Settings {
     haptics: bool
     autoRest: bool
     restSec: u64
-    equipment: Vec<str>
     onboardedAt: u64
     safetyAcceptedAt: u64
     lastBackupAt: u64 = 0

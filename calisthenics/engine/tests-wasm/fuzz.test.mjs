@@ -8,7 +8,7 @@ const engine = await newEngine()
 let seed = 0x2026
 const random = n => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor(seed / 2 ** 32 * n) }
 const pick = list => list[random(list.length)]
-const odd = () => pick([0, -1, 1, 3601, 2 ** 31, 2 ** 53, 2 ** 53 - 1, 2 ** 63, 18446744073709551615, 1e308, -1e308, 2.5, '', 'x', '2026-02-29', '9999-12-31', '0000-00-00', '=1', '💪', null, true, [], {}, 'push-up', 'pull-up'])
+const odd = () => pick([0, -1, 1, 3601, 2 ** 31, 2 ** 53, 2 ** 53 - 1, 2 ** 63, 18446744073709551615, 1e308, -1e308, 2.5, '', 'x', '2026-02-29', '9999-12-31', '0000-00-00', '=1', '💪', null, true, [], {}, 'push-up', 'full-bridge'])
 
 /** Every place in the value that can be changed. */
 function places(value, out = []) {
@@ -34,19 +34,19 @@ function mutate(data) {
 const few = nodes.slice(0, 16)
 const item = { exerciseId: 'push-up', measure: 'Reps', target: 5, perSide: true, tempo: { down: 3, pause: 1, up: 1, top: 0, upFirst: true }, restSec: 30 }
 const dayPlan = { name: 'd', blocks: ['Straight', 'Emom', 'Amrap', 'Tabata'].map(kind => ({ kind, rounds: 2, durationSec: 120, workSec: 20, restSec: 10, items: [item] })) }
-const logs = [...three(), set({ id: 'h', exerciseId: 'dead-hang', measure: 'Seconds', value: 30 })]
-const overrides = [{ exerciseId: 'pull-up', state: 'Mastered', atMs: 1, reason: 'Baseline' }]
-const programs = [{ id: 'p', name: 'P', goal: '', level: 1, daysPerWeek: 3, equipment: [], days: [dayPlan] }]
+const logs = [...three(), set({ id: 'h', exerciseId: 'superman-hold', measure: 'Seconds', value: 30 })]
+const overrides = [{ exerciseId: 'full-bridge', state: 'Mastered', atMs: 1, reason: 'Baseline' }]
+const programs = [{ id: 'p', name: 'P', goal: '', level: 1, daysPerWeek: 3, days: [dayPlan] }]
 const file = backup([set()], { routines: programs, checkins: [{ day: '2026-03-02', sleep: 3, soreness: 2, energy: 4 }], overrides })
 const { session } = engine.call('session.plan', { day: dayPlan })
 const running = engine.call('session.step', { session, event: 'Start', nowMs: 1000 }).session
 const valid = {
   'session.plan': [{ day: dayPlan }],
-  'session.step': [{ session, event: 'Start', nowMs: 1000 }, { session: running, event: 'Tick', nowMs: 90_000 }, { session: running, event: { AddRest: { sec: 15 } }, nowMs: 2000 }, { session: running, event: { Swap: { exerciseId: 'dip', measure: 'Seconds', target: 20, perSide: false, tempo: null } }, nowMs: 2000 }],
-  'tree.states': [{ nodes: few, logs, overrides, equipment: ['bench'] }],
-  'place': [{ nodes: few, equipment: [], pushUps: 3, pullUps: 0, hangSec: 10, plankSec: 30, squats: 20 }],
+  'session.step': [{ session, event: 'Start', nowMs: 1000 }, { session: running, event: 'Tick', nowMs: 90_000 }, { session: running, event: { AddRest: { sec: 15 } }, nowMs: 2000 }, { session: running, event: { Swap: { exerciseId: 'crab-dip', measure: 'Seconds', target: 20, perSide: false, tempo: null } }, nowMs: 2000 }],
+  'tree.states': [{ nodes: few, logs, overrides }],
+  'place': [{ nodes: few, pushUps: 3, plankSec: 30, squats: 20 }],
   'progress.summary': [{ nodes: few, logs, today: '2026-03-04' }],
-  'progress.suggest': [{ nodes: few, logs, overrides, equipment: [], exerciseId: 'push-up', checkIn: { day: '2026-03-04', sleep: 3, soreness: 3, energy: 3 }, today: '2026-03-04' }],
+  'progress.suggest': [{ nodes: few, logs, overrides, exerciseId: 'push-up', checkIn: { day: '2026-03-04', sleep: 3, soreness: 3, energy: 3 }, today: '2026-03-04' }],
   'content.check': [{ exercises: few, programs }],
   'backup.check': [{ text: JSON.stringify(file) }],
   'export.csv': [{ nodes: few, logs }],
@@ -80,7 +80,7 @@ test('sessions that once crashed are refused as data', () => {
   const huge = structuredClone(session)
   huge.steps.find(s => s.tempo).tempo.down = 2 ** 63
   const empty = { ...running, steps: [], index: 0 }
-  for (const [data, code] of [[{ session: huge, event: { Swap: { exerciseId: 'dip', measure: 'Reps', target: 3, perSide: false, tempo: null } }, nowMs: 1 }, 'bad_tempo'], [{ session: empty, event: 'Done', nowMs: 1 }, 'bad_index'], [{ session: { ...empty, status: 'Paused' }, event: 'Resume', nowMs: 1 }, 'bad_index']]) {
+  for (const [data, code] of [[{ session: huge, event: { Swap: { exerciseId: 'crab-dip', measure: 'Reps', target: 3, perSide: false, tempo: null } }, nowMs: 1 }, 'bad_tempo'], [{ session: empty, event: 'Done', nowMs: 1 }, 'bad_index'], [{ session: { ...empty, status: 'Paused' }, event: 'Resume', nowMs: 1 }, 'bad_index']]) {
     assert.throws(() => engine.call('session.step', data), e => e.problem?.code === code)
   }
   assert.equal(engine.restarts(), 0)

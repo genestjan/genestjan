@@ -1,9 +1,7 @@
 namespace engine
 
-priv const KIT_GEAR: [str; 5] = ["floor", "wall", "bench", "low-bar", "pull-up-bar"]
-
 priv fn board_on(logs: Vec<SetLog>, checkins: Vec<CheckIn>, today: str) -> Board fails { Fault } {
-    board(BoardReq { nodes: kit_nodes(), logs: logs.clone(), overrides: [], checkins: checkins.clone(), equipment: KIT_GEAR.to_vec(), today: today.clone() })?
+    board(BoardReq { nodes: kit_nodes(), logs: logs.clone(), overrides: [], checkins: checkins.clone(), today: today.clone() })?
 }
 
 priv fn felt(day: str, soreness: u64) -> CheckIn { CheckIn { day: day.clone(), sleep: 3, soreness: soreness, energy: 3, ill: false } }
@@ -30,7 +28,7 @@ test "nobody starts below level 1, rank E, with three quests a day and three a w
     let b = board_on([], [], "2026-03-04")?
     assert b.xp == 0 && b.level == 1 && b.rank == "E" && b.streak == 0 && b.safeUntil.is_none() && b.path.is_none()
     assert b.daily.len() == 3 && b.weekly.len() == 3 && b.chests == 0 && b.comeback == .No && !b.recovery && !b.trainedToday
-    assert b.stats.push == 1 && b.trial.is_some() && b.medals.len() == 28
+    assert b.stats.push == 1 && b.trial.is_some() && b.medals.len() == 29
     for i in 0..b.medals.len() {
         assert b.medals[i].days.len() == 0
     }
@@ -166,12 +164,12 @@ test "a best is beaten only by a counting set above an earlier day" {
     assert tier_of(board_on(logs, [], "2026-03-06")?, "record-breaker") == 1
 }
 
-test "the first pull-up has a medal, a broken one has not" {
-    let logs = kit_sets("pull-up", "a", "2026-03-02", [1])
+test "the first full bridge has a medal, a broken one has not" {
+    let logs = kit_sets("full-bridge", "a", "2026-03-02", [1])
     let b = board_on(logs, [], "2026-03-02")?
-    assert tier_of(b, "first-pull-up") == 1 && tier_of(b, "show-up") == 1
+    assert tier_of(b, "first-bridge") == 1 && tier_of(b, "show-up") == 1
     logs[0].form = .BrokeDown
-    assert tier_of(board_on(logs, [], "2026-03-02")?, "first-pull-up") == 0
+    assert tier_of(board_on(logs, [], "2026-03-02")?, "first-bridge") == 0
 }
 
 test "stats grow with sets and mastered skills, and the highest names the path" {
@@ -234,4 +232,17 @@ test "a new move is one not done in the seven days before" {
         assert near.daily[i].id != "new-move" || near.daily[i].done == 0
     }
     assert far.daily[1].id == "mobility" || far.daily[1].done == 1
+}
+
+test "fight is a path of its own: a stat, a weekly part and reps towards its medal" {
+    let nodes = kit_nodes()
+    nodes.push(kit_node("jab-cross", .Fight, 1, []))
+    let logs: Vec<SetLog> = []
+    for s in 0..25 {
+        kit_join(mut logs, kit_sets("jab-cross", "s$s", "2026-03-02", [20, 20, 20]))
+    }
+    let b = board(BoardReq { nodes: nodes, logs: logs, overrides: [], checkins: [], today: "2026-03-02" })?
+    assert b.stats.fight == 1 + 17 + 5 && b.stats.skill == 1 && b.stats.mobility == 1
+    assert tier_of(b, "fight-power") == 1
+    assert b.weekly[1].id == "all-round" && b.weekly[1].goal == 5 && b.weekly[1].done == 1
 }

@@ -10,7 +10,7 @@ import { addDays, mondayOf, showDay } from '../today/dates.ts'
 import { useToday } from '../today/useToday.ts'
 import { Calendar } from './Calendar.tsx'
 import { Chart } from './Charts.tsx'
-import { SetList, sessionName, sessionsOf, setText, weightText } from './sessions.tsx'
+import { SetList, sessionName, sessionsOf, setText } from './sessions.tsx'
 import './progress.css'
 
 const short = (day: string) => showDay(day, { day: 'numeric', month: 'short' })
@@ -31,7 +31,7 @@ export default function Progress() {
         <section class="panel" id="day" aria-label="Chosen day" aria-live="polite">
           <h2>{showDay(day, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
           {!ofDay.length && <p class="soft">No training on this day. Rest counts too.</p>}
-          {ofDay.map(s => <><h3>{sessionName(s)}</h3><SetList session={{ ...s, sets: s.sets.filter(x => x.day === day) }} units={app.settings.units} onDelete={setRemoving} /></>)}
+          {ofDay.map(s => <><h3>{sessionName(s)}</h3><SetList session={{ ...s, sets: s.sets.filter(x => x.day === day) }} onDelete={setRemoving} /></>)}
         </section>
         <Volume today={today} />
         <BestLine />
@@ -47,7 +47,7 @@ export default function Progress() {
       </div>
     </div>
     {removing && <Sheet title="Delete this set?" onClose={() => setRemoving(null)}>
-      <p><b>{nameOf(removing.exerciseId)}</b>: {setText(removing, app.settings.units)}, {showDay(removing.day)}.</p>
+      <p><b>{nameOf(removing.exerciseId)}</b>: {setText(removing)}, {showDay(removing.day)}.</p>
       <p class="soft">Your totals, streak and bests are worked out again without it.</p>
       <button class="btn main big" onClick={() => void deleteSet(removing.id).then(ok => { if (ok) setRemoving(null) })}>Delete set</button>
       <button class="btn" onClick={() => setRemoving(null)}>Keep it</button>
@@ -94,17 +94,18 @@ function BestLine() {
     <h2>Best set per session</h2>
     <label class="field">Exercise<select value={id} onChange={e => setChosen(e.currentTarget.value)}>{ids.map(i => <option value={i}>{nameOf(i)}</option>)}</select></label>
     {points.length ? <Chart key={`${id}-${points.length}`} title={nameOf(id)} unit="Best set" kind="line" points={points} />
-      : <p class="soft">No set counts yet. Sets with broken form, very high effort or band help are left out.</p>}
+      : <p class="soft">No set counts yet. Sets with broken form or very high effort are left out.</p>}
     <p class="soft small">Up to the last 20 sessions.</p>
   </section>
 }
 
 function Bests() {
-  const app = useApp(), today = useToday(), bests = summaryFor(today).bests
+  useApp()
+  const today = useToday(), bests = summaryFor(today).bests
   return <section class="panel" aria-label="Personal bests">
     <h2>Personal bests</h2>
     {!bests.length && <p class="soft">No set counts towards a best yet.</p>}
-    <ul class="list bests">{bests.map(b => <li><a href={href('exercise', b.exerciseId)}><span><b>{nameOf(b.exerciseId)}</b><small class="soft">{showDay(b.day, { day: 'numeric', month: 'short', year: 'numeric' })}{b.weight > 0 ? ` · heaviest added ${weightText(b.weight, app.settings.units)}` : ''}</small></span><strong class="num">{amount(b.value, b.measure)}</strong></a></li>)}</ul>
+    <ul class="list bests">{bests.map(b => <li><a href={href('exercise', b.exerciseId)}><span><b>{nameOf(b.exerciseId)}</b><small class="soft">{showDay(b.day, { day: 'numeric', month: 'short', year: 'numeric' })}</small></span><strong class="num">{amount(b.value, b.measure)}</strong></a></li>)}</ul>
   </section>
 }
 
@@ -124,8 +125,8 @@ const TROPHIES: Record<string, () => [string, string]> = {
   'sessions-50': () => ['Fifty sessions', 'Log 50 workouts.'],
   'streak-7': () => ['Week of iron', '7 training days with no more than two days off between them.'],
   'streak-30': () => ['Unbroken', '30 training days with no more than two days off between them.'],
-  'iron-grip': () => ['Iron Grip', standard('dead-hang')],
-  'first-pull-up': () => ['First Pull-up', 'Do one full pull-up with good form.'],
+  'iron-table': () => ['Iron Table', standard('reverse-tabletop')],
+  'first-bridge': () => ['First Bridge', 'Hold one full bridge with good form.'],
   'levitator': () => ['Levitator', standard('l-sit')],
   'upside-down': () => ['Upside Down', standard('wall-handstand')],
 }

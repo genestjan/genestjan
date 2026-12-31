@@ -10,7 +10,7 @@ priv fn codes(exercises: Vec<Node>, programs: Vec<Program>) -> Vec<str> fails { 
 }
 
 priv fn programme(items: Vec<Item>, rounds: u64) -> Program {
-    Program { id: "p", name: "P", goal: "", level: 1, daysPerWeek: 3, equipment: [], days: [Day { name: "d", blocks: [Block { kind: .Straight, rounds: rounds, items: items.clone() }] }] }
+    Program { id: "p", name: "P", goal: "", level: 1, daysPerWeek: 3, days: [Day { name: "d", blocks: [Block { kind: .Straight, rounds: rounds, items: items.clone() }] }] }
 }
 
 priv fn item_of(id: str, target: u64) -> Item { Item { exerciseId: id.clone(), measure: .Reps, target: target, tempo: .None } }
@@ -21,11 +21,11 @@ test "good content has no problems" {
 
 test "every kind of fault is reported as data" {
     let nodes: Vec<Node> = [
-        kit_node("a", .Push, 1, [], ["b"])
-        kit_node("b", .Push, 1, [], ["a"])
-        kit_node("b", .Push, 1, [], [])
-        kit_node("c", .Push, 1, [], ["gone", "high"])
-        kit_node("high", .Push, 9, [], [])
+        kit_node("a", .Push, 1, ["b"])
+        kit_node("b", .Push, 1, ["a"])
+        kit_node("b", .Push, 1, [])
+        kit_node("c", .Push, 1, ["gone", "high"])
+        kit_node("high", .Push, 9, [])
     ]
     nodes[4].mastery.sets = 0
     nodes[4].mastery.target = 0
@@ -34,7 +34,7 @@ test "every kind of fault is reported as data" {
 }
 
 test "a cycle is named, and a block is named where it sits" {
-    let nodes: Vec<Node> = [kit_node("a", .Push, 1, [], ["b"]), kit_node("b", .Push, 1, [], ["a"])]
+    let nodes: Vec<Node> = [kit_node("a", .Push, 1, ["b"]), kit_node("b", .Push, 1, ["a"])]
     let cycle = content_check(ContentReq { exercises: nodes.clone(), programs: [] })?.problems
     assert cycle[0].message.contains("a > b > a")
     let bad = content_check(ContentReq { exercises: kit_nodes(), programs: [programme([], 1)] })?.problems

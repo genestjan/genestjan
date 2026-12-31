@@ -6,6 +6,8 @@ import { aSet, looksRight, openApp, saved } from './helpers.ts'
 const dir = new URL('../../content/exercises/', import.meta.url)
 const ALL = readdirSync(dir).filter(f => f.endsWith('.json')).flatMap(f => JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Exercise[])
 
+const MEDIA = JSON.parse(readFileSync(new URL('../../content/media.json', import.meta.url), 'utf8')) as { exerciseId: string }[]
+
 const cards = (page: Page) => page.locator('.card')
 const names = (page: Page) => page.locator('.card b').allTextContents()
 const quick = (page: Page, name: string) => page.getByRole('group', { name: 'Quick filters' }).getByRole('button', { name, exact: true })
@@ -13,10 +15,10 @@ const sheet = (page: Page) => page.getByRole('dialog', { name: 'Filters' })
 const openFilters = (page: Page) => page.getByRole('button', { name: /^Filters/ }).click()
 const clearAll = (page: Page) => page.getByRole('group', { name: 'Active filters' }).getByRole('button', { name: 'Clear all' }).click()
 
-test('all 60 are listed by category, and search forgives spelling', async ({ page }) => {
+test('all 72 are listed by category, and search forgives spelling', async ({ page }) => {
   await openApp(page, 'library')
-  await expect(cards(page)).toHaveCount(60)
-  await expect(page.locator('.group h2')).toHaveText([/Push\s+12/, /Pull\s+9/, /Core\s+10/, /Legs\s+11/, /Skills\s+10/, /Mobility\s+8/])
+  await expect(cards(page)).toHaveCount(72)
+  await expect(page.locator('.group h2')).toHaveText([/Push\s+11/, /Back\s+8/, /Core\s+11/, /Legs\s+16/, /Skills\s+7/, /Mobility\s+7/, /Fight\s+12/])
   const box = page.getByRole('searchbox', { name: 'Search exercises' })
   const found: string[][] = []
   for (const spelling of ['push up', 'pushup', 'Push-Up']) { await box.fill(spelling); await expect(page.locator('.group h2')).toHaveText([/Best matches/]); found.push(await names(page)) }
@@ -25,25 +27,21 @@ test('all 60 are listed by category, and search forgives spelling', async ({ pag
   await box.fill('zzzz')
   await expect(page.getByRole('heading', { name: 'Nothing matches' })).toBeVisible()
   await page.getByRole('button', { name: 'Show all exercises' }).click()
-  await expect(cards(page)).toHaveCount(60)
+  await expect(cards(page)).toHaveCount(72)
 })
 
 test('every filter narrows the list, shows a chip and can be removed', async ({ page }) => {
   await openApp(page, 'library', { favourites: [{ id: 'plank', atMs: 1 }] })
   const count = (f: (e: Exercise) => boolean) => ALL.filter(f).length
 
-  await quick(page, 'Legs').click(); await expect(cards(page)).toHaveCount(11)
-  await page.getByRole('button', { name: 'Remove filter: Legs' }).click(); await expect(cards(page)).toHaveCount(60)
+  await quick(page, 'Legs').click(); await expect(cards(page)).toHaveCount(16)
+  await page.getByRole('button', { name: 'Remove filter: Legs' }).click(); await expect(cards(page)).toHaveCount(72)
 
   await openFilters(page); await sheet(page).getByRole('button', { name: 'Chest', exact: true }).click()
   await sheet(page).getByRole('button', { name: /^Show \d+/ }).click()
   await expect(cards(page)).toHaveCount(count(e => e.muscles.primary.includes('Chest')))
   await expect(page.getByRole('button', { name: /^Filters/ })).toHaveText('Filters1')
-  await clearAll(page); await expect(cards(page)).toHaveCount(60)
-
-  await openFilters(page); await sheet(page).getByRole('button', { name: 'Rings', exact: true }).click()
-  await expect(sheet(page).getByRole('button', { name: 'Show 3' })).toBeVisible()
-  await sheet(page).getByRole('button', { name: 'Close' }).click(); await clearAll(page)
+  await clearAll(page); await expect(cards(page)).toHaveCount(72)
 
   await openFilters(page); await sheet(page).getByLabel('Lowest level').selectOption('8'); await sheet(page).getByLabel('Highest level').selectOption('8')
   await sheet(page).getByRole('button', { name: 'Close' }).click()
@@ -51,40 +49,35 @@ test('every filter narrows the list, shows a chip and can be removed', async ({ 
 
   await openFilters(page); await sheet(page).getByLabel('Skill path to').selectOption('push-up')
   await sheet(page).getByRole('button', { name: 'Close' }).click()
-  await expect.poll(() => names(page)).toEqual(['Wall push-up', 'Incline push-up', 'Knee push-up', 'Full push-up'])
-  await page.getByRole('button', { name: 'Remove filter: Path to Full push-up' }).click(); await expect(cards(page)).toHaveCount(60)
+  await expect.poll(() => names(page)).toEqual(['Wall push-up', 'Knee push-up', 'Full push-up'])
+  await page.getByRole('button', { name: 'Remove filter: Path to Full push-up' }).click(); await expect(cards(page)).toHaveCount(72)
 
   await quick(page, 'Favourites').click(); await expect.poll(() => names(page)).toEqual(['Plank'])
-  await openFilters(page); await sheet(page).getByRole('button', { name: 'Clear all' }).click(); await expect(sheet(page).getByRole('button', { name: 'Show 60' })).toBeVisible()
+  await openFilters(page); await sheet(page).getByRole('button', { name: 'Clear all' }).click(); await expect(sheet(page).getByRole('button', { name: 'Show 72' })).toBeVisible()
 })
 
-test('ready for me depends on the equipment you own', async ({ page }) => {
+test('ready for me lists what is unlocked now', async ({ page }) => {
   await openApp(page, 'library')
   await quick(page, 'Ready for me').click()
   await expect(page.getByRole('link', { name: /Wall push-up/ })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Dead hang/ })).toHaveCount(0)
-  await openApp(page, 'library', { settings: { equipment: ['floor', 'wall', 'pull-up-bar'] } })
-  await expect(quick(page, 'Ready for me')).toHaveAttribute('aria-pressed', 'true') // the choice lasts as long as the tab
-  await expect(page.getByRole('link', { name: /Dead hang/ })).toBeVisible()
-})
-
-test('a level whose equipment you lack is waived', async ({ page }) => {
+  await expect(page.getByRole('link', { name: /Knee push-up/ })).toHaveCount(0)
   await openApp(page, 'library', { sets: [1, 2, 3].map(n => aSet('wall-push-up', 15, '2026-03-04', { atMs: n })) })
-  await quick(page, 'Ready for me').click()
+  await expect(quick(page, 'Ready for me')).toHaveAttribute('aria-pressed', 'true') // the choice lasts as long as the tab
   await expect(page.getByRole('link', { name: /Knee push-up/ })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Incline push-up/ })).toHaveCount(0)
 })
 
 test('Back returns to the same search, filters and place in the list', async ({ page }) => {
   await openApp(page, 'library')
   await quick(page, 'Push').click(); await quick(page, 'Legs').click()
   await page.getByRole('searchbox').fill('s')
-  const card = page.getByRole('link', { name: /Nordic curl/ })
+  const card = page.getByRole('link', { name: /Cossack squat/ })
+  // the new results slide in; a place measured before they land is off by the length of the slide
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect!.getTiming().iterations !== Infinity).map(a => a.finished)))
   await card.scrollIntoViewIfNeeded()
   const before = await page.evaluate(() => scrollY), list = await names(page)
   expect(before).toBeGreaterThan(200)
   await card.click()
-  await expect(page.getByRole('heading', { level: 1, name: 'Nordic curl' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Cossack squat' })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('searchbox')).toHaveValue('s')
   await expect(quick(page, 'Legs')).toHaveAttribute('aria-pressed', 'true')
@@ -101,19 +94,21 @@ test('favourites are saved and survive a reload', async ({ page }) => {
   await star.click(); await expect.poll(async () => (await saved(page, 'favourites')).length).toBe(0)
 })
 
-for (const category of ['push', 'pull', 'core', 'legs', 'skill', 'mobility']) test(`every ${category} exercise page opens complete and without errors`, async ({ page }) => {
+for (const category of ['push', 'pull', 'core', 'legs', 'skill', 'mobility', 'fight']) test(`every ${category} exercise page opens complete and without errors`, async ({ page }) => {
   const errors: string[] = []
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
   page.on('pageerror', e => errors.push(e.message))
   await openApp(page, 'library')
-  await expect(cards(page)).toHaveCount(60) // the app is up and listening for the address to change
+  await expect(cards(page)).toHaveCount(72) // the app is up and listening for the address to change
   const list = ALL.filter(e => e.category === category)
   expect(list.length).toBeGreaterThan(0)
   for (const e of list) {
     await page.evaluate(id => { location.hash = `/exercise/${id}` }, e.id)
     await expect(page.getByRole('heading', { level: 1, name: e.name, exact: true })).toBeVisible()
     await expect(page.getByText(e.safety[0]!, { exact: true })).toBeVisible()
-    await expect(page.locator('.media')).toBeVisible()
+    // with nothing to watch there is no media box at all, not an empty one
+    await expect(page.locator('.media')).toHaveCount(MEDIA.some(m => m.exerciseId === e.id) ? 1 : 0)
+    await expect(page.locator('.player-msg')).toHaveCount(0)
     await expect(page.locator('.actions').getByText(e.requires.length ? /^(Start \d+ x \d+|First: )/ : /^Start \d+ x \d+/)).toBeVisible()
     const text = await page.locator('main').textContent() ?? ''
     for (const part of [...e.setup, ...e.steps, e.breathing, ...e.readyCheck, ...e.mistakes.map(m => m.fix)]) expect(text, `${e.id}: ${part}`).toContain(part)
@@ -126,7 +121,7 @@ test('an unknown exercise has a friendly page with a way back', async ({ page })
   await openApp(page, 'exercise/flying')
   await expect(page.getByRole('heading', { name: 'We do not have that exercise' })).toBeVisible()
   await page.getByRole('link', { name: 'Open the library' }).click()
-  await expect(cards(page)).toHaveCount(60)
+  await expect(cards(page)).toHaveCount(72)
 })
 
 test('a locked exercise says what is missing, can be trained anyway, and that can be undone', async ({ page }) => {
@@ -218,18 +213,18 @@ test('the best session is the one that came closest, not the one with the most r
 })
 
 test('slowing down a mastered pull keeps the way up first', async ({ page }) => {
-  await openApp(page, 'exercise/muscle-up', { sets: [1, 2, 3].map(n => aSet('muscle-up', 3, '2026-03-04', { atMs: Date.parse('2026-03-04T10:00:00') + n })), settings: { equipment: ['floor', 'wall', 'pull-up-bar'] } })
-  await expect(page.getByRole('region', { name: 'Next step' })).toContainText(/slow it down: 3 sets of 3 reps, 1 s up, then .*3 s down/)
-  await page.getByRole('button', { name: /^Start 3 x 3/ }).click()
+  await openApp(page, 'exercise/elbow-row', { sets: [1, 2, 3].map(n => aSet('elbow-row', 12, '2026-03-04', { atMs: Date.parse('2026-03-04T10:00:00') + n })) })
+  await expect(page.getByRole('region', { name: 'Next step' })).toContainText(/slow it down: 3 sets of 12 reps, 1 s up, then .*3 s down/)
+  await page.getByRole('button', { name: /^Start 3 x 12/ }).click()
   await expect(page.getByText('Set 1 of 3')).toBeVisible()
   const [live] = await saved<{ session: { steps: { kind: string; tempo: unknown }[] } }>(page, 'live')
   expect(live!.session.steps.find(s => s.kind === 'Work')!.tempo).toMatchObject({ down: 3, upFirst: true })
 })
 
-test('skin the cat has no tempo, even once it is mastered with nothing harder open', async ({ page }) => {
-  await openApp(page, 'exercise/skin-the-cat', { sets: [1, 2, 3].map(n => aSet('skin-the-cat', 5, '2026-03-04', { atMs: Date.parse('2026-03-04T10:00:00') + n })), settings: { equipment: ['floor', 'wall', 'rings'] } })
-  await expect(page.getByRole('region', { name: 'Next step' })).toContainText('keep it at 3 sets of 5 reps')
-  await page.getByRole('button', { name: /^Start 3 x 5/ }).click()
+test('a move written without a tempo has none, even once it is mastered with nothing harder open', async ({ page }) => {
+  await openApp(page, 'exercise/reverse-snow-angel', { sets: [1, 2, 3].map(n => aSet('reverse-snow-angel', 12, '2026-03-04', { atMs: Date.parse('2026-03-04T10:00:00') + n })) })
+  await expect(page.getByRole('region', { name: 'Next step' })).toContainText('keep it at 3 sets of 12 reps')
+  await page.getByRole('button', { name: /^Start 3 x 12/ }).click()
   await expect(page.getByText('Set 1 of 3')).toBeVisible()
   const [live] = await saved<{ session: { steps: { kind: string; tempo: unknown }[] } }>(page, 'live')
   expect(live!.session.steps.find(s => s.kind === 'Work')!.tempo).toBeNull()
@@ -251,7 +246,7 @@ test('adds a block to one of your own workouts', async ({ page }) => {
   await openApp(page, 'exercise/plank')
   await expect(page.getByRole('button', { name: 'Add to a workout' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'make one in the builder' })).toHaveAttribute('href', '#/builder')
-  const routine: Program = { id: 'mine', name: 'My plan', goal: '', level: 1, daysPerWeek: 2, equipment: ['floor'], days: [{ name: 'Day A', blocks: [] }, { name: 'Day B', blocks: [] }] }
+  const routine: Program = { id: 'mine', name: 'My plan', goal: '', level: 1, daysPerWeek: 2, days: [{ name: 'Day A', blocks: [] }, { name: 'Day B', blocks: [] }] }
   await openApp(page, 'exercise/plank', { routines: [routine] })
   await page.getByRole('button', { name: 'Add to a workout' }).click()
   await page.getByRole('button', { name: 'Day B' }).click()
@@ -263,9 +258,9 @@ test('adds a block to one of your own workouts', async ({ page }) => {
 
 for (const theme of ['dark', 'light'] as const) test(`library, filters and a locked exercise are readable and reachable, ${theme}`, async ({ page }) => {
   await openApp(page, 'library', { settings: { theme } })
-  await expect(cards(page)).toHaveCount(60); await looksRight(page)
+  await expect(cards(page)).toHaveCount(72); await looksRight(page)
   await openFilters(page); await expect(sheet(page)).toBeVisible(); await looksRight(page)
-  await openApp(page, 'exercise/muscle-up', { settings: { theme }, sets: [aSet('push-up', 5, '2026-03-04')] })
+  await openApp(page, 'exercise/full-bridge', { settings: { theme }, sets: [aSet('push-up', 5, '2026-03-04')] })
   await expect(page.getByRole('region', { name: 'Locked' })).toBeVisible(); await looksRight(page)
   await openApp(page, 'exercise/flying', { settings: { theme } })
   await expect(page.getByRole('heading', { name: 'We do not have that exercise' })).toBeVisible(); await looksRight(page)

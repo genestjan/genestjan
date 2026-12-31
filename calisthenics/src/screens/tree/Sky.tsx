@@ -1,6 +1,5 @@
 import type { Category, Node, NodeState } from '../../contract.ts'
 import { Icon } from '../../ui/kit.tsx'
-import { lacking, met } from '../exercise/shared.tsx'
 import { layout, route, toPath } from './layout.ts'
 
 export const CELL_W = 112, CELL_H = 116
@@ -18,7 +17,7 @@ export function Sky({ items, lanes, states, onPick }: { items: Node[]; lanes: [C
   const l = measure(items, lanes), shown = new Set(items.map(n => n.id))
   const ring = (id: string) => { const p = l.at.get(id)!; return { x: p.x, y: p.y - CELL_H / 2 + CELL.ring + l.head } }
   const links = items.flatMap(n => n.requires.filter(r => shown.has(r)).map(r => (
-    { key: `${r}>${n.id}`, lit: met(r, states.get(n.id)!, states), d: toPath(route(ring(r), ring(n.id), CELL, items.findIndex(x => x.id === r))) }
+    { key: `${r}>${n.id}`, lit: states.get(r)?.state === 'Mastered', d: toPath(route(ring(r), ring(n.id), CELL, items.findIndex(x => x.id === r))) }
   ))).sort((a, b) => Number(a.lit) - Number(b.lit)) // lit lines are drawn last, so they stay on top
   return <div class="canvas" style={`width:${l.width}px;height:${l.total}px`}>
     <svg width={l.width} height={l.total} viewBox={`0 0 ${l.width} ${l.total}`} aria-hidden="true">
@@ -29,12 +28,12 @@ export function Sky({ items, lanes, states, onPick }: { items: Node[]; lanes: [C
     </div>)}
     {items.map(n => {
       const s = states.get(n.id)!, p = l.at.get(n.id)!, other = n.requires.filter(r => !shown.has(r)).length
-      const current = s.state === 'Training' && s.available, kit = s.available ? [] : lacking(n)
+      const current = s.state === 'Training'
       return <button key={n.id} data-node={n.id} class={`node ${s.state}${current ? ' current' : ''}`} style={`left:${p.x - CELL_W / 2 + 4}px;top:${p.y - CELL_H / 2 + 4 + l.head}px`} onClick={() => onPick(n.id)}>
         <span class="ring" style={`--done:${s.state === 'Mastered' ? 100 : s.percent}`}><span><Icon name={ICON[s.state]} /></span></span>
         {other > 0 && <span class="other" aria-hidden="true">+{other}</span>}
         <span class="label">{n.name}</span>
-        <span class="word">{s.state}{kit.length ? ', no kit' : s.state === 'Training' && s.percent ? ` ${s.percent}%` : ''}</span>
+        <span class="word">{s.state}{s.state === 'Training' && s.percent ? ` ${s.percent}%` : ''}</span>
       </button>
     })}
   </div>

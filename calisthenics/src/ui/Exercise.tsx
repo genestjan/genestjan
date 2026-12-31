@@ -6,7 +6,7 @@ import { treeStates } from '../state.ts'
 import { Badge } from './Brand.tsx'
 import { Icon, Sheet, type IconName } from './kit.tsx'
 
-export const CATEGORIES: [Category, string][] = [['push', 'Push'], ['pull', 'Pull'], ['core', 'Core'], ['legs', 'Legs'], ['skill', 'Skills'], ['mobility', 'Mobility']]
+export const CATEGORIES: [Category, string][] = [['push', 'Push'], ['pull', 'Back'], ['core', 'Core'], ['legs', 'Legs'], ['skill', 'Skills'], ['mobility', 'Mobility'], ['fight', 'Fight']]
 const LOOK: Record<NodeState['state'], [IconName, string]> = { Locked: ['lock', 'Locked'], Training: ['play', 'Training'], Mastered: ['check', 'Mastered'] }
 
 /** A word and an icon, so colour is never the only sign. */
@@ -30,6 +30,4 @@ export function ExercisePicker({ title = 'Choose an exercise', onPick, onClose }
 }
 /** Primary muscles in the order they first appear, for filters. */
 export const MUSCLES = [...new Set(EXERCISES.flatMap(e => e.muscles.primary))]
-export const EQUIPMENT = [...new Set(NODES.flatMap(n => n.equipment))].filter(e => e !== 'floor' && e !== 'wall')
-export const equipmentName = (e: string) => { const s = e.replaceAll('-', ' '); return s[0]!.toUpperCase() + s.slice(1) }
 export const levelOf = (id: string) => node(id)?.level ?? 0

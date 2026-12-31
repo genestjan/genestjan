@@ -5,9 +5,6 @@
    "id": "wall-push-up",
    "name": "Wall push-up",
    "category": "push",
-   "equipment": [
-    "wall"
-   ],
    "level": 1,
    "measure": "Reps",
    "mastery": {
@@ -18,13 +15,10 @@
    "requires": []
   },
   {
-   "id": "incline-push-up",
-   "name": "Incline push-up",
+   "id": "knee-push-up",
+   "name": "Knee push-up",
    "category": "push",
-   "equipment": [
-    "bench"
-   ],
-   "level": 1,
+   "level": 2,
    "measure": "Reps",
    "mastery": {
     "sets": 3,
@@ -36,30 +30,9 @@
    ]
   },
   {
-   "id": "knee-push-up",
-   "name": "Knee push-up",
-   "category": "push",
-   "equipment": [
-    "floor"
-   ],
-   "level": 2,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 12
-   },
-   "perSide": false,
-   "requires": [
-    "incline-push-up"
-   ]
-  },
-  {
    "id": "push-up",
    "name": "Full push-up",
    "category": "push",
-   "equipment": [
-    "floor"
-   ],
    "level": 3,
    "measure": "Reps",
    "mastery": {
@@ -75,27 +48,6 @@
    "id": "diamond-push-up",
    "name": "Diamond push-up",
    "category": "push",
-   "equipment": [
-    "floor"
-   ],
-   "level": 4,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 10
-   },
-   "perSide": false,
-   "requires": [
-    "push-up"
-   ]
-  },
-  {
-   "id": "decline-push-up",
-   "name": "Decline push-up",
-   "category": "push",
-   "equipment": [
-    "bench"
-   ],
    "level": 4,
    "measure": "Reps",
    "mastery": {
@@ -111,9 +63,6 @@
    "id": "archer-push-up",
    "name": "Archer push-up",
    "category": "push",
-   "equipment": [
-    "floor"
-   ],
    "level": 6,
    "measure": "Reps",
    "mastery": {
@@ -129,9 +78,6 @@
    "id": "pseudo-planche-push-up",
    "name": "Pseudo-planche push-up",
    "category": "push",
-   "equipment": [
-    "floor"
-   ],
    "level": 6,
    "measure": "Reps",
    "mastery": {
@@ -140,7 +86,7 @@
    },
    "perSide": false,
    "requires": [
-    "decline-push-up",
+    "diamond-push-up",
     "wrist-prep"
    ]
   },
@@ -148,9 +94,6 @@
    "id": "one-arm-push-up",
    "name": "One-arm push-up",
    "category": "push",
-   "equipment": [
-    "floor"
-   ],
    "level": 8,
    "measure": "Reps",
    "mastery": {
@@ -166,9 +109,6 @@
    "id": "pike-push-up",
    "name": "Pike push-up",
    "category": "push",
-   "equipment": [
-    "floor"
-   ],
    "level": 4,
    "measure": "Reps",
    "mastery": {
@@ -184,9 +124,6 @@
    "id": "wall-handstand-push-up",
    "name": "Wall handstand push-up",
    "category": "push",
-   "equipment": [
-    "wall"
-   ],
    "level": 8,
    "measure": "Reps",
    "mastery": {
@@ -200,13 +137,25 @@
    ]
   },
   {
-   "id": "dip",
-   "name": "Dip",
+   "id": "crab-dip",
+   "name": "Crab dip",
    "category": "push",
-   "equipment": [
-    "dip-bars"
-   ],
-   "level": 5,
+   "level": 2,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 12
+   },
+   "perSide": false,
+   "requires": [
+    "reverse-tabletop"
+   ]
+  },
+  {
+   "id": "dive-bomber-push-up",
+   "name": "Dive bomber push-up",
+   "category": "push",
+   "level": 4,
    "measure": "Reps",
    "mastery": {
     "sets": 3,
@@ -214,16 +163,40 @@
    },
    "perSide": false,
    "requires": [
-    "push-up"
+    "push-up",
+    "pike-push-up"
    ]
   },
   {
-   "id": "dead-hang",
-   "name": "Dead hang",
+   "id": "superman-hold",
+   "name": "Superman hold",
    "category": "pull",
-   "equipment": [
-    "pull-up-bar"
-   ],
+   "level": 1,
+   "measure": "Seconds",
+   "mastery": {
+    "sets": 3,
+    "target": 20
+   },
+   "perSide": false,
+   "requires": []
+  },
+  {
+   "id": "prone-y-raise",
+   "name": "Prone Y raise",
+   "category": "pull",
+   "level": 1,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 12
+   },
+   "perSide": false,
+   "requires": []
+  },
+  {
+   "id": "reverse-tabletop",
+   "name": "Reverse tabletop",
+   "category": "pull",
    "level": 1,
    "measure": "Seconds",
    "mastery": {
@@ -234,159 +207,99 @@
    "requires": []
   },
   {
-   "id": "scapular-pull",
-   "name": "Scapular pull",
+   "id": "superman-pull",
+   "name": "Superman pull",
    "category": "pull",
-   "equipment": [
-    "pull-up-bar"
-   ],
    "level": 2,
    "measure": "Reps",
    "mastery": {
     "sets": 3,
-    "target": 10
+    "target": 12
    },
    "perSide": false,
    "requires": [
-    "dead-hang"
+    "superman-hold",
+    "prone-y-raise"
    ]
   },
   {
-   "id": "inverted-row",
-   "name": "Inverted row",
+   "id": "elbow-row",
+   "name": "Lying elbow press",
    "category": "pull",
-   "equipment": [
-    "low-bar"
-   ],
    "level": 2,
    "measure": "Reps",
    "mastery": {
     "sets": 3,
-    "target": 10
+    "target": 12
    },
    "perSide": false,
-   "requires": []
+   "requires": [
+    "superman-hold"
+   ]
   },
   {
-   "id": "band-assisted-pull-up",
-   "name": "Band-assisted pull-up",
+   "id": "reverse-snow-angel",
+   "name": "Reverse snow angel",
    "category": "pull",
-   "equipment": [
-    "pull-up-bar",
-    "band"
-   ],
    "level": 3,
    "measure": "Reps",
    "mastery": {
     "sets": 3,
-    "target": 8
+    "target": 12
    },
    "perSide": false,
    "requires": [
-    "scapular-pull",
-    "inverted-row"
+    "superman-pull"
    ]
   },
   {
-   "id": "negative-pull-up",
-   "name": "Negative pull-up",
+   "id": "reverse-plank",
+   "name": "Reverse plank",
    "category": "pull",
-   "equipment": [
-    "pull-up-bar",
-    "bench"
-   ],
-   "level": 4,
-   "measure": "Reps",
+   "level": 3,
+   "measure": "Seconds",
    "mastery": {
     "sets": 3,
-    "target": 5
+    "target": 30
    },
    "perSide": false,
    "requires": [
-    "scapular-pull",
-    "inverted-row"
+    "reverse-tabletop"
    ]
   },
   {
-   "id": "chin-up",
-   "name": "Chin-up",
+   "id": "full-bridge",
+   "name": "Full bridge",
    "category": "pull",
-   "equipment": [
-    "pull-up-bar"
-   ],
    "level": 5,
-   "measure": "Reps",
+   "measure": "Seconds",
    "mastery": {
     "sets": 3,
-    "target": 5
+    "target": 15
    },
    "perSide": false,
    "requires": [
-    "negative-pull-up"
-   ]
-  },
-  {
-   "id": "pull-up",
-   "name": "Pull-up",
-   "category": "pull",
-   "equipment": [
-    "pull-up-bar"
-   ],
-   "level": 5,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 8
-   },
-   "perSide": false,
-   "requires": [
-    "chin-up"
-   ]
-  },
-  {
-   "id": "archer-pull-up",
-   "name": "Archer pull-up",
-   "category": "pull",
-   "equipment": [
-    "pull-up-bar"
-   ],
-   "level": 7,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 5
-   },
-   "perSide": true,
-   "requires": [
-    "pull-up"
-   ]
-  },
-  {
-   "id": "muscle-up",
-   "name": "Muscle-up",
-   "category": "pull",
-   "equipment": [
-    "pull-up-bar"
-   ],
-   "level": 8,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 3
-   },
-   "perSide": false,
-   "requires": [
-    "pull-up",
-    "dip"
+    "reverse-plank",
+    "wall-angel"
    ]
   },
   {
    "id": "dead-bug",
    "name": "Dead bug",
    "category": "core",
-   "equipment": [
-    "floor"
-   ],
+   "level": 1,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 10
+   },
+   "perSide": true,
+   "requires": []
+  },
+  {
+   "id": "bird-dog",
+   "name": "Bird dog",
+   "category": "core",
    "level": 1,
    "measure": "Reps",
    "mastery": {
@@ -400,9 +313,6 @@
    "id": "plank",
    "name": "Plank",
    "category": "core",
-   "equipment": [
-    "floor"
-   ],
    "level": 1,
    "measure": "Seconds",
    "mastery": {
@@ -415,12 +325,24 @@
    ]
   },
   {
+   "id": "mountain-climber",
+   "name": "Mountain climber",
+   "category": "core",
+   "level": 2,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 20
+   },
+   "perSide": false,
+   "requires": [
+    "plank"
+   ]
+  },
+  {
    "id": "side-plank",
    "name": "Side plank",
    "category": "core",
-   "equipment": [
-    "floor"
-   ],
    "level": 2,
    "measure": "Seconds",
    "mastery": {
@@ -433,12 +355,24 @@
    ]
   },
   {
+   "id": "lying-leg-raise",
+   "name": "Lying leg raise",
+   "category": "core",
+   "level": 2,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 12
+   },
+   "perSide": false,
+   "requires": [
+    "dead-bug"
+   ]
+  },
+  {
    "id": "hollow-hold",
    "name": "Hollow hold",
    "category": "core",
-   "equipment": [
-    "floor"
-   ],
    "level": 3,
    "measure": "Seconds",
    "mastery": {
@@ -451,69 +385,11 @@
    ]
   },
   {
-   "id": "hanging-knee-raise",
-   "name": "Hanging knee raise",
+   "id": "hollow-rock",
+   "name": "Hollow rock",
    "category": "core",
-   "equipment": [
-    "pull-up-bar"
-   ],
    "level": 3,
    "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 12
-   },
-   "perSide": false,
-   "requires": [
-    "dead-hang",
-    "plank"
-   ]
-  },
-  {
-   "id": "hanging-leg-raise",
-   "name": "Hanging leg raise",
-   "category": "core",
-   "equipment": [
-    "pull-up-bar"
-   ],
-   "level": 5,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 10
-   },
-   "perSide": false,
-   "requires": [
-    "hanging-knee-raise"
-   ]
-  },
-  {
-   "id": "toes-to-bar",
-   "name": "Toes-to-bar",
-   "category": "core",
-   "equipment": [
-    "pull-up-bar"
-   ],
-   "level": 6,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 8
-   },
-   "perSide": false,
-   "requires": [
-    "hanging-leg-raise"
-   ]
-  },
-  {
-   "id": "tuck-l-sit",
-   "name": "Tuck L-sit",
-   "category": "core",
-   "equipment": [
-    "parallettes"
-   ],
-   "level": 4,
-   "measure": "Seconds",
    "mastery": {
     "sets": 3,
     "target": 15
@@ -524,17 +400,45 @@
    ]
   },
   {
-   "id": "l-sit",
-   "name": "L-sit",
+   "id": "v-up",
+   "name": "V-up",
    "category": "core",
-   "equipment": [
-    "parallettes"
-   ],
-   "level": 6,
+   "level": 4,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 12
+   },
+   "perSide": false,
+   "requires": [
+    "hollow-rock",
+    "lying-leg-raise"
+   ]
+  },
+  {
+   "id": "tuck-l-sit",
+   "name": "Tuck L-sit",
+   "category": "core",
+   "level": 3,
    "measure": "Seconds",
    "mastery": {
     "sets": 3,
-    "target": 10
+    "target": 15
+   },
+   "perSide": false,
+   "requires": [
+    "lying-leg-raise"
+   ]
+  },
+  {
+   "id": "l-sit",
+   "name": "L-sit",
+   "category": "core",
+   "level": 5,
+   "measure": "Seconds",
+   "mastery": {
+    "sets": 3,
+    "target": 15
    },
    "perSide": false,
    "requires": [
@@ -542,31 +446,9 @@
    ]
   },
   {
-   "id": "dragon-flag",
-   "name": "Dragon flag",
-   "category": "core",
-   "equipment": [
-    "bench"
-   ],
-   "level": 8,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 5
-   },
-   "perSide": false,
-   "requires": [
-    "hanging-leg-raise",
-    "hollow-hold"
-   ]
-  },
-  {
    "id": "squat",
    "name": "Bodyweight squat",
    "category": "legs",
-   "equipment": [
-    "floor"
-   ],
    "level": 1,
    "measure": "Reps",
    "mastery": {
@@ -577,12 +459,48 @@
    "requires": []
   },
   {
+   "id": "glute-bridge",
+   "name": "Glute bridge",
+   "category": "legs",
+   "level": 1,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 15
+   },
+   "perSide": false,
+   "requires": []
+  },
+  {
+   "id": "calf-raise",
+   "name": "Calf raise",
+   "category": "legs",
+   "level": 1,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 15
+   },
+   "perSide": false,
+   "requires": []
+  },
+  {
+   "id": "wall-sit",
+   "name": "Wall sit",
+   "category": "legs",
+   "level": 1,
+   "measure": "Seconds",
+   "mastery": {
+    "sets": 3,
+    "target": 45
+   },
+   "perSide": false,
+   "requires": []
+  },
+  {
    "id": "lunge",
    "name": "Lunge",
    "category": "legs",
-   "equipment": [
-    "floor"
-   ],
    "level": 2,
    "measure": "Reps",
    "mastery": {
@@ -598,9 +516,6 @@
    "id": "split-squat",
    "name": "Split squat",
    "category": "legs",
-   "equipment": [
-    "floor"
-   ],
    "level": 2,
    "measure": "Reps",
    "mastery": {
@@ -613,101 +528,54 @@
    ]
   },
   {
-   "id": "step-up",
-   "name": "Step-up",
+   "id": "squat-jump",
+   "name": "Squat jump",
    "category": "legs",
-   "equipment": [
-    "bench"
-   ],
    "level": 2,
    "measure": "Reps",
    "mastery": {
     "sets": 3,
-    "target": 10
-   },
-   "perSide": true,
-   "requires": [
-    "squat"
-   ]
-  },
-  {
-   "id": "bulgarian-split-squat",
-   "name": "Bulgarian split squat",
-   "category": "legs",
-   "equipment": [
-    "bench"
-   ],
-   "level": 4,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 10
-   },
-   "perSide": true,
-   "requires": [
-    "split-squat"
-   ]
-  },
-  {
-   "id": "assisted-pistol-squat",
-   "name": "Assisted pistol squat",
-   "category": "legs",
-   "equipment": [
-    "support"
-   ],
-   "level": 5,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 8
-   },
-   "perSide": true,
-   "requires": [
-    "bulgarian-split-squat",
-    "ankle-dorsiflexion"
-   ]
-  },
-  {
-   "id": "pistol-squat",
-   "name": "Pistol squat",
-   "category": "legs",
-   "equipment": [
-    "floor"
-   ],
-   "level": 7,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 5
-   },
-   "perSide": true,
-   "requires": [
-    "assisted-pistol-squat"
-   ]
-  },
-  {
-   "id": "glute-bridge",
-   "name": "Glute bridge",
-   "category": "legs",
-   "equipment": [
-    "floor"
-   ],
-   "level": 1,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 15
+    "target": 12
    },
    "perSide": false,
-   "requires": []
+   "requires": [
+    "squat"
+   ]
+  },
+  {
+   "id": "hamstring-walkout",
+   "name": "Hamstring walkout",
+   "category": "legs",
+   "level": 2,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 10
+   },
+   "perSide": false,
+   "requires": [
+    "glute-bridge"
+   ]
+  },
+  {
+   "id": "single-leg-deadlift",
+   "name": "Single-leg deadlift",
+   "category": "legs",
+   "level": 2,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 10
+   },
+   "perSide": true,
+   "requires": [
+    "glute-bridge"
+   ]
   },
   {
    "id": "single-leg-glute-bridge",
    "name": "Single-leg glute bridge",
    "category": "legs",
-   "equipment": [
-    "floor"
-   ],
    "level": 3,
    "measure": "Reps",
    "mastery": {
@@ -720,13 +588,119 @@
    ]
   },
   {
-   "id": "nordic-curl",
-   "name": "Nordic curl",
+   "id": "reverse-nordic",
+   "name": "Reverse Nordic lean",
    "category": "legs",
-   "equipment": [
-    "anchor"
-   ],
+   "level": 3,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 10
+   },
+   "perSide": false,
+   "requires": [
+    "squat"
+   ]
+  },
+  {
+   "id": "cossack-squat",
+   "name": "Cossack squat",
+   "category": "legs",
+   "level": 3,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 8
+   },
+   "perSide": true,
+   "requires": [
+    "lunge",
+    "deep-squat-hold"
+   ]
+  },
+  {
+   "id": "burpee",
+   "name": "Burpee",
+   "category": "legs",
+   "level": 3,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 12
+   },
+   "perSide": false,
+   "requires": [
+    "squat-jump",
+    "knee-push-up"
+   ]
+  },
+  {
+   "id": "assisted-pistol-squat",
+   "name": "Assisted pistol squat",
+   "category": "legs",
+   "level": 4,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 6
+   },
+   "perSide": true,
+   "requires": [
+    "split-squat",
+    "ankle-dorsiflexion"
+   ]
+  },
+  {
+   "id": "shrimp-squat",
+   "name": "Shrimp squat",
+   "category": "legs",
+   "level": 4,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 6
+   },
+   "perSide": true,
+   "requires": [
+    "split-squat"
+   ]
+  },
+  {
+   "id": "pistol-squat",
+   "name": "Pistol squat",
+   "category": "legs",
    "level": 7,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 5
+   },
+   "perSide": true,
+   "requires": [
+    "assisted-pistol-squat"
+   ]
+  },
+  {
+   "id": "frog-stand",
+   "name": "Crow / frog stand",
+   "category": "skill",
+   "level": 4,
+   "measure": "Seconds",
+   "mastery": {
+    "sets": 3,
+    "target": 20
+   },
+   "perSide": false,
+   "requires": [
+    "plank",
+    "wrist-prep"
+   ]
+  },
+  {
+   "id": "wall-walk",
+   "name": "Wall walk",
+   "category": "skill",
+   "level": 4,
    "measure": "Reps",
    "mastery": {
     "sets": 3,
@@ -734,32 +708,14 @@
    },
    "perSide": false,
    "requires": [
-    "single-leg-glute-bridge"
+    "plank",
+    "pike-push-up"
    ]
-  },
-  {
-   "id": "calf-raise",
-   "name": "Calf raise",
-   "category": "legs",
-   "equipment": [
-    "floor"
-   ],
-   "level": 1,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 15
-   },
-   "perSide": false,
-   "requires": []
   },
   {
    "id": "wall-handstand",
    "name": "Wall handstand",
    "category": "skill",
-   "equipment": [
-    "wall"
-   ],
    "level": 5,
    "measure": "Seconds",
    "mastery": {
@@ -774,13 +730,40 @@
    ]
   },
   {
-   "id": "frog-stand",
-   "name": "Crow / frog stand",
+   "id": "elbow-lever",
+   "name": "Elbow lever",
    "category": "skill",
-   "equipment": [
-    "floor"
-   ],
-   "level": 4,
+   "level": 5,
+   "measure": "Seconds",
+   "mastery": {
+    "sets": 3,
+    "target": 10
+   },
+   "perSide": false,
+   "requires": [
+    "frog-stand"
+   ]
+  },
+  {
+   "id": "handstand-shoulder-tap",
+   "name": "Handstand shoulder tap",
+   "category": "skill",
+   "level": 6,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 10
+   },
+   "perSide": false,
+   "requires": [
+    "wall-handstand"
+   ]
+  },
+  {
+   "id": "handstand",
+   "name": "Free handstand",
+   "category": "skill",
+   "level": 7,
    "measure": "Seconds",
    "mastery": {
     "sets": 3,
@@ -788,112 +771,14 @@
    },
    "perSide": false,
    "requires": [
-    "plank",
-    "wrist-prep"
-   ]
-  },
-  {
-   "id": "tuck-front-lever",
-   "name": "Tuck front lever",
-   "category": "skill",
-   "equipment": [
-    "pull-up-bar"
-   ],
-   "level": 6,
-   "measure": "Seconds",
-   "mastery": {
-    "sets": 3,
-    "target": 15
-   },
-   "perSide": false,
-   "requires": [
-    "pull-up",
-    "hollow-hold"
-   ]
-  },
-  {
-   "id": "advanced-tuck-front-lever",
-   "name": "Advanced tuck front lever",
-   "category": "skill",
-   "equipment": [
-    "pull-up-bar"
-   ],
-   "level": 7,
-   "measure": "Seconds",
-   "mastery": {
-    "sets": 3,
-    "target": 12
-   },
-   "perSide": false,
-   "requires": [
-    "tuck-front-lever"
-   ]
-  },
-  {
-   "id": "skin-the-cat",
-   "name": "Skin the cat",
-   "category": "skill",
-   "equipment": [
-    "rings"
-   ],
-   "level": 6,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 5
-   },
-   "perSide": false,
-   "requires": [
-    "pull-up",
-    "hanging-leg-raise",
-    "shoulder-dislocate"
-   ]
-  },
-  {
-   "id": "tuck-back-lever",
-   "name": "Tuck back lever",
-   "category": "skill",
-   "equipment": [
-    "rings"
-   ],
-   "level": 7,
-   "measure": "Seconds",
-   "mastery": {
-    "sets": 3,
-    "target": 12
-   },
-   "perSide": false,
-   "requires": [
-    "skin-the-cat",
-    "dip"
-   ]
-  },
-  {
-   "id": "back-lever",
-   "name": "Back lever",
-   "category": "skill",
-   "equipment": [
-    "rings"
-   ],
-   "level": 8,
-   "measure": "Seconds",
-   "mastery": {
-    "sets": 3,
-    "target": 10
-   },
-   "perSide": false,
-   "requires": [
-    "tuck-back-lever"
+    "handstand-shoulder-tap"
    ]
   },
   {
    "id": "tuck-planche",
    "name": "Tuck planche",
    "category": "skill",
-   "equipment": [
-    "parallettes"
-   ],
-   "level": 8,
+   "level": 7,
    "measure": "Seconds",
    "mastery": {
     "sets": 3,
@@ -901,108 +786,19 @@
    },
    "perSide": false,
    "requires": [
-    "pseudo-planche-push-up",
-    "frog-stand"
-   ]
-  },
-  {
-   "id": "tuck-human-flag",
-   "name": "Tuck human flag",
-   "category": "skill",
-   "equipment": [
-    "vertical-pole"
-   ],
-   "level": 8,
-   "measure": "Seconds",
-   "mastery": {
-    "sets": 3,
-    "target": 8
-   },
-   "perSide": true,
-   "requires": [
-    "pull-up",
-    "side-plank",
-    "pike-push-up"
-   ]
-  },
-  {
-   "id": "human-flag",
-   "name": "Human flag",
-   "category": "skill",
-   "equipment": [
-    "vertical-pole"
-   ],
-   "level": 9,
-   "measure": "Seconds",
-   "mastery": {
-    "sets": 3,
-    "target": 5
-   },
-   "perSide": true,
-   "requires": [
-    "tuck-human-flag"
+    "frog-stand",
+    "pseudo-planche-push-up"
    ]
   },
   {
    "id": "wrist-prep",
    "name": "Wrist prep",
    "category": "mobility",
-   "equipment": [
-    "floor"
-   ],
    "level": 1,
    "measure": "Reps",
    "mastery": {
     "sets": 3,
     "target": 10
-   },
-   "perSide": false,
-   "requires": []
-  },
-  {
-   "id": "wrist-extensor-lowering",
-   "name": "Wrist extensor lowering",
-   "category": "mobility",
-   "equipment": [
-    "light-weight"
-   ],
-   "level": 1,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 12
-   },
-   "perSide": true,
-   "requires": []
-  },
-  {
-   "id": "scapular-push-up",
-   "name": "Scapular push-up",
-   "category": "mobility",
-   "equipment": [
-    "floor"
-   ],
-   "level": 2,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 12
-   },
-   "perSide": false,
-   "requires": []
-  },
-  {
-   "id": "band-pull-apart",
-   "name": "Band pull-apart",
-   "category": "mobility",
-   "equipment": [
-    "band"
-   ],
-   "level": 1,
-   "measure": "Reps",
-   "mastery": {
-    "sets": 3,
-    "target": 15
    },
    "perSide": false,
    "requires": []
@@ -1011,9 +807,6 @@
    "id": "cat-cow",
    "name": "Cat-cow",
    "category": "mobility",
-   "equipment": [
-    "floor"
-   ],
    "level": 1,
    "measure": "Reps",
    "mastery": {
@@ -1027,9 +820,6 @@
    "id": "deep-squat-hold",
    "name": "Deep squat hold",
    "category": "mobility",
-   "equipment": [
-    "floor"
-   ],
    "level": 1,
    "measure": "Seconds",
    "mastery": {
@@ -1040,13 +830,23 @@
    "requires": []
   },
   {
-   "id": "shoulder-dislocate",
-   "name": "Shoulder pass-through",
+   "id": "ankle-dorsiflexion",
+   "name": "Knee-to-wall ankle drill",
    "category": "mobility",
-   "equipment": [
-    "band"
-   ],
-   "level": 2,
+   "level": 1,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 12
+   },
+   "perSide": true,
+   "requires": []
+  },
+  {
+   "id": "wall-angel",
+   "name": "Wall angel",
+   "category": "mobility",
+   "level": 1,
    "measure": "Reps",
    "mastery": {
     "sets": 3,
@@ -1056,12 +856,61 @@
    "requires": []
   },
   {
-   "id": "ankle-dorsiflexion",
-   "name": "Knee-to-wall ankle drill",
+   "id": "lunge-twist",
+   "name": "Lunge with twist",
    "category": "mobility",
-   "equipment": [
-    "wall"
-   ],
+   "level": 1,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 6
+   },
+   "perSide": true,
+   "requires": []
+  },
+  {
+   "id": "scapular-push-up",
+   "name": "Scapular push-up",
+   "category": "mobility",
+   "level": 2,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 12
+   },
+   "perSide": false,
+   "requires": []
+  },
+  {
+   "id": "jab-cross",
+   "name": "Jab and cross",
+   "category": "fight",
+   "level": 1,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 20
+   },
+   "perSide": false,
+   "requires": []
+  },
+  {
+   "id": "slip",
+   "name": "Slip",
+   "category": "fight",
+   "level": 1,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 20
+   },
+   "perSide": false,
+   "requires": []
+  },
+  {
+   "id": "knee-strike",
+   "name": "Knee strike",
+   "category": "fight",
    "level": 1,
    "measure": "Reps",
    "mastery": {
@@ -1070,6 +919,141 @@
    },
    "perSide": true,
    "requires": []
+  },
+  {
+   "id": "overhead-chop",
+   "name": "Overhead chop",
+   "category": "fight",
+   "level": 1,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 12
+   },
+   "perSide": false,
+   "requires": []
+  },
+  {
+   "id": "hook",
+   "name": "Hook",
+   "category": "fight",
+   "level": 2,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 20
+   },
+   "perSide": false,
+   "requires": [
+    "jab-cross"
+   ]
+  },
+  {
+   "id": "uppercut",
+   "name": "Uppercut",
+   "category": "fight",
+   "level": 2,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 20
+   },
+   "perSide": false,
+   "requires": [
+    "jab-cross"
+   ]
+  },
+  {
+   "id": "duck-under",
+   "name": "Duck under",
+   "category": "fight",
+   "level": 2,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 12
+   },
+   "perSide": false,
+   "requires": [
+    "squat",
+    "slip"
+   ]
+  },
+  {
+   "id": "front-kick",
+   "name": "Front kick",
+   "category": "fight",
+   "level": 2,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 10
+   },
+   "perSide": true,
+   "requires": [
+    "knee-strike"
+   ]
+  },
+  {
+   "id": "blade-slash",
+   "name": "Blade slash",
+   "category": "fight",
+   "level": 2,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 10
+   },
+   "perSide": true,
+   "requires": [
+    "overhead-chop"
+   ]
+  },
+  {
+   "id": "sprawl",
+   "name": "Sprawl",
+   "category": "fight",
+   "level": 3,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 10
+   },
+   "perSide": false,
+   "requires": [
+    "squat",
+    "plank"
+   ]
+  },
+  {
+   "id": "side-kick",
+   "name": "Side kick",
+   "category": "fight",
+   "level": 3,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 8
+   },
+   "perSide": true,
+   "requires": [
+    "front-kick"
+   ]
+  },
+  {
+   "id": "roundhouse-kick",
+   "name": "Roundhouse kick",
+   "category": "fight",
+   "level": 4,
+   "measure": "Reps",
+   "mastery": {
+    "sets": 3,
+    "target": 8
+   },
+   "perSide": true,
+   "requires": [
+    "side-kick"
+   ]
   }
  ]
 }

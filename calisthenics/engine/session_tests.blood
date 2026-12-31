@@ -151,7 +151,7 @@ test "a tempo can start with the way up, parts of 0 left out" {
     let s = plan([block(.Straight, 1, [item.clone()])])?
     assert s.steps[0].repMs == 6_000
     assert s.steps[0].cues == [Cue { atMs: 0, sound: .Up }, Cue { atMs: 2_000, sound: .Down }, Cue { atMs: 5_000, sound: .Pause }]
-    let swapped = send(s, .Swap { exerciseId: "dip", measure: .Reps, target: 8, perSide: false, tempo: item.tempo }, 0)?.session
+    let swapped = send(s, .Swap { exerciseId: "crab-dip", measure: .Reps, target: 8, perSide: false, tempo: item.tempo }, 0)?.session
     assert swapped.steps[0].tempo == s.steps[0].tempo && swapped.steps[0].cues == s.steps[0].cues
 }
 
@@ -174,7 +174,7 @@ test "a session with no steps or a huge tempo is refused, not crashed on" {
     item.tempo = .Some(Tempo { down: 1, pause: 0, up: 1, top: 0 })
     let s = plan([block(.Straight, 1, [item.clone()])])?
     s.steps[0].tempo = .Some(Tempo { down: 9_223_372_036_854_775_808, pause: 0, up: 1, top: 0 })
-    let huge = try send(s, .Swap { exerciseId: "dip", measure: .Reps, target: 3, perSide: false, tempo: .None }, 0)
+    let huge = try send(s, .Swap { exerciseId: "crab-dip", measure: .Reps, target: 3, perSide: false, tempo: .None }, 0)
     assert huge.is_err()
 }
 
@@ -253,9 +253,9 @@ test "a minute, an interval and a rest keep their clock when the exercise is swa
 
 test "a swapped tempo sets the length of a rep" {
     let s = send(plan([block(.Straight, 1, [reps(8, 0)])])?, .Start, 0)?.session
-    let t = send(s, .Swap { exerciseId: "pull-up", measure: .Reps, target: 5, perSide: false, tempo: .Some(Tempo { down: 3, pause: 0, up: 1, top: 0, upFirst: true }) }, 0)?.session
+    let t = send(s, .Swap { exerciseId: "superman-pull", measure: .Reps, target: 5, perSide: false, tempo: .Some(Tempo { down: 3, pause: 0, up: 1, top: 0, upFirst: true }) }, 0)?.session
     assert t.steps[0].repMs == 4_000 && t.steps[0].cues[0].sound == .Up
-    let bad = send(s, .Swap { exerciseId: "pull-up", measure: .Reps, target: 5, perSide: false, tempo: .Some(Tempo { down: 3_000, pause: 0, up: 1, top: 0 }) }, 0)?.session
+    let bad = send(s, .Swap { exerciseId: "superman-pull", measure: .Reps, target: 5, perSide: false, tempo: .Some(Tempo { down: 3_000, pause: 0, up: 1, top: 0 }) }, 0)?.session
     assert bad == s
 }
 

@@ -12,7 +12,7 @@ pub enum Reason { Locked, CheckIn, NoHistory, Falling, SixWeeks, Mastered, Maste
 pub struct CheckIn { day: str, sleep: u64, soreness: u64, energy: u64, ill: bool = false }
 
 @derive(std.Json)
-pub struct SuggestReq { nodes: Vec<Node>, logs: Vec<SetLog>, overrides: Vec<Override>, equipment: Vec<str>, exerciseId: str, checkIn: Option<CheckIn>, today: str }
+pub struct SuggestReq { nodes: Vec<Node>, logs: Vec<SetLog>, overrides: Vec<Override>, exerciseId: str, checkIn: Option<CheckIn>, today: str }
 
 @derive(std.Json)
 pub struct Suggestion { action: Action, reason: Reason, exerciseId: str, sets: u64, target: u64, measure: Measure, tempo: Option<Tempo>, lastValues: Vec<u64> }
@@ -159,7 +159,7 @@ priv fn six_hard_weeks(days: Vec<i64>, today: i64) -> bool {
 priv fn next_exercise(nodes: Vec<Node>, states: Vec<NodeState>, from: u64) -> Option<u64> {
     let best: Option<u64> = .None
     for i in 0..nodes.len() {
-        if states[i].state != .Training || !states[i].available || !nodes[i].r#requires.contains(nodes[from].id) {
+        if states[i].state != .Training || !nodes[i].r#requires.contains(nodes[from].id) {
             continue
         }
         let same = nodes[i].category == nodes[from].category
@@ -176,7 +176,7 @@ priv fn next_exercise(nodes: Vec<Node>, states: Vec<NodeState>, from: u64) -> Op
     best
 }
 
-/// The nearest step under an exercise that is in Training and that the user has the equipment for.
+/// The nearest step under an exercise that is in Training.
 priv fn open_step(node: u64, below: Vec<Vec<u64>>, states: Vec<NodeState>) -> Option<u64> {
     let seen = Vec.filled(below.len(), false)
     seen[node] = true
@@ -191,7 +191,7 @@ priv fn open_step(node: u64, below: Vec<Vec<u64>>, states: Vec<NodeState>) -> Op
                 continue
             }
             seen[r] = true
-            if states[r].state == .Training && states[r].available {
+            if states[r].state == .Training {
                 return .Some(r)
             }
             queue.push(r)
@@ -227,8 +227,8 @@ pub fn suggest(req: SuggestReq) -> Suggestion fails { Fault } {
     let full = node.mastery.sets
     let out = Suggestion { action: .EaseOff, reason: .CheckIn, exerciseId: node.id.clone(), sets: 2, target: low_of(target), measure: node.measure, tempo: .None, lastValues: last_values }
     let found = records(req.nodes, group_sets(req.nodes, index, req.logs, days))
-    let states = states_of(req.nodes, index, found, req.overrides, req.equipment)
-    let shut = !states[me].available || (n == 0 && states[me].state == .Locked)
+    let states = states_of(req.nodes, index, found, req.overrides)
+    let shut = n == 0 && states[me].state == .Locked
     if shut && open_step(me, requirements(req.nodes, index), states) is .Some(i) {
         out.action = .EasierFirst
         out.reason = .Locked

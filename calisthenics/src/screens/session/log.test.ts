@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SetLog, Session, Step } from '../../contract.ts'
-import { doneValue, endedAt, phases, setId, shownWeight, startTarget, storedWeight, totals } from './log.ts'
+import { doneValue, endedAt, phases, setId, startTarget, totals } from './log.ts'
 
 const step = (more: Partial<Step>): Step => ({ kind: 'Work', block: 'Straight', blockIndex: 0, itemIndex: 0, round: 0, rounds: 1, exerciseId: 'x', measure: 'Seconds', target: 30, side: 'Both', tempo: null, uid: 0, durationMs: 30_000, repMs: 0, cues: [], items: [], ...more })
 const session = (steps: Step[]): Session => ({ steps, index: 0, status: 'Running', startedAtMs: 0, stepStartedAtMs: 0, endsAtMs: 100_000, leftMs: 0, done: false, roundsDone: 0 })
@@ -20,10 +20,7 @@ test('a hold ended early logs the seconds held, an EMOM logs the chosen number',
   assert.equal(doneValue(s, step({ block: 'Emom', target: 20, durationMs: 60_000 }), 82_000, null), 20)
   assert.equal(doneValue(s, step({ block: 'Tabata', measure: 'Reps', durationMs: 20_000, target: 8 }), null, 6), 6)
 })
-test('pounds are stored exactly and shown to the nearest half', () => {
-  assert.equal(storedWeight(25, 'lb'), 25 * 0.45359237)
-  assert.equal(shownWeight(storedWeight(25, 'lb'), 'lb'), 25)
-  assert.equal(shownWeight(10, 'lb'), 22); assert.equal(shownWeight(storedWeight(22.5, 'kg'), 'kg'), 22.5)
+test('a new exercise starts at 60% of its mastery target', () => {
   assert.equal(startTarget(12), 8); assert.equal(startTarget(30), 18); assert.equal(startTarget(1), 1)
 })
 test('the phase order comes from the cues, so a rep may start by going up', () => {

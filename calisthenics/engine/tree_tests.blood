@@ -1,6 +1,6 @@
 namespace engine
 
-priv fn push_up_after(logs: Vec<SetLog>) -> NodeState fails { Fault } { kit_state(kit_states(logs, [], [])?, "push-up") }
+priv fn push_up_after(logs: Vec<SetLog>) -> NodeState fails { Fault } { kit_state(kit_states(logs, [])?, "push-up") }
 
 test "3 x 12 clean in one session is mastered, 100" {
     let s = push_up_after(kit_sets("push-up", "a", "2026-03-02", [12, 12, 12]))?
@@ -38,15 +38,8 @@ test "effort above 9 and band help do not count, extra weight and Ok form do" {
     assert push_up_after(logs)?.percent == 66
 }
 
-test "band help counts when the exercise uses a band" {
-    let logs = kit_sets("banded", "a", "2026-03-02", [12, 12, 12])
-    logs[0].load = Load { kind: .Band, amount: 1.0 }
-    let req = TreeReq { nodes: [kit_node("banded", .Pull, 1, ["band"], [])], logs: logs.clone(), overrides: [], equipment: [] }
-    assert tree_states(req)?.states[0].percent == 100
-}
-
 test "one sided work needs both sides, and Both counts for each" {
-    let node = kit_node("lunge", .Legs, 1, ["floor"], [])
+    let node = kit_node("lunge", .Legs, 1, [])
     node.perSide = true
     let logs = kit_sets("lunge", "a", "2026-03-02", [12, 12, 12])
     for i in 0..3 {
@@ -56,62 +49,43 @@ test "one sided work needs both sides, and Both counts for each" {
     right[0].side = .Right
     right[1].side = .Right
     kit_join(mut logs, right)
-    let req = TreeReq { nodes: [node.clone()], logs: logs.clone(), overrides: [], equipment: [] }
+    let req = TreeReq { nodes: [node.clone()], logs: logs.clone(), overrides: [] }
     let s = tree_states(req)?.states[0].clone()
     assert s.percent == 66 && s.state == .Training
     logs.push(kit_set("lunge", "a", "2026-03-02", 12))
-    let again = TreeReq { nodes: [node.clone()], logs: logs.clone(), overrides: [], equipment: [] }
+    let again = TreeReq { nodes: [node.clone()], logs: logs.clone(), overrides: [] }
     assert tree_states(again)?.states[0].state == .Mastered
 }
 
-test "only a pull-up bar: the low bar row is waived, so the negative is in training" {
-    let states = kit_states(kit_sets("scapular-pull", "a", "2026-03-02", [12, 12, 12]), [], ["pull-up-bar"])?
-    let negative = kit_state(states, "negative-pull-up")
-    assert negative.state == .Training && negative.available && !negative.early
-    assert !kit_state(states, "inverted-row").available
-}
-
-test "floor only: the incline push-up is waived, so knee push-up is in training" {
-    let states = kit_states(kit_sets("wall-push-up", "a", "2026-03-02", [12, 12, 12]), [], [])?
-    assert kit_state(states, "knee-push-up").state == .Training
-}
-
-test "a mastered pull-up implies everything below it" {
-    let states = kit_states(kit_sets("pull-up", "a", "2026-03-02", [12, 12, 12]), [], ["pull-up-bar"])?
-    for id in ["chin-up", "negative-pull-up", "scapular-pull", "dead-hang", "inverted-row"] {
+test "a mastered full bridge implies everything below it" {
+    let states = kit_states(kit_sets("full-bridge", "a", "2026-03-02", [12, 12, 12]), [])?
+    for id in ["reverse-plank", "reverse-snow-angel", "superman-pull", "superman-hold", "prone-y-raise"] {
         let s = kit_state(states, id)
         assert s.state == .Mastered && s.via == .Implied
     }
-    assert kit_state(states, "archer-pull-up").state == .Training
-}
-
-test "locked lists what is missing, seen through waived exercises" {
-    let states = kit_states([], [], [])?
-    assert kit_state(states, "push-up").missing == ["knee-push-up"]
-    assert kit_state(states, "knee-push-up").missing == ["wall-push-up"]
-    assert kit_state(states, "knee-push-up").state == .Locked
+    assert kit_state(states, "bridge-walk").state == .Training
 }
 
 test "train anyway, and a mastered override; the latest choice wins" {
     let early = Override { exerciseId: "push-up", state: .Training, atMs: 5, reason: .User }
-    let s = kit_state(kit_states([], [early.clone()], [])?, "push-up")
+    let s = kit_state(kit_states([], [early.clone()])?, "push-up")
     assert s.state == .Training && s.early && s.via == .Unproven
     let later = Override { exerciseId: "push-up", state: .Mastered, atMs: 9, reason: .Baseline }
-    let states = kit_states([], [later, early], [])?
+    let states = kit_states([], [later, early])?
     assert kit_state(states, "push-up").via == .Override
     assert kit_state(states, "knee-push-up").via == .Implied
 }
 
 test "a loop of requirements still ends" {
-    let nodes: Vec<Node> = [kit_node("a", .Push, 1, ["floor"], ["b"]), kit_node("b", .Push, 1, ["floor"], ["a"]), kit_node("c", .Push, 1, ["bench"], ["c", "gone"])]
-    let states = tree_states(TreeReq { nodes: nodes.clone(), logs: [], overrides: [], equipment: [] })?.states
+    let nodes: Vec<Node> = [kit_node("a", .Push, 1, ["b"]), kit_node("b", .Push, 1, ["a"]), kit_node("c", .Push, 1, ["c", "gone"])]
+    let states = tree_states(TreeReq { nodes: nodes.clone(), logs: [], overrides: [] })?.states
     assert states[0].state == .Locked && states[0].missing == ["b"]
     assert states[2].state == .Locked
 }
 
 test "a day that does not exist is refused with its place" {
     let logs = kit_sets("push-up", "a", "2026-02-29", [1])
-    let path = try tree_states(TreeReq { nodes: kit_nodes(), logs: logs.clone(), overrides: [], equipment: [] })
+    let path = try tree_states(TreeReq { nodes: kit_nodes(), logs: logs.clone(), overrides: [] })
     let .Err(f) = path else {
         assert false
         return
@@ -119,36 +93,9 @@ test "a day that does not exist is refused with its place" {
     assert f.code == "bad_day" && f.path == "logs[0].day"
 }
 
-/// The kit ladders plus a few hard skills and what they need.
-priv fn skill_states(logs: Vec<SetLog>, overrides: Vec<Override>, gear: Vec<str>) -> Vec<NodeState> fails { Fault } {
-    let nodes = kit_nodes()
-    nodes.push(kit_node("hanging-leg-raise", .Core, 5, ["pull-up-bar"], []))
-    nodes.push(kit_node("shoulder-dislocate", .Mobility, 2, ["band"], []))
-    nodes.push(kit_node("side-plank", .Core, 2, ["floor"], ["plank"]))
-    nodes.push(kit_node("pike-push-up", .Push, 4, ["floor"], ["push-up"]))
-    nodes.push(kit_node("dip", .Push, 5, ["dip-bars"], ["push-up"]))
-    nodes.push(kit_node("skin-the-cat", .Skill, 6, ["rings"], ["pull-up", "hanging-leg-raise", "shoulder-dislocate"]))
-    nodes.push(kit_node("muscle-up", .Pull, 8, ["pull-up-bar"], ["pull-up", "dip"]))
-    nodes.push(kit_node("tuck-human-flag", .Skill, 8, ["vertical-pole"], ["pull-up", "side-plank", "pike-push-up"]))
-    tree_states(TreeReq { nodes: nodes.clone(), logs: logs.clone(), overrides: overrides.clone(), equipment: gear.clone() })?.states
-}
-
-test "rings only, dead bug and plank mastered: skin the cat is locked" {
-    let plank = Override { exerciseId: "plank", state: .Mastered, atMs: 1, reason: .User }
-    let states = skill_states([], [plank], ["rings"])?
-    assert kit_state(states, "dead-bug").state == .Mastered
-    let skin = kit_state(states, "skin-the-cat")
-    assert skin.state == .Locked && skin.missing == ["pull-up", "hanging-leg-raise", "shoulder-dislocate"]
-}
-
-test "a bar but no dip bars, pull-up mastered: muscle-up is locked and asks for the dip" {
-    let states = skill_states(kit_sets("pull-up", "a", "2026-03-02", [12, 12, 12]), [], ["pull-up-bar"])?
-    let up = kit_state(states, "muscle-up")
-    assert up.state == .Locked && up.missing == ["dip"]
-}
-
-test "a pole only: the tuck human flag is locked" {
-    let states = skill_states([], [], ["vertical-pole"])?
-    let flag = kit_state(states, "tuck-human-flag")
-    assert flag.state == .Locked && flag.missing == ["pull-up", "side-plank", "pike-push-up"]
+test "locked lists the direct steps still to master" {
+    let states = kit_states([], [])?
+    assert kit_state(states, "push-up").missing == ["knee-push-up"]
+    assert kit_state(states, "knee-push-up").missing == ["wall-push-up"]
+    assert kit_state(states, "knee-push-up").state == .Locked
 }

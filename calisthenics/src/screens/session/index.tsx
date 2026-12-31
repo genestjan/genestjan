@@ -6,11 +6,11 @@ import { go } from '../../router.ts'
 import { ask, dayOf, deleteSet, endSession, keepNote, lastActive, logSet, logSets, sendEvent, state, useApp, type NewSet } from '../../state.ts'
 import { Mark } from '../../ui/Brand.tsx'
 import { Icon, Ring, Sheet, Stepper, amount, clock } from '../../ui/kit.tsx'
-import { ExerciseMedia } from '../../video/ExerciseMedia.tsx'
+import { ExerciseMedia, hasMedia } from '../../video/ExerciseMedia.tsx'
 import { Finish } from './Finish.tsx'
 import { FullLog, QuickLog } from './SetEditor.tsx'
 import { SwapSheet } from './SwapSheet.tsx'
-import { doneValue, endedAt, isHold, lastOf, loadText, nextRound, phases, setId, stepId, workFrom } from './log.ts'
+import { doneValue, endedAt, isHold, lastOf, nextRound, phases, setId, stepId, workFrom } from './log.ts'
 import './session.css'
 
 /** After a step changes, the big button ignores taps for this long, so a double tap cannot skip the next step. */
@@ -38,8 +38,7 @@ export default function SessionScreen() {
   function row(p: Step, id: string, exerciseId: string, value: number, atMs: number, more: Partial<SetLog> = {}): NewSet[] {
     const l = state.live; if (!l || value <= 0) return []
     const old = current(id), same = old?.exerciseId === exerciseId ? old : undefined
-    const before = state.sets.filter(x => x.exerciseId === exerciseId), loaded = lastOf(before.filter(x => x.sessionId === l.sessionId)) ?? lastOf(before)
-    return [{ id, sessionId: l.sessionId, exerciseId, measure: p.measure, value, side: p.side, tempo: same ? same.tempo : p.tempo, load: same?.load ?? loaded?.load ?? { kind: 'None', amount: 0 }, rpe: same?.rpe ?? 0, form: same?.form ?? 'Clean', note: same?.note ?? '', atMs, day: dayOf(l.session.startedAtMs), ...more }]
+    return [{ id, sessionId: l.sessionId, exerciseId, measure: p.measure, value, side: p.side, tempo: same ? same.tempo : p.tempo, load: { kind: 'None', amount: 0 }, rpe: same?.rpe ?? 0, form: same?.form ?? 'Clean', note: same?.note ?? '', atMs, day: dayOf(l.session.startedAtMs), ...more }]
   }
   /** False when nothing was saved, so the workout must stay where it is. */
   async function record(rows: NewSet[]): Promise<boolean> {
@@ -167,7 +166,7 @@ export default function SessionScreen() {
 
   if (!live || !s || !step) return <main class="page"><h1>No workout running</h1><a class="btn main" href="#/">Go back</a></main>
 
-  const units = app.settings.units, sets = mine(), last = lastOf(sets)
+  const sets = mine(), last = lastOf(sets)
   const edit = (id: string, patch: Partial<SetLog>) => {
     const old = current(id); if (!old) return
     const next = { ...old, ...patch }; drafts.current.set(id, next); redraw(0)
@@ -178,10 +177,11 @@ export default function SessionScreen() {
   const announce = <p class="vh" aria-live="polite">{said}</p>
   // the sheet stays with the set it was opened for, even when a newer one is saved meanwhile
   const edited = sheet === 'last' ? current(editing) : undefined
-  const lastSheet = edited && <Sheet title={`Last set: ${nameOf(edited.exerciseId)}`} onClose={() => setSheet(null)}><FullLog key={edited.id} set={edited} units={units} onEdit={patch => edit(edited.id, patch)} onDelete={remove} /></Sheet>
+  const lastSheet = edited && <Sheet title={`Last set: ${nameOf(edited.exerciseId)}`} onClose={() => setSheet(null)}><FullLog key={edited.id} set={edited} onEdit={patch => edit(edited.id, patch)} onDelete={remove} /></Sheet>
   const leave = async (status: 'Done' | 'Stopped', note = '') => { if (await endSession(status, note)) go('') }
 
-  const watching = video === 'open'
+  // the open drawer stays open from step to step, but a step with nothing to watch has no drawer
+  const media = !!step && hasMedia(step.exerciseId), watching = video === 'open' && media
   // A closed drawer keeps its place and speed. A YouTube player is taken away instead: it must never play where it cannot be seen.
   const closed = () => (drawer.current?.querySelector('iframe') ? 'shut' : 'hidden')
   const toggleVideo = () => setVideo(watching ? closed() : 'open')
@@ -199,7 +199,6 @@ export default function SessionScreen() {
   const value = picked?.key === key ? picked.n : stored?.exerciseId === step.exerciseId ? stored.value : step.target
   const counting = work && step.measure === 'Reps' && !amrap && !tabata && !(emom && s.done)
   const tempo = work && step.repMs ? phases(step.cues, step.repMs, paused ? 0 : into(step, now)) : null
-  const carried = work && !amrap ? lastOf(sets.filter(x => x.exerciseId === step.exerciseId))?.load ?? lastOf(app.sets.filter(x => x.exerciseId === step.exerciseId))?.load : undefined
   const canSwap = block !== 'Amrap' && workFrom(s, s.index)?.block !== 'Amrap'
 
   const works = s.steps.filter(p => p.kind === 'Work').length
@@ -243,10 +242,9 @@ export default function SessionScreen() {
           <p class="rounds">Rounds done: <b class="num">{roundsSaved}</b></p>
           <ul class="round-items">{step.items.map(i => <li><span>{nameOf(i.exerciseId)}{i.perSide ? ', each side' : ''}</span><b class="num">{amount(i.target, i.measure)}</b></li>)}</ul>
         </section>}
-        {carried && carried.kind !== 'None' && <p class="center soft">With {loadText(carried, units)}</p>}
         {stored && !(emom && s.done) && <p class="center soft small">Already saved: {amount(stored.value, stored.measure)}. Finishing this step again replaces it.</p>}
         {kind === 'Rest' && <div class="row fill"><button class="btn" onClick={() => send({ AddRest: { sec: -15 } })}>-15 s</button><button class="btn" onClick={() => send({ AddRest: { sec: 15 } })}>+15 s</button></div>}
-        {kind === 'Rest' && last && <QuickLog set={last} units={units} onEdit={patch => edit(last.id, patch)} />}
+        {kind === 'Rest' && last && <QuickLog set={last} onEdit={patch => edit(last.id, patch)} />}
         {!awake && <p class="soft small">Your phone will not let us keep the screen on. Turn off screen lock for this workout, or you may miss the beeps.</p>}
       </div>
     </div>
@@ -254,7 +252,7 @@ export default function SessionScreen() {
       <button class="btn" onClick={() => send('Back')} disabled={s.index === 0}><Icon name="back" />Back</button>
       {tabata || waiting ? <span /> : <button class="btn" onClick={pause}><Icon name={paused ? 'play' : 'pause'} fill={paused} />{paused ? 'Resume' : 'Pause'}</button>}
       {dock.label === 'Skip' ? <span /> : <button class="btn" onClick={tap(() => send('Skip'))}><Icon name="next" />Skip</button>}
-      <button class="btn" aria-pressed={watching} onClick={toggleVideo}><Icon name="video" />Video</button>
+      {media ? <button class="btn" aria-pressed={watching} onClick={toggleVideo}><Icon name="video" />Video</button> : <span />}
       <button class="btn" disabled={!canSwap} onClick={() => open('swap')}><Icon name="swap" />Swap</button>
       <button class="btn" disabled={!last} onClick={() => open('last')}>Edit last set</button>
     </div>

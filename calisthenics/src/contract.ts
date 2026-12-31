@@ -1,6 +1,6 @@
 /** The frozen contract between the web shell and the Blood engine. The lead owns this file. Rules: docs/TRAINING_RULES.md */
 
-export type Category = 'push' | 'pull' | 'core' | 'legs' | 'skill' | 'mobility'
+export type Category = 'push' | 'pull' | 'core' | 'legs' | 'skill' | 'mobility' | 'fight'
 export type Measure = 'Reps' | 'Seconds'
 export type Side = 'Both' | 'Left' | 'Right'
 export type Form = 'Clean' | 'Ok' | 'BrokeDown'
@@ -10,7 +10,7 @@ export interface Tempo { down: number; pause: number; up: number; top: number; u
 export interface Load { kind: 'None' | 'Weight' | 'Band'; amount: number }
 
 /** The part of an exercise the engine needs. The engine ignores any other field. */
-export interface Node { id: string; name: string; category: Category; level: number; equipment: string[]; measure: Measure; mastery: Mastery; perSide: boolean; requires: string[] }
+export interface Node { id: string; name: string; category: Category; level: number; measure: Measure; mastery: Mastery; perSide: boolean; requires: string[] }
 export interface Exercise extends Node {
   muscles: { primary: string[]; secondary: string[] }
   setup: string[]; steps: string[]; breathing: string; tempo: Tempo | null
@@ -30,7 +30,7 @@ export type BlockKind = 'Straight' | 'Superset' | 'Circuit' | 'Emom' | 'Amrap' |
 export interface Item { exerciseId: string; measure: Measure; target: number; perSide: boolean; tempo: Tempo | null; restSec: number }
 export interface Block { kind: BlockKind; rounds: number; durationSec: number; workSec: number; restSec: number; items: Item[] }
 export interface Day { name: string; blocks: Block[] }
-export interface Program { id: string; name: string; goal: string; level: number; daysPerWeek: number; equipment: string[]; days: Day[] }
+export interface Program { id: string; name: string; goal: string; level: number; daysPerWeek: number; days: Day[] }
 
 export interface SetLog {
   id: string; sessionId: string; exerciseId: string; day: string; atMs: number; measure: Measure; value: number
@@ -39,7 +39,7 @@ export interface SetLog {
 export interface SessionLog { id: string; programId: string; dayIndex: number; day: string; startedAtMs: number; endedAtMs: number; status: 'Done' | 'Stopped'; note: string }
 export interface Override { exerciseId: string; state: 'Mastered' | 'Training'; atMs: number; reason: 'Baseline' | 'User' }
 export interface CheckIn { day: string; sleep: number; soreness: number; energy: number; /** hurt or ill: the streak waits for seven days */ ill?: boolean }
-export interface Settings { id: 'main'; theme: 'dark' | 'light' | 'system'; units: 'kg' | 'lb'; sound: boolean; haptics: boolean; autoRest: boolean; restSec: number; equipment: string[]; onboardedAt: number; safetyAcceptedAt: number; lastBackupAt: number; programId: string; programAt: number
+export interface Settings { id: 'main'; theme: 'dark' | 'light' | 'system'; units: 'kg' | 'lb'; sound: boolean; haptics: boolean; autoRest: boolean; restSec: number; onboardedAt: number; safetyAcceptedAt: number; lastBackupAt: number; programId: string; programAt: number
   /** reward chests already opened */ chestsOpened: number; /** story scenes already read */ scenesRead: number; /** the look chosen from the opened chests, '' for the first one */ skin: string; frame: string; spark: string }
 export interface Favourite { id: string; atMs: number }
 
@@ -64,7 +64,7 @@ export type SessionEvent = 'Start' | 'Tick' | 'Done' | 'RoundDone' | 'Skip' | 'B
 export type Effect = 'StepChanged' | 'SessionFinished' | { WorkEnded: { index: number } }
 
 // ---------- replies ----------
-export interface NodeState { id: string; state: 'Locked' | 'Training' | 'Mastered'; via: 'None' | 'Logs' | 'Override' | 'Implied'; available: boolean; early: boolean; percent: number; missing: string[] }
+export interface NodeState { id: string; state: 'Locked' | 'Training' | 'Mastered'; via: 'None' | 'Logs' | 'Override' | 'Implied'; early: boolean; percent: number; missing: string[] }
 export type Action = 'EasierFirst' | 'EaseOff' | 'Start' | 'Deload' | 'NextExercise' | 'AddTempo' | 'Hold' | 'AddReps'
 export type Reason = 'Locked' | 'CheckIn' | 'NoHistory' | 'Falling' | 'SixWeeks' | 'Mastered' | 'MasteredTop' | 'FormOrEffort' | 'Sore' | 'FewSets' | 'AllSetsMet'
 export interface Suggestion { action: Action; reason: Reason; exerciseId: string; sets: number; target: number; measure: Measure; tempo: Tempo | null; lastValues: number[] }
@@ -95,13 +95,13 @@ export interface Problem { code: string; path: string; message: string }
 /** op name -> [request data, reply data] */
 export interface Ops {
   'content.check': [{ exercises: Node[]; programs: Program[] }, { problems: Problem[] }]
-  'tree.states': [{ nodes: Node[]; logs: SetLog[]; overrides: Override[]; equipment: string[] }, { states: NodeState[] }]
-  'place': [{ nodes: Node[]; equipment: string[]; pushUps: number; pullUps: number; hangSec: number; plankSec: number; squats: number }, { starts: { category: Category; exerciseId: string }[]; mastered: string[] }]
+  'tree.states': [{ nodes: Node[]; logs: SetLog[]; overrides: Override[] }, { states: NodeState[] }]
+  'place': [{ nodes: Node[]; pushUps: number; plankSec: number; squats: number }, { starts: { category: Category; exerciseId: string }[]; mastered: string[] }]
   'session.plan': [{ day: Day }, { session: Session; workSets: number; estimateSec: number }]
   'session.step': [{ session: Session; event: SessionEvent; nowMs: number }, { session: Session; effects: Effect[] }]
   'progress.summary': [{ nodes: Node[]; logs: SetLog[]; today: string }, Summary]
-  'rewards.board': [{ nodes: Node[]; logs: SetLog[]; overrides: Override[]; checkins: CheckIn[]; equipment: string[]; today: string }, Board]
-  'progress.suggest': [{ nodes: Node[]; logs: SetLog[]; overrides: Override[]; equipment: string[]; exerciseId: string; checkIn: CheckIn | null; today: string }, Suggestion]
+  'rewards.board': [{ nodes: Node[]; logs: SetLog[]; overrides: Override[]; checkins: CheckIn[]; today: string }, Board]
+  'progress.suggest': [{ nodes: Node[]; logs: SetLog[]; overrides: Override[]; exerciseId: string; checkIn: CheckIn | null; today: string }, Suggestion]
   /** text is the whole file as the user picked it */
   'backup.check': [{ text: string }, { fromVersion: number; backup: Backup; counts: Record<string, number> }]
   'export.csv': [{ nodes: Node[]; logs: SetLog[] }, { csv: string }]
