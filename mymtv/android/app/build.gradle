@@ -21,10 +21,6 @@ android {
     }
 
     signingConfigs {
-        debug {
-            enableV1Signing true
-            enableV2Signing true
-        }
         if (keystorePath) {
             release {
                 storeFile file(keystorePath)
@@ -40,7 +36,10 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig keystorePath ? signingConfigs.release : signingConfigs.debug
+            // Never the debug key: without a keystore the release build stops (see below).
+            if (keystorePath) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
@@ -61,6 +60,14 @@ android {
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
+}
+
+gradle.taskGraph.whenReady { graph ->
+    def packaging = [':app:packageRelease', ':app:packageReleaseBundle']
+    if (!keystorePath && graph.allTasks.any { it.path in packaging }) {
+        throw new GradleException('A release build needs a signing key: set MYMTV_KEYSTORE, '
+                + 'MYMTV_KEYSTORE_PASSWORD and MYMTV_KEY_ALIAS. Use assembleDebug for testing.')
+    }
 }
 
 // Copies the web app into the APK as assets/watch/.

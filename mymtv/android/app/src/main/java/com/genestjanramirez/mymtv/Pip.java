@@ -65,12 +65,12 @@ final class Pip {
         }
     }
 
-    /** For API 26 to 30, where the app has to ask when the user leaves. */
-    void enter(boolean playing, View video) {
+    /** Back at the top level, and leaving on API 26 to 30. False if the system refused. */
+    boolean enter(boolean playing, View video) {
         try {
-            activity.enterPictureInPictureMode(params(playing, false, video));
+            return activity.enterPictureInPictureMode(params(playing, playing, video));
         } catch (IllegalStateException e) {
-            // Refused by the system: onStop pauses as on a device without PiP.
+            return false; // onStop pauses as on a device without PiP.
         }
     }
 

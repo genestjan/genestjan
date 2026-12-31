@@ -24,6 +24,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -40,6 +41,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
 
 /**
  * The whole app: one full-screen WebView plus what a web page cannot do by itself.
@@ -49,14 +52,19 @@ import android.widget.FrameLayout;
  * Audio focus is left entirely to the WebView.
  */
 public class MainActivity extends Activity {
-    private static final int BACKGROUND = Color.rgb(0x0b, 0x07, 0x10);
-    private static final long LOAD_TIMEOUT_MS = 6_000;
+    private static final int BACKGROUND = Color.rgb(0x0b, 0x0b, 0x12);
+    /** For app.js to start (alive), then to be usable (ready), catalogue download included. */
+    private static final long ALIVE_LIMIT_MS = 6_000;
+    private static final long READY_LIMIT_MS = 60_000;
     private static final int LOCATION_REQUEST = 1;
-    private static final String ASKED_LOCATION = "askedLocation";
     private static final int MAX_TEXT = 200;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable loadTimeout = this::useBundledSite;
+    private final Runnable loadError = () -> {
+        loadFailed = true;
+        useBundledSite();
+    };
     private final Runnable rebuild = this::rebuildWebView;
     private final MotionGate gate = new MotionGate();
 
@@ -80,6 +88,10 @@ public class MainActivity extends Activity {
     private boolean inPip;
     private long pipLeftAt = -1_000;
     private boolean askingPermission;
+    /** The location question came up while hidden; ask on return. */
+    private boolean askLater;
+    private boolean pageAlive;
+    private boolean loadFailed;
     /** "car" or "phone", for the page. */
     private String kind;
 
@@ -114,7 +126,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         root = new FrameLayout(this);
         root.setBackgroundColor(BACKGROUND);
         setContentView(root);
@@ -126,7 +137,6 @@ public class MainActivity extends Activity {
             pip = new Pip(this, this::media);
         }
         createMediaSession();
-        serveServiceWorker(getApplicationContext().getAssets());
         createWebView();
         root.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
             if (!inPip && (r - l != oldR - oldL || b - t != oldB - oldT)) {
@@ -158,8 +168,27 @@ public class MainActivity extends Activity {
         });
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
+    /** A device with no usable WebView gets a plain message instead of a crash. */
     private void createWebView() {
+        root.removeAllViews();
+        try {
+            buildWebView();
+        } catch (Exception | LinkageError e) {
+            web = null;
+            root.removeAllViews();
+            TextView message = new TextView(this);
+            message.setText(R.string.webview_missing);
+            message.setTextColor(Color.WHITE);
+            message.setTextSize(22);
+            message.setGravity(Gravity.CENTER);
+            message.setPadding(48, 48, 48, 48);
+            root.addView(message);
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void buildWebView() {
+        serveServiceWorker(getApplicationContext().getAssets());
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG);
         web = new WebView(this);
         web.setBackgroundColor(BACKGROUND);
@@ -199,22 +228,31 @@ public class MainActivity extends Activity {
     /** Try the live site first; fall back to the bundled copy if it does not come up. */
     private void loadSite() {
         BundledSite.active = false;
-        pageReady = false;
-        setWatching(false);
+        loadFailed = false;
+        forgetPage();
         main.removeCallbacks(loadTimeout);
-        main.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
+        main.postDelayed(loadTimeout, ALIVE_LIMIT_MS);
         web.loadUrl(WebFiles.START_URL);
+    }
+
+    /** A new page is coming: nothing the old one reported still holds. */
+    private void forgetPage() {
+        pageReady = false;
+        pageAlive = false;
+        playing = false;
+        setWatching(false);
+        updateSession("", "");
     }
 
     private void useBundledSite() {
         main.removeCallbacks(loadTimeout);
-        if (BundledSite.active || web == null) {
-            return; // Already on the bundled copy: never loop.
+        if (BundledSite.active || web == null || !started) {
+            return; // Already on the bundled copy, or hidden: onStart takes it up again.
         }
         BundledSite.active = true;
-        pageReady = false;
-        setWatching(false);
+        forgetPage();
         web.stopLoading();
+        web.clearCache(false);
         web.loadUrl(WebFiles.START_URL);
     }
 
@@ -233,7 +271,7 @@ public class MainActivity extends Activity {
         @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (view == web && request.isForMainFrame()) {
-                main.post(loadTimeout);
+                main.post(loadError);
             }
         }
 
@@ -241,7 +279,7 @@ public class MainActivity extends Activity {
         public void onReceivedHttpError(WebView view, WebResourceRequest request,
                 WebResourceResponse response) {
             if (view == web && request.isForMainFrame()) {
-                main.post(loadTimeout);
+                main.post(loadError);
             }
         }
 
@@ -262,11 +300,8 @@ public class MainActivity extends Activity {
             root.removeView(view);
             view.destroy();
             web = null;
-            pageReady = false;
             resumeOnStart |= playing;
-            playing = false;
-            setWatching(false);
-            updateSession("", "");
+            forgetPage();
             // Wait if it keeps dying, so a broken WebView cannot spin the head unit.
             long now = SystemClock.elapsedRealtime();
             long delay = now - lastRendererLoss < 30_000 ? 10_000 : 0;
@@ -321,8 +356,10 @@ public class MainActivity extends Activity {
                     pausedByCall = audio.getMode() != AudioManager.MODE_NORMAL;
                 }
                 playing = isPlaying;
-                // A report still in flight from before onStop must not cancel the resume.
-                if (isPlaying && started) {
+                if (isPlaying && !started) {
+                    MainActivity.this.media("pause"); // Nothing plays while hidden.
+                } else if (isPlaying) {
+                    // A report still in flight from before onStop must not cancel the resume.
                     resumeOnStart = false;
                 }
                 updateSession(t, a);
@@ -335,6 +372,17 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void alive() {
+            onPage(() -> {
+                if (!pageReady && !pageAlive) {
+                    pageAlive = true;
+                    main.removeCallbacks(loadTimeout);
+                    main.postDelayed(loadTimeout, READY_LIMIT_MS);
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void ready() {
             onPage(() -> {
                 main.removeCallbacks(loadTimeout);
@@ -343,7 +391,10 @@ public class MainActivity extends Activity {
                 if (inPip) {
                     sendPip();
                 }
-                if (started && resumeOnStart) {
+                if (!started) {
+                    MainActivity.this.media("pause");
+                    resumeOnStart = true;
+                } else if (resumeOnStart) {
                     MainActivity.this.media("play"); // Asked before the page could hear it.
                 }
             });
@@ -369,6 +420,9 @@ public class MainActivity extends Activity {
 
     private void createMediaSession() {
         session = new MediaSession(this, "MyMTV");
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            setLegacySessionFlags(); // Implied from API 26.
+        }
         session.setCallback(new MediaSession.Callback() {
             @Override
             public void onPlay() {
@@ -398,7 +452,18 @@ public class MainActivity extends Activity {
         updateSession("", "");
     }
 
+    @SuppressWarnings("deprecation")
+    private void setLegacySessionFlags() {
+        session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS
+                | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
+    }
+
     private void updateSession(String title, String artist) {
+        if (playing) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
         long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
                 | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP
                 | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS;
@@ -485,6 +550,7 @@ public class MainActivity extends Activity {
     private void setWatching(boolean on) {
         watching = on;
         if (!on) {
+            askLater = false;
             stopGps();
             gate.reset();
             if (locationDialog != null) {
@@ -496,32 +562,35 @@ public class MainActivity extends Activity {
                 startGps();
             }
         } else {
-            askForLocationOnce();
+            askForLocation();
         }
     }
 
-    private void askForLocationOnce() {
-        if (locationDialog != null || getPreferences(MODE_PRIVATE).getBoolean(ASKED_LOCATION, false)) {
+    /** Asked every time the page wants sound only and the precise permission is missing. */
+    private void askForLocation() {
+        askLater = !started;
+        if (askLater || locationDialog != null || askingPermission) {
             return;
         }
         locationDialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.location_title)
                 .setMessage(R.string.location_reason)
                 .setPositiveButton(R.string.location_continue, (dialog, which) -> {
-                    rememberAsked();
                     askingPermission = true; // The system prompt must not trigger PiP.
                     updatePip();
                     requestPermissions(new String[] {
                             Manifest.permission.ACCESS_FINE_LOCATION,
                             Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_REQUEST);
                 })
-                .setNegativeButton(R.string.location_not_now, (dialog, which) -> rememberAsked())
+                .setNegativeButton(R.string.location_not_now,
+                        (dialog, which) -> say(R.string.location_missing))
+                .setOnCancelListener(dialog -> say(R.string.location_missing))
                 .setOnDismissListener(dialog -> locationDialog = null)
                 .show();
     }
 
-    private void rememberAsked() {
-        getPreferences(MODE_PRIVATE).edit().putBoolean(ASKED_LOCATION, true).apply();
+    private void say(int message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
     @Override
@@ -529,7 +598,9 @@ public class MainActivity extends Activity {
         if (request == LOCATION_REQUEST) {
             askingPermission = false;
             updatePip();
-            if (started && watching) {
+            if (watching && !mayUseGps()) {
+                say(R.string.location_missing);
+            } else if (watching && started) {
                 startGps();
             }
         }
@@ -563,6 +634,12 @@ public class MainActivity extends Activity {
             createWebView();
         } else {
             web.onResume();
+            if (!pageReady && !BundledSite.active) {
+                // The load limit does not run while hidden.
+                main.removeCallbacks(loadTimeout);
+                main.postDelayed(loadTimeout,
+                        loadFailed ? 0 : pageAlive ? READY_LIMIT_MS : ALIVE_LIMIT_MS);
+            }
             if (resumeOnStart) {
                 media("play"); // The flag clears when the page reports that it is playing.
             }
@@ -570,7 +647,13 @@ public class MainActivity extends Activity {
         if (watching) {
             gate.expire(SystemClock.elapsedRealtime());
             sendMotion();
-            startGps();
+            if (mayUseGps()) {
+                startGps();
+            } else if (askLater) {
+                askForLocation();
+            } else if (locationDialog == null) {
+                say(R.string.location_missing);
+            }
         }
     }
 
@@ -633,13 +716,21 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         // A page that never came up must not trap the user.
         if (web == null || !pageReady) {
-            finish();
+            leave();
             return;
         }
         web.evaluateJavascript("window.mymtvBack && window.mymtvBack()", result -> {
-            if ("false".equals(result)) {
-                finish();
+            if (!"true".equals(result)) {
+                leave();
             }
         });
+    }
+
+    /** Back at the top level: keep a playing video on screen in the small window if we can. */
+    private void leave() {
+        if (pip != null && playing && pip.enter(playing, web)) {
+            return;
+        }
+        finish();
     }
 }
