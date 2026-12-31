@@ -294,6 +294,27 @@ describe('commands', () => {
     await saw(page, 'search\tabXba');
   });
 
+  it('sends a form with its text once, and keeps half-typed names over a redraw', async () => {
+    const page = await boot();
+    const html = 'html\tguide\t<form data-act="plnew"><input type="text"><button>Make</button></form>' +
+      '<form data-act="plrename" data-arg="3"><input type="text" value="Old"><button id="save">Save</button></form>';
+    const acts = async () => (await events(page)).filter((e) => e.startsWith('act\tpl'));
+    await commands(page, html);
+    await page.click('[data-act="plnew"] input');
+    await page.click('[data-act="plnew"] button');
+    assert.deepStrictEqual(await acts(), []); // tapping into it, or an empty name, sends nothing
+    await page.locator('[data-act="plnew"] input').pressSequentially('Road');
+    await commands(page, html);
+    await page.keyboard.type(' trip');
+    await page.keyboard.press('Enter');
+    assert.deepStrictEqual(await acts(), ['act\tplnew\tRoad trip']);
+    await commands(page, html);
+    assert.strictEqual(await page.locator('[data-act="plnew"] input').inputValue(), '');
+    await page.fill('[data-act="plrename"] input', 'New');
+    await page.click('#save');
+    assert.deepStrictEqual((await acts()).slice(1), ['act\tplrename\t3\tNew']);
+  });
+
   it('debounces search, and typing is never a shortcut', async () => {
     const page = await boot({ clock: true });
     await commands(page, 'html\tguide\t<form><input id="q"></form>');
@@ -814,7 +835,7 @@ describe('service worker', () => {
     const page = await (await newContext()).newPage();
     await page.goto(base.replace(BASE_PATH, '/other/'));
     await page.evaluate(async () => {
-      await (await caches.open('gendrive-v1')).put('/mymtv/watch/app.js', new Response('throw new Error("foreign")'));
+      await (await caches.open('other-app-v1')).put('/mymtv/watch/app.js', new Response('throw new Error("foreign")'));
       await caches.open('mymtv-v1');
     });
     await page.goto(base);
@@ -825,7 +846,7 @@ describe('service worker', () => {
     down = true;
     await page.reload();
     await started(page);
-    for (const asset of ['mymtv.wasm', 'logo.webp', 'icon-maskable-512.png', 'fonts/rubik-latin.woff2']) {
+    for (const asset of ['mymtv.wasm', 'logo.webp', 'icon-maskable-512.png', 'fonts/rubik-400.woff2']) {
       assert.strictEqual(await page.evaluate((a) => fetch(a).then((r) => r.status), asset), 200, asset);
     }
     const got = await page.evaluate(async () => {
@@ -835,7 +856,7 @@ describe('service worker', () => {
       }
       return { names: names.map((n) => n.replace(/app-\w+$/, 'app-N')), paths };
     });
-    assert.deepStrictEqual(got.names, ['gendrive-v1', 'mymtv-app-N']);
+    assert.deepStrictEqual(got.names, ['other-app-v1', 'mymtv-app-N']);
     assert.ok(got.paths.every((p) => p.startsWith('/mymtv/watch/')), got.paths.join());
   });
 

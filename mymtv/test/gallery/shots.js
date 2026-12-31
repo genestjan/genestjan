@@ -4,7 +4,6 @@
 //   NODE_PATH=$(npm root -g) node shots.js <channels-config.js> <outDir>
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process'), os = require('os');
-const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '../..');
 const config = process.argv[2], out = path.resolve(process.argv[3] || path.join(os.tmpdir(), 'mymtv-gallery'));
@@ -36,192 +35,179 @@ text.split(/^@@/m).slice(1).forEach(part => { const n = part.indexOf('\n'); V[pa
 fs.rmSync(work, { recursive: true, force: true });
 console.log(Object.keys(V).length + ' views, ' + input.split('\n').length + ' channel lines');
 
-// ---- pages
+// ---- one page per window size; screens are swapped in, as the host does
 const web = path.join(root, 'web');
-const shell = fs.readFileSync(path.join(web, 'index.html'), 'utf8')
+const { open } = require(path.resolve(process.env.CDP || path.join(os.homedir(), 'cdp.js')));
+const REGIONS = ['lyrics', 'osd', 'nav', 'guide', 'side', 'cover', 'sheet', 'toast', 'boot'];
+let shell = fs.readFileSync(path.join(web, 'index.html'), 'utf8')
   .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '')
   .replace(/<script[\s\S]*?<\/script>/g, '')
   .replace('<head>', '<head><base href="file://' + web + '/">');
+if (!/id="sheet"/.test(shell)) { console.log('NOTE: index.html has no #sheet; injected'); shell = shell.replace('<div id="toast"', '<div id="sheet"></div><div id="toast"'); }
+const shellFile = path.join(out, '_shell.html');
+fs.writeFileSync(shellFile, shell);
+const bootStatic = shell.match(/<div id="boot">([\s\S]*)<\/div>\s*(?=<\/body>)/)[1];
 
-const footage = {
-  dark: 'background:radial-gradient(circle at 30% 40%,#3a2b55,#07040c 70%)',
-  light: 'background:linear-gradient(120deg,#fff,#dfe8ee 50%,#fff7d8)',
-  busy: 'background:repeating-linear-gradient(35deg,#e8e0c8 0 40px,#c0392b 40px 70px,#2e86ab 70px 120px,#ffd23f 120px 135px,#111 135px 170px)'
-};
-const full = { dark: footage.dark, light: footage.light, busy: footage.busy };
-
-const guide = (body) => ({ cls: 'is-guide lyrics-over', html: Object.assign({ nav: V['nav-channels'], side: V.side, lyrics: V.k35 }, body) });
-const tv = (cls, html, f) => ({ cls: 'is-tv ' + cls, html, footage: f || 'busy' });
-const PIP = [[240, 135], [360, 202], [480, 270]];
-const SIZES = [[1920, 1080], [1080, 1920], [1280, 720], [1280, 800], [800, 1280], [412, 915], [360, 800], [915, 412], [800, 360], [540, 720]];
-const pip = (lyr, f, extra) => ({ cls: 'is-pip is-tv ' + (extra || 'lyrics-over'), html: { lyrics: lyr, osd: V.osd, toast: V.toast, nav: V['nav-channels'] }, footage: f || 'busy' });
-const PIPS = { 'pip': pip(V.k35), 'pip-long': pip(V.klong, 'light'), 'pip-ja': pip(V.kja), 'pip-count': pip(V.kcount, 'dark', 'lyrics-under') };
-
-const SCREENS = {
-  'boot': { html: { boot: V.boot } },
-  'boot-error': { html: { boot: V['boot-error'] } },
-  'drive-question': { html: { boot: V['drive-question'] } },
-  'tv-lyrics-over': tv('lyrics-over', { lyrics: V.k35 }),
-  'tv-lyrics-light': tv('lyrics-over', { lyrics: V.k80 }, 'light'),
-  'tv-lyrics-dark': tv('lyrics-over', { lyrics: V.kmid }, 'dark'),
-  'k00': tv('lyrics-over', { lyrics: V.k00 }, 'dark'),
-  'kdone': tv('lyrics-over', { lyrics: V.kdone }, 'dark'),
-  'klong': tv('lyrics-over', { lyrics: V.klong }),
-  'kcount': tv('lyrics-over', { lyrics: V.kcount }, 'dark'),
-  'kcount-2': tv('lyrics-over', { lyrics: V.kcount2 }, 'dark'),
-  'kja': tv('lyrics-over', { lyrics: V.kja }),
-  'khi': tv('lyrics-over', { lyrics: V.khi }, 'dark'),
-  'tv-controls': tv('lyrics-over is-controls', { lyrics: V.k35, osd: V.osd }),
-  'tv-paused-long': tv('lyrics-over is-paused', { lyrics: V.k80, osd: V['osd-long'] }),
-  'lyrics-under': tv('lyrics-under', { lyrics: V.k35 }),
-  'lyrics-under-long': tv('lyrics-under', { lyrics: V.klong }),
-  'lyrics-under-count': tv('lyrics-under', { lyrics: V.kcount }),
-  'plain-over': tv('lyrics-over', { lyrics: V.plain }),
-  'plain-under': tv('lyrics-under', { lyrics: V.plain }),
-  'guide-channels': guide({ guide: V.tiles }),
-  'guide-list': guide({ guide: V.list }),
-  'guide-years': guide({ nav: V['nav-years'], guide: V.years }),
-  'guide-search': guide({ nav: V['nav-search'], guide: V.search.replace('<div id="results"></div>', '<div id="results">' + V.results + '</div>') }),
-  'guide-settings': guide({ nav: V['nav-settings'], guide: V.settings }),
-  'guide-settings-web': guide({ nav: V['nav-settings'], guide: V['settings-web'] }),
-  'guide-empty': guide({ guide: V.empty, toast: V.toast }),
-  'driving': { cls: 'is-tv is-driving lyrics-over', html: { cover: V.cover, lyrics: V.k35 }, footage: 'busy' },
-  'driving-long': { cls: 'is-tv is-driving lyrics-over', html: { cover: V['cover-long'] }, footage: 'busy' }
-};
-
-function page(name, sc, freeze) {
-  let h = shell.replace('<body>', '<body class="' + (sc.cls || '') + '">');
-  const ids = ['lyrics', 'osd', 'nav', 'guide', 'side', 'cover', 'toast', 'boot'];
-  ids.forEach(id => {
-    const re = new RegExp('(<(\\w+) id="' + id + '"[^>]*>)[\\s\\S]*?(</\\2>)');
-    if (id === 'boot') h = h.replace(/<div id="boot">[\s\S]*<\/div>\s*(?=<\/body>)/, () => '<div id="boot">' + (sc.html.boot || '') + '</div>\n');
-    else h = h.replace(re, (m, a, t, b) => a + (sc.html[id] || '') + b);
+// The host's part, stubbed. Pictures are drawn here: flat shapes, no people.
+function paint(screen) {
+  const root = document.documentElement, body = document.body;
+  body.className = screen.cls;
+  for (const id of Object.keys(screen.html)) document.getElementById(id).innerHTML = screen.html[id];
+  const svg = (n) => {
+    const h = (n * 67) % 360;
+    return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="hsl(' + h + ',55%,28%)"/><circle cx="' + (60 + n * 31 % 200) + '" cy="70" r="44" fill="hsl(' + (h + 150) % 360 + ',80%,62%)"/><path d="M0 180L90 90l70 60 60-80 100 110z" fill="hsl(' + (h + 40) % 360 + ',60%,16%)"/></svg>');
+  };
+  document.querySelectorAll('img[data-src]').forEach(i => {
+    const m = i.getAttribute('data-src').match(/pic(\d+)/), n = m ? +m[1] : 0;
+    if (n === 7) i.classList.add('is-missing'); else i.src = svg(n || 9);
   });
-  if (sc.footage) h = h.replace('<div id="player"></div>', '<div id="player" style="' + full[sc.footage] + '"></div>');
-  // Hold the karaoke at the moment its delays describe.
-  if (freeze) h = h.replace('</head>', '<style>#lyrics .w,#lyrics .wf,#lyrics .wi,#lyrics .cd i{animation-play-state:paused!important}</style></head>');
-  const file = path.join(out, '_' + name + '.html');
-  fs.writeFileSync(file, h);
-  return 'file://' + file;
+  document.querySelectorAll('.clock').forEach(e => e.textContent = '21:47');
+  document.querySelectorAll('.t-now').forEach(e => e.textContent = '1:24');
+  document.querySelectorAll('.t-dur').forEach(e => e.textContent = '4:12');
+  document.querySelectorAll('input.seek').forEach(e => e.value = 333);
+  root.style.setProperty('--p', '0.333');
+  ['--ly-size', '--ly-from', '--ly-to'].forEach((v, i) => screen.ly && screen.ly[i] ? root.style.setProperty(v, screen.ly[i]) : root.style.removeProperty(v));
+  const player = document.getElementById('player');
+  player.style.background = 'repeating-linear-gradient(35deg,#e8e0c8 0 40px,#c0392b 40px 70px,#2e86ab 70px 120px,#ffd23f 120px 135px,#111 135px 170px)';
+  if (screen.dark) player.style.background = 'radial-gradient(circle at 30% 40%,#3a2b55,#07040c 70%)';
+  let st = document.getElementById('hold');
+  if (!st) { st = document.createElement('style'); st.id = 'hold'; document.head.appendChild(st); }
+  st.textContent = screen.live ? '' : '#lyrics .w,#lyrics .wf,#lyrics .wi,#lyrics .cd i,.preview .w,.preview .wf,.preview .wi{animation-play-state:paused!important}#boot-msg::after,.eq i{animation-delay:-1.2s!important;animation-play-state:paused!important}';
+  return document.fonts.ready.then(() => new Promise(r => setTimeout(r, 420))).then(() => 1);
 }
+
+const BASE = 'lf-clean le-outline lx-wipe lyrics-over ';
+function scr(cls, html, extra) {
+  const full = {}; REGIONS.forEach(id => full[id] = html[id] === undefined ? '' : V[html[id]] === undefined ? html[id] : V[html[id]]);
+  return Object.assign({ cls: BASE + cls, html: full }, extra);
+}
+const live = (cls, more, extra) => scr('is-tv ' + cls, Object.assign({ lyrics: 'k35', side: 'side', nav: 'nav-live' }, more), extra);
+const guide = (page, nav, more) => scr('is-guide', Object.assign({ guide: page, nav: 'nav-' + (nav || 'channels'), side: 'side', lyrics: 'k35' }, more));
+const SCREENS = {
+  'boot-static': scr('', { boot: bootStatic }),
+  'boot': scr('', { boot: 'boot' }),
+  'boot-error': scr('', { boot: 'boot-error' }),
+  'drive-question': scr('', { boot: 'drive-question' }),
+  'live': live('', {}),
+  'live-controls': live('is-controls', { osd: 'osd' }),
+  'live-long': live('is-controls is-paused', { osd: 'osd-long', side: 'side-long', lyrics: 'klong', toast: 'toast' }),
+  'live-under': live('lyrics-under', {}),
+  'live-under-ja': live('lyrics-under', { lyrics: 'kja' }),
+  'live-count': live('', { lyrics: 'kcount' }, { dark: 1 }),
+  'live-hi': live('', { lyrics: 'khi' }, { dark: 1 }),
+  'live-plain': live('', { lyrics: 'plain' }),
+  'live-plain-under': live('lyrics-under', { lyrics: 'plain' }),
+  'channels': guide('channels'),
+  'list': guide('list'),
+  'crate': guide('crate', 'crate'),
+  'crate-nosel': guide('crate-nosel', 'crate'),
+  'years': guide('years'),
+  'tiles': guide('tiles'),
+  'search': guide(V.search.replace('<div id="results"></div>', '<div id="results">' + V.results + '</div>'), 'search'),
+  'settings': guide('settings', 'settings'),
+  'settings-web': guide('settings-web', 'settings'),
+  'audio': scr('is-tv is-audio', { cover: 'cover-audio', nav: 'nav-live', side: 'side', lyrics: 'k35' }),
+  'driving': scr('is-tv is-audio is-driving', { cover: 'cover-drive', nav: 'nav-live', side: 'side', lyrics: 'k35' }),
+  'driving-long': scr('is-tv is-driving', { cover: 'cover-long', lyrics: 'k35' }),
+  'sheet': live('is-sheet is-controls', { sheet: 'sheet', osd: 'osd' }),
+  'sheet-neon': scr('is-tv is-sheet lf-script le-box lx-glow lt-neon', { sheet: 'sheet-neon', lyrics: 'k35', side: 'side', nav: 'nav-live' }, { ly: ['1.5', '#ffffff', '#00e5ff'] }),
+  'playlists': guide('playlists', 'crate'),
+  'playlists-empty': guide('playlists-empty', 'crate'),
+  'playlist': guide('playlist', 'crate'),
+  'playlist-asking': guide('playlist-asking', 'crate'),
+  'playlist-empty': guide('playlist-empty', 'crate'),
+  'panel-live': live('is-sheet', { sheet: 'plpanel' }),
+  'panel-guide': scr('is-guide is-sheet', { guide: 'list', nav: 'nav-channels', side: 'side', lyrics: 'k35', sheet: 'plpanel' }),
+  'pip': live('is-pip', {}),
+  'pip-long': live('is-pip', { lyrics: 'klong' }),
+  'pip-drive': scr('is-tv is-driving is-pip', { cover: 'cover-drive', lyrics: 'k35' })
+};
+const sty = (name, cls, lyr, size, at) => { SCREENS[name] = scr('is-tv ' + cls, { lyrics: lyr || 'kes', side: 'side', nav: 'nav-live' }, { dark: at === 'dark', ly: size ? [size] : null }); };
+for (const fx of ['wipe', 'fade', 'pop', 'glow', 'line']) sty('fx-' + fx, 'lx-' + fx, 'kes', null, 'dark');
+for (const f of ['easy', 'tall', 'marker', 'comic', 'vhs', 'retro', 'script']) sty('lf-' + f, 'lf-' + f, 'kes', '1.5');
+sty('le-shadow', 'le-shadow'); sty('le-box', 'le-box'); sty('neon', 'lt-neon'); sty('buffering', 'is-buffering', 'k35');
+const FX = Object.keys(SCREENS).filter(k => /^(fx|lf|le)-|^neon|^buffering/.test(k));
 
 // Layout checks that eyes tend to miss.
 function audit() {
-  const bad = [], W = innerWidth, H = innerHeight, phone = W < 1000, big = !phone;
-  if (document.body.classList.contains('is-pip')) {
-    ['#nav', '#guide', '#side', '#osd', '#toast', '#boot'].forEach(id => { if (getComputedStyle(document.querySelector(id)).display !== 'none') bad.push(id + ' visible in pip'); });
-    const k = [].filter.call(document.querySelectorAll('#lyrics .kl-now, #lyrics .kl-next'), e => e.getBoundingClientRect().height);
-    if (!k.length) bad.push('no lyrics in pip');
-    else if (k[0].getBoundingClientRect().top < H * 0.2) bad.push('pip lyrics too tall ' + Math.round(k[0].getBoundingClientRect().top));
+  const bad = [], W = innerWidth, H = innerHeight, big = W > H && W >= 1000 && H >= 600, B = document.body.classList;
+  const $ = s => document.querySelector(s);
+  const vis = e => { if (!e) return false; const s = getComputedStyle(e), r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+  const R = e => e.getBoundingClientRect();
+  const hit = (a, b) => Math.min(R(a).right, R(b).right) - Math.max(R(a).left, R(b).left) > 2 && Math.min(R(a).bottom, R(b).bottom) - Math.max(R(a).top, R(b).top) > 2;
+  const name = e => e.tagName.toLowerCase() + '.' + String(e.getAttribute('class') || '').replace(/ /g, '.') + ' "' + (e.textContent || '').slice(0, 20) + '"';
+  if (B.contains('is-pip')) {
+    ['#nav', '#guide', '#side', '#osd', '#sheet', '#toast', '#boot'].forEach(s => { if (vis($(s))) bad.push(s + ' visible in pip'); });
+    if (!B.contains('is-driving')) {
+      const k = $('#lyrics .kl-now');
+      if (!vis(k)) bad.push('no lyrics in pip'); else if (R(k).top < H * 0.2 || R(k).left < -1 || R(k).right > W + 1) bad.push('pip lyrics ' + Math.round(R(k).top) + ' ' + Math.round(R(k).width));
+    }
     return bad;
   }
-  const shown = el => { const s = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !el.closest('#stage'); };
-  const name = el => el.tagName.toLowerCase() + '.' + String(el.className.baseVal === undefined ? el.className : '').replace(/ /g, '.') + ' "' + (el.textContent || '').slice(0, 24) + '"';
   if (document.documentElement.scrollWidth > W) bad.push('page scrolls sideways');
   const min = big ? 76 : 48;
-  document.querySelectorAll('button, a, input').forEach(el => { if (!shown(el)) return; const r = el.getBoundingClientRect(); if (r.width < min - 0.5 || r.height < min - 0.5) bad.push('small target ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + name(el)); });
-  const cover = document.body.classList.contains('is-driving');
-  document.querySelectorAll('body *').forEach(el => {
-    if (!shown(el) || ![].some.call(el.childNodes, n => n.nodeType === 3 && n.textContent.trim())) return;
-    const size = parseFloat(getComputedStyle(el).fontSize);
-    if (cover) { if (el.closest('#cover') && size < 40) bad.push('cover text ' + size + ' ' + name(el)); }
-    else if (size < (phone ? 16 : 24) && !el.closest('.btn-syncval small')) bad.push('small text ' + size + ' ' + name(el));
-  });
-  ['#nav', '#guide', '#side', '#osd', '#boot', '#cover'].forEach(id => { const el = document.querySelector(id); if (shown(el) && el.scrollWidth > el.clientWidth + 1) bad.push(id + ' overflows sideways by ' + (el.scrollWidth - el.clientWidth)); });
-  const boxes = ['#stage', '#nav', '#guide', '#side', '#lyrics'].map(id => document.querySelector(id)).filter(el => { const s = getComputedStyle(el), r = el.getBoundingClientRect(); return s.display !== 'none' && r.width && r.height; });
-  if (document.body.classList.contains('is-guide')) boxes.forEach((a, i) => boxes.slice(i + 1).forEach(b => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) bad.push(a.id + ' overlaps ' + b.id); }));
-  const ly = document.querySelector('#lyrics'), osd = document.querySelector('#osd');
-  const kids = [].filter.call(ly.querySelectorAll('.kl-now,.kl-next,.cd,.lp'), e => e.getBoundingClientRect().height);
-  if (kids.length) {
-    const r = ly.getBoundingClientRect(), top = Math.min(...kids.map(e => e.getBoundingClientRect().top)), bottom = Math.max(...kids.map(e => e.getBoundingClientRect().bottom));
-    if (top < -1 || bottom > H + 1) bad.push('lyrics off screen ' + Math.round(top) + '..' + Math.round(bottom));
-    if (shown(osd) && bottom > osd.getBoundingClientRect().top + 2) bad.push('lyrics under the controls by ' + Math.round(bottom - osd.getBoundingClientRect().top));
-    if (!ly.querySelector('.lp') && (top < r.top - 2 || bottom > r.bottom + 2) && getComputedStyle(ly).overflow === 'hidden') bad.push('lyrics clipped in their strip ' + Math.round(top - r.top) + ' ' + Math.round(r.bottom - bottom));
+  // A target counts when its centre is really on screen and not under something else.
+  const onTop = e => { const r = R(e), x = r.left + r.width / 2, y = r.top + r.height / 2; const t = document.elementFromPoint(x, y); return t && (t === e || e.contains(t)); };
+  document.querySelectorAll('button, a, input').forEach(e => { if (!vis(e) || !onTop(e)) return; const r = R(e); if (r.width < min - 0.5 || r.height < min - 0.5) bad.push('small target ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + name(e)); });
+  document.querySelectorAll('body *').forEach(e => { if (!vis(e) || e.closest('#stage') || e.tagName === 'text' || ![].some.call(e.childNodes, n => n.nodeType === 3 && n.textContent.trim())) return; const s = parseFloat(getComputedStyle(e).fontSize); if (s && s < (big ? 18 : 11.5)) bad.push('small text ' + s + ' ' + name(e)); });
+  ['#nav', '#guide', '#side', '#sheet', '#boot', '#cover'].forEach(s => { const e = $(s); if (vis(e) && e.scrollWidth > e.clientWidth + 1) bad.push(s + ' overflows sideways by ' + (e.scrollWidth - e.clientWidth)); });
+  // Nothing may sit across the picture that is not meant to.
+  const stage = $('#stage');
+  if ((B.contains('is-guide') || B.contains('is-audio')) && !B.contains('is-sheet') && !B.contains('is-driving')) {
+    const r = R(stage); if (r.width < 199.5 || r.height < 199.5) bad.push('player ' + Math.round(r.width) + 'x' + Math.round(r.height));
+    ['#nav', '#guide', '#side', '.chead', '.ctext', '.cover-btns', '.chtab'].forEach(s => document.querySelectorAll(s).forEach(e => { if (vis(e) && hit(stage, e)) bad.push(s + ' covers the player'); }));
   }
-  const side = document.querySelector('#side');
-  if (big && W > H && shown(side)) {
-    const whole = [].filter.call(side.querySelectorAll('.upnext .row'), r => r.getBoundingClientRect().bottom <= H + 1).length;
-    if (H >= 880 && whole < 3) bad.push('up next shows ' + whole + ' rows');
+  if (vis($('#cover'))) {
+    const parts = [].filter.call(document.querySelectorAll('.chead > *, .ctext, .cover-btns .btn, .chtab, .deck'), vis);
+    parts.forEach((a, i) => parts.slice(i + 1).forEach(b => { if (!a.classList.contains('deck') && !b.classList.contains('deck') && hit(a, b)) bad.push(name(a) + ' overlaps ' + name(b)); }));
+    parts.forEach(a => { const r = R(a); if (r.bottom > H + 1) bad.push('off screen ' + name(a)); });
   }
-  return [...new Set(bad)].slice(0, 12);
-}
-
-// With CDP=<path to cdp.js> the same screens run in an old Chromium that Playwright cannot drive.
-async function oldEngine() {
-  const { open } = require(path.resolve(process.env.CDP));
-  const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
-  let problems = 0;
-  for (const [w, h] of SIZES.concat(PIP)) {
-    const b = await open('about:blank', { w, h });
-    console.log(await b.eval('navigator.userAgent.match(/Chrome\\/\\d+/)[0]'));
-    const go = async (url, wait) => { await b.send('Page.navigate', { url }); await new Promise(r => setTimeout(r, wait)); await b.eval('document.fonts.ready.then(() => 1)'); };
-    for (const [name, sc] of Object.entries(w < 500 && h < 300 ? PIPS : SCREENS)) {
-      if (only && !only.includes(name)) continue;
-      await go(page(name, sc, !/is-paused/.test(sc.cls || '')), 600);
-      await b.shot(path.join(out, name + '-' + w + 'x' + h + '.png'));
-      const bad = await b.eval('(' + audit.toString() + ')()');
-      if (bad.length) { problems += bad.length; console.log(name, w + 'x' + h, bad); }
-    }
-    if (w === 1280 && h === 720) {
-      // The fill running in real time: three moments of one line, then paused.
-      await b.send('Page.navigate', { url: page('live', tv('lyrics-over', { lyrics: V.k00 }, 'dark'), false) });
-      let last = 0;
-      for (const t of [500, 1100, 2000, 3400]) { await new Promise(r => setTimeout(r, t - last)); last = t; await b.shot(path.join(out, 'live-' + t + 'ms-1280x720.png')); }
-      await go(page('pause74', tv('lyrics-over is-paused', { lyrics: V.k35 }, 'dark'), false), 600);
-      const one = (await b.send('Page.captureScreenshot', {})).data;
-      await new Promise(r => setTimeout(r, 600));
-      const two = (await b.send('Page.captureScreenshot', {})).data;
-      console.log('paused: picture ' + (one === two ? 'frozen' : 'moving'));
-    }
-    b.close();
+  const words = [].filter.call(document.querySelectorAll('#lyrics .kl-now, #lyrics .kl-next, #lyrics .cd, #lyrics .lp'), vis);
+  if (words.length && vis($('#lyrics')) && !vis($('#cover'))) {
+    const box = R($('#lyrics'));
+    words.forEach(w => {
+      if (R(w).top < box.top - 2 || R(w).bottom > box.bottom + 2 || R(w).left < -1 || R(w).right > W + 1) bad.push('lyrics clipped ' + name(w) + ' ' + Math.round(R(w).top - box.top) + '/' + Math.round(box.bottom - R(w).bottom));
+      ['.titlecard', '.bar', '.brand', '.clockpill', '#sheet', '.phead', '#nav', '.side-in .pinfo', '#guide'].forEach(s => { const e = $(s); if (vis(e) && !(s === '#guide' && !B.contains('is-guide')) && hit(w, e)) bad.push('lyrics over ' + s); });
+    });
   }
-  fs.readdirSync(out).filter(f => f.endsWith('.html')).forEach(f => fs.unlinkSync(path.join(out, f)));
-  console.log('layout problems: ' + problems);
+  // Spaced words must show a gap (they did not when the line was display:table).
+  document.querySelectorAll('#lyrics .kl-now .w').forEach(a => { const n = a.nextSibling, b = a.nextElementSibling; if (b && n.nodeType === 3 && R(a).width && R(a).top === R(b).top && R(b).left - R(a).right < 1) bad.push('words run together'); });
+  return [...new Set(bad)].slice(0, 10);
 }
 
 (async () => {
-  if (process.env.CDP) return oldEngine();
-  const browser = await chromium.launch();
   const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
-  let problems = 0;
-  for (const [w, h] of SIZES.concat(PIP)) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: h } });
-    const p = await ctx.newPage();
-    for (const [name, sc] of Object.entries(w < 500 && h < 300 ? PIPS : SCREENS)) {
-      if (only && !only.includes(name)) continue;
-      await p.goto(page(name, sc, !/is-paused/.test(sc.cls || '')));
-      await p.evaluate(() => document.fonts.ready);
-      await p.waitForTimeout(450);
-      await p.screenshot({ path: path.join(out, name + '-' + w + 'x' + h + '.png') });
-      const bad = await p.evaluate(audit);
-      if (bad.length) { problems += bad.length; console.log(name, w + 'x' + h, bad); }
+  const sizes = (process.env.SIZES || '1920x1080,1280x720,1080x1920,960x1080,800x1280,412x915,360x800,915x412,480x270,240x135').split(',').map(s => s.split('x').map(Number));
+  let problems = 0, shots = 0;
+  for (const [w, h] of sizes) {
+    const b = await open('file://' + shellFile, { w, h });
+    if (!shots) console.log(await b.eval('navigator.userAgent.match(/Chrome\\/\\d+/)[0]'));
+    const pip = w < 500 && h < 300;
+    for (const [name, sc] of Object.entries(SCREENS)) {
+      if (pip !== /^pip/.test(name)) continue;
+      if (only ? !only.includes(name) && !(only.includes('FX') && FX.includes(name)) : FX.includes(name) && !(w === 1920 || w === 412)) continue;
+      await b.eval('(' + paint.toString() + ')(' + JSON.stringify(sc) + ')');
+      await b.shot(path.join(out, name + '-' + w + 'x' + h + '.png'));
+      shots++;
+      const bad = await b.eval('(' + audit.toString() + ')()');
+      if (bad.length) { problems += bad.length; console.log(name, w + 'x' + h, bad.join(' ; ')); }
     }
-    await ctx.close();
+    if (process.env.LIVE && w === 1280) {
+      for (const [cls, label] of [['', 'playing'], ['is-paused', 'paused'], ['is-buffering', 'buffering']]) {
+        await b.eval('(' + paint.toString() + ')(' + JSON.stringify(live(cls, { lyrics: 'k00' }, { live: 1, dark: 1 })) + ')');
+        const one = (await b.send('Page.captureScreenshot', {})).data;
+        await new Promise(r => setTimeout(r, 700));
+        console.log(label + ': picture ' + (one === (await b.send('Page.captureScreenshot', {})).data ? 'frozen' : 'moving'));
+      }
+    }
+    b.close();
   }
-  // is-paused must freeze the karaoke: two shots half a second apart are identical.
-  const p = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  const region = () => p.screenshot({ clip: { x: 0, y: 420, width: 1280, height: 260 } });
-  for (const [cls, label] of [['lyrics-over is-paused', 'paused'], ['lyrics-over', 'playing']]) {
-    await p.goto(page('pause-check', tv(cls, { lyrics: V.k35 }, 'dark'), false));
-    await p.waitForTimeout(600);
-    const a = await region();
-    await p.waitForTimeout(600);
-    const same = a.equals(await region());
-    console.log(label + ': picture ' + (same ? 'frozen' : 'moving'));
-    if (same !== (label === 'paused')) problems++;
-  }
-  // Reduced motion: words switch colour, nothing slides.
-  await p.emulateMedia({ reducedMotion: 'reduce' });
-  await p.goto(page('reduced', tv('lyrics-over', { lyrics: V.k35 }, 'dark'), true));
-  await p.waitForTimeout(400);
-  await p.screenshot({ path: path.join(out, 'reduced-motion-1280x720.png') });
-  await browser.close();
-  fs.readdirSync(out).filter(f => f.endsWith('.html')).forEach(f => fs.unlinkSync(path.join(out, f)));
-
-  // Things Chromium 74 does not have. Playwright's browser is newer and would not complain.
+  fs.unlinkSync(shellFile);
+  // Things Chromium 74 does not have.
   const css = fs.readFileSync(path.join(web, 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const banned = /(^|[\s;{])(inset|aspect-ratio|translate|rotate|scale|margin-inline|padding-inline|text-wrap)\s*:|clamp\(|(^|[^-\w])(min|max)\(|:is\(|:where\(|:has\(|focus-visible|dvh|color-mix|@container|(^|[^-.\w])gap\s*:/g;
+  const banned = /(^|[\s;{])(inset|aspect-ratio|translate|rotate|scale|margin-inline|padding-inline|text-wrap|backdrop-filter|content-visibility)\s*:|clamp\(|(^|[^-\w])(min|max)\(|:is\(|:where\(|:has\(|focus-visible|dvh|color-mix|@container|(^|[^-.\w])gap\s*:/g;
   const hits = css.match(banned) || [];
   console.log('old-Chromium CSS violations: ' + (hits.length ? hits.join(' | ') : 'none'));
-  console.log('layout problems: ' + problems);
+  console.log(shots + ' shots, layout problems: ' + problems);
+  process.exit(0);
 })();

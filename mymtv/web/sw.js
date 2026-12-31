@@ -26,8 +26,9 @@ var ASSETS = [
   'fonts/permanent-marker-latin.woff2',
   'fonts/righteous-latin-ext.woff2',
   'fonts/righteous-latin.woff2',
-  'fonts/rubik-latin-ext.woff2',
-  'fonts/rubik-latin.woff2',
+  'fonts/rubik-400.woff2',
+  'fonts/rubik-600.woff2',
+  'fonts/rubik-800.woff2',
   'fonts/vt323-latin-ext.woff2',
   'fonts/vt323-latin.woff2',
 ];

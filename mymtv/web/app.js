@@ -139,21 +139,30 @@
     });
   }
 
+  // The text box of the same form (or the search box) after its region was drawn again.
+  function sameBox(root, box) {
+    if (box.id === 'q') return root.querySelector('#q');
+    var form = box.form;
+    var next = form && sameAct(root, form.getAttribute('data-act'), form.getAttribute('data-arg'))
+      .filter(function (n) { return n.tagName === 'FORM'; })[0];
+    return next ? next.querySelector('input') : null;
+  }
+
   function setHtml(el, html) {
     var a = doc.activeElement;
     // #lyrics is animated by inline delays from the core: apply at once, touch nothing else.
     if (el.id === 'lyrics' || !a || a === el || !el.contains(a)) { el.innerHTML = html; return; }
-    var isSearch = a.id === 'q';
+    var isText = a.tagName === 'INPUT' && (a.id === 'q' || a.type === 'text');
     var value = a.value, from = a.selectionStart, to = a.selectionEnd;
     var act = a.getAttribute('data-act'), arg = a.getAttribute('data-arg');
     var index = act === null ? 0 : sameAct(el, act, arg).indexOf(a);
     el.innerHTML = html;
-    var next = isSearch ? el.querySelector('#q') : a.classList.contains('seek') ? el.querySelector('input.seek')
+    var next = isText ? sameBox(el, a) : a.classList.contains('seek') ? el.querySelector('input.seek')
       : act === null ? null : sameAct(el, act, arg)[index];
     if (!next) return;
-    if (isSearch) next.value = value; // the user may have typed past what the core last saw
+    if (isText) next.value = value; // the user may have typed past what the core last saw
     next.focus({ preventScroll: true });
-    if (isSearch && from !== null) next.setSelectionRange(from, to);
+    if (isText && from !== null) next.setSelectionRange(from, to);
   }
 
   function scrollRegion(el, where) {
@@ -574,7 +583,8 @@
 
   doc.addEventListener('click', function (e) {
     var el = e.target.closest && e.target.closest('[data-act]');
-    if (el) act(el.getAttribute('data-act'), el.getAttribute('data-arg'));
+    // A form acts on submit, not when someone taps into it.
+    if (el && el.tagName !== 'FORM') act(el.getAttribute('data-act'), el.getAttribute('data-arg'));
   });
 
   // D-pad (TV boxes): arrows walk the visible controls of whatever is open.
@@ -677,9 +687,14 @@
     searchTimer = setTimeout(search, 150, input);
   });
   doc.addEventListener('submit', function (e) {
-    e.preventDefault(); // Enter in a search form must not reload the page
-    var input = e.target.querySelector('#q');
-    if (input) search(input);
+    e.preventDefault(); // Enter in a form must not reload the page
+    var form = e.target, input = form.querySelector('input');
+    if (!input) return;
+    if (input.id === 'q') { search(input); return; }
+    var text = input.value.trim(), action = form.getAttribute('data-act'), arg = form.getAttribute('data-arg');
+    if (!text || !action) return;
+    input.blur(); // done typing: the keyboard closes, and the next drawing starts with its own text
+    act(action, arg ? arg + '\t' + text : text);
   });
 
   // ---------------------------------------------------------------- boot

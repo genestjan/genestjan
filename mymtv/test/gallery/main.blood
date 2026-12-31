@@ -10,27 +10,28 @@ fn emit(mut out: str, name: str, html: str) {
 }
 
 fn row(i: u64, title: str, artist: str, year: str) -> mmviews.Row {
-    mmviews.Row { index: i, id: "abcdefghijk", title: title.clone(), artist: artist.clone(), year: year.clone(), now: i == 1041, fav: i == 1043, broken: i == 1044 }
+    mmviews.Row { index: i, id: "pic$i", title: title.clone(), artist: artist.clone(), year: year.clone(), now: i == 1, fav: i == 2 || i == 4, broken: i == 5 }
 }
 
 fn rows() -> Vec<mmviews.Row> {
     let r: Vec<mmviews.Row> = []
-    r.push(row(1041, "Paper Moon Parade", "The Cardboard Lanterns", "1987"))
-    r.push(row(1042, "An Extraordinarily Long Title About Waiting For The Last Bus Home In The Rain (Extended Seven Inch Remix)", "Ottoline Marsh and the Municipal Brass Orchestra of Lower Wexley", "1989"))
-    r.push(row(1043, "काग़ज़ का चाँद और छत पर पतंग", "नीली खिड़की", "1996"))
-    r.push(row(1044, "かみのつきのうた", "よるのラジオ", "2001"))
-    r.push(row(1045, "종이 달 아래에서", "작은 안테나", "2012"))
-    r.push(row(1046, "Instrumental With No Artist", "", ""))
-    r.push(row(1047, "Zażółć gęślą jaźń <Łódź & Friends>", "Český Sbor", "1993"))
+    r.push(row(1, "Paper Moon Parade", "The Cardboard Lanterns", "1987"))
+    r.push(row(2, "An Extraordinarily Long Title About Waiting For The Last Bus Home In The Rain (Extended Seven Inch Remix)", "Ottoline Marsh and the Municipal Brass Orchestra of Lower Wexley", "1989"))
+    r.push(row(3, "काग़ज़ का चाँद और छत पर पतंग", "नीली खिड़की", "1996"))
+    r.push(row(4, "かみのつきのうた", "よるのラジオ", "2001"))
+    r.push(row(5, "종이 달 아래에서", "작은 안테나", "2012"))
+    r.push(row(6, "Instrumental With No Artist", "", ""))
+    r.push(row(7, "Zażółć <Łódź & Friends>", "Český Sbor", "1993"))
+    r.push(row(8, "Mañana Sin Reloj", "Los Faroles de Cartón", "2004"))
     r
 }
 
-fn now(playing: bool, mode: str) -> mmviews.Now {
-    mmviews.Now { title: "Paper Moon Parade", artist: "The Cardboard Lanterns", year: "1987", list_name: "MTV 1st Day", position: 12, total: 208, playing: playing, fav: true, lyrics_mode: mode.clone(), lyrics_state: "synced", sync_ms: -500 }
-}
-
-fn long_now() -> mmviews.Now {
-    mmviews.Now { title: "An Extraordinarily Long Title About Waiting For The Last Bus Home In The Rain (Extended Seven Inch Remix)", artist: "Ottoline Marsh and the Municipal Brass Orchestra of Lower Wexley", year: "1989", list_name: "60 songs that explain a very long playlist name", position: 1200, total: 14000, playing: false, fav: false, lyrics_mode: "over", lyrics_state: "loading", sync_ms: 0 }
+fn now(long: bool, driving: bool, audio: bool) -> mmviews.Now {
+    let title: str = if long { "An Extraordinarily Long Title About Waiting For The Last Bus Home In The Rain (Extended Seven Inch Remix)" } else { "Paper Moon Parade" }
+    let artist: str = if long { "Ottoline Marsh and the Municipal Brass Orchestra of Lower Wexley" } else { "The Cardboard Lanterns" }
+    let channel: str = if long { "60 songs that explain a very long playlist name" } else { "CH 03 • 90s" }
+    let state: str = if long { "loading" } else { "synced" }
+    mmviews.Now { id: "pic1", title: move title, artist: move artist, year: "1987", channel: move channel, position: 12, total: 208, playing: !long, fav: true, lyrics_mode: "over", lyrics_state: move state, sync_ms: -500, driving: driving, audio: audio }
 }
 
 /// Words split on spaces, or one per "|" for scripts without spaces; 500 ms each, `at` ms into the line.
@@ -49,63 +50,118 @@ fn kara(mut out: str, name: str, text: str, sep: str, at: i64, count_in: i64) {
     emit(mut out, name, mmviews.lyrics(line(text, sep, at), "and the cardboard stars come out", "one by one by one", count_in))
 }
 
+fn panel(font: str, size: u64, to: str, edge: str, fx: str) -> mmviews.LyricPanel {
+    mmviews.LyricPanel { style: mmviews.LyricStyle { font: font.clone(), size: size, from: "white", to: to.clone(), edge: edge.clone(), fx: fx.clone() }, mode: "over", state: "synced", sync_ms: -500, sample: line("Paper moon mañana", " ", 750) }
+}
+
+fn settings_view(app: bool) -> mmviews.SettingsView {
+    mmviews.SettingsView { lyrics_mode: "over", skip_missing: true, app: app, built: "30 December 2026", videos: 34120, channels: 121, hidden: 58, drive_rule: "sound", lyric: panel("clean", 100, "pink", "outline", "wipe") }
+}
+
+fn banner(title: str, thumb: str, button2: str) -> mmviews.Banner {
+    mmviews.Banner { kicker: "Channel 03", title: title.clone(), sub: "Decade channel: videos and idents from the archive shelf, played one after another.", thumb: thumb.clone(), act: "channel", arg: "x", button: "Tune in", act2: "shuffleall", arg2: "", button2: button2.clone() }
+}
+
+fn chips() -> Vec<mmviews.Card> {
+    let c: Vec<mmviews.Card> = []
+    let n: u64 = 0
+    for name in ["70s", "80s", "90s", "00s", "Rock", "Hip Hop", "Latin"] {
+        n += 1
+        c.push(mmviews.Card { key: "k$n", number: n, name: name.clone(), thumb: "pic$n", count: 40, on: n == 3 })
+    }
+    c
+}
+
+fn lists() -> Vec<mmviews.List> {
+    let l: Vec<mmviews.List> = []
+    l.push(mmviews.List { key: 1, name: "Road trip", thumb: "pic2", count: 12, has: true })
+    l.push(mmviews.List { key: 2, name: "Videoke night with the whole barangay", thumb: "pic4", count: 1, has: false })
+    l.push(mmviews.List { key: 3, name: "Mañana", thumb: "", count: 0, has: false })
+    l
+}
+
+fn ideas() -> Vec<str> {
+    let i: Vec<str> = []
+    for w in ["Favourites", "Road trip", "Videoke night", "Chill"] { i.push(w.clone()) }
+    i
+}
+
 fn screens(input: str) -> str {
     let out: str = ""
-    emit(mut out, "boot", mmviews.boot("Every channel. Every video.", "With videoke lyrics.", "Power on"))
-    emit(mut out, "boot-error", mmviews.boot("No signal", "MyMTV could not load the videos. Check the internet connection, then try again.", ""))
+    emit(mut out, "boot", mmviews.boot("Every channel. Every video.", "With videoke lyrics.", "Turn on the TV"))
+    emit(mut out, "boot-error", mmviews.boot("No signal", "MyMTV could not load the videos. Check the internet connection.", "Try again"))
     emit(mut out, "drive-question", mmviews.drive_question())
-    emit(mut out, "nav-channels", mmviews.nav("channels"))
-    emit(mut out, "nav-years", mmviews.nav("years"))
-    emit(mut out, "nav-search", mmviews.nav("search"))
-    emit(mut out, "nav-settings", mmviews.nav("settings"))
+    for t in ["live", "channels", "crate", "search", "settings"] { emit(mut out, "nav-$t", mmviews.nav(t)) }
 
-    let secs: Vec<mmviews.TileSection> = []
-    let tiles: Vec<mmviews.Tile> = []
+    let groups: Vec<mmviews.CardGroup> = []
+    let cards: Vec<mmviews.Card> = []
+    let secs: Vec<(str, str)> = []
     let title: str = ""
     let n: u64 = 0
+    let g: u64 = 0
     for l in input.lines() {
         let f = l.split("\t")
         if f.len() < 4 { continue }
         if f[0] != title {
-            if tiles.len() > 0 {
-                secs.push(mmviews.TileSection { title: title.clone(), tiles: std.mem.replace(mut tiles, []) })
+            if cards.len() > 0 {
+                groups.push(mmviews.CardGroup { key: "g$g", title: title.clone(), cards: std.mem.replace(mut cards, []) })
             }
             title = f[0].clone()
+            g += 1
+            secs.push(("g$g", title.clone()))
         }
         n += 1
-        tiles.push(mmviews.Tile { act: "channel", arg: f[1].clone(), icon: f[3].clone(), title: f[2].clone(), sub: "Videos and idents from the archive shelf, in order.", count: 40 + n * 7, on: n == 2 })
+        cards.push(mmviews.Card { key: f[1].clone(), number: n, name: f[2].clone(), thumb: "pic$n", count: 40 + n * 7, on: n == 3 })
     }
-    secs.push(mmviews.TileSection { title: title.clone(), tiles: move tiles })
-    emit(mut out, "tiles", mmviews.tiles(secs))
+    groups.push(mmviews.CardGroup { key: "g$g", title: title.clone(), cards: move cards })
+    emit(mut out, "channels", mmviews.channels_page(banner("The nineties, all night", "pic3", "Shuffle all"), secs, "", groups))
 
-    emit(mut out, "list", mmviews.list("This day in music history", "31 December, 7 videos", rows(), true, true))
+    emit(mut out, "list", mmviews.list(banner("", "", ""), "This day in music history", "31 December, 8 videos", rows(), true, true))
+    let none: Vec<mmviews.Row> = []
+    emit(mut out, "crate", mmviews.crate_page("all", rows(), 214, row(1, "Paper Moon Parade", "The Cardboard Lanterns", "1987"), "CH 03 • 90s", true))
+    emit(mut out, "crate-nosel", mmviews.crate_page("liked", rows(), 214, mmviews.Row { index: 0, id: "", title: "", artist: "", year: "", now: false, fav: false, broken: false }, "", false))
     emit(mut out, "years", mmviews.years(1981, 2025, 1987, 412))
     emit(mut out, "search", mmviews.search_page())
-    emit(mut out, "results", mmviews.list("", "", rows(), false, false))
-    emit(mut out, "settings", mmviews.settings(mmviews.SettingsView { lyrics_mode: "over", skip_missing: true, app: true, built: "30 December 2026", videos: 34120, channels: 121, hidden: 58, drive_rule: "sound" }))
-    emit(mut out, "settings-web", mmviews.settings(mmviews.SettingsView { lyrics_mode: "under", skip_missing: false, app: false, built: "30 December 2026", videos: 34120, channels: 121, hidden: 58, drive_rule: "sound" }))
-    emit(mut out, "empty", mmviews.empty("No favourites yet", "Press Save on a video you like."))
+    emit(mut out, "results", mmviews.list(banner("", "", ""), "", "", rows(), false, false))
+    emit(mut out, "settings", mmviews.settings(settings_view(true)))
+    emit(mut out, "settings-web", mmviews.settings(settings_view(false)))
+    let tiles: Vec<mmviews.Tile> = []
+    for i in 0..9 {
+        tiles.push(mmviews.Tile { act: "curator", arg: "c$i", icon: "", title: "Fan playlist $i", sub: "Picked by a viewer", count: 12 + i, on: i == 1 })
+    }
+    let tsecs: Vec<mmviews.TileSection> = []
+    tsecs.push(mmviews.TileSection { title: "Fan playlists", tiles: move tiles })
+    emit(mut out, "tiles", mmviews.tiles(tsecs))
+    let nolists: Vec<mmviews.List> = []
+    let norows: Vec<mmviews.Row> = []
+    emit(mut out, "playlists", mmviews.playlists_page(lists(), ideas()))
+    emit(mut out, "playlists-empty", mmviews.playlists_page(nolists, ideas()))
+    let pb = mmviews.Banner { kicker: "Playlist", title: "Road trip", sub: "12 videos", thumb: "pic2", act: "list", arg: "1", button: "Play all", act2: "mix", arg2: "1", button2: "Shuffle" }
+    emit(mut out, "playlist", mmviews.playlist_page(pb, 1, "Road trip", rows(), 12, true, 3, false))
+    emit(mut out, "playlist-asking", mmviews.playlist_page(banner("", "", ""), 1, "Road trip", rows(), 12, false, 0, true))
+    emit(mut out, "playlist-empty", mmviews.playlist_page(banner("", "", ""), 3, "Mañana", norows, 0, false, 5, false))
+    emit(mut out, "plpanel", mmviews.playlist_panel("Paper Moon Parade", lists(), ideas()))
     emit(mut out, "toast", mmviews.toast("Saved to favourites"))
-    emit(mut out, "osd", mmviews.osd(now(true, "over")))
-    emit(mut out, "osd-long", mmviews.osd(long_now()))
+    emit(mut out, "osd", mmviews.osd(now(false, false, false)))
+    emit(mut out, "osd-long", mmviews.osd(now(true, false, false)))
     let next = rows()
-    let few: Vec<mmviews.Row> = next.slice(1, 5)
-    emit(mut out, "side", mmviews.side(now(true, "over"), few))
-    emit(mut out, "cover", mmviews.cover(now(true, "over")))
-    emit(mut out, "cover-long", mmviews.cover(long_now()))
+    let prev = rows()
+    emit(mut out, "side", mmviews.side(now(false, false, false), chips(), prev.slice(1, 5), next.slice(2, 5)))
+    emit(mut out, "side-long", mmviews.side(now(true, false, false), chips(), prev.slice(1, 5), next.slice(2, 5)))
+    emit(mut out, "cover-audio", mmviews.cover(now(false, false, true)))
+    emit(mut out, "cover-drive", mmviews.cover(now(false, true, false)))
+    emit(mut out, "cover-long", mmviews.cover(now(true, true, false)))
+    emit(mut out, "sheet", mmviews.lyric_panel(panel("clean", 100, "pink", "outline", "wipe")))
+    emit(mut out, "sheet-neon", mmviews.lyric_panel(panel("script", 150, "neon", "box", "glow")))
 
     let l = "Paper moon above the gravy boat"
+    kara(mut out, "k35", l, " ", 1250, 0)
     kara(mut out, "k00", l, " ", 0, 0)
-    kara(mut out, "k35", l, " ", 1050, 0)
-    kara(mut out, "k80", l, " ", 2400, 0)
-    kara(mut out, "kdone", l, " ", 4000, 0)
     kara(mut out, "klong", "We folded every bus ticket into quiet little jumping frogs and typography: gypsy quay", " ", 3750, 0)
-    kara(mut out, "kmid", l, " ", 2250, 0)
-    kara(mut out, "kcount", l, " ", -4000, 4000)
-    kara(mut out, "kcount2", l, " ", -1500, 1500)
+    kara(mut out, "kcount", l, " ", -1500, 1500)
     kara(mut out, "kja", "かみの|つきが|まどの|そとで|ゆっくり|まわる|ラジオの|よる", "|", 1750, 0)
     kara(mut out, "khi", "काग़ज़ का चाँद छत पर धीरे धीरे घूमे", " ", 1750, 0)
-    emit(mut out, "kafter", mmviews.lyrics_after("the kettle sang a tiny tune", line(l, " ", 0), "and the cardboard stars come out", "", 0))
+    kara(mut out, "kes", "¿Dónde está la mañana? ¡Niño, qué añoranza!", " ", 1250, 0)
     let plain: Vec<str> = []
     for i in 0..4 {
         plain.push("The kettle sang a tiny tune")

@@ -402,3 +402,70 @@ test "the decades come first on the dial" {
     if c is .Some(cat) { s.open_catalog(move cat) }
     assert s.list_name("channel:90s") == "CH 01 • 90s" && s.list_name("channel:raps") == "CH 02 • Yo! MTV Raps"
 }
+
+test "a playlist is made, filled, played and kept" {
+    let s = started(CAR, "drive=video\nfavs=abcdefghij1,abcdefghij2")
+    s.on_event("act\tcrate\tlists")
+    let made = said(mut s, "act\tplnew\t  Road ~|\\ trip  ")
+    assert made.contains("save\tlists\t1~Road") && s.mixes[0].name.starts_with("Road") && !s.mixes[0].name.contains("~")
+    assert s.open_kind == "list:1" && made.contains("Add my liked videos (2)")
+    assert said(mut s, "act\tplliked\t1").contains("abcdefghij1,abcdefghij2")
+    s.on_event("act\tplist\t0")
+    assert said(mut s, "act\tpltoggle\t1").contains("abcdefghij1,abcdefghij2,abcdefghij0")
+    s.on_event("act\tsheet\t0")
+    assert s.browse == [1, 2, 0]
+    assert id_of(said(mut s, "act\tlist\t1")) == "abcdefghij1" && s.queue.len() == 3
+    assert id_of(said(mut s, "act\tnext\t")) == "abcdefghij2"
+    assert s.now_view().channel.starts_with("Road")
+    let again = started(CAR, "drive=video\nlast=list:1\nlists=1~Road trip~abcdefghij2,abcdefghij0|x~bad~|1~twice~|2~~abcdefghij0")
+    assert again.mixes.len() == 1 && id_of(again.out) == "abcdefghij2"
+}
+
+test "adding the video that is on, to a list or to a new one" {
+    let s = started(CAR, "drive=video\nlast=channel:80s\nlists=4~Party~")
+    let id = id_of(s.out)
+    assert said(mut s, "act\tplist\t").contains("aria-pressed=\"false\"")
+    assert said(mut s, "act\tpltoggle\t4").contains("save\tlists\t4~Party~$id")
+    assert said(mut s, "act\tplnew\tRoad trip").contains("4~Party~$id|5~Road trip~$id")
+    // Out again.
+    assert said(mut s, "act\tpltoggle\t4").contains("4~Party~|5~")
+    // The panel forgets the video when it closes, so the lyrics panel opens next time.
+    s.on_event("act\tback\t")
+    assert s.adding.len() == 0
+    assert said(mut s, "act\tsheet\t1").contains("ly-panel")
+}
+
+test "renaming, taking out and deleting" {
+    let s = started(CAR, "drive=video\nlists=1~One~abcdefghij0,abcdefghij1|2~Two~abcdefghij2")
+    s.on_event("act\tcrate\tlists")
+    s.on_event("act\topenlist\tlist:1")
+    assert said(mut s, "act\tplrename\t1\tBest").contains("1~Best~abcdefghij0,abcdefghij1")
+    assert said(mut s, "act\tpldrop\t0").contains("1~Best~abcdefghij1|2~")
+    let ask = said(mut s, "act\tpldel\t1")
+    assert ask.contains("Tap again to delete") && !ask.contains("save\t")
+    // Anything else in between takes the question back.
+    s.on_event("act\tplrename\t1\tBest of all")
+    assert !said(mut s, "act\tpldel\t1").contains("save\t")
+    assert said(mut s, "act\tpldel\t1").contains("save\tlists\t2~Two~abcdefghij2\n")
+    assert s.open_kind == "crate:lists"
+    // A list that is gone, or never was.
+    for e in ["openlist\tlist:1", "pldel\t9", "pltoggle\t1", "plrename\t7\tx", "plliked\tz", "pldrop\t99999999999999999999", "list\t1", "mix\t"] { s.on_event("act\t$e") }
+    assert s.mixes.len() == 1
+}
+
+test "back from a playlist goes to the playlists, and reopening the guide keeps it open" {
+    let s = started(CAR, "drive=video\nlists=1~One~abcdefghij0")
+    s.on_event("act\tcrate\tlists")
+    s.on_event("act\topenlist\tlist:1")
+    s.on_event("act\ttv\t")
+    assert said(mut s, "act\tguide\t").contains("plrename")
+    assert said(mut s, "act\tback\t").contains("newlist")
+    assert !s.guide || said(mut s, "act\tback\t").contains("is-guide\t0")
+}
+
+test "Safari's first tap goes to the video" {
+    let s = started(WEB, "")
+    s.on_event("act\tpower\t")
+    assert said(mut s, "blocked").contains("cls\tbody\tis-blocked\t1")
+    assert said(mut s, "state\tplaying").contains("cls\tbody\tis-blocked\t0")
+}

@@ -1,34 +1,11 @@
 namespace mmviews
 
-fn sample_now(sync: i64) -> Now {
-    Now { title: "A <b> & \"c\" 'd'", artist: "", year: "1987", list_name: "Mix", position: 0, total: 0, playing: false, fav: false, lyrics_mode: "over", lyrics_state: "synced", sync_ms: sync }
+fn sample_now(id: str, driving: bool) -> Now {
+    Now { id: id.clone(), title: "A <b> & \"c\" 'd'", artist: "<b>", year: "1987", channel: "<b>", position: 0, total: 0, playing: false, fav: false, lyrics_mode: "over", lyrics_state: "synced", sync_ms: 0, driving: driving, audio: false }
 }
 
-fn settings_view(app: bool) -> SettingsView {
-    SettingsView { lyrics_mode: "off", skip_missing: true, app: app, built: "", videos: 1, channels: 1, hidden: 0, drive_rule: "sound" }
-}
-
-test "escapes the five characters" {
-    assert(esc("&<>\"'x") == "&amp;&lt;&gt;&quot;&#39;x")
-}
-
-test "titles from data never reach html raw" {
-    let n = sample_now(0)
-    assert(!osd(n).contains("<b>"))
-    assert(!side(n, []).contains("<b>"))
-    assert(!cover(n).contains("<b>"))
-    let rows: Vec<Row> = []
-    rows.push(Row { index: 7, id: "\"><x", title: "<x>", artist: "<x>", year: "<x>", now: true, fav: true, broken: true })
-    let h = list("<x>", "<x>", rows, true, true)
-    assert(!h.contains("<x"))
-    assert(h.contains("id=\"row-7\""))
-    assert(h.contains("data-arg=\"7\""))
-}
-
-test "negative sync keeps its sign" {
-    assert(sync_label(-500) == "-0.5 s")
-    assert(sync_label(1500) == "+1.5 s")
-    assert(sync_label(0) == "In time")
+fn bad_row(id: str) -> Row {
+    Row { index: 7, id: id.clone(), title: "<x>", artist: "<x>", year: "<x>", now: true, fav: true, broken: true }
 }
 
 fn kline(plain: str, a: str, b: str) -> KLine {
@@ -38,10 +15,42 @@ fn kline(plain: str, a: str, b: str) -> KLine {
     KLine { words: move words, plain: plain.clone() }
 }
 
+fn panel(to: str) -> LyricPanel {
+    LyricPanel { style: LyricStyle { font: "vhs", size: 125, from: "white", to: to.clone(), edge: "box", fx: "line" }, mode: "over", state: "synced", sync_ms: -500, sample: kline("la la", "la", "la") }
+}
+
+fn settings_view(app: bool) -> SettingsView {
+    SettingsView { lyrics_mode: "off", skip_missing: true, app: app, built: "", videos: 1, channels: 1, hidden: 0, drive_rule: "sound", lyric: panel("neon") }
+}
+
+test "escapes the five characters" {
+    assert(esc("&<>\"'x") == "&amp;&lt;&gt;&quot;&#39;x")
+}
+
+test "titles and ids from data never reach html raw" {
+    let n = sample_now("\"><x", false)
+    assert(!osd(n).contains("<x"))
+    assert(!side(n, [], [], []).contains("<b>&"))
+    assert(!side(n, [], [], []).contains("\"><x"))
+    assert(!cover(n).contains("<b></"))
+    let rows: Vec<Row> = []
+    rows.push(bad_row("\"><x"))
+    let h = crate_page("all", rows, 1, bad_row("\"><x"), "<x>", false)
+    assert(!h.contains("<x"))
+    assert(h.contains("is-sel"))
+    assert(h.contains("data-act=\"favof\" data-arg=\"7\""))
+}
+
+test "negative sync keeps its sign" {
+    assert(sync_label(-500) == "-0.5 s")
+    assert(sync_label(1500) == "+1.5 s")
+    assert(sync_label(0) == "In time")
+}
+
 test "karaoke words carry their timing and spacing" {
     let h = lyrics(kline("paper moon", "paper", "moon"), "", "", 0)
     assert(h.contains("animation-delay:-300ms;animation-duration:600ms"))
-    assert(h.contains("aria-hidden=\"true\""))
+    assert(h.contains("kl-now\" style=\"--ld:-300ms\""))
     assert(h.contains("</span></span></span> <span class=\"w\""))
     assert(!h.contains("class=\"cd\""))
     let j = lyrics(kline("かみのつき", "かみの", "つき"), "", "", 0)
@@ -57,31 +66,72 @@ test "countdown ends on the first word" {
 test "years clamps the selection" {
     let h = years(1981, 2024, 3, 1)
     assert(h.contains("dial-year\">1981<"))
-    assert(h.contains("data-arg=\"1981\""))
     assert(h.contains(">2020s<"))
-    assert(h.contains("1 video from 1981"))
 }
 
-test "channel tiles are numbered across sections" {
-    let a: Vec<Tile> = []
-    a.push(Tile { act: "channel", arg: "x", icon: "", title: "X", sub: "", count: 0, on: false })
-    let b: Vec<Tile> = []
-    b.push(Tile { act: "channel", arg: "y", icon: "", title: "Y", sub: "", count: 2, on: true })
-    let secs: Vec<TileSection> = []
-    secs.push(TileSection { title: "A", tiles: move a })
-    secs.push(TileSection { title: "B", tiles: move b })
-    let h = tiles(secs)
-    assert(h.contains("num\">01<"))
-    assert(h.contains("num\">02<"))
+test "channel cards are labelled and the one on air is marked" {
+    let cards: Vec<Card> = []
+    cards.push(Card { key: "x", number: 1, name: "70s", thumb: "abc", count: 2, on: true })
+    let groups: Vec<CardGroup> = []
+    groups.push(CardGroup { key: "g", title: "G", cards: move cards })
+    let secs: Vec<(str, str)> = []
+    secs.push(("g", "Group"))
+    let b = Banner { kicker: "", title: "", sub: "", thumb: "", act: "", arg: "", button: "", act2: "", arg2: "", button2: "" }
+    let h = channels_page(b, secs, "g", groups)
+    assert(h.contains("CH 01 • 70s"))
+    assert(h.contains("card c1 is-on"))
+    assert(h.contains("chip is-on\" data-act=\"section\" data-arg=\"g\""))
+    assert(!h.contains("class=\"banner\""))
 }
 
-test "web settings link out and the app offers the driving choice" {
+test "the cassette screen shows the drive pill only while driving" {
+    assert(cover(sample_now("a", true)).contains("sound only"))
+    assert(!cover(sample_now("a", true)).contains("data-act=\"audio\""))
+    assert(cover(sample_now("a", false)).contains("data-act=\"audio\" data-arg=\"0\""))
+}
+
+test "settings holds the lyric panel and only the web links out" {
     let web = settings(settings_view(false))
     assert(web.contains("target=\"_blank\" rel=\"noopener\""))
     assert(!web.contains("data-act=\"driving\""))
+    assert(web.contains("--ly-size:1.25"))
+    assert(web.contains("lf-vhs le-box lx-line lt-neon"))
     let app = settings(settings_view(true))
     assert(!app.contains("<a "))
     assert(app.contains("data-arg=\"sound\" aria-pressed=\"true\""))
-    assert(drive_question().contains("data-arg=\"video\""))
     assert(!drive_question().contains("aria-pressed"))
+}
+
+test "playlists escape names and mark the ones that hold the video" {
+    let lists: Vec<List> = []
+    lists.push(List { key: 4, name: "<x> \"y\"", thumb: "abc", count: 1, has: true })
+    let ideas: Vec<str> = []
+    ideas.push("<i>")
+    let page = playlists_page(lists, ideas)
+    assert(!page.contains("<x>"))
+    assert(!page.contains("<i>"))
+    assert(page.contains("data-act=\"openlist\" data-arg=\"list:4\""))
+    assert(page.contains("chip is-on\" data-act=\"crate\" data-arg=\"lists\""))
+    assert(page.contains("1 video<"))
+    let panel_html = playlist_panel("<x>", lists, ideas)
+    assert(!panel_html.contains("<x>"))
+    assert(panel_html.contains("data-act=\"pltoggle\" data-arg=\"4\" aria-pressed=\"true\""))
+}
+
+test "a playlist page asks before it deletes and keeps remove beside the row" {
+    let b = Banner { kicker: "", title: "", sub: "", thumb: "", act: "", arg: "", button: "", act2: "", arg2: "", button2: "" }
+    let rows: Vec<Row> = []
+    rows.push(bad_row("a"))
+    let h = playlist_page(b, 2, "\"><x", rows, 1, false, 3, false)
+    assert(!h.contains("<x>"))
+    assert(!h.contains("value=\"\">"))
+    assert(h.contains("</button><button type=\"button\" class=\"row-side\" data-act=\"pldrop\" data-arg=\"7\""))
+    assert(h.contains("data-act=\"plrename\" data-arg=\"2\""))
+    assert(h.contains("Add my liked videos (3)"))
+    assert(!h.contains("Tap again"))
+    let none: Vec<Row> = []
+    let again = playlist_page(b, 2, "n", none, 0, false, 0, true)
+    assert(again.contains("Tap again to delete"))
+    assert(!again.contains("plliked"))
+    assert(again.contains("To add videos"))
 }

@@ -58,6 +58,11 @@ pub struct Session {
     dial: u64 = 1985
     section: str = ""
     crate_filter: str = "all"
+    mixes: Vec<Mix> = []
+    /// The video of the open "Add to playlist" panel; empty while the panel shows the lyrics.
+    adding: str = ""
+    /// The playlist whose delete button was tapped once.
+    deleting: u64 = 0
     picked: Option<u32> = .None
     chans: Vec<Chan> = []
     /// The way the last skip went: a dead video is passed in the same direction.
@@ -171,6 +176,7 @@ fn Session.on_boot(mut s: Session, saved: str) {
         match field(kv, 0) {
             "favs" => s.favs = ids(v),
             "recent" => s.recent = ids(v),
+            "lists" => s.mixes = read_mixes(v),
             "lyric" => s.look = Look.read(v),
             "hidden" => s.hidden = ids(v),
             "offsets" => s.offsets = read_offsets(v),
@@ -249,7 +255,16 @@ fn Session.on_act(mut s: Session, act: str, arg: str) {
         "guide" => s.show_guide(true),
         "tv" => s.go_live(),
         "audio" => s.show_audio(arg == "1"),
-        "sheet" => s.show_sheet(arg == "1"),
+        "sheet" => { s.adding = ""; if arg == "1" && !s.guide { s.sheet = false }; s.show_sheet(arg == "1") }
+        "plist" => s.ask_playlist(arg),
+        "pltoggle" => s.toggle_in_mix(arg),
+        "plnew" => s.new_mix(arg),
+        "plrename" => s.rename_mix(arg),
+        "pldrop" => s.drop_from_mix(arg),
+        "plliked" => s.add_liked(arg),
+        "pldel" => s.delete_mix(arg),
+        "list" => { let k = "list:$arg"; s.play_list(k, .None); s.go_live() }
+        "mix" => { let k = "mix:$arg"; s.play_list(k, .None); s.go_live() }
         "seekto" => s.seek_to(std.num.parse_i64(arg) ?? 0),
         "seekby" => { let to = s.now_ms + (std.num.parse_i64(arg) ?? 0); s.seek_ms(to) }
         "chstep" => s.change_channel(std.num.parse_i64(arg) ?? 1),
@@ -312,6 +327,7 @@ fn Session.list_of(s: Session, kind: str) -> Vec<u32> {
         "year" => c.year_list(field(p, 1)),
         "curator" => c.curator_list(field(p, 1)),
         "crate" => s.crate_list(field(p, 1)),
+        "list" | "mix" => s.mix_list(field(p, 1)),
         _ => [],
     }
 }
@@ -322,6 +338,7 @@ fn Session.list_name(s: Session, kind: str) -> str {
     match field(p, 0) {
         "today" => "This day in music",
         "crate" => "My tape crate",
+        "list" | "mix" => if s.mix_at(key) is .Some(i) { s.mixes[i].name.clone() } else { "Playlist" },
         "search" => "Search",
         "year" => "Time machine $key",
         "channel" => {
@@ -339,7 +356,7 @@ fn Session.list_name(s: Session, kind: str) -> str {
 
 /// These were put in order by a person, so they are played in that order.
 fn keeps_order(kind: str) -> bool {
-    kind == "today" || kind == "search" || kind.starts_with("crate:") || kind.starts_with("curator:")
+    kind == "today" || kind == "search" || kind.starts_with("crate:") || kind.starts_with("list:") || kind.starts_with("curator:")
         || kind == "channel:founders" || kind == "channel:1stday" || kind == "channel:sixtysongs90s"
         || kind == "channel:mamh45" || kind == "channel:liveaid"
 }
@@ -436,6 +453,7 @@ fn Session.load(mut s: Session) {
     s.loading = true
     s.shown_second = -1
     s.cls("is-buffering", false)
+    s.cls("is-blocked", false)
     s.cls("is-paused", false)
     s.drop_lyrics()
     s.cmd2("load", v.id, "0")
@@ -493,6 +511,7 @@ fn Session.on_state(mut s: Session, st: str) {
             if first { s.remember() }
             s.hide_suspects()
             s.cls("is-buffering", false)
+            s.cls("is-blocked", false)
             s.lyr_key = NO_KEY
             s.cls("is-paused", false)
             s.draw_now()
@@ -576,7 +595,9 @@ fn Session.on_blocked(mut s: Session) {
     s.loading = false
     s.announce()
     s.cls("is-paused", true)
-    s.toast("Press Play to start")
+    // Safari wants a tap on YouTube's own button first: let taps through to it.
+    s.cls("is-blocked", !s.app)
+    s.toast(if s.app { "Press Play to start" } else { "Tap the play button on the video" })
     s.draw_now()
     s.show_controls(true)
 }
@@ -690,8 +711,11 @@ fn Session.show_sheet(mut s: Session, on: bool) {
     s.cls("is-sheet", on)
     if on {
         s.show_controls(false)
-        s.draw_look()
-    } else { s.html("sheet", "") }
+        s.draw_sheet()
+    } else {
+        s.adding = ""
+        s.html("sheet", "")
+    }
 }
 
 fn Session.draw_nav(mut s: Session) {
@@ -706,6 +730,7 @@ fn Session.back(mut s: Session) {
     if s.audio { s.go_live(); return }
     if !s.guide { s.show_controls(false); return }
     if s.picked.is_some() { s.picked = .None; s.draw_browse(); return }
+    if s.tab == "crate" && s.open_kind.starts_with("list:") { s.open_crate("lists"); return }
     match s.tab {
         "crate" | "search" | "settings" => s.go_live(),
         "channels" => if s.open_kind.len() > 0 { s.open_tab("channels") } else { s.go_live() },
@@ -728,6 +753,13 @@ fn Session.open_tab(mut s: Session, tab: str) {
 }
 
 fn Session.open_list(mut s: Session, kind: str) {
+    s.deleting = 0
+    if kind.starts_with("list:") {
+        if s.mix_at(kind[5..]).is_none() { return }
+        s.tab = "crate"
+        s.crate_filter = "lists"
+        s.picked = .None
+    }
     s.open_kind = kind.clone()
     s.browse = s.list_of(kind)
     s.shown = PAGE
@@ -955,6 +987,11 @@ fn Session.draw_browse(mut s: Session) {
         s.html("results", h)
         return
     }
+    if s.tab == "crate" && s.crate_filter == "lists" {
+        if s.open_kind.starts_with("list:") { s.draw_mix(rows, more); return }
+        s.html("guide", mmviews.playlists_page(s.mix_cards(""), s.mix_ideas()))
+        return
+    }
     if s.tab == "crate" {
         let sel = no_row()
         let where_from = ""
@@ -1110,6 +1147,7 @@ fn Session.crate_list(s: Session, filter: str) -> Vec<u32> {
     let out: Vec<u32> = []
     let .Some(c) = s.cat else { return out }
     let from: Vec<str> = []
+    if filter == "lists" { return out }
     if filter != "liked" { for id in s.recent { from.push(id.clone()) } }
     if filter != "recent" { for id in s.favs { if !from.contains(id) { from.push(id.clone()) } } }
     let decade = match filter {
@@ -1128,12 +1166,18 @@ fn Session.crate_list(s: Session, filter: str) -> Vec<u32> {
 }
 
 fn Session.fill_crate(mut s: Session) {
+    // An open playlist stays open.
+    if s.crate_filter == "lists" {
+        if !s.open_kind.starts_with("list:") { s.open_kind = "crate:lists" }
+        s.browse = s.list_of(s.open_kind)
+        return
+    }
     s.open_kind = "crate:${s.crate_filter}"
     s.browse = s.list_of(s.open_kind)
 }
 
 fn Session.open_crate(mut s: Session, filter: str) {
-    match filter { "all" | "liked" | "recent" | "70" | "80" | "90" | "00" | "10" | "20" => {}, _ => { return } }
+    match filter { "all" | "lists" | "liked"| "recent" | "70" | "80" | "90" | "00" | "10" | "20" => {}, _ => { return } }
     s.crate_filter = filter.clone()
     s.open_tab("crate")
 }
@@ -1339,6 +1383,218 @@ fn draw_phase(l: mmlyrics.Lyrics, p: Phase, t: i64, follows: bool) -> str {
     mmviews.lyrics_after(gone, mmviews.KLine { words: move words, plain: line.text.clone() }, n1, n2, p.count_in)
 }
 
+// ── Playlists ───────────────────────────────────────────────────────────────
+
+struct Mix { key: u64, name: str, ids: Vec<str> }
+
+const MOST_LISTS: u64 = 50
+const MOST_VIDEOS: u64 = 500
+const NAME_LENGTH: u64 = 40
+
+/// A name that fits the saved form: one line, no separators, at most 40 characters.
+fn clean_name(raw: str) -> str {
+    let out = ""
+    let n: u64 = 0
+    for c in raw.chars() {
+        if n >= NAME_LENGTH { break }
+        if c == '~' || c == '|' || c == '\\' || c < ' ' { out.push(" ") } else { out.push_char(c) }
+        n += 1
+    }
+    out.trim().clone()
+}
+
+fn read_mixes(v: str) -> Vec<Mix> {
+    let out: Vec<Mix> = []
+    for part in v.split("|") {
+        let f = part.split("~")
+        let key = std.num.parse_u64(field(f, 0)) ?? 0
+        let name = clean_name(field(f, 1))
+        if key == 0 || name.len() == 0 || out.len() >= MOST_LISTS { continue }
+        let twice = false
+        for m in out { if m.key == key { twice = true } }
+        if !twice { out.push(Mix { key, name, ids: ids(field(f, 2)) }) }
+    }
+    out
+}
+
+fn Session.save_mixes(mut s: Session) {
+    let parts: Vec<str> = []
+    for m in s.mixes { parts.push("${m.key}~${m.name}~${std.text.join(m.ids, ",")}") }
+    s.cmd2("save", "lists", std.text.join(parts, "|"))
+}
+
+/// Place of playlist `key` ("3") in `mixes`.
+fn Session.mix_at(s: Session, key: str) -> Option<u64> {
+    let k = std.num.parse_u64(key) ?? 0
+    for i in 0..s.mixes.len() { if s.mixes[i].key == k { return .Some(i) } }
+    .None
+}
+
+fn Session.mix_list(s: Session, key: str) -> Vec<u32> {
+    let out: Vec<u32> = []
+    let .Some(c) = s.cat else { return out }
+    if s.mix_at(key) is .Some(i) {
+        for id in s.mixes[i].ids { if c.index_of(id) is .Some(k) { out.push(k.to_u32()) } }
+    }
+    out
+}
+
+fn Session.mix_cards(s: Session, video: str) -> Vec<mmviews.List> {
+    let out: Vec<mmviews.List> = []
+    for m in s.mixes {
+        out.push(mmviews.List {
+            key: m.key, name: m.name.clone(), thumb: if m.ids.len() > 0 { m.ids[0].clone() } else { "" }
+            count: m.ids.len(), has: video.len() > 0 && m.ids.contains(video)
+        })
+    }
+    out
+}
+
+/// Ready-made names, so nothing has to be typed in the car.
+fn Session.mix_ideas(s: Session) -> Vec<str> {
+    let out: Vec<str> = []
+    for idea in ["My favourites", "Road trip", "Videoke night", "Party", "Slow songs", "Family"] {
+        let used = false
+        for m in s.mixes { if m.name == idea { used = true } }
+        if !used { out.push(idea.clone()) }
+    }
+    out
+}
+
+/// The panel that puts one video in playlists.
+fn Session.ask_playlist(mut s: Session, arg: str) {
+    let v = if arg.len() == 0 { s.current() } else { s.video_at(std.num.parse_u64(arg) ?? NO_VIDEO) }
+    let .Some(x) = v else { return }
+    s.adding = x.id.clone()
+    s.sheet = false
+    s.show_sheet(true)
+}
+
+fn Session.toggle_in_mix(mut s: Session, key: str) {
+    let .Some(i) = s.mix_at(key) else { return }
+    if s.adding.len() == 0 { return }
+    let id = s.adding.clone()
+    let name = s.mixes[i].name.clone()
+    if s.mixes[i].ids.contains(id) {
+        s.mixes[i].ids = s.mixes[i].ids.clone().filter { x => x != id }
+        s.toast("Taken out of $name")
+    } else if s.mixes[i].ids.len() >= MOST_VIDEOS {
+        s.toast("$name is full")
+        return
+    } else {
+        s.mixes[i].ids.push(id)
+        s.toast("Added to $name")
+    }
+    s.mixes_changed()
+}
+
+fn Session.new_mix(mut s: Session, raw: str) {
+    let name = clean_name(raw)
+    if name.len() == 0 { return }
+    if s.mixes.len() >= MOST_LISTS { s.toast("That is the most playlists there can be"); return }
+    let key: u64 = 1
+    for m in s.mixes { if m.key >= key { key = m.key + 1 } }
+    let first: Vec<str> = []
+    if s.adding.len() > 0 { first.push(s.adding.clone()) }
+    let added = first.len() > 0
+    s.mixes.push(Mix { key, name: name.clone(), ids: move first })
+    s.toast(if added { "Added to $name" } else { "Playlist $name is ready" })
+    s.mixes_changed()
+    if !added && s.guide { s.open_list("list:$key") }
+}
+
+fn Session.rename_mix(mut s: Session, arg: str) {
+    let f = std.text.splitn(arg, "\t", 2)
+    let name = clean_name(field(f, 1))
+    let .Some(i) = s.mix_at(field(f, 0)) else { return }
+    if name.len() == 0 { return }
+    s.mixes[i].name = name.clone()
+    s.toast("Renamed to $name")
+    s.mixes_changed()
+    s.draw_now()
+}
+
+fn Session.drop_from_mix(mut s: Session, arg: str) {
+    let p = std.text.splitn(s.open_kind, ":", 2)
+    if field(p, 0) != "list" { return }
+    let .Some(i) = s.mix_at(field(p, 1)) else { return }
+    let .Some(v) = s.video_at(std.num.parse_u64(arg) ?? NO_VIDEO) else { return }
+    s.mixes[i].ids = s.mixes[i].ids.clone().filter { x => x != v.id }
+    s.mixes_changed()
+}
+
+/// Liked videos that are not in the playlist yet.
+fn Session.liked_missing(s: Session, i: u64) -> Vec<str> {
+    let out: Vec<str> = []
+    let room = MOST_VIDEOS - s.mixes[i].ids.len()
+    for id in s.favs { if out.len() < room && !s.mixes[i].ids.contains(id) { out.push(id.clone()) } }
+    out
+}
+
+fn Session.add_liked(mut s: Session, key: str) {
+    let .Some(i) = s.mix_at(key) else { return }
+    let more = s.liked_missing(i)
+    for id in more { s.mixes[i].ids.push(id.clone()) }
+    s.toast("${more.len()} liked videos added")
+    s.mixes_changed()
+}
+
+/// The first tap asks, the second one deletes.
+fn Session.delete_mix(mut s: Session, key: str) {
+    let .Some(i) = s.mix_at(key) else { return }
+    if s.deleting != s.mixes[i].key {
+        s.deleting = s.mixes[i].key
+        s.draw_browse()
+        return
+    }
+    let name = s.mixes[i].name.clone()
+    let gone = s.mixes[i].key
+    let left: Vec<Mix> = []
+    for m in s.mixes { if m.key != gone { left.push(Mix { key: m.key, name: m.name.clone(), ids: m.ids.clone() }) } }
+    s.mixes = move left
+    s.save_mixes()
+    s.toast("$name is deleted")
+    s.open_crate("lists")
+}
+
+/// Saved, and every open view of the playlists drawn again.
+fn Session.mixes_changed(mut s: Session) {
+    s.save_mixes()
+    s.deleting = 0
+    if s.sheet { s.draw_sheet() }
+    if s.guide && s.tab == "crate" && s.crate_filter == "lists" {
+        s.browse = s.list_of(s.open_kind)
+        s.draw_browse()
+    }
+}
+
+fn Session.draw_sheet(mut s: Session) {
+    if s.adding.len() == 0 { s.draw_look(); return }
+    let title = ""
+    if s.cat is .Some(c) { if c.index_of(s.adding) is .Some(i) { if s.row(i.to_u32()) is .Some(r) { title = r.title.clone() } } }
+    s.html("sheet", mmviews.playlist_panel(title, s.mix_cards(s.adding), s.mix_ideas()))
+}
+
+fn Session.draw_mix(mut s: Session, rows: Vec<mmviews.Row>, more: bool) {
+    let key = field(std.text.splitn(s.open_kind, ":", 2), 1)
+    let .Some(i) = s.mix_at(key) else { return }
+    let b = no_banner()
+    b.kicker = "Playlist"
+    b.title = s.mixes[i].name.clone()
+    b.sub = if s.browse.len() == 1 { "1 video" } else { "${s.browse.len()} videos" }
+    if s.browse.len() > 0 {
+        if s.video_at(s.browse[0].to_u64()) is .Some(v) { b.thumb = v.id.clone() }
+        b.act = "list"
+        b.arg = key.clone()
+        b.button = "Play all"
+        b.act2 = "mix"
+        b.arg2 = key.clone()
+        b.button2 = "Shuffle"
+    }
+    let m = s.mixes[i].key
+    s.html("guide", mmviews.playlist_page(b, m, s.mixes[i].name, rows, s.browse.len(), more, s.liked_missing(i).len(), s.deleting == m))
+}
+
 // ── How the lyrics look ─────────────────────────────────────────────────────
 
 /// The owner's lyric style; every value is one of the lists in CONTRACT.md.
@@ -1428,7 +1684,7 @@ fn Session.look_panel(s: Session) -> mmviews.LyricPanel {
 
 /// The style controls, wherever they are open.
 fn Session.draw_look(mut s: Session) {
-    if s.sheet { s.html("sheet", mmviews.lyric_panel(s.look_panel())) }
+    if s.sheet && s.adding.len() == 0 { s.html("sheet", mmviews.lyric_panel(s.look_panel())) }
     if s.guide && s.tab == "settings" { s.draw_settings() }
 }
 

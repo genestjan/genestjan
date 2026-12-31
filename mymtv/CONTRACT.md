@@ -117,7 +117,7 @@ window: picture and lyrics only), `is-offline`, `lyrics-over`, `lyrics-under`, `
 | `guide` | the open page, scrolls |
 | `side` | the live panel: under the picture on phones and in split screen; small "now playing" column beside a page on wide screens |
 | `cover` | cassette screen (`is-audio`, `is-driving`) |
-| `sheet` | lyrics panel: mode, timing, font, size, colours, outline, effect |
+| `sheet` | "Add to playlist" panel, or the lyrics panel: mode, timing, font, size, colours, outline, effect |
 | `toast` | short messages |
 | `boot` | start screen, also holds load errors |
 
@@ -136,8 +136,13 @@ Playback: `power`, `stage`, `next`, `prev`, `toggle`, `seekto <0..1000>`, `seekb
 `curator <key>`, `play <videoIndex>` (plays from the open list), `fav` (current video),
 `favof <videoIndex>`.
 Moving around: `tv` (Live), `guide`, `tab <channels|crate|search|settings|years|today|curators>`,
-`audio <0|1>`, `openlist <kind:key>`, `section <key>` ("" = all), `crate <all|liked|recent|70|80|90|00|10|20>`,
+`audio <0|1>`, `openlist <kind:key>`, `section <key>` ("" = all), `crate <all|liked|recent|70|80|90|00|10|20|lists>`,
 `pick <videoIndex>` (select in the crate), `more`, `yearstep <-1|1>`, `back`, `wake`.
+Playlists: `plist <videoIndex or empty = current>` (open "Add to playlist" for a video), `pltoggle <n>` (put that
+video in playlist n, or take it out), `plnew <name>` (make one; with the add panel open the video goes in too),
+`openlist list:<n>`, `list <n>` (play in order), `mix <n>` (play shuffled), `pldrop <videoIndex>` (out of the open
+playlist), `plliked <n>` (add every liked video), `plrename <n> TAB <name>`, `pldel <n>` (first tap asks, second deletes).
+A `<form data-act data-arg>` with one text input sends its action on submit: `act <data-act> [<data-arg> TAB] <text>`.
 Settings: `lyrics <over|under|off>`, `sync <-500|500|0>`, `sheet <0|1>`, `lfont <key>`, `lsize <percent>`,
 `lfrom <colour>`, `lto <colour>`, `ledge <key>`, `lfx <key>`, `lpreview` (play the sample line again),
 `lreset`, `skipmissing <0|1>`, `driving <video|sound>`.
@@ -166,6 +171,11 @@ channels_page(banner: Banner, sections: Vec<(str, str)>, section: str, groups: V
 list(banner: Banner, heading, sub, rows: Vec<Row>, more, back)           banner.title empty = no banner
 crate_page(filter: str, rows: Vec<Row>, total: u64, sel: Row, sel_channel: str, more: bool)
     sel.id empty = nothing chosen
+List       { key: u64, name: str, thumb: str, count: u64, has: bool }     has = holds the video of the add panel
+playlists_page(lists: Vec<List>, ideas: Vec<str>)                        crate filter `lists`: same head and chips as crate_page
+playlist_page(banner: Banner, key: u64, name: str, rows: Vec<Row>, total: u64, more: bool, liked: u64, asking: bool)
+    liked = liked videos not in it yet (0 = no button), asking = the next tap on delete deletes
+playlist_panel(title: str, lists: Vec<List>, ideas: Vec<str>)            in `sheet`, also over an open page
 years(min, max, sel, count)    tiles(Vec<TileSection>)    search_page()    settings(SettingsView)
 osd(Now)    side(Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>)    cover(Now)    lyric_panel(LyricPanel)
 lyrics(..)  lyrics_after(..)  lyrics_plain(..)                           unchanged
@@ -186,6 +196,12 @@ lyrics(..)  lyrics_after(..)  lyrics_plain(..)                           unchang
 
 Saved as one key, `lyric` = `font,size,from,to,edge,fx`. Every value is checked against these lists.
 Each effect is another set of keyframes over the same word markup, delay and duration, so timing never changes.
+
+## Playlists
+
+Kept on the device, key `lists`: `<n>~<name>~<id>,<id>` joined with `|`. At most 50 lists, 500 videos in each,
+names up to 40 characters without `~ | \` or control characters. `n` never changes, also after a rename.
+`ideas` are ready-made names (`plnew <name>` buttons), so nothing has to be typed in the car.
 
 ## Videoke lyrics
 
