@@ -145,3 +145,5 @@ button.btn-main { background: var(--air); color: var(--ink); }
 .film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 2px solid var(--edge); border-radius: 18px; background: #000; }
 .film figcaption { margin-top: 10px; }
 #contact { margin-top: 26px; }
+.film-tall { width: 100%; max-width: 340px; margin: 0 auto; }
+.film-tall video { aspect-ratio: 9 / 16; }
