@@ -21,7 +21,11 @@ self.addEventListener('install', event => {
   })())
 })
 // A new version waits until the app asks for it, so a running workout is never changed under the user.
-self.addEventListener('message', event => { if (event.data === 'calis-skip-waiting') self.skipWaiting() })
+self.addEventListener('message', event => {
+  if (event.data === 'calis-skip-waiting') self.skipWaiting()
+  // Asked for by an open page, and not during activation: a page cannot load while a worker activates, so nothing slow may happen there.
+  if (event.data === 'calis-keep') event.waitUntil(caches.open(MEDIA_CACHE).then(keepFight))
+})
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
@@ -31,7 +35,6 @@ self.addEventListener('activate', event => {
     const media = await caches.open(MEDIA_CACHE), seen = await media.match(SEEN), before = seen ? await seen.json() : {}
     await Promise.all(Object.keys(before).filter(path => before[path] !== MEDIA[path]).map(path => media.delete(at(path), { ignoreVary: true })))
     await remember(media)
-    await keepFight(media)
     await self.clients.claim()
   })())
 })

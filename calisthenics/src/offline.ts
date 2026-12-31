@@ -18,6 +18,8 @@ export function registerOffline(): void {
     look(); follow(); registration.addEventListener('updatefound', follow)
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void registration.update().catch(() => {}) })
   }).catch(e => console.warn('Offline support is not available', e))
+  // the character and the sounds are saved while the page is open, never while a new version is being switched on
+  void workers.ready.then(r => r.active?.postMessage('calis-keep'))
 }
 /** Calls `cb` when a new version is ready, at once if it already is. Returns a function that stops listening. */
 export function onUpdateReady(cb: () => void): () => void {

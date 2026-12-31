@@ -15,23 +15,28 @@ const SOUND: Record<Beat, [SfxId, number]> = { swing: ['sweep', .8], duck: ['duc
 
 export function Arena({ now, saves, children }: { now(): Omit<Now, 'left' | 'foe'>; /** how many sets have been saved; each one is a blow */ saves: number; children: ComponentChildren }) {
   const foe = foeNow(), open = useRef<Open | null>(null), before = useRef<{ foe: FoeNow | null; saves: number }>({ foe, saves }), [hit, setHit] = useState<{ n: number; weak: boolean; key: number } | null>(null)
-  /** The number waits for the fist. */ const landed = useRef<(() => void) | null>(null)
+  /** The number and the bar wait for the fist: until it lands, the health from before the set is shown. */
+  const landed = useRef<(() => void) | null>(null), [felt, setFelt] = useState(saves), seen = useRef(foe); if (felt === saves) seen.current = foe
+  const bar = seen.current
   const share = foe ? foe.left / foe.health : 0, latest = useRef({ share, here: false }); latest.current = { share, here: !!foe && !foe.fallen && foe.keeper.id === 'slab' }
   const layers = !foe ? 1 : share > .66 ? 1 : share > .33 ? 2 : 3
   useEffect(() => { music('slab', { layers, fade: 2 }) }, [layers])
   useEffect(() => () => music(null, { fade: 2 }), [])
   useEffect(() => {
-    const was = before.current; before.current = { foe, saves }; if (saves === was.saves || !was.foe) return
-    const n = was.foe.left - (foe?.keeper.id === was.foe.keeper.id ? foe.left : 0); if (n <= 0) return
+    const was = before.current; before.current = { foe, saves }; if (saves === was.saves) return
+    const n = was.foe ? was.foe.left - (foe?.keeper.id === was.foe.keeper.id ? foe.left : 0) : 0; if (n <= 0) { setFelt(saves); return }
     const last = state.sets.reduce<typeof state.sets[number] | null>((a, s) => (!a || s.atMs >= a.atMs ? s : a), null)
-    landed.current = () => { landed.current = null; setHit({ n, weak: !!last && was.foe!.weak.includes(last.exerciseId), key: saves }) }
-    if (!open.current) { landed.current(); sfx('heavy'); return }   // no picture on this phone: the number and the sound still come
-    void open.current.duel.play('blow').then(() => { landed.current?.(); if (foe?.fallen && state.live?.session.status !== 'Finished') { sfx('fall'); return open.current?.duel.play('fall') } })
+    const land = () => { if (landed.current !== land) return; landed.current = null; setFelt(saves); setHit({ n, weak: !!last && was.foe!.weak.includes(last.exerciseId), key: saves }) }
+    landed.current = land
+    if (!open.current) { land(); sfx('heavy'); return }   // no picture on this phone: the number and the sound still come
+    const late = setTimeout(land, 2600)   // a phone that draws very slowly
+    void open.current.duel.play('blow').then(() => { land(); if (foe?.fallen && state.live?.session.status !== 'Finished') { sfx('fall'); return open.current?.duel.play('fall') } })
+    return () => clearTimeout(late)
   }, [saves])
   return <div class="arena">
     <Stage look={state.settings.look} gifts={worn()} keeper={foe?.keeper.id ?? null} frame={(s, dt) => s.duel.frame({ ...now(), left: latest.current.share, foe: latest.current.here }, dt)}
       onOpen={s => { open.current = s; s.theatre.drop = foe ? .16 : 0; s.duel.onBeat = b => { sfx(SOUND[b][0], { gain: SOUND[b][1] }); if (b === 'heavy') landed.current?.() }; if (latest.current.here && !saves) void s.duel.play('meet') }} />
-    {foe && <div class="foe-hud"><p><b>{foe.keeper.name}</b><span class="num">{foe.fallen ? 0 : foe.left} / {foe.fallen ? '0' : foe.health}</span></p><Bar value={share} label={`${foe.keeper.name}: health left`} /></div>}
+    {bar && <div class="foe-hud"><p><b>{bar.keeper.name}</b><span class="num">{bar.fallen ? 0 : bar.left} / {bar.fallen ? '0' : bar.health}</span></p><Bar value={bar.left / bar.health} label={`${bar.keeper.name}: health left`} /></div>}
     {hit && <p class="blow" key={hit.key} aria-hidden="true">{hit.n}{hit.weak && <small>Weak spot</small>}</p>}
     <div class="count">{children}</div>
   </div>

@@ -62,9 +62,13 @@ export class Duel {
     T.fire.power = up >= 0 ? 1.1 : .25 + .35 * (1 - k); T.wave.show(up >= 0 && up < .9 ? up / .9 : -1); T.lens.focus = up >= 0 ? Math.max(0, .9 - up) : 0; T.shake(up >= 0 ? .7 - up : 0); T.draw(dt, -1)
   }
   private waiting(n: Now): number {
-    const T = this.t, t = T.time, rest = n.act === 'rest', sway = Math.sin(t * .22) * .35
-    T.hero.pose(alive(READY, t, rest ? 1.8 : 1)); T.foe?.pose(alive(LOOM, t, 1.5)); T.look([1.7 + sway, 1.10, -3.0], [-.05, 1.36, .9], 46, -.02); T.fire.power = rest ? .28 : .55; if (T.dread) T.dread.power = rest ? .45 : .75; T.hero.face.burn.value = rest ? .2 : .6
-    return -1
+    const T = this.t, t = T.time, rest = n.act === 'rest', s = n.into / 1000, spent = rest && s < 12
+    // seen from the front, with the Keeper waiting behind: this is the picture that stays up longest, so it is the one with the face in it
+    T.hero.pose(alive(READY, t, spent ? 2.4 : rest ? 1.5 : 1)); T.place([-.95, -.1, -2.5], 0); T.foe?.pose(alive(LOOM, t, 1.5)); T.hero.feel(spent ? 'tired' : rest ? 'calm' : 'focus')
+    const near = rest && !calm.still && Math.floor(s / 8) % 2 === 1, drift = Math.sin(t * .22) * .10
+    if (near) T.look([.42 + drift * .4, 1.30, 1.55], [-.10, 1.44, 0], 30, .02); else T.look([.50 + drift, .92, 3.1], [-.26, 1.30, 0], 34, .02)
+    T.fire.power = rest ? .28 : .55; if (T.dread) T.dread.power = rest ? .45 : .75; T.hero.face.burn.value = rest ? .1 : .6
+    return 1
   }
 
   private moving(n: Now): number {
@@ -78,10 +82,11 @@ export class Duel {
   private duck(t: number, P: number, rep: number): number {
     const T = this.t, u = t / P, L = rep % 2 ? -1 : 1, f = (p: Pose) => (L > 0 ? p : swap(p)), go = out((u - .34) / .3), x = L * (.10 - .22 * go)
     const p = T.hero.rig.plain(act([[0, GUARD, 'hold'], [.33, GUARD, 'snap'], [.42, DUCK, 'hold'], [.70, DUCK, 'soft'], [.90, GUARD, 'hold']], u, 0)); T.hero.pose({ ...p, at: [p.at![0] + x, p.at![1], p.at![2]] })
-    T.foe?.pose(act([[0, LOOM, 'soft'], [.26, f(WIND), 'in'], [.46, f(SWEEP), 'snap'], [.62, f(PAST), 'soft'], [.98, LOOM]], u, 0)); T.look([1.7, 1.02, -3.0], [0, 1.30, .9], 46, -.04 * L)
+    T.foe?.pose(act([[0, LOOM, 'soft'], [.26, f(WIND), 'in'], [.46, f(SWEEP), 'snap'], [.62, f(PAST), 'soft'], [.98, LOOM]], u, 0)); const front = rep % 4 > 1; if (front) T.look([-3.3, .72, .10], [0, 1.18, .95], 50, .03); else T.look([1.7, 1.02, -3.0], [0, 1.30, .9], 46, -.04 * L)
+    T.hero.feel(u < .36 ? 'focus' : u < .66 ? 'grit' : u < .92 ? 'smirk' : 'focus', undefined, 2)
     if (T.foe && u > .30 && u < .66) { T.claw.add(T.bone(L > 0 ? 'f33L' : 'f33R', true), T.bone(L > 0 ? 'handL' : 'handR', true)); T.claw.mesh.visible = true } else T.claw.clear()
     if (u > .36) this.say('swing', rep); if (u > .42) this.say('duck', rep); T.lens.focus = u > .40 && u < .56 ? .5 : 0; T.shake(u > .44 ? .55 * (1 - (u - .44) * 5) : 0); T.fire.power = .5
-    return -1
+    return front ? 1 : -1
   }
   /** Where the fist went between two poses: worked out once, so the streak is a clean arc and not a row of steps. */
   private sweep(a: Pose, b: Pose, hand: 'L' | 'R') {

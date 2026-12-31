@@ -37,9 +37,14 @@ export class Aura {
     const keep = scene.children.map(c => c.visible), bg = scene.background, clear = r.autoClear, was = r.getRenderTarget()
     scene.children.forEach(c => { c.visible = c === this.who }); scene.background = null; scene.overrideMaterial = this.white; r.autoClear = true; r.setScissorTest(false); r.setClearColor(0, 1)
     r.setRenderTarget(this.mask); r.render(scene, cam); scene.overrideMaterial = null; scene.background = bg; scene.children.forEach((c, i) => { c.visible = keep[i]! })
-    this.feed.uniforms['last']!.value = this.a.texture; this.feed.uniforms['t']!.value = this.show.uniforms['t']!.value = time; this.feed.uniforms['k']!.value = this.power; this.show.uniforms['k']!.value = Math.min(1, this.power * 1.5)
-    r.setRenderTarget(this.b); r.render(this.scene, this.cam); [this.a, this.b] = [this.b, this.a]; this.show.uniforms['v']!.value = this.a.texture; r.setRenderTarget(was); r.autoClear = clear
+    this.feed.uniforms['t']!.value = this.show.uniforms['t']!.value = time; this.feed.uniforms['k']!.value = this.power; this.show.uniforms['k']!.value = Math.min(1, this.power * 1.5)
+    if (this.fresh) { r.setRenderTarget(this.a); r.clear() }
+    for (let i = this.fresh ? 7 : 1; i > 0; i--) { this.feed.uniforms['last']!.value = this.a.texture; r.setRenderTarget(this.b); r.render(this.scene, this.cam); [this.a, this.b] = [this.b, this.a] }
+    this.fresh = false; this.show.uniforms['v']!.value = this.a.texture; r.setRenderTarget(was); r.autoClear = clear
   }
+  private fresh = true
+  /** The camera has cut to another place: the fire of the last picture must not hang in this one. */
+  cut() { this.fresh = true; this.left = 1 / 24 }
   /** Coarser flames for a slower phone. */
   size(w: number, h: number, scale = 3) { for (const t of [this.a, this.b, this.mask]) t.setSize(Math.round(w / scale), Math.round(h / scale)); (this.show.uniforms['px']!.value as Vector2).set(scale / w, scale / h); this.feed.uniforms['asp']!.value = this.show.uniforms['asp']!.value = w / h }
   dispose() { for (const t of [this.a, this.b, this.mask]) t.dispose(); this.feed.dispose(); this.show.dispose(); this.white.dispose(); this.quad.geometry.dispose() }

@@ -2,7 +2,7 @@
  * The one stage of the whole app: the player's character, the Keeper, the sky, the fire and the lens. A fight, a story panel and the home
  * screen are all drawn here, one at a time, so a phone never holds two. What happens on it is decided by duel.ts and shots.ts.
  */
-import { Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three'
+import { Group, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer } from 'three'
 import type { Look } from '../contract.ts'
 import { Aura, type Fire } from './aura.ts'
 import { backdrop, shards } from './backdrop.ts'
@@ -75,11 +75,13 @@ export class Theatre {
   private glare() {
     const h = this.hero, on = h.group.visible && h.face.burn.value > .75, i = h.body.id['head']!, J = h.body.joints[i]!, e = h.body.tip['eye']!; this.eyes.forEach((tr, k) => { tr.mesh.visible = on; if (!on) return tr.clear(); const at = new Vector3(e.x * (k ? -1 : 1), e.y, e.z + .012).sub(J), up = at.clone(); up.y += .013; for (const p of [at, up]) p.applyQuaternion(h.frame.rot[i]!).add(h.frame.pos[i]!).applyMatrix4(h.group.matrixWorld); tr.add(up, at) })
   }
+  private eye = new Vector3(); private facing = new Quaternion()
   /** Draws one frame. `side` is where the light comes from. */
   draw(dt: number, side = 1) {
     this.time += dt; light.time.value = this.time; this.lens.now = this.time; lightFrom(this.cam, side); this.gear.forEach(g => g.step())
     if (this.scarf) for (let k = Math.max(1, Math.min(4, Math.round(dt * 48))); k > 0; k--) this.scarf.step(1 / 48)
     this.scene.updateMatrixWorld(); this.faces(); this.glare()
+    if (this.eye.distanceTo(this.cam.position) > .55 || this.facing.angleTo(this.cam.quaternion) > .35) { this.fire.cut(); this.dread?.cut() } this.eye.copy(this.cam.position); this.facing.copy(this.cam.quaternion)
     for (const [a, on] of [[this.fire, this.hero.group.visible], [this.dread, !!this.foe?.group.visible]] as const) if (a) { a.sheet.visible = on && a.power > .02; if (a.sheet.visible) a.step(this.r, this.scene, this.cam, dt + 1e-5, this.time) }
     this.lens.render(this.r, this.scene, this.cam)
   }
