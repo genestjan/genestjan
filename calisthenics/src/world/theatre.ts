@@ -91,7 +91,7 @@ export class Theatre {
     if (!seen) return
     this.stand?.(); if (this.hall && this.inside) this.hall.group.visible = this.sky.material.uniforms['rush']!.value < .5   // speed wipes the room away
     if (this.eye.distanceTo(this.cam.position) > .55 || this.facing.angleTo(this.cam.quaternion) > .35) this.cut(); this.eye.copy(this.cam.position); this.facing.copy(this.cam.quaternion)
-    this.scene.updateMatrixWorld(); this.faces(); this.glare(); this.bolts.power = this.fire.power; this.bolts.step(this.hero, this.cam, this.time)
+    this.scene.updateMatrixWorld(); this.faces(); this.glare(); this.bolts.power = Math.min(1, (this.fire.power - .38) * 2); this.bolts.step(this.hero, this.cam, this.time)
     for (const [a, on] of [[this.fire, this.hero.group.visible], [this.dread, !!this.foe?.group.visible]] as const) if (a) { a.sheet.visible = on && a.power > .02; if (a.sheet.visible) a.step(this.r, this.scene, this.cam, dt + 1e-5, this.time) }
     this.lens.render(this.r, this.scene, this.cam)
   }
