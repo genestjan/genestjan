@@ -12,6 +12,8 @@ const SOUNDS: Record<MusicId | SfxId, Entry> = manifest
 
 const BASE = import.meta.env ? import.meta.env.BASE_URL : '/'
 const DUCKERS = new Set<SfxId>(['heavy', 'fall', 'lift', 'one'])
+/** The story's own moments, often heard only once: they play however long they took to load. */
+const MOMENTS = new Set<SfxId>(['lift', 'gift', 'fall', 'one'])
 const DIP = .5 /* about 6 dB */, DIP_S = .4, VOICES = 8, TOO_LATE_MS = 1000
 
 interface Graph { ctx: AudioContext; shown: GainNode; music: GainNode; dip: GainNode; effects: GainNode }
@@ -155,8 +157,8 @@ export function sfx(id: SfxId, opts: { gain?: number; rate?: number } = {}): voi
   effectFiles.set(file, buffer)
   void buffer.then(b => {
     const now = open()
-    // Dropped while it loaded, or so late that it would no longer belong to what happened.
-    if (!b || !now || !voices.includes(voice) || level.effects <= 0 || Date.now() - asked > TOO_LATE_MS) return forget(voice)
+    // Dropped while it loaded, or a fight sound so late that it would no longer belong to what happened.
+    if (!b || !now || !voices.includes(voice) || level.effects <= 0 || (!MOMENTS.has(id) && Date.now() - asked > TOO_LATE_MS)) return forget(voice)
     const source = now.ctx.createBufferSource(), node = now.ctx.createGain()
     source.buffer = b; source.playbackRate.value = within(opts.rate, .25, 4, 1)
     node.gain.value = entry.gain * within(opts.gain, 0, 2, 1)

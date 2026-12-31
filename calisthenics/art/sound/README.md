@@ -32,15 +32,15 @@ Nobody has listened to any of it yet.
 <!-- measured -->
 | File | Seconds | Channels | kbps | Bytes | Integrated LUFS | Loudest 400 ms LUFS | True peak dBTP | Note |
 |---|---|---|---|---|---|---|---|---|
-| home | 25.00 | 2 | 96 | 300950 | -18.5 | -16.1 | -2.6 | loop |
+| home | 25.00 | 2 | 96 | 300950 | -18.5 | -15.3 | -2.6 | loop |
 | prologue | 29.00 | 2 | 80 | 290763 | -24.4 | -18.3 | -8.9 | loop |
-| slab-1 | 29.80 | 2 | 96 | 358315 | -23.8 | -20.2 | -10.6 | loop |
-| slab-2 | 29.80 | 2 | 96 | 358315 | -24.0 | -18.8 | -6.8 | loop |
-| slab-3 | 29.80 | 2 | 96 | 358315 | -22.3 | -19.7 | -9.8 | loop |
-| slab layers 1 to 2, together | 29.80 | 2 |  |  | -20.8 | -16.8 | -5.6 | as mixed in the page |
-| slab layers 1 to 3, together | 29.80 | 2 |  |  | -18.4 | -14.8 | -4.7 | as mixed in the page |
-| lift | 8.00 | 2 | 96 | 96882 | -16.5 | -11.3 | -2.7 |  |
-| gift | 3.60 | 2 | 96 | 43905 | -19.4 | -13.8 | -2.7 |  |
+| slab-1 | 29.80 | 2 | 96 | 358315 | -23.6 | -20.1 | -10.7 | loop |
+| slab-2 | 29.80 | 2 | 96 | 358315 | -24.3 | -19.1 | -7.1 | loop |
+| slab-3 | 29.80 | 2 | 96 | 358315 | -22.7 | -19.7 | -11.2 | loop |
+| slab layers 1 to 2, together | 29.80 | 2 |  |  | -20.8 | -17.1 | -5.9 | as mixed in the page |
+| slab layers 1 to 3, together | 29.80 | 2 |  |  | -18.4 | -15.1 | -4.7 | as mixed in the page |
+| lift | 8.00 | 2 | 96 | 96882 | -16.5 | -11.1 | -2.2 |  |
+| gift | 3.60 | 2 | 96 | 43905 | -19.4 | -13.8 | -3.0 |  |
 | jab-1 | 0.24 | 1 | 64 | 2526 |  | -23.4 | -8.3 |  |
 | jab-2 | 0.20 | 1 | 64 | 2108 |  | -23.4 | -6.4 |  |
 | jab-3 | 0.28 | 1 | 64 | 2735 |  | -23.5 | -8.4 |  |
@@ -69,8 +69,8 @@ Loop joins (decoded mp3, the worst of loop points moved by -2000, 0 and +2000 sa
 
 | File | Step at the join | Normal step nearby (99.5th percentile) | Ratio | 300 ms after loopEnd against 300 ms after loopStart, difference in dB (lower is closer) |
 |---|---|---|---|---|
-| home.mp3 | 0.0132 | 0.0279 | 0.47 | -27.9 |
-| prologue.mp3 | 0.0005 | 0.0006 | 0.83 | -32.5 |
-| slab-1.mp3 | 0.0048 | 0.0038 | 1.27 | -27.0 |
-| slab-2.mp3 | 0.0069 | 0.0180 | 0.38 | -32.0 |
-| slab-3.mp3 | 0.0039 | 0.0070 | 0.56 | -27.3 |
+| home.mp3 | 0.0212 | 0.0279 | 0.76 | -27.9 |
+| prologue.mp3 | 0.0005 | 0.0006 | 0.83 | -32.2 |
+| slab-1.mp3 | 0.0057 | 0.0036 | 1.58 | -26.9 |
+| slab-2.mp3 | 0.0076 | 0.0135 | 0.56 | -33.2 |
+| slab-3.mp3 | 0.0050 | 0.0058 | 0.87 | -27.6 |

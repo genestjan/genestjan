@@ -142,6 +142,15 @@ test('at most 8 sounds at once, the oldest making way', async () => {
   assert.equal(live().length, 8)
 })
 
+test('a late fight sound is dropped, a late story moment still plays', async t => {
+  const s = await fresh()
+  let now = 0
+  t.mock.method(Date, 'now', () => now)
+  held = []; s.sfx('jab'); s.sfx('heavy'); for (const id of ['lift', 'gift', 'fall', 'one'] as const) s.sfx(id); await settle()
+  now = 5000; broken = new Set(); await release()
+  assert.deepEqual(files().map(f => f.replace('.mp3', '')).sort(), ['fall', 'lift', 'one'])
+})
+
 test('the music dips under the big sounds and the workout cues, and under nothing else', async () => {
   const s = await fresh()
   s.music('home'); s.sfx('tap'); await settle()
