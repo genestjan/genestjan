@@ -11,16 +11,18 @@ Angles in degrees. 0 is straight. "Knuckle" is where the finger meets the hand.
 | Ring | 89 | 100 | 68 |
 | Little | 92 | 100 | 65 |
 
-GUESS for the exact numbers, SEEN for the shape:
+GUESS for the exact numbers. The shape is SEEN x4, in fifteen close-ups:
 
 - Four stacked blocks with one line between each. Every block is a little shorter toward the little finger.
 - The knuckle row is an arc: the middle knuckle highest, the little finger's about a tenth of the fist's height lower.
 - **The thumb lies outside, across the index and middle finger**, bent once. Its tip reaches about two thirds across the middle finger. Never inside the fist, never sticking up.
-- The base of the thumb is a round muscle about as tall as the finger blocks.
+- **Coming straight at you** the four blocks are the top of the picture and the thumb's tip shows just under the first two. From the thumb's side the curled fingers leave one small dark triangle.
+- The base of the thumb is a round muscle about as tall as the finger blocks, always drawn as one full shape. It is what makes a fist look strong.
+- Two tones: the light and the shadow meet along the knuckles, so the flat striking face is one tone and the back of the hand the other.
 - The back of the hand is flat, and the striking face stands at about 90 degrees to it.
 - Fingers run slightly together toward the palm. They are not parallel.
 
-**Size.** The fist is 1.9 times as wide as the wrist. The forearm at its thickest is 1.7 to 2 times the wrist. Larger fists in close-ups are the camera, not the hand.
+**Size.** The fist is 1.9 times as wide as the wrist. The forearm at its thickest is 1.7 to 2 times the wrist. In the films it is 1.4 to 1.5 on a very muscular fighter in gloves and 1.5 to 2 on slim ones (SEEN). Next to its owner's head, a fist is half to two thirds as tall. Coming at the camera it may be larger than the face: that is the lens, not the hand.
 
 | Seen from | Width against height |
 | --- | --- |
@@ -42,7 +44,9 @@ GUESS for the exact numbers, SEEN for the shape:
 | Last two drawings, contact and the hold | 1.0 |
 | Back to guard | over 170 to 250 ms |
 
-It never opens on the way. The forearm turns the palm down in the **last third** of the travel, not at the start. In guard the palm faces in.
+**How a hand becomes a fist** (SEEN twice, from start to end): the little and ring fingers curl first, then the middle, then the index, and the **thumb comes last**, over the top, and presses. 300 ms when quick, 700 when slow and threatening. A trembling hold follows.
+
+A fist never opens on the way. The forearm turns the palm down in the **last third** of the travel, not at the start. In guard the palm faces in.
 
 ## Other hands
 
@@ -59,5 +63,13 @@ It never opens on the way. The forearm turns the palm down in the **last third**
 
 All GUESS except the claw, the arm hold and the hook hand's shape, which were SEEN.
 
+SEEN in the films as well:
+
+- **Open guard hand** (Hunter x Hunter, Virtua Fighter): long separate fingers, thumb well away, wrist bent back a little. It guides a wrist or forearm past with one touch.
+- **Catching a fist:** four fingers curl down over the knuckles from above, thumb underneath. The catching hand's curve is about one and a half times as tall as the fist, and a small dark gap stays open between palm and fist. Without that gap the two hands melt into one lump.
+- **Holding an arm or body:** a grip goes all the way round, so fingertips show on the far side.
+- **Weak or beaten:** hanging down, fingers half curled, each a different length, thumb apart. On the ground it rests on its fingertips with the palm off the floor. Never a fist.
+- **Reeling back:** open and slack. A closed fist on a falling body looks wrong.
+
 Two hands are never the same: change the height, the angle, the depth and how far each is closed.
-Fingers follow the wrist, one or two drawings late. The order in which they close is not known for sure: we use the little finger first (GUESS).
+Fingers follow the wrist, one or two drawings late.

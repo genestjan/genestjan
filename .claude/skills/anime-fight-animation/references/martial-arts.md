@@ -1,6 +1,6 @@
 # Real martial arts we can use
 
-Where this comes from: reference pages on the real arts, read in December 2026. **It does not come from watching the Virtua Fighter anime.** That series only told us which arts its fighters use. No moving footage of any art on this page has been seen.
+Where this comes from: reference pages on the real arts, read in December 2026. The anime Virtua Fighter was watched afterwards: what it shows of these arts, with its twelve explained moves, is in [in-the-films.md](in-the-films.md). An anime is not a coach: where the two differ, the page about the real art wins. No footage of a **real** person doing the arts on this page has been seen.
 
 - **READ**: the page says so.
 - **GUESS**: our estimate. It must be checked against footage or by a coach before anyone is told to copy it.
@@ -48,7 +48,8 @@ No partner, no tools, floor only. Safe versions first. All mechanics are GUESS u
 | --- | --- | --- | --- |
 | Horse stance hold | Chinese, karate | see the table above, fists at the ribs | legs, posture |
 | Horse-to-front punch | Chinese | hips turn a quarter as the fist goes from ribs to front. The turn into front stance is what drives the punch (READ) | hips |
-| Side elbow in horse | Bajiquan | elbow level with the shoulder, straight out to the side | alignment |
+| Side elbow in horse | Bajiquan | elbow level with the shoulder, fist folded in by the ear, the other elbow pulled back level (SEEN in anime) | alignment |
+| Two-palm push | Bajiquan | one long soft step, both palms upright at chest height, weight behind them (SEEN in anime) | legs, whole body |
 | Forward-up elbow | Bajiquan | step, elbow drives forward and up (READ: "push forward and upward"), fist by the ear | whole body |
 | Quiet settling step | Bajiquan | the punch lands as the foot settles, **flat and soft**. The real one stamps: on a home floor that hurts joints and neighbours | timing |
 | Knee lift | several | standing leg first, knee to belt height, hands pull down | balance, core |
