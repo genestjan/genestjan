@@ -38,11 +38,13 @@
   count();
 
   var clear = document.getElementById('clear');
-  clear.hidden = false;
-  clear.addEventListener('click', function () {
-    boxes.forEach(function (b) { b.checked = false; store(b.id, false); });
-    count();
-  });
+  if (clear) {
+    clear.hidden = false;
+    clear.addEventListener('click', function () {
+      boxes.forEach(function (b) { b.checked = false; store(b.id, false); });
+      count();
+    });
+  }
 
   if (navigator.clipboard) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (btn) {
@@ -51,6 +53,20 @@
         navigator.clipboard.writeText(btn.getAttribute('data-copy')).then(function () {
           btn.textContent = 'Copied';
         }, function () { btn.textContent = 'Could not copy, please type it'; });
+      });
+    });
+  }
+
+  // The phone's own share menu, where the browser has one.
+  if (navigator.share) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-share]'), function (btn) {
+      btn.hidden = false;
+      btn.addEventListener('click', function () {
+        navigator.share({
+          title: 'MyMTV',
+          text: 'I am watching music videos with videoke lyrics on MyMTV. It is free!',
+          url: 'https://genestjanramirez.com/mymtv/'
+        }).catch(function () { /* closed again */ });
       });
     });
   }

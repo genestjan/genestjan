@@ -369,7 +369,7 @@ test "liked while watching, then the crate is opened again" {
 }
 
 test "previously aired plays inside the running list" {
-    let s = started(CAR, "drive=video\nlast=channel:80s\nrecent=abcdefghij3")
+    let s = started(CAR, "drive=video\nlast=channel:80s\nrecent=abcdefghij2,abcdefghij3")
     assert s.out.contains("Previously aired") && s.out.contains("Soap advert")
     let n = s.queue.len()
     assert id_of(said(mut s, "act\tplay\t3")) == "abcdefghij3"
@@ -947,17 +947,83 @@ test "the end of a list wraps in order, or is mixed again" {
     assert s.pos == 0 && s.queue != first && sorted(s.queue) == in_order()
 }
 
-test "after a restart an ordered list goes on, a shuffled one starts anywhere" {
+test "after a restart the same video goes on at the same place" {
     let ordered = many("last=channel:one\nshuffle=0\nrecent=video07xxxx")
     assert ordered.pos == 7 && ordered.queue == in_order() && !ordered.shuffled
     let mixed = many("last=channel:one\nshuffle=1\nrecent=video07xxxx")
-    assert mixed.shuffled && mixed.pos == 0 && mixed.queue != in_order()
+    assert mixed.shuffled && mixed.queue[mixed.pos] == 7 && mixed.queue != in_order()
     // Saved before there was a switch: the list's usual way.
     assert many("last=channel:one").shuffled
     // A list that is gone: everything, shuffled, whatever was saved.
     assert many("last=channel:nope\nshuffle=0").shuffled
     let old = many("last=mix:4\nlists=4~Party~video00xxxx,video01xxxx,video02xxxx")
     assert old.kind == "list:4" && old.shuffled && old.queue.len() == 3
+}
+
+fn played(mut s: Session) -> str {
+    let id = if s.current() is .Some(v) { v.id.clone() } else { "" }
+    s.on_event("state\tplaying")
+    s.on_event("time\t1000\t200000")
+    id
+}
+
+test "the place in the video is saved and used once" {
+    let s = many("last=channel:one\nshuffle=1\nat=video07xxxx:83500\nheard=video07xxxx")
+    assert s.out.contains("load\tvideo07xxxx\t83\n") && s.now_ms == 83000
+    s.on_event("state\tplaying")
+    assert !said(mut s, "time\t84000\t200000").contains("save\tat")
+    assert said(mut s, "time\t89000\t200000").contains("save\tat\tvideo07xxxx:89000\n")
+    s.on_event("time\t90500\t200000")
+    assert said(mut s, "state\tpaused").contains("save\tat\tvideo07xxxx:90500\n")
+    // Nearly over: the next start is from the top.
+    s.on_event("state\tplaying")
+    assert said(mut s, "time\t195000\t200000").contains("save\tat\tvideo07xxxx:0\n")
+    assert said(mut s, "act\tnext\t").contains("\t0\n") && s.now_ms == 0
+}
+
+test "a video from a search goes on after a restart, in front of the list" {
+    let s = many("last=channel:two\nshuffle=0\nat=video09xxxx:20000")
+    assert s.out.contains("load\tvideo09xxxx\t20\n") && s.queue == [9, 4, 5, 6] && s.pos == 0
+}
+
+test "nothing comes twice before the whole list was on" {
+    for shuffle in ["1", "0"] {
+        let s = many("last=channel:one\nshuffle=$shuffle")
+        let seen: Vec<str> = []
+        for _ in 0..12 {
+            let id = played(mut s)
+            assert !seen.contains(id)
+            seen.push(id)
+            s.on_event("state\tended")
+        }
+        assert seen.len() == 12 && s.heard.len() == 0
+        // A new round, and not the last one again.
+        assert played(mut s) != seen[11]
+    }
+}
+
+test "played videos stay away after a restart and a new Play, but not when picked" {
+    let s = many("last=channel:one\nshuffle=1\nheard=video00xxxx,video01xxxx,video02xxxx,video03xxxx,video04xxxx,video05xxxx\nat=video05xxxx:0")
+    assert s.now_view().id == "video05xxxx"
+    s.on_event("act\tplayorder\tchannel:one")
+    assert s.now_view().id == "video06xxxx"
+    let _ = played(mut s)
+    s.on_event("act\tlist\t")
+    s.on_event("act\tplayshuf\tchannel:one")
+    for _ in 0..5 { let id = played(mut s); assert id > "video06xxxx"; s.on_event("act\tnext\t") }
+    s.on_event("act\topenlist\tchannel:one")
+    s.on_event("act\tplay\t2")
+    assert s.now_view().id == "video02xxxx"
+}
+
+test "repeat plays the same video again until it is turned off" {
+    let s = many("last=channel:one\nshuffle=0")
+    let id = played(mut s)
+    assert said(mut s, "act\trepeat\t").contains("aria-label=\"Repeat this video\" aria-pressed=\"true\"")
+    assert said(mut s, "state\tended").contains("load\t$id\t0\n")
+    let _ = played(mut s)
+    s.on_event("act\trepeat\t")
+    assert !said(mut s, "state\tended").contains("load\t$id")
 }
 
 test "a search keeps its order for the switch and is not saved" {

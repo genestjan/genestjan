@@ -134,3 +134,8 @@ main > section.part { margin-top: 0; }
 main a { overflow-wrap: anywhere; }
 .steps code.big { white-space: normal; overflow-wrap: anywhere; }
 .qr { display: block; margin: 18px auto; width: 300px; max-width: 86%; height: auto; border-radius: 16px; background: #fff; }
+.share { padding: 22px; border: 2px solid var(--pink); border-radius: 18px; background: var(--set); }
+.share .btn { margin: 0 8px 10px 0; }
+button.btn { font: inherit; font-weight: 700; color: var(--paper); background: var(--set); cursor: pointer; }
+button.btn-main { background: var(--air); color: var(--ink); }
+.actions + .actions { margin-top: 14px; }

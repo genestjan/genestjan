@@ -45,6 +45,7 @@ pub struct Now {
     pub audio: bool,
     pub shuffled: bool = false,
     pub full: bool = false,
+    pub repeat: bool = false,
 }
 
 pub struct Card {
@@ -156,6 +157,8 @@ fn icon_path(name: str) -> str {
         "check" => r#"<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.5l5 5L19.5 7"/>"#,
         "back15" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5.5 8A8 8 0 1012 4.5H8"/><path d="M10 1.2L5.6 4.6 10 8z"/><text x="12" y="15.6" font-size="8" font-weight="700" text-anchor="middle">15</text>"#,
         "replay" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5.5 8A8 8 0 1012 4.5H8M10.5 2L8 4.5 10.5 7"/>"#,
+        "share" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1"/>"#,
+        "repeat" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4M11 10.5l1.5-1v5"/>"#,
         "shuffle" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 7h4l9 10h4M3 17h4l9-10h4M17 4l3 3-3 3M17 14l3 3-3 3"/>"#,
         "full" => r#"<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>"#,
         "unfull" => r#"<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>"#,
@@ -294,6 +297,13 @@ fn shuffle_button(on: bool, cls: str) -> str {
     "<button type=\"button\" class=\"btn $cls btn-shuffle$c\" data-act=\"shuffle\" aria-label=\"Shuffle\" aria-pressed=\"$p\">$i</button>"
 }
 
+fn repeat_button(on: bool, cls: str) -> str {
+    let c: str = if on { " is-on" } else { "" }
+    let p: str = if on { "true" } else { "false" }
+    let i = icon("repeat")
+    "<button type=\"button\" class=\"btn $cls btn-repeat$c\" data-act=\"repeat\" aria-label=\"Repeat this video\" aria-pressed=\"$p\">$i</button>"
+}
+
 fn full_button(full: bool, cls: str) -> str {
     if full {
         button("$cls btn-full is-on", "full", "", "unfull", "Leave full screen", "Leave full screen")
@@ -407,6 +417,13 @@ fn banner_html(mut s: str, b: Banner) {
     s.push("</div></div></div>")
 }
 
+/// The call to share the app. The phone's own share menu opens where there is one.
+fn share_card(mut s: str) {
+    s.push("<section class=\"share\"><h3>Love MyMTV? Pass it on!</h3><p>Send it to a friend who misses music videos. It is free.</p>")
+    s.push(button("btn-main", "shareapp", "", "share", "Share MyMTV", "Share MyMTV with your friends"))
+    s.push("</section>")
+}
+
 pub fn channels_page(banner: Banner, sections: Vec<(str, str)>, section: str, groups: Vec<CardGroup>) -> str {
     let s: str = "<div class=\"channels\">"
     banner_html(mut s, banner)
@@ -448,6 +465,7 @@ pub fn channels_page(banner: Banner, sections: Vec<(str, str)>, section: str, gr
         }
         s.push("</div></section>")
     }
+    share_card(mut s)
     s.push("</div>")
     s
 }
@@ -827,6 +845,7 @@ pub fn side(n: Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>) -> str {
     choice(mut s, "audio", "1", "Audio", n.audio)
     s.push("</div>")
     s.push(button("btn-text", "sheet", "1", "lyrics", "Lyrics", "Lyrics settings"))
+    s.push(repeat_button(n.repeat, "btn-round add-mode"))
     s.push(button("btn-round add-mode", "plist", "", "plist", "", "Add to playlist"))
     s.push(full_button(n.full, "btn-text"))
     s.push("</div>")
@@ -1147,7 +1166,9 @@ pub fn settings(v: SettingsView) -> str {
         s.push(esc(v.built))
         s.push(".")
     }
-    s.push("</p><section class=\"support\"><h3>Buy me a can of Coke</h3><p>Do you like MyMTV? You can support me with any amount. Scan this with your bank or e-wallet app: MariBank, GCash, Maya and others with InstaPay.</p>")
+    s.push("</p>")
+    share_card(mut s)
+    s.push("<section class=\"support\"><h3>Buy me a can of Coke</h3><p>Do you like MyMTV? You can support me with any amount. Scan this with your bank or e-wallet app: MariBank, GCash, Maya and others with InstaPay.</p>")
     s.push("<img class=\"support-qr\" src=\"support-qr.png\" width=\"260\" height=\"260\" alt=\"InstaPay QR code to support the maker of MyMTV\">")
     s.push("<p>On this same phone? Save the picture, then choose it in your bank app.</p>")
     if v.app {

@@ -418,7 +418,7 @@
   try {
     if (window.MyMTVImport) {
       imp = window.MyMTVImport(send, bridge);
-      ['ytfind', 'ytinfo', 'goto'].forEach(function (name) {
+      ['ytfind', 'ytinfo', 'goto', 'shareapp'].forEach(function (name) {
         if (imp.commands[name]) COMMANDS[name] = imp.commands[name];
       });
     }

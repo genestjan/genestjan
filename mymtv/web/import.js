@@ -158,6 +158,16 @@ window.MyMTVImport = function (send, bridge) {
     else window.open(u.href, '_blank', 'noopener');
   }
 
+  // The phone's own share menu, or our page with a button for each network.
+  function shareapp(text) {
+    if (bridge && typeof bridge.share === 'function') { bridge.share(text); return; }
+    var page = 'https://genestjanramirez.com/mymtv/share.html';
+    if (bridge || !navigator.share) { goto(page); return; }
+    navigator.share({ title: 'MyMTV', text: text }).catch(function (e) {
+      if (!e || e.name !== 'AbortError') goto(page);
+    });
+  }
+
   function share(text) {
     send('share\t' + String(text || '').slice(0, MAX_FILE));
     return Promise.resolve();
@@ -193,7 +203,7 @@ window.MyMTVImport = function (send, bridge) {
   }
 
   return {
-    commands: { ytfind: ytfind, ytinfo: ytinfo, goto: goto },
+    commands: { ytfind: ytfind, ytinfo: ytinfo, goto: goto, shareapp: shareapp },
     setKey: setKey,
     delKey: delKey,
     share: share,

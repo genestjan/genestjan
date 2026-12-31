@@ -188,3 +188,15 @@ it('the key is in no address or event, and only the allowed hosts are asked', as
   for (const c of t.calls) assert.match(new URL(c.url).host, /^(www\.googleapis\.com|www\.youtube\.com)$/);
   assert.ok(!/console\./.test(SRC.replace(/console\.cloud/g, '')), 'no logging');
 });
+
+it('shareapp: the app menu, the browser menu, or the share page', () => {
+  const page = 'https://genestjanramirez.com/mymtv/share.html';
+  const opened = [], shared = [];
+  make({ bridge: { open: (u) => opened.push(u), share: (x) => shared.push(x) } }).api.commands.shareapp('hello');
+  assert.deepStrictEqual([opened, shared], [[], ['hello']]);
+  make({ bridge: { open: (u) => opened.push(u) } }).api.commands.shareapp('hello');
+  assert.deepStrictEqual(opened, [page]);
+  const old = make({ bridge: {} });
+  old.api.commands.shareapp('hello');
+  assert.deepStrictEqual(old.events, ['oops\toldapp']);
+});

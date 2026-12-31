@@ -502,6 +502,12 @@ public class MainActivity extends Activity {
             onPage(() -> openOutside(url));
         }
 
+        /** The phone's share menu with a line about the app. */
+        @JavascriptInterface
+        public void share(String text) {
+            onPage(() -> shareOut(clip(text)));
+        }
+
         @JavascriptInterface
         public void watchMotion(boolean on) {
             onPage(() -> {
@@ -524,6 +530,20 @@ public class MainActivity extends Activity {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            say(R.string.no_browser);
+        }
+    }
+
+    private void shareOut(String text) {
+        long now = SystemClock.elapsedRealtime();
+        if (!started || now - openedAt < 1_000 || text.isEmpty()) {
+            return;
+        }
+        openedAt = now;
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+        try {
+            startActivity(Intent.createChooser(send, null));
         } catch (ActivityNotFoundException e) {
             say(R.string.no_browser);
         }
