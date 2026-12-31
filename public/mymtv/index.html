@@ -151,18 +151,20 @@
 
   <section class="part" aria-labelledby="p3">
     <h3 id="p3"><span class="ch">3</span> Make the USB stick ready</h3>
-    <p class="warn"><strong>Formatting erases everything on the stick.</strong> Check the name and size before you click, so that you do not erase the wrong drive. If anything on the stick matters, copy it off first.</p>
+    <p class="warn"><strong>Formatting erases everything on the drive you pick.</strong> Many computers have a second drive of their own, often called (D:), full of your files. Never format anything called Local Disk. Do the "pull it out" test below, so that you know which one is the stick. If anything on the stick matters, copy it off first.</p>
 
     <h4>On a Windows computer</h4>
     <ol class="steps">
       <li><input type="checkbox" id="c1"><div><label for="c1">Push the USB stick into the computer.</label><p>The USB holes are small flat rectangles on the side or back. If it will not go in, turn the stick over. Do not force it.</p><p class="see">The stick sits firmly in the hole. Windows may make a short sound.</p></div></li>
       <li><input type="checkbox" id="c2"><div><label for="c2">Click the yellow folder at the bottom of the screen.</label><p>This opens File Explorer.</p><p class="see">A window full of folders.</p><p class="else">No yellow folder? Hold the key with the Windows picture and press E.</p></div></li>
-      <li><input type="checkbox" id="c3"><div><label for="c3">Click This PC on the left.</label><p class="see">A list of drives. Your stick is usually called USB Drive, with a letter such as (D:) or (E:), and its size is close to what is printed on it.</p></div></li>
-      <li><input type="checkbox" id="c4"><div><label for="c4">Right-click your USB stick.</label><p>Right-click means press the right mouse button once.</p><p class="see">A menu opens next to the stick.</p></div></li>
+      <li><input type="checkbox" id="c3"><div><label for="c3">Click This PC on the left.</label><p class="see">A list of drives, each with a letter.</p></div></li>
+      <li><input type="checkbox" id="c3a"><div><label for="c3a">Pull the stick out and look at the list.</label><p>One line goes away. That line was your stick.</p><p class="see">The list without your stick. Everything still there belongs to the computer: never format any of it.</p></div></li>
+      <li><input type="checkbox" id="c3b"><div><label for="c3b">Push the stick back in.</label><p>Write down the letter of the line that comes back, for example on your hand or on paper.</p><p class="see">The same line is back. Its size is close to what is printed on the stick.</p><p class="else">No line went away or came back? Stop here and ask someone for help. Do not guess.</p></div></li>
+      <li><input type="checkbox" id="c4"><div><label for="c4">Right-click the line that came back.</label><p>Right-click means press the right mouse button once. Check that it has the letter you wrote down, and that it is not called Local Disk.</p><p class="see">A menu opens next to the stick.</p></div></li>
       <li><input type="checkbox" id="c5"><div><label for="c5">Click Format in the menu.</label><p class="see">A small window with the word Format at the top.</p><p class="else">No Format in the menu? Click <b>Show more options</b> at the bottom of it first.</p></div></li>
       <li><input type="checkbox" id="c6"><div><label for="c6">Under File system, choose FAT32.</label><p>Click the box under the words File system to see the choices.</p><p class="see">The box now says FAT32.</p><p class="else">No FAT32 in the list? The stick is too big. Use one of 32 GB or less.</p></div></li>
       <li><input type="checkbox" id="c7"><div><label for="c7">Click Start.</label><p class="see">A warning that all data on the drive will be erased.</p></div></li>
-      <li><input type="checkbox" id="c8"><div><label for="c8">Click OK on the warning.</label><p>Check once more that it is your stick.</p><p class="see">A green bar, then a box that says the format is complete.</p></div></li>
+      <li><input type="checkbox" id="c8"><div><label for="c8">Click OK on the warning.</label><p>First check once more: the letter at the top of the small window is the one you wrote down. If it is not, click Cancel.</p><p class="see">A green bar, then a box that says the format is complete.</p></div></li>
       <li><input type="checkbox" id="c9"><div><label for="c9">Click OK on that box.</label><p class="see">Only the format window is left.</p></div></li>
       <li><input type="checkbox" id="c10"><div><label for="c10">Click Close.</label><p class="see">The format window is gone.</p></div></li>
     </ol>
