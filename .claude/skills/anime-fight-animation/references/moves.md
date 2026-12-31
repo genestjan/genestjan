@@ -13,6 +13,7 @@ MEASURED from "Male 2" of the ACCAD motion data: one trained person, 30 frames a
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Jab | E1_JabLeft | O | 29 / 30 / 33 / 35 / 41 | 30 | 170 | 200 | 156 | 13 / 22 |  |
 | Cross | E4_CrossRight | O | 14 / 14 / 19 / 21 / 46 | 0 | 230 | 830 | 150 | 48 / 89 |  |
+| Cross, better back foot | E3_CrossLeft | S | 17 / 17 / 22 / 24 / 57 | 0 | 230 | 1100 | 163 | 45 / 80 |  |
 | Lead hook | E6_HookRight | S | 21 / 28 / 32 / 33 / 52 | 230 | 170 | 630 | 92 | 29 / 46 |  |
 | Rear hook | E5_HookLeft | S | 16 / 24 / 27 / 29 / 54 | 270 | 170 | 830 | 109 | 56 / 96 |  |
 | Lead uppercut | E8_UppercutRight | S | 7 / 14 / 17 / 18 / 42 | 230 | 130 | 800 | 81 | 18 / 27 |  |
@@ -39,8 +40,9 @@ For slips, ducks and the block, "travel" is start to the deepest point and "join
 Guard bounce: E8_Bounce, frames 0 to 226, S. Feet stand 0.55 to 0.77 leg lengths apart in all of them.
 
 Take care:
+- **Use E3_CrossLeft, mirrored, for the cross.** In E4_CrossRight the back heel lifts only 1 cm and the foot does not turn, so it reads as flat-footed.
 - G14_RoundhouseBodyLeft starts almost at once: blend into it. G9_RoundhouseRight, the first take, has no settled guard: use T2.
-- The figures come from a script. All 22 moves in the table were then looked at as stick figures, from the side and from the front, and each one reads clearly.
+- The figures come from a script. All 23 were then looked at as stick figures, from the side and from the front, and each one reads clearly.
 
 ## From the CMU set (120 frames a second, no fingers)
 

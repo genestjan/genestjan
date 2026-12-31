@@ -21,7 +21,7 @@
 | Drawing lessons | fists, hands, punch, kick, dodge and hit drawings from three teaching sites | wrapped hands, blade hand |
 | Real martial arts | reference pages, stance and technique photos | live footage |
 
-YouTube shows this machine a robot check, so no video tutorial could be watched. It was not worked around.
+YouTube asks this machine to sign in to prove it is not a robot, so no video could be watched. It was not worked around. On 31 December the owner sent four links: Virtua Fighter episodes 1 to 12, Goku vs Jiren, Yusuke vs Toguro, and a Hunter x Hunter fight compilation. Their pages opened, the videos did not play. **These four are the first thing to study if a copy reaches this machine.**
 
 ## What each one gave us
 
@@ -43,7 +43,7 @@ YouTube shows this machine a robot check, so no video tutorial could be watched.
 - The reviewer calls the choreography good and the animation uneven, with still pictures sliding over speed stripes.
 - On a strong move the picture freezes, the move's name appears and a commentator explains it. That is a teaching idea worth having: see the skill.
 - Its fighters use real styles: Bajiquan, Mizongyi, Jeet Kune Do, savate, drunken boxing, praying mantis, pankration, wrestling. The arts are free for anyone to use. The names, characters and move names are not.
-- Our list of solo moves comes from pages about the real arts, not from the anime.
+- Our list of solo moves comes from pages about the real arts, not from the anime. See `references/martial-arts.md` in the skill.
 
 **How anime is made** (animetudes, sakugabooru blog, wavemotioncannon, Clip Studio, Anime Art Academy, AnimeOutline)
 - Timing and spacing are two separate controls. Evenly spaced drawings look lifeless even at full rate.

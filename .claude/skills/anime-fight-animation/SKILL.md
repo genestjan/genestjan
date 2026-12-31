@@ -38,8 +38,9 @@ People will copy the wrist with real punches. It is never bent at contact in eit
 2. Take **hips, spine, shoulders, elbows, knees and feet** from the recording. Set **forearm roll, wrist and fingers** from [references/hands.md](references/hands.md): the recordings have no fingers, and their forearm roll is unreliable.
 3. Choose the key frames **by hand**: guard, load, launch, contact, recovery. At 30 frames a second a jab goes from launch to contact in 5 frames, so even sampling can miss the contact.
 4. Set the timing with the table below.
-5. For the one who is hit use [references/hits.md](references/hits.md).
-6. Run the gate. Stills go to the owner before any video.
+5. For other styles, stances and what each Keeper could fight like use [references/martial-arts.md](references/martial-arts.md).
+6. For the one who is hit use [references/hits.md](references/hits.md).
+7. Run the gate. Stills go to the owner before any video.
 
 Do guard, jab, cross and one kick through the whole gate before converting any other move.
 
@@ -47,7 +48,7 @@ Do guard, jab, cross and one kick through the whole gate before converting any o
 
 1. A blow starts at the floor: foot, knee, hip, chest, shoulder, elbow, fist. Hips turn first, the fist arrives last. READ, MEASURED
 2. The fist lands as the front foot lands, not before and not after. READ
-3. On a cross and a rear hook the back heel comes up and turns out. MEASURED
+3. On rear-hand punches the back foot turns 20 to 40 degrees toward the target, its heel lifts 4 to 7 cm, and the back knee opens from about 145 to about 160 degrees. MEASURED. FIGHT may lift the heel further
 4. The back stays straight in a punch. From the back heel to the shoulder it is one line. A rounded back looks weak. SEEN
 5. The other hand has a job. For jab, cross, hook, uppercut and kicks one fist stays at the cheek or jaw with that elbow on the ribs. It goes to the hip only for the finishing blow's wind-up and for punches from horse stance. SEEN
 6. Arms are never mirror images. Differ in height, bend and depth. SEEN
