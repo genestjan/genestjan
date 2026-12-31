@@ -10,12 +10,13 @@ const next = (page: Page) => page.getByRole('region', { name: 'Next workout' })
 /** Does the running workout as a person would: finish each set, wait out each clock. */
 async function train(page: Page) {
   const done = page.getByRole('heading', { name: 'Workout done' })
+  let missed = 0
   for (let i = 0; i < 400; i++) {
     await page.clock.runFor(450)
     if (await done.isVisible()) return
     const set = button(page, /^(Complete set|Done)$/), clock = page.getByRole('timer')
     // one look that never waits: a hold can end between two looks, and on the last step the button never comes back
-    if (await set.and(page.locator(':enabled')).isVisible() && !(await clock.isVisible() && await button(page, 'Complete set').isVisible())) await set.click({ timeout: 2000 }).catch(() => {})
+    if (await set.and(page.locator(':enabled')).isVisible() && !(await clock.isVisible() && await button(page, 'Complete set').isVisible())) await set.click({ timeout: 2000 }).catch(() => { if (++missed > 3) throw new Error('Complete set cannot be pressed') })
     else await page.clock.fastForward(5000)
   }
   throw new Error('The workout never ended')
