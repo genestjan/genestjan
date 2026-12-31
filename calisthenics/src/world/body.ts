@@ -9,10 +9,12 @@ export interface Look {
   /** -1 to 1 */ muscle: number; weight: number; height: number
   /** how much of three face types, any amounts */ face: [number, number, number]
   /** -1 to 1 each, by the name of a shape pair in the pack */ sliders: Record<string, number>
-  skin: string; hair: string; hairColour: string; eyes: string; brows: string; top: string; trousers: string; trim: string
+  skin: string; hair: string; hairColour: string; eyes: string; top: string; trousers: string; trim: string
+  /** the drawn face, 1 is normal: eye size, how sharp the eyes are, brow weight */ drawn: { size: number; sharp: number; brow: number }
 }
-export const LOOK: Look = { frame: 1, muscle: 0, weight: 0, height: 0, face: [1, 1, 1], sliders: { 'eyes-size': .9, 'eyes-open': .5, 'nose-wide': -.7, 'nose-long': -.3, 'jaw-wide': -.5, 'mouth-wide': -.4, 'face-full': -.2 }, skin: '#c98f68', hair: 'fringe', hairColour: '#17131a', eyes: '#c9d3ff', brows: 'eyebrow001', top: '#15161c', trousers: '#20222c', trim: '#ff3a2a' }
+export const LOOK: Look = { frame: 1, muscle: .15, weight: -.45, height: .35, face: [1, .6, 1], sliders: { 'nose-wide': -.8, 'nose-long': -.4, 'jaw-wide': -.7, 'mouth-wide': -.4, 'face-full': -.35, neck: -.55, shoulders: -.6, 'head-invertedtriangular': .35 }, skin: '#e2b08c', hair: 'tousled', hairColour: '#1b1a2e', eyes: '#58d8ff', top: '#1a1c2b', trousers: '#23263a', trim: '#46d7ff', drawn: { size: 1.42, sharp: 1, brow: 1 } }
 
+const ease = (t: number) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x) }
 type Kind = 'uint8' | 'uint16' | 'int8' | 'int16' | 'float32'
 const ARRAYS = { uint8: Uint8Array, uint16: Uint16Array, int8: Int8Array, int16: Int16Array, float32: Float32Array }
 export interface Pack { head: any; get(name: string): Uint8Array | Uint16Array | Int8Array | Int16Array | Float32Array; has(name: string): boolean; extra(name: string): any }
@@ -29,28 +31,27 @@ const LOOSE: Record<string, (t: number) => number> = {
 }
 
 export class Body {
-  pack: Pack; src: Float32Array; pts: Float32Array; nrm: Float32Array
+  pack: Pack; src: Float32Array; pts: Float32Array; nrm: Float32Array; soft: Float32Array
   /** rest position of every bone, then of the tips */ joints: Vector3[] = []
   names: string[]; parent: number[]; id: Record<string, number> = {}; tip: Record<string, Vector3> = {}
   parts: Record<string, BufferGeometry> = {}
   constructor(pack: Pack) {
-    this.pack = pack; this.src = pack.get('base') as Float32Array; this.pts = new Float32Array(this.src.length); this.nrm = new Float32Array(this.src.length)
+    this.pack = pack; this.src = pack.get('base') as Float32Array; const all = this.src.length + pack.get('extra.n').length * 3; this.pts = new Float32Array(all); this.nrm = new Float32Array(all); this.soft = new Float32Array(all)
     this.names = pack.head.bones.map((b: [string, number]) => b[0]); this.parent = pack.head.bones.map((b: [string, number]) => b[1]); this.names.forEach((n, i) => { this.id[n] = i })
     for (const p of ['body', 'pants', 'top']) this.parts[p] = this.skinned(p)
-    for (const p of ['eyes', 'lashes', 'brows/eyebrow001', 'brows/eyebrow010']) this.parts[p] = this.fitted(pack, p)
   }
   private skinned(name: string) {
     const g = new BufferGeometry(), k = this.pack, n = k.get(`${name}.src`).length
     g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(n * 3), 3))
     g.setAttribute('uv', new BufferAttribute(k.get(`${name}.uv`), 2, true)); g.setAttribute('skinIndex', new BufferAttribute(k.get(`${name}.bone`), 4)); g.setAttribute('skinWeight', new BufferAttribute(k.get(`${name}.weight`), 4, true))
-    g.setAttribute('zone', new BufferAttribute(k.get(`${name}.zone`), 1)); g.setAttribute('zk', new BufferAttribute(k.get(`${name}.zk`), 1, true)); g.setAttribute('edge', new BufferAttribute(k.get(`${name}.edge`), 1, true)); g.setAttribute('mark', new BufferAttribute(k.get(`${name}.mark`), 1, true)); g.setIndex(new BufferAttribute(k.get(`${name}.tri`), 1)); return g
+    g.setAttribute('zone', new BufferAttribute(k.get(`${name}.zone`), 1)); g.setAttribute('zk', new BufferAttribute(k.get(`${name}.zk`), 1, true)); g.setAttribute('edge', new BufferAttribute(k.get(`${name}.edge`), 1, true)); g.setAttribute('mark', new BufferAttribute(k.get(`${name}.mark`), 1, true)); g.setAttribute('draw', new BufferAttribute(new Float32Array(n * 3), 3)); g.setIndex(new BufferAttribute(k.get(`${name}.tri`), 1)); return g
   }
-  /** Hair, brows, lashes and eyes ride on the head. */
+  /** Hair rides on the head. */
   fitted(k: Pack, name: string) {
     const g = new BufferGeometry(), n = k.get(`${name}.ref`).length / 3, head = this.id['head']!, si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4)
     for (let i = 0; i < n; i++) { si[i * 4] = head; sw[i * 4] = 255 }
     g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('uv', new BufferAttribute(k.get(`${name}.uv`), 2, true))
-    g.setAttribute('skinIndex', new BufferAttribute(si, 4)); g.setAttribute('skinWeight', new BufferAttribute(sw, 4, true)); g.setAttribute('zone', new BufferAttribute(new Uint8Array(n), 1)); g.setAttribute('zk', new BufferAttribute(new Uint8Array(n), 1, true)); g.setAttribute('edge', new BufferAttribute(new Int8Array(n).fill(127), 1, true)); g.setAttribute('mark', new BufferAttribute(new Uint8Array(n), 1, true)); g.setIndex(new BufferAttribute(k.get(`${name}.tri`), 1))
+    g.setAttribute('skinIndex', new BufferAttribute(si, 4)); g.setAttribute('skinWeight', new BufferAttribute(sw, 4, true)); g.setAttribute('zone', new BufferAttribute(new Uint8Array(n), 1)); g.setAttribute('zk', new BufferAttribute(new Uint8Array(n), 1, true)); g.setAttribute('edge', new BufferAttribute(new Int8Array(n).fill(127), 1, true)); g.setAttribute('mark', new BufferAttribute(new Uint8Array(n), 1, true)); g.setAttribute('draw', new BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('solid', new BufferAttribute(new Float32Array(n * 3), 3)); g.setIndex(new BufferAttribute(k.get(`${name}.tri`), 1))
     g.userData = { pack: k, name }; return g
   }
   /** Adds one shape to the points. */
@@ -69,7 +70,25 @@ export class Body {
       this.add(`${g}-${look.height > 0 ? 'tall' : 'short'}`, k * Math.abs(look.height)); this.add(`${g}-ideal`, k * .6)
     }
     for (const [n, v] of Object.entries(look.sliders)) if (n.startsWith('head-')) this.add(n, Math.max(0, v)); else this.add(`${n}${v < 0 ? '-' : '+'}`, Math.abs(v))
-    this.joint(); this.smooth(); for (const p of ['body', 'pants', 'top']) this.fill(p); for (const p in this.parts) if (this.parts[p]!.userData['pack']) this.fit(this.parts[p]!)
+    this.bigHead(1.09); this.joint(); this.patch(); this.smooth(); for (const p of ['body', 'pants', 'top']) this.fill(p); for (const p in this.parts) if (this.parts[p]!.userData['pack']) this.fit(this.parts[p]!)
+  }
+  /** Drawings have larger heads than people. Grows everything above the neck about the top of the spine. */
+  private bigHead(k: number) {
+    const ids = this.pack.get('joints'), n = this.pack.get('jointn'), h = this.id['head']!, c = new Vector3(); let at = 0
+    for (let i = 0; i < h; i++) at += n[i]!
+    for (let i = 0; i < n[h]!; i++) { const s = ids[at + i]! * 3; c.x += this.pts[s]!; c.y += this.pts[s + 1]!; c.z += this.pts[s + 2]! } c.multiplyScalar(1 / n[h]!)
+    for (let i = 0; i < this.src.length; i += 3) { const y = this.pts[i + 1]! - c.y, x = this.pts[i]!, z = this.pts[i + 2]! - c.z, t = ease((y + z * .8 + .035) / .06) * (Math.abs(x) < .14 ? 1 : 0); if (t > 0) { const f = 1 + (k - 1) * t; this.pts[i] = x * f; this.pts[i + 1] = c.y + y * f; this.pts[i + 2] = c.z + z * f } }
+    let ey = 0; const tips = this.pack.head.tips as string[], j = this.names.length + tips.indexOf('eye'); at = 0; for (let i = 0; i < j; i++) at += n[i]!
+    for (let i = 0; i < n[j]!; i++) ey += this.pts[ids[at + i]! * 3 + 1]! / n[j]!
+    for (let i = 0; i < this.src.length; i += 3) {
+      const x = this.pts[i]!, d = ey - this.pts[i + 1]!, z = this.pts[i + 2]!; if (d < 0 || d > .2 || z < -.02 || Math.abs(x) > .12) continue
+      const front = ease((z + .02) / .09), hold = d < .13 ? 1 : 1 - ease((d - .13) / .07); this.pts[i] = x * (1 - .24 * ease(d / .125) * front * hold); this.pts[i + 1] = ey - d * (1 - .13 * front * hold)
+    }
+  }
+  /** The smooth patches over the eye sockets hang from the rim round them. */
+  private patch() {
+    const n = this.pack.get('extra.n'), ids = this.pack.get('extra.i'), w = this.pack.get('extra.w'), p = this.pts; let at = 0, out = this.src.length
+    for (const c of n) { let x = 0, y = 0, z = 0; for (let i = 0; i < c; i++, at++) { const k = ids[at]! * 3, f = w[at]!; x += p[k]! * f; y += p[k + 1]! * f; z += p[k + 2]! * f } p[out++] = x; p[out++] = y; p[out++] = z }
   }
   private joint() {
     const ids = this.pack.get('joints'), n = this.pack.get('jointn'), all: Vector3[] = []; let at = 0
@@ -91,9 +110,16 @@ export class Body {
       }
     }
     for (let i = 0; i < n.length; i += 3) { const l = Math.hypot(n[i]!, n[i + 1]!, n[i + 2]!) || 1; n[i]! /= l; n[i + 1]! /= l; n[i + 2]! /= l }
+    // Light falls on a simpler shape than the real one, so shadows come out in a few big, clean pieces.
+    let a = n.slice(), b = new Float32Array(n.length)
+    for (let turn = 0; turn < 5; turn++) {
+      b.set(a); for (const part of ['body', 'pants', 'top']) { const s = this.pack.get(`${part}.src`), t = this.pack.get(`${part}.tri`); for (let i = 0; i < t.length; i += 3) { const q = [s[t[i]!]! * 3, s[t[i + 1]!]! * 3, s[t[i + 2]!]! * 3] as const; for (let j = 0; j < 3; j++) { const sum = a[q[0] + j]! + a[q[1] + j]! + a[q[2] + j]!; for (const k of q) b[k + j]! += sum } } }
+      for (let i = 0; i < b.length; i += 3) { const l = Math.hypot(b[i]!, b[i + 1]!, b[i + 2]!) || 1; b[i]! /= l; b[i + 1]! /= l; b[i + 2]! /= l } ;[a, b] = [b, a]
+    }
+    this.soft.set(a)
   }
   private fill(name: string) {
-    const g = this.parts[name]!, s = this.pack.get(`${name}.src`), pos = g.getAttribute('position'), nor = g.getAttribute('normal'), P = pos.array as Float32Array, N = nor.array as Float32Array, si = g.getAttribute('skinIndex').array, cloth = name !== 'body'
+    const g = this.parts[name]!, s = this.pack.get(`${name}.src`), pos = g.getAttribute('position'), nor = g.getAttribute('normal'), P = pos.array as Float32Array, N = nor.array as Float32Array, si = g.getAttribute('skinIndex').array, cloth = name !== 'body', D = g.getAttribute('draw').array as Float32Array, ey = this.tip['eye']!.y, neck = this.joints[this.id['neck']!]!, chin = this.tip['chin']!.y - ey, low = this.joints[this.id['armL']!]!.y * .8 + neck.y * .2 - ey, head = this.id['head']!
     for (let i = 0; i < s.length; i++) {
       const k = s[i]! * 3; let off = 0
       if (cloth) {
@@ -101,9 +127,13 @@ export class Body {
         if (limb === 'thigh' || limb === 'shin') { const a = this.joints[this.id[b]!]!, z = this.joints[this.id[`${limb === 'thigh' ? 'shin' : 'foot'}${b.slice(-1)}`]!]!; t = Math.max(0, Math.min(1, (a.y - this.pts[k + 1]!) / (a.y - z.y))) }
         off = f(t)
       }
-      for (let j = 0; j < 3; j++) { P[i * 3 + j] = this.pts[k + j]! + this.nrm[k + j]! * off; N[i * 3 + j] = this.nrm[k + j]! }
+      D[i * 3] = this.pts[k]!; D[i * 3 + 1] = this.pts[k + 1]! - ey; D[i * 3 + 2] = this.pts[k + 2]!
+      for (let j = 0; j < 3; j++) { P[i * 3 + j] = this.pts[k + j]! + this.nrm[k + j]! * off; N[i * 3 + j] = this.soft[k + j]! }
+      // The face is lit like a drawing: one smooth egg, so nose and cheeks throw no stray shadows.
+      if (!cloth && si[i * 4] === head) { const x = D[i * 3]!, y = D[i * 3 + 1]!, z = D[i * 3 + 2]!, k = ease((z - .035) / .035) * ease((y - chin + .004) / .02), l = Math.hypot(x * 1.15, y * .25, z + .02) || 1; for (const [j, e] of [[0, x * 1.15 / l], [1, y * .25 / l], [2, (z + .02) / l]] as const) N[i * 3 + j] = N[i * 3 + j]! * (1 - k) + e * k }
+      if (!cloth) { const x = D[i * 3]!, y = D[i * 3 + 1]!, z = D[i * 3 + 2]! - neck.z + .02, k = ease((y - low + .01) / .03) * ease((chin + .012 - y) / .02) * (Math.abs(x) < .1 ? 1 : 0), l = Math.hypot(x, z) || 1; if (k > 0) { N[i * 3] = N[i * 3]! * (1 - k) + x / l * k; N[i * 3 + 1] = N[i * 3 + 1]! * (1 - k); N[i * 3 + 2] = N[i * 3 + 2]! * (1 - k) + z / l * k } }
     }
-    pos.needsUpdate = nor.needsUpdate = true; g.computeBoundingSphere()
+    pos.needsUpdate = nor.needsUpdate = g.getAttribute('draw').needsUpdate = true; g.computeBoundingSphere()
   }
   /** Puts a fitted part back on the head it now has. */
   fit(g: BufferGeometry) {
@@ -114,7 +144,9 @@ export class Body {
       for (let j = 0; j < 3; j++) P[i + j] = p[ref[i]! * 3 + j]! * bary[i]! + p[ref[i + 1]! * 3 + j]! * bary[i + 1]! + p[ref[i + 2]! * 3 + j]! * bary[i + 2]! + off[i + j]! * size[j]!
       const x = P[i]! - c.x, y = P[i + 1]! - c.y, z = P[i + 2]! - c.z, l = Math.hypot(x, y, z) || 1; N[i] = x / l; N[i + 1] = y / l; N[i + 2] = z / l
     }
-    pos.needsUpdate = g.getAttribute('normal').needsUpdate = true; g.computeBoundingSphere()
+    // Ink follows the real shape of a lock; light treats the whole head of hair as one ball.
+    const ball = N.slice(); g.computeVertexNormals(); (g.getAttribute('solid').array as Float32Array).set(g.getAttribute('normal').array); (g.getAttribute('normal').array as Float32Array).set(ball)
+    pos.needsUpdate = g.getAttribute('normal').needsUpdate = g.getAttribute('solid').needsUpdate = true; g.computeBoundingSphere()
   }
   /** Lengths the poses are written in, so one pose fits every body. */
   get size() {

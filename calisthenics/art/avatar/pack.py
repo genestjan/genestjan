@@ -1,15 +1,14 @@
-"""Packs MakeHuman's CC0 body, shapes, skeleton, hair, brows, lashes, eyes and skins for the app.
+"""Packs MakeHuman's CC0 body, shapes and skeleton for the app, with our own drawn hair.
 
-    python pack.py <makehuman data folder> <looks folder> <out folder>
+    python pack.py <makehuman data folder> <out folder>
 
 Everything read here is CC0 (MakeHuman community assets). Lengths become metres, Y up, facing +Z.
 The body under the clothes is left out: the app never shows an undressed body, so those faces are not shipped.
 """
 import json, os, sys
 import numpy as np
-from PIL import Image
 
-MH, LOOKS, OUT = sys.argv[1:4]
+MH, OUT = sys.argv[1:3]
 os.makedirs(OUT, exist_ok=True)
 S = .1
 
@@ -82,7 +81,7 @@ tights = groups['helper-tights']
 mid = lambda f: np.mean([ref[p[0]] for p in f], 0)
 leg = lambda f: any(bone[p[0]] in ('thighL', 'thighR', 'shinL', 'shinR', 'hips', 'spine1') for p in f)
 pants = [f for f in tights if leg(f) and ankle - .005 < mid(f)[1] < waist + .02]
-top = [f for f in tights if waist - .075 < mid(f)[1] and max(edge[p[0]] for p in f) > -.004 and not any(bone[p[0]][:4] in ('fore', 'twis', 'hand', 'head') for p in f)]
+top = [f for f in tights if waist - .075 < mid(f)[1] and max(edge[p[0]] for p in f) > -.02 and not any(bone[p[0]][:4] in ('fore', 'twis', 'hand', 'head') for p in f)]
 # Marks for colour: the side stripe of the trousers, and the wraps on hands and ankles.
 mark = np.zeros(N)
 for i in range(N):
@@ -125,83 +124,103 @@ for i in range(N):
     if b.startswith('shin') and n[2] < .25: z, k = 'Calves', bump(along(i, f'shin{s}', f'foot{s}'), .02, .72)
     zone[i], zk[i] = MUSCLES.index(z), k
 
-# ---------- hair, brows, lashes, eyes: fitted to the mesh, so they follow any face ----------
-def proxy(folder, bone_name='head'):
-    P, T, F = [], [], []
-    for l in open(f'{folder}/mesh.obj'):
-        p = l.split()
-        if l.startswith('v '): P.append([float(x) for x in p[1:4]])
-        elif l.startswith('vt '): T.append([float(x) for x in p[1:3]])
-        elif l.startswith('f '): F.append([tuple(int(x) - 1 for x in q.split('/')[:2]) for q in p[1:]])
-    scale, rows, on = [None] * 3, [], False
-    for l in open(f'{folder}/fit.mhclo'):
-        p = l.split()
-        if not p or p[0][0] == '#': continue
-        for k, a in enumerate('xyz'):
-            if p[0] == f'{a}_scale': scale[k] = (int(p[1]), int(p[2]), float(p[3]))
-        if p[0] in ('verts',): on = True; continue
-        if on:
-            if len(p) == 9: rows.append(([int(x) for x in p[:3]], [float(x) for x in p[3:6]], [float(x) for x in p[6:9]]))
-            elif len(p) == 1 and p[0].isdigit(): rows.append(([int(p[0])] * 3, [1, 0, 0], [0, 0, 0]))
-            elif p[0] in ('weights', 'delete_verts'): on = False
-    assert len(rows) == len(P), (folder, len(rows), len(P))
-    return dict(T=np.array(T), F=F, scale=scale, rows=rows)
+# ---------- the eyes are drawn, so the sockets are closed with a smooth patch ----------
+EYE = ref[sorted({v for f in groups['joint-l-eye'] for v, _ in f})].mean(0); EY = EYE[1]
+socket = lambda i, s: ((s * ref[i][0] - EYE[0]) / .0235) ** 2 + ((ref[i][1] - EY) / .0185) ** 2 < 1 and ref[i][2] > .06
+extra, extra_face, extra_ref = [], [], []
+for s in (1, -1):
+    gone = [f for f in body if all(socket(p[0], s) for p in f)]; gid = {id(f) for f in gone}
+    e1 = {(f[k][0], f[(k + 1) % len(f)][0]) for f in gone for k in range(len(f))}; kept = {(f[k][0], f[(k + 1) % len(f)][0]) for f in body if id(f) not in gid for k in range(len(f))}
+    rim = {a: b for a, b in e1 if (b, a) in kept}
+    loops = []
+    while rim:
+        a = next(iter(rim)); loop = [a]; b = rim.pop(a)
+        while b != a: loop.append(b); b = rim.pop(b)
+        loops.append(loop)
+    loop = max(loops, key=len); print('eye rim', [len(l) for l in loops]); body = [f for f in body if id(f) not in gid]
+    B = ref[loop][:, :2]; c = B.mean(0); R = len(loop); first = N + len(extra); K = 5
+    def mean_value(q):
+        d = B - q; r = np.linalg.norm(d, axis=1); a = np.array([np.arctan2(d[k][0] * d[(k + 1) % R][1] - d[k][1] * d[(k + 1) % R][0], d[k] @ d[(k + 1) % R]) for k in range(R)]); w = np.array([(np.tan(a[k - 1] / 2) + np.tan(a[k] / 2)) / r[k] for k in range(R)]); return w / w.sum()
+    for k in range(1, K + 1):
+        for m in range(R if k < K else 1): extra.append((loop, mean_value(c + (B[m] - c) * (1 - k / K))))
+    ring = lambda k, m: loop[m % R] if k == 0 else first + (k - 1) * R + m % R if k < K else first + (K - 1) * R
+    for k in range(K):
+        for m in range(R): extra_face.append([(ring(k, m), 0), (ring(k, m + 1), 0), (ring(k + 1, m + 1), 0)] + ([(ring(k + 1, m), 0)] if k < K - 1 else []))
+body += extra_face
+grow = lambda a: np.concatenate([a, np.array([w @ a[l] for l, w in extra])])
+ref_all, wt_all = grow(ref), grow(wt); zone_all, zk_all, mark_all, edge_all = (np.concatenate([a, np.full(len(extra), v)]) for a, v in ((zone, 0), (zk, 0), (mark, 0), (edge, -.04)))
+mid_line = [i for i in range(13380) if abs(ref[i][0]) < .0016 and ref[i][2] > .1 and bone[i] == 'head']; nose = max(mid_line, key=lambda i: ref[i][2])
+lip = ref[sorted({v for f in groups['joint-mouth'] for v, _ in f})].mean(0)[1]; under = [i for i in mid_line if ref[i][1] < lip - .02]; chin = min(under, key=lambda i: ref[i][1] - ref[i][2] * .6)
 
 # ---------- one list of source points: everything the app has to move when a shape changes ----------
 parts = {'body': body, 'pants': pants, 'top': top}
-prox = {f'hair/{h}': proxy(f'{LOOKS}/hair/{h}') for h in ('short02', 'short04', 'ponytail01', 'bob01', 'bob02', 'long01', 'braid01', 'afro01')}
+prox = {}
 
 # ---------- drawn hair: tapered locks grown from the scalp ----------
-rng = np.random.default_rng(7); crown = jr[names.index('head')] * .52 + jr[len(names)] * .48; top_y = jr[len(names)][1]
+top_y = jr[len(names)][1]; hj = jr[names.index('head')]; crown = hj * .5 + jr[len(names)] * .5; crown[0] = 0
+heads = [i for i in range(13380) if bone[i] == 'head' and nr[i] @ (ref[i] - crown) > 0]
 def scalp(p):
     d = p - crown; az = np.degrees(np.arctan2(abs(d[0]), d[2]))  # 0 is the face, 180 the back
-    return p[1] > np.interp(az, [0, 28, 48, 62, 78, 100, 130, 180], [top_y - .055, top_y - .058, top_y - .075, top_y - .105, top_y - .128, top_y - .118, top_y - .165, top_y - .185])
-heads = [i for i in range(13380) if bone[i] == 'head' and scalp(ref[i])]
-hf = [f for f in groups['body'] if all(p[0] in set(heads) for p in f)] if False else None
-hs = set(heads); cap = [f for f in groups['body'] if all(p[0] in hs for p in f)]
-def locks(count, flow, length, width, bend, seed=7, sides=3, seg=6, spread=.35):
-    """flow(p, n) gives the way a lock starts; bend pulls it over its length."""
-    rng = np.random.default_rng(seed); pool = np.array(heads); picks = []
-    order = rng.permutation(len(pool)); gap = np.sqrt(.052 / count)
-    for i in pool[order]:
-        if all(np.linalg.norm(ref[i] - ref[j]) > gap for j in picks): picks.append(i)
-        if len(picks) >= count: break
-    P, T, F, rows = [], [], [], []
-    for i in picks:
-        p, n = ref[i], nr[i]; d = flow(p, n) + rng.normal(0, spread * .25, 3); d /= np.linalg.norm(d); L = length(p) * rng.uniform(.8, 1.2); w = width * rng.uniform(.75, 1.25); at0 = p - n * .006; side = np.cross(d, n); side /= np.linalg.norm(side) + 1e-9; base_i = len(P); q = at0.copy()
+    return p[1] > np.interp(az, [0, 28, 48, 62, 78, 100, 130, 180], [top_y - .05, top_y - .052, top_y - .07, top_y - .10, top_y - .125, top_y - .118, top_y - .165, top_y - .185])
+hs = {i for i in heads if scalp(ref[i])}; cap = [f for f in groups['body'] if all(p[0] in hs for p in f)]
+H = np.array([ref[i] for i in heads]); SKULL = np.array([np.abs(H[:, 0][(H[:, 1] > EY + .02)]).max(), top_y - crown[1], .5 * (H[:, 2].max() - H[:, 2].min())]) * 1.02; print('skull', SKULL, crown, 'eye', EYE, 'chin', ref[chin], 'nose', ref[nose], 'lip', lip)
+TILT = np.radians(22); AX = np.array([0, np.cos(TILT), -np.sin(TILT)]); FW = np.array([0, np.sin(TILT), np.cos(TILT)]); SD = np.array([1., 0, 0])
+crown[2] = .5 * (H[:, 2].max() + H[:, 2].min()) - .004
+def on(lat, az, h):
+    """A point over the skull. lat 0 is the whorl at the back of the crown, az 0 the face, 90 the left ear."""
+    a, b = np.radians(lat), np.radians(az); d = AX * np.cos(a) + (FW * np.cos(b) + SD * np.sin(b)) * np.sin(a); return crown + d * SKULL * (1 + h)
+tree_ids = np.array(heads)
+def clumps(rows, seg=10, across=4):
+    """Each row is one big lock of a drawing: az0, az1, lat0, lat1, width, h0, h1, thickness. Wide in the middle, a point at the end."""
+    P, T, F, out = [], [], [], []
+    for az0, az1, l0, l1, w, h0, h1, th, drop in rows:
+        path = []
         for k in range(seg + 1):
-            t = k / seg; r = w * (1 - t) ** .75 * (.7 + .6 * np.sin(min(1, t * 2.2 + .25) * np.pi * .5)) * .5; up = np.cross(side, d); up /= np.linalg.norm(up)
-            for m in range(sides): a = 2 * np.pi * m / sides + np.pi / 2; P.append(q + side * np.cos(a) * r + up * np.sin(a) * r * .45); T.append([m / sides, 1 - t]); rows.append(([i] * 3, [1, 0, 0], list((P[-1] - p) / S)))
-            d = d + bend(p, t) / seg; d /= np.linalg.norm(d); side -= d * (side @ d); side /= np.linalg.norm(side); q = q + d * L / seg
-            # stay outside the skull
-            c = q - crown; r0 = np.linalg.norm(c / np.array([.078, .112, .098]))
-            if r0 < 1.04: q = crown + c * 1.04 / r0
+            t = k / seg; lat = l0 + (l1 - l0) * t; az = az0 + (az1 - az0) * t ** 1.5; q = on(min(lat, 128), az, h0 + (h1 - h0) * t ** 2 + .05 * np.sin(np.pi * t)); q = q + np.array([0, -1, 0]) * max(0, lat - 128) * .0021 + np.array([0, -drop, 0]) * t ** 3; path.append(q)
+        path = np.array(path); tang = np.gradient(path, axis=0); tang /= np.linalg.norm(tang, axis=1, keepdims=True); b = len(P)
+        for k in range(seg + 1):
+            t = k / seg; prof = (.55 + .45 * np.sin(min(1, t / .4) * np.pi / 2)) if t < .4 else max(0, 1 - ((t - .4) / .6) ** 1.7) ** .85
+            n = (path[k] - crown) / SKULL; n /= np.linalg.norm(n); n -= tang[k] * (n @ tang[k]); n /= np.linalg.norm(n); side = np.cross(tang[k], n); hw = w * .5 * max(prof, .015)
+            for m in range(across + 1):
+                x = 2 * m / across - 1; P.append(path[k] + side * x * hw + n * (th * prof * (1 - x * x) - (x * hw) ** 2 / .17)); T.append([m / across, 1 - t])
         for k in range(seg):
-            for m in range(sides): a, b = base_i + k * sides + m, base_i + k * sides + (m + 1) % sides; F.append([(a, a), (b, b), (b + sides, b + sides), (a + sides, a + sides)])
-    off = len(P); seen = {}
+            for m in range(across): a = b + k * (across + 1) + m; F.append([(a + z,) * 2 for z in (0, 1, across + 2, across + 1)])
+    for q in P: i = tree_ids[np.argmin(((ref[tree_ids] - q) ** 2).sum(1))]; out.append(([i] * 3, [1, 0, 0], list((q - ref[i]) / S)))
+    seen, off = {}, len(P)
     for f in cap:
         ids = []
         for v, _ in f:
-            if v not in seen: seen[v] = off + len(seen); rows.append(([v] * 3, [1, 0, 0], list(nr[v] * .004 / S))); T.append([.5, .5])
-            ids.append((seen[v], seen[v]))
+            if v not in seen: seen[v] = off + len(seen); out.append(([v] * 3, [1, 0, 0], list(nr[v] * .005 / S))); T.append([.5, .75])
+            ids.append((seen[v],) * 2)
         F.append(ids)
-    return dict(T=np.array(T), F=F, scale=[None] * 3, rows=rows)
-A = lambda *a: np.array(a, float)
-front = lambda p: np.clip((p[2] - crown[2]) / .09, -1, 1)
-sx = lambda p: np.sign(p[0] - .012)
-low = lambda p: np.clip((top_y - p[1]) / .14, 0, 1)
-prox |= {
-    'hair/spike': locks(125, lambda p, n: n * 1.0 + A(0, .75, -.35), lambda p: .085 + .03 * (1 - low(p)), .034, lambda p, t: A(0, .1, -.9), seed=3),
-    'hair/fringe': locks(105, lambda p, n: n * .42 + A(sx(p) * .55, .12 - .3 * low(p), .55 * front(p)), lambda p: .085 + .035 * max(0, front(p)), .046, lambda p, t: A(sx(p) * .15, -1.5, .1 * front(p)), seed=5),
-    'hair/swept': locks(130, lambda p, n: n * .7 + A(.9, .55, -.1), lambda p: .1, .034, lambda p, t: A(.5, -1.1, -.7), seed=11),
-    'hair/wild': locks(140, lambda p, n: n * 1.0 + A(0, .1, -.3), lambda p: .15 + .07 * low(p), .04, lambda p, t: A(0, -1.5, -.5), seed=9, seg=7),
-    'hair/flow': locks(115, lambda p, n: n * .35 + A(sx(p) * .5, .05 - .5 * low(p), .3 * front(p)), lambda p: .16 + .2 * (1 - max(0, front(p))), .05, lambda p, t: A(sx(p) * .05, -2.2, -.15), seed=13, seg=9),
-}
-prox |= {f'brows/{h}': proxy(f'{LOOKS}/eyebrows/{h}') for h in ('eyebrow001', 'eyebrow010')} | {'lashes': proxy(f'{LOOKS}/eyelashes/eyelashes02'), 'eyes': proxy(f'{LOOKS}/eyes/low-poly')}
-need = {p[0] for fs in parts.values() for f in fs for p in f} | {i for ids in joint_ids for i in ids} | set(ground)
+    return dict(T=np.array(T), F=F, scale=[None] * 3, rows=out)
+def layer(rng, n, az, l0, l1, w, h0, h1, th, sweep=0, jit=.12, drop=0.):
+    """A row of locks side by side. l1 and sweep may be functions of where the lock grows."""
+    v = lambda x, a: x(a) if callable(x) else x; rows = []
+    for k in range(n):
+        a = az[0] + (az[1] - az[0]) * (k + .5 + rng.uniform(-.3, .3)) / n; j = lambda: 1 + rng.uniform(-jit, jit)
+        rows.append((a, a + v(sweep, a) * j(), v(l0, a) * j(), v(l1, a) * j(), w * j(), h0, v(h1, a) * j(), th, v(drop, a) * j()))
+    return rows
+def style(name):
+    r = np.random.default_rng(4); L = lambda *a, **k: layer(r, *a, **k)
+    if name == 'tousled': return L(11, (100, 260), 50, lambda a: 150 - 12 * abs(np.sin(a * .11)), .036, .03, .13, .006) + L(3, (62, 100), 35, 122, .036, .05, .10, .006) + L(3, (-100, -62), 35, 122, .036, .05, .10, .006) + L(9, (75, 285), 12, 104, .05, .08, .2, .008, sweep=lambda a: 14) + L(7, (30, 330), 4, 70, .046, .12, .27, .008, sweep=22) + L(7, (-52, 56), 14, lambda a: 112 + 10 * abs(np.sin(a * .06)), .042, .10, .15, .007, sweep=lambda a: -16 if a > -14 else -5) + L(4, (-40, 50), 26, 121, .013, .15, .19, .004, sweep=-18) + L(4, (0, 360), 6, 58, .012, .16, .42, .003, sweep=30)
+    if name == 'spike': return L(9, (100, 260), 50, 138, .044, .03, .16, .006) + L(3, (60, 100), 35, 112, .034, .05, .14, .006) + L(3, (-100, -60), 35, 112, .034, .05, .14, .006) + L(10, (60, 300), 14, 92, .05, .08, .5, .01) + L(9, (0, 360), 4, 52, .046, .1, .62, .01) + L(9, (-66, 66), 92, 24, .040, .02, .5, .009, sweep=lambda a: a * .25) + L(7, (-50, 50), 62, 18, .042, .06, .62, .009) + L(4, (-40, 34), 74, 116, .02, .06, .12, .005, sweep=14)
+    if name == 'swept': return L(9, (100, 260), 50, 142, .046, .03, .09, .006) + L(3, (62, 100), 35, 118, .036, .05, .09, .006) + L(3, (-100, -62), 35, 112, .034, .05, .09, .006) + L(9, (80, 280), 12, 108, .05, .08, .18, .008) + L(10, (-62, 62), lambda a: 22 + max(0, 30 - a) * .2, lambda a: 98 + max(0, a) * .35, .05, .12, .24, .01, sweep=62) + L(4, (-30, 40), 30, 108, .013, .2, .3, .004, sweep=58)
+    if name == 'wild': return L(11, (75, 285), 50, 176, .05, .04, .22, .007) + L(4, (52, 105), 32, 158, .042, .06, .16, .007) + L(4, (-105, -52), 32, 158, .042, .06, .16, .007) + L(11, (60, 300), 10, 142, .052, .1, .42, .009, sweep=12) + L(9, (0, 360), 4, 84, .05, .14, .46, .01, sweep=20) + L(7, (-52, 54), 14, 122, .042, .11, .18, .007, sweep=-14) + L(5, (0, 360), 8, 100, .014, .2, .55, .004)
+    if name == 'long': return L(13, (72, 288), 40, 300, .06, .04, .05, .007) + L(3, (50, 78), 24, 268, .044, .06, .07, .007, sweep=8) + L(3, (-78, -50), 24, 268, .044, .06, .07, .007, sweep=-8) + L(12, (50, 310), 6, 280, .064, .09, .1, .009) + L(9, (-46, 50), 10, lambda a: 112 + abs(a) * .25, .036, .09, .13, .006, sweep=lambda a: np.sign(a + 8) * 8)
+    if name == 'bob': return L(13, (72, 288), 36, 168, .06, .05, .12, .008) + L(3, (50, 78), 22, 172, .046, .07, .1, .008, sweep=-6) + L(3, (-78, -50), 22, 172, .046, .07, .1, .008, sweep=6) + L(12, (50, 310), 6, 156, .064, .1, .16, .01) + L(9, (-46, 48), 8, 113, .036, .09, .12, .006, jit=.05)
+    if name == 'ponytail': return L(12, (58, 302), 118, 14, .054, .02, .1, .006) + L(5, (56, 104), 100, 12, .046, .03, .1, .006) + L(5, (-104, -56), 100, 12, .046, .03, .1, .006) + L(9, (140, 220), 6, 250, .05, .24, .42, .012, sweep=lambda a: (180 - a) * .5) + L(6, (-50, 50), 12, lambda a: 106 + abs(a) * .5, .038, .08, .13, .006, sweep=lambda a: np.sign(a + 14) * 16) + L(2, (58, 70), 40, 170, .018, .07, .1, .004) + L(2, (-70, -58), 40, 170, .018, .07, .1, .004)
+    if name == 'afro':
+        rows = []
+        for k in range(150): lat = np.degrees(np.arccos(1 - 1.55 * (k + .5) / 150)); az = k * 137.508; rows += [(az, az + 40, max(2, lat - 13), lat + 13, .05, .3, .3, .02, 0.)] if lat < 62 or abs((az + 180) % 360 - 180) > 62 else []
+        return rows
+    return []
+STYLES = ('tousled', 'spike', 'swept', 'wild', 'long', 'bob', 'ponytail', 'afro', 'buzz')
+prox |= {f'hair/{h}': clumps(style(h)) for h in STYLES}
+need = {p[0] for fs in parts.values() for f in fs for p in f if p[0] < N} | {i for l, _ in extra for i in l} | {i for ids in joint_ids for i in ids} | set(ground) | {v for g in ('joint-l-eye', 'joint-mouth') for f in groups[g] for v, _ in f} | {chin, nose}
 for p in prox.values():
     need |= {i for r in p['rows'] for i in r[0]} | {i for s in p['scale'] if s for i in s[:2]}
-src = np.array(sorted(need)); at = {v: i for i, v in enumerate(src)}
+src = np.array(sorted(need)); at = {v: i for i, v in enumerate(src)} | {N + k: len(need) + k for k in range(len(extra))}
 # Smooth normals need the neighbours, hidden or not: the app makes them from these faces alone, which is close enough at a hem.
 
 SHAPES = {}
@@ -228,7 +247,7 @@ for d in ('-', '+'):
 pair('eyes-fold+', 'eyes/l-eye-epicanthus-in', 'eyes/r-eye-epicanthus-in'); pair('lats+', 'torso/torso-muscle-dorsi-incr'); pair('chest+', 'torso/torso-muscle-pectoral-incr')
 
 # ---------- write ----------
-blob, head = bytearray(), {'bones': [[n, names.index(p) if p else -1] for n, _, p in KEEP], 'tips': ['headTop', 'toeTipL', 'toeTipR', 'fingerTipL', 'fingerTipR', 'ground'], 'muscles': MUSCLES, 'data': {}}
+blob, head = bytearray(), {'bones': [[n, names.index(p) if p else -1] for n, _, p in KEEP], 'tips': ['headTop', 'toeTipL', 'toeTipR', 'fingerTipL', 'fingerTipR', 'ground', 'eye', 'lip', 'chin', 'nose'], 'muscles': MUSCLES, 'data': {}}
 def put(name, a, **more):
     while len(blob) % 4: blob.append(0)
     head['data'][name] = [a.dtype.name, len(blob), int(a.size)] + ([more] if more else []); blob.extend(a.tobytes())
@@ -242,8 +261,10 @@ for k, d in SHAPES.items():
     # runs of neighbours: start, length
     r = np.split(hit, np.where(np.diff(hit) != 1)[0] + 1); put(f'r:{k}', np.array([[q[0], len(q)] for q in r], 'u2'))
 wj = [np.array([at[i] for i in ids], 'u2') for ids in joint_ids] + [np.array([at[i] for i in sorted(set(ground))], 'u2')]
+put('extra.n', np.array([len(l) for l, _ in extra], 'u1')); put('extra.i', np.array([at[i] for l, _ in extra for i in l], 'u2')); put('extra.w', np.concatenate([w for _, w in extra]).astype('f4'))
+wj += [np.array([at[i] for i in sorted({v for f in groups[g] for v, _ in f})], 'u2') for g in ('joint-l-eye', 'joint-mouth')] + [np.array([at[i]], 'u2') for i in (chin, nose)]
 put('joints', np.concatenate(wj)); put('jointn', np.array([len(w) for w in wj], 'u2'))
-o4 = np.argsort(-wt, 1)[:, :4]; w4 = np.take_along_axis(wt, o4, 1); w4 /= np.maximum(w4.sum(1, keepdims=True), 1e-9)
+o4 = np.argsort(-wt_all, 1)[:, :4]; w4 = np.take_along_axis(wt_all, o4, 1); w4 /= np.maximum(w4.sum(1, keepdims=True), 1e-9)
 def write_part(name, faces, uvs):
     seen, vi, uv, tri = {}, [], [], []
     for f in faces:
@@ -256,12 +277,11 @@ def write_part(name, faces, uvs):
 for name, faces in parts.items():
     vi = write_part(name, faces, VT)
     put(f'{name}.src', np.array([at[i] for i in vi], 'u2')); put(f'{name}.bone', o4[vi].astype('u1')); put(f'{name}.weight', np.round(w4[vi] * 255).astype('u1'))
-    put(f'{name}.zone', zone[vi].astype('u1')); put(f'{name}.zk', np.round(zk[vi] * 255).astype('u1')); put(f'{name}.edge', np.round(np.clip(edge[vi] / .04, -1, 1) * 127).astype('i1') if name == 'top' else np.full(len(vi), 127, 'i1')); put(f'{name}.mark', np.round(mark[vi] * 255).astype('u1')); print(name, len(vi), len(faces) * 2)
+    put(f'{name}.zone', zone_all[vi].astype('u1')); put(f'{name}.zk', np.round(zk_all[vi] * 255).astype('u1')); put(f'{name}.edge', np.round(np.clip(edge_all[vi] / .04, -1, 1) * 127).astype('i1') if name == 'top' else np.full(len(vi), 127, 'i1')); put(f'{name}.mark', np.round(mark_all[vi] * 255).astype('u1')); print(name, len(vi), len(faces) * 2)
 def write_proxy(name, p):
     vi = write_part(name, p['F'], p['T'])
     put(f'{name}.ref', np.array([[at[i] for i in p['rows'][v][0]] for v in vi], 'u2')); put(f'{name}.bary', np.array([p['rows'][v][1] for v in vi], 'f4')); put(f'{name}.off', np.array([p['rows'][v][2] for v in vi], 'f4'))
     head['data'][f'{name}.uv'].append({'scale': [[at[s[0]], at[s[1]], s[2] * S] if s else [0, 0, 0] for s in p['scale']]}); print(name, len(vi))
-for name in ('lashes', 'eyes', 'brows/eyebrow001', 'brows/eyebrow010'): write_proxy(name, prox[name])
 np.savez(CACHE, **known)
 def save(file):
     h = json.dumps(head, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
@@ -270,22 +290,3 @@ save('body.bin')
 for name in prox:
     if name.startswith('hair/'):
         blob, head = bytearray(), {'data': {}}; write_proxy('hair', prox[name]); save(f'hair-{name[5:]}.bin')
-
-# ---------- pictures ----------
-def webp(im, file, q=82): im.save(f'{OUT}/{file}.webp', quality=q, method=6); print(file, im.size, os.path.getsize(f'{OUT}/{file}.webp'))
-used = np.zeros((1024, 1024), bool)
-from PIL import ImageDraw
-mask = Image.new('L', (1024, 1024)); dr = ImageDraw.Draw(mask)
-for f in body: dr.polygon([(VT[p[1]][0] * 1024, (1 - VT[p[1]][1]) * 1024) for p in f], fill=255, outline=255)
-from PIL import ImageFilter
-mask = np.array(mask.filter(ImageFilter.MaxFilter(9))) > 0
-for s, n in (('m', 'male'), ('f', 'female')):
-    a = np.asarray(Image.open(f'{LOOKS}/skins/young_caucasian_{n}.jpg').convert('RGB').resize((1024, 1024), Image.LANCZOS)).astype(float) / 255
-    mean = np.median(a[mask], 0); a = np.clip(a / mean * .72, 0, 1); a[~mask] = .72  # detail only: the app multiplies the chosen skin colour back in
-    webp(Image.fromarray((a * 255).astype(np.uint8)), f'skin-{s}')
-for h in ('short02', 'short04', 'ponytail01', 'bob01', 'bob02', 'long01', 'braid01', 'afro01'):
-    a = np.asarray(Image.open(f'{LOOKS}/hair/{h}/image.png').convert('RGBA').resize((512, 512), Image.LANCZOS)).astype(float) / 255
-    l = a[..., :3].mean(-1); m = l[a[..., 3] > .5].mean(); l = np.clip(l / m * .5, 0, 1); webp(Image.fromarray((np.dstack([l, l, l, a[..., 3]]) * 255).astype(np.uint8)), f'hair-{h}')
-for k, d in (('eyebrow001', 'eyebrows/eyebrow001'), ('eyebrow010', 'eyebrows/eyebrow010'), ('lashes', 'eyelashes/eyelashes02')):
-    im = Image.open(f'{LOOKS}/{d}/image.png').convert('RGBA').resize((256, 256), Image.LANCZOS); webp(im, k)
-webp(Image.open(f'{LOOKS}/eyes/grey.png').convert('RGB').resize((256, 256), Image.LANCZOS), 'eye')

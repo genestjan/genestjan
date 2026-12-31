@@ -4,7 +4,7 @@ import type { Hero } from './hero.ts'
 import { inkLine, light, paint } from './ink.ts'
 import type { Move, Prop } from './moves.ts'
 
-const plain = (g: BufferGeometry) => { const n = g.getAttribute('position').count, one = (k: string, v: number) => g.setAttribute(k, new BufferAttribute(new Float32Array(n).fill(v), 1)); one('edge', 1); one('mark', 0); one('zone', 0); one('zk', 0); return g }
+const plain = (g: BufferGeometry) => { const n = g.getAttribute('position').count, one = (k: string, v: number) => g.setAttribute(k, new BufferAttribute(new Float32Array(n).fill(v), 1)); one('edge', 1); one('mark', 0); one('zone', 0); one('zk', 0); g.setAttribute('draw', new BufferAttribute(new Float32Array(n * 3), 3)); return g }
 const solid = (g: BufferGeometry, colour: string) => { const o = new Group(); plain(g); o.add(new Mesh(g, paint('cloth', colour)), new Mesh(g, inkLine())); return o }
 const tube = (a: Vector3, b: Vector3, r: number, colour: string) => { const d = b.clone().sub(a), g = new CylinderGeometry(r, r, d.length(), 12), o = solid(g, colour); o.position.copy(a).addScaledVector(d, .5); o.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), d.normalize()); return o }
 const STEEL = '#9aa3b8', WOOD = '#8a5b3c', BLOCK = '#3a3d4c'
