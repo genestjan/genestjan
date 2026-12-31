@@ -227,6 +227,8 @@ body.is-guide #guide { display: block; position: fixed; z-index: 3; overflow-x: 
 .cell { position: relative; min-width: 0; }
 .card-songs { position: absolute; top: 8px; right: 8px; min-height: 48px; padding: 0 12px; background: rgba(12,12,20,.9); font-size: .85em; }
 .card-songs .ic + .lb { margin-left: 6px; }
+.card.is-on + .card-songs { padding: 0; min-width: 48px; }
+.card.is-on + .card-songs .lb { display: none; } /* room for On air */
 .card { display: block; position: relative; width: 100%; overflow: hidden; border: 3px solid #9a6a22; border-radius: 16px; background: var(--panel); text-align: left; }
 .card.c2 { border-color: #c2289a; } .card.c3 { border-color: #17839a; } .card.c4 { border-color: #4a53c9; } .card.c5 { border-color: #7a3fc4; } .card.c0 { border-color: #a82c2c; }
 .card.is-on { border-color: var(--yellow); box-shadow: 0 0 22px rgba(255,230,0,.55); }
@@ -900,4 +902,14 @@ body.is-sheet.is-audio #lyrics, body.is-sheet.is-driving #lyrics { display: none
 }
 @media (orientation: portrait) and (min-width: 625px) and (min-height: 700px) {
   body.is-audio:not(.is-driving) #lyrics { top: calc(var(--ph) + 52vw + 264px); }
+}
+
+/* ---------- very small upright phones: no cassette, smaller words on the buttons ---------- */
+@media (orientation: portrait) and (max-height: 600px) {
+  .cassette-low, .eq-left { display: none; }
+  .deck { padding-top: 206px; }
+  body.is-audio .ctext, .ctext { top: calc(var(--ph) + 222px); }
+}
+@media (max-width: 340px) {
+  .detail-btns .btn { padding: 4px 6px; margin-right: 6px; font-size: .8em; }
 }

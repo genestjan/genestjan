@@ -53,6 +53,8 @@ pub struct Session {
     // What the guide shows.
     tab: str = "channels"
     open_kind: str = ""
+    /// The open song list came from the picture, so Back goes back to it.
+    from_tv: bool = false
     browse: Vec<u32> = []
     shown: u64 = 0
     dial: u64 = 1985
@@ -754,7 +756,13 @@ fn Session.back(mut s: Session) {
     if s.audio { s.go_live(); return }
     if !s.guide { s.show_controls(false); return }
     if s.picked.is_some() { s.picked = .None; s.draw_browse(); return }
-    if s.tab == "crate" && s.open_kind.starts_with("list:") { s.open_crate("lists"); return }
+    if s.from_tv { s.from_tv = false; s.go_live(); return }
+    let listed = s.open_kind.len() > 0 && s.tab != "search"
+    if s.tab == "crate" && s.open_kind.starts_with("list:") { s.open_crate("lists") } else { s.back_a_page() }
+    // Back from a song list: the page is where it was left.
+    if listed && s.guide { s.cmd2("scroll", "guide", "back") }
+}
+fn Session.back_a_page(mut s: Session) {
     match s.tab {
         "crate" | "search" | "settings" => s.go_live(),
         "channels" => if s.open_kind.len() > 0 { s.open_tab("channels") } else { s.go_live() },
@@ -767,6 +775,7 @@ fn Session.back(mut s: Session) {
 fn Session.open_tab(mut s: Session, tab: str) {
     let was_open = s.guide
     s.tab = tab.clone()
+    s.from_tv = false
     s.open_kind = ""
     s.browse = []
     s.picked = .None
@@ -779,6 +788,11 @@ fn Session.open_tab(mut s: Session, tab: str) {
 
 /// The song list of whatever is on, from any screen.
 fn Session.show_songs(mut s: Session) {
+    let watching = !s.guide
+    s.list_what_is_on()
+    s.from_tv = watching
+}
+fn Session.list_what_is_on(mut s: Session) {
     let p = std.text.splitn(s.kind, ":", 2)
     let key = field(p, 1)
     let kind = if field(p, 0) == "mix" { "list:$key" } else { s.kind.clone() }
@@ -805,6 +819,7 @@ fn Session.show_songs(mut s: Session) {
 
 fn Session.open_list(mut s: Session, kind: str) {
     s.deleting = 0
+    s.from_tv = false
     if kind.starts_with("list:") {
         if s.mix_at(kind[5..]).is_none() { return }
         s.tab = "crate"

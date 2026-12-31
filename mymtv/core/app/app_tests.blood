@@ -571,7 +571,7 @@ test "every channel shows its songs, and what is on air shows its own" {
     assert said(mut s, "act\tsongs\t").contains("3 videos")
     assert s.guide && s.open_kind == "channel:80s" && s.tab == "channels"
     s.on_event("act\tback\t")
-    assert s.guide && s.open_kind == ""
+    assert !s.guide
 }
 
 test "the songs of a playlist, a search and the crate open too" {
@@ -599,4 +599,19 @@ test "a year shows its songs and Back returns to the years" {
     assert songs.contains("2 videos") && songs.contains("Solar Song")
     s.on_event("act\tback\t")
     assert s.tab == "years" && s.open_kind == "" && s.guide
+}
+
+test "Back from the songs of what is on returns to the picture" {
+    let s = started(CAR, "drive=video")
+    s.on_event("act\ttv\t")
+    assert !s.guide
+    s.on_event("act\tsongs\t")
+    assert s.guide && s.open_kind.len() > 0
+    s.on_event("act\tback\t")
+    assert !s.guide
+    // From a card it goes back to the cards, as far down as they were.
+    s.on_event("act\ttab\tchannels")
+    s.on_event("act\topenlist\tyear:1985")
+    assert said(mut s, "act\tback\t").contains("scroll\tguide\tback")
+    assert s.guide && s.open_kind == ""
 }

@@ -179,8 +179,10 @@
     }
   }
 
+  var left = 0; // how far down the page was when a song list was opened from it
   function scrollRegion(el, where) {
     if (where === 'top') { el.scrollTop = 0; el.scrollLeft = 0; return; }
+    if (where === 'back') { el.scrollTop = left; return; }
     var child = where.indexOf('into:') === 0 && doc.getElementById(where.slice(5));
     if (!child) return;
     // Not scrollIntoView: that would also scroll the page behind the region.
@@ -596,6 +598,7 @@
 
   function act(action, arg) {
     if (action === 'power') ensureApi();
+    if (action === 'openlist' && doc.getElementById('guide')) left = doc.getElementById('guide').scrollTop;
     send('act\t' + action + '\t' + (arg || ''));
   }
 
@@ -626,7 +629,11 @@
       return n.id !== 'shield' && !n.disabled && shown(n);
     });
     var from = doc.activeElement, next = null, best = Infinity;
-    if (items.indexOf(from) < 0) next = items[0];
+    if (items.indexOf(from) < 0) {
+      // Nothing is chosen, or the page under it changed: start in the page, not in the menu.
+      var page = doc.getElementById('guide');
+      next = page && items.filter(function (n) { return page.contains(n); })[0] || items[0];
+    }
     else {
       var a = from.getBoundingClientRect();
       var across = key === 'arrowleft' || key === 'arrowright';
@@ -637,7 +644,11 @@
         var ahead = sign * (across ? dx : dy);
         var gap = across ? Math.max(0, b.top - a.bottom, a.top - b.bottom) : Math.max(0, b.left - a.right, a.left - b.right);
         var score = ahead + 3 * gap + 0.3 * Math.abs(across ? dy : dx);
-        if (n !== from && ahead > 1 && score < best) { best = score; next = n; }
+        // Its own row first; and something above or below is not to the side of it, or the other way round.
+        if (across && !gap && n.parentNode === from.parentNode) score -= 1e5;
+        var level = across ? b.left < a.right - 1 && b.right > a.left + 1 : b.top < a.bottom - 1 && b.bottom > a.top + 1;
+        var seek = across && isSeekBar(n); // reached from above or below: sideways would go on to skip the song
+        if (n !== from && ahead > 1 && !(gap && level) && !seek && score < best) { best = score; next = n; }
       });
     }
     if (!next) return;
@@ -671,6 +682,8 @@
     }
     // Up and down leave the search box; left and right move its cursor.
     if (typing && key !== 'escape' && !(panel && (key === 'arrowup' || key === 'arrowdown'))) return;
+    var power = key === 'enter' && doc.querySelector('#boot [data-act="power"]');
+    if (power && shown(power) && !panel.contains(t)) { e.preventDefault(); power.click(); return; }
     if (panel && (arrow || !panel.contains(t))) { e.preventDefault(); moveFocus(panel, key); return; }
     // Nothing open: up, down or OK bring up the controls.
     if (key === 'arrowup' || key === 'arrowdown' || (key === 'enter' && !panel && (t === doc.body || !shown(t)))) {
