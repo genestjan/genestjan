@@ -1,0 +1,375 @@
+{
+ "libraries": {
+  "VSCO": {
+   "repo": "https://github.com/sgossner/VSCO-2-CE",
+   "commit": "52ceb8232052f43e60090dbdccc6eff7d0252ac2",
+   "raw": "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/52ceb8232052f43e60090dbdccc6eff7d0252ac2/",
+   "licence": "CC0 1.0 Universal"
+  },
+  "VCSL": {
+   "repo": "https://github.com/sgossner/VCSL",
+   "commit": "7f9e4b50cf48d03092cbcb8091c77bc67cd81409",
+   "raw": "https://raw.githubusercontent.com/sgossner/VCSL/7f9e4b50cf48d03092cbcb8091c77bc67cd81409/",
+   "licence": "CC0 1.0 Universal"
+  }
+ },
+ "files": [
+  {
+   "group": "cello",
+   "lib": "VSCO",
+   "path": "Strings/Cello Section/susvib/susvib_G1_v1_1.wav",
+   "midi": 42.98,
+   "sha256": "9e5d24e8e28d6c7f650f9bb2b33d43c13e341a8bd33124c64e23881378b181ba"
+  },
+  {
+   "group": "cello",
+   "lib": "VSCO",
+   "path": "Strings/Cello Section/susvib/susvib_D2_v1_1.wav",
+   "midi": 50.05,
+   "sha256": "e8640dec9febc6e39fcf06b19d2c95a85d5ff8c38f13c9879e69f551eaf38ab8"
+  },
+  {
+   "group": "cello",
+   "lib": "VSCO",
+   "path": "Strings/Cello Section/susvib/susvib_F2_v1_1.wav",
+   "midi": 53.02,
+   "sha256": "162054eab4ba118924f8f8986cf1b17ccfd65211d1945743ffbae30b4953f901"
+  },
+  {
+   "group": "cello",
+   "lib": "VSCO",
+   "path": "Strings/Cello Section/susvib/susvib_C3_v1_1.wav",
+   "midi": 60.03,
+   "sha256": "a614ee7ca821b44660236e47b89620cf914ec6ad27a99bc0d9764f47dbe512e1"
+  },
+  {
+   "group": "cello",
+   "lib": "VSCO",
+   "path": "Strings/Cello Section/susvib/susvib_A2_v1_1.wav",
+   "midi": 56.98,
+   "sha256": "c97a003184fdcb153d6b6c0bae8d82a90592a1b04b06bd7caaeda8b9776d5284"
+  },
+  {
+   "group": "viola",
+   "lib": "VSCO",
+   "path": "Strings/Viola Section/susvib/ViolaEns_susvib_D3_v1_1.wav",
+   "midi": 61.97,
+   "sha256": "61ab4cfc0ea90c683433a7c50b3bb4fa86a81c9d4854589562707d54ed028349"
+  },
+  {
+   "group": "viola",
+   "lib": "VSCO",
+   "path": "Strings/Viola Section/susvib/ViolaEns_susvib_F3_v1_1.wav",
+   "midi": 64.99,
+   "sha256": "7a37f00ecb58fcaa5c32427a5ffb30950787b40c247409a8e18cfe0880955fd8"
+  },
+  {
+   "group": "viola",
+   "lib": "VSCO",
+   "path": "Strings/Viola Section/susvib/ViolaEns_susvib_A3_v1_1.wav",
+   "midi": 69.01,
+   "sha256": "7cea6482a8f67536e3108f01b688d54d198e5820ffcd0ac5a49652d38f6ec065"
+  },
+  {
+   "group": "viola",
+   "lib": "VSCO",
+   "path": "Strings/Viola Section/susvib/ViolaEns_susvib_C4_v1_1.wav",
+   "midi": 71.94,
+   "sha256": "144ec7666be1b3b4da50937db4b1fc3675ca34bc2e871264707d83b8a0d526e6"
+  },
+  {
+   "group": "harp",
+   "lib": "VSCO",
+   "path": "Strings/Harp/KSHarp_A2_mf.wav",
+   "midi": 44.93,
+   "sha256": "1df9f4d138ca3931fcb458bcdf01304cadf2e5f4eef67bbc17b0e42c0e60fce6"
+  },
+  {
+   "group": "harp",
+   "lib": "VSCO",
+   "path": "Strings/Harp/KSHarp_E3_mf.wav",
+   "midi": 51.94,
+   "sha256": "aafa9d41ec0f77da8f2891055af8b3f9557e0ba1f1df93d53ae6e1fda07afae5"
+  },
+  {
+   "group": "harp",
+   "lib": "VSCO",
+   "path": "Strings/Harp/KSHarp_G3_mf.wav",
+   "midi": 54.91,
+   "sha256": "62600eb1b37bc2829ca65351f7ca7e506c9ae472abd5bea0765a8b8fa7df2772"
+  },
+  {
+   "group": "harp",
+   "lib": "VSCO",
+   "path": "Strings/Harp/KSHarp_B3_mf.wav",
+   "midi": 58.86,
+   "sha256": "f6f71be8c640822ef48a448b245585659acdfcc7ed5774e10f37be2fc02fcab4"
+  },
+  {
+   "group": "harp",
+   "lib": "VSCO",
+   "path": "Strings/Harp/KSHarp_D4_mf.wav",
+   "midi": 61.87,
+   "sha256": "ebfde8aab4411019e37e3426f4dd88d6a52a38c2d0261d7f10ec63d8ff584dc7"
+  },
+  {
+   "group": "harp",
+   "lib": "VSCO",
+   "path": "Strings/Harp/KSHarp_F4_mf.wav",
+   "midi": 64.99,
+   "sha256": "db27ebbb37334c10e06f2ae63f4d9ff555e4d11704fcc6f0bcf503863867e577"
+  },
+  {
+   "group": "harp",
+   "lib": "VSCO",
+   "path": "Strings/Harp/KSHarp_A4_mf.wav",
+   "midi": 68.89,
+   "sha256": "3665f3975cad4a33f46784aa4f896f4b4319ba2b7831e892d975bc38c9f09f23"
+  },
+  {
+   "group": "harp",
+   "lib": "VSCO",
+   "path": "Strings/Harp/KSHarp_C5_mf.wav",
+   "midi": 71.89,
+   "sha256": "7c8b862f6fd3f1442ed87537af976d84bda8c05a5b4900e8907d570b5202a517"
+  },
+  {
+   "group": "harp",
+   "lib": "VSCO",
+   "path": "Strings/Harp/KSHarp_E5_mf.wav",
+   "midi": 75.92,
+   "sha256": "95dd9ddb0bd15bee7687906e00f25aafcaa43020cc9501f0e8b6cabf0e9a53ec"
+  },
+  {
+   "group": "harp",
+   "lib": "VSCO",
+   "path": "Strings/Harp/KSHarp_G5_mf.wav",
+   "midi": 78.96,
+   "sha256": "f2004dfc617997fbabc6f849add2af06f4f859361c44a8fca0f993dc7f999540"
+  },
+  {
+   "group": "bass",
+   "lib": "VSCO",
+   "path": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v1_rr1.wav",
+   "midi": 35.82,
+   "sha256": "5591160a867b21ba193d601390c9e1f35ec8d5deb0de686a410d25a98a103b06"
+  },
+  {
+   "group": "bass",
+   "lib": "VSCO",
+   "path": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_D1_v1_rr1.wav",
+   "midi": 38.07,
+   "sha256": "c4db29ae6949cb6c0d24201bb444c1d5b3806505bae47785cb199f5f0f4f02d2"
+  },
+  {
+   "group": "bass",
+   "lib": "VSCO",
+   "path": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_F#1_v1_rr1.wav",
+   "midi": 41.97,
+   "sha256": "6f91a2747ce3cea061c670f7bf5dc8611eef1c3af8d6e2dca75b6dac5a65bfc6"
+  },
+  {
+   "group": "bass",
+   "lib": "VSCO",
+   "path": "Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A1_v1_rr1.wav",
+   "midi": 45.08,
+   "sha256": "c88e632ac4f716d4e85112d6ea5bbe2d27d67019296787c25d27178a9e5f18ac"
+  },
+  {
+   "group": "spic",
+   "lib": "VSCO",
+   "path": "Strings/Cello Section/spic/spic_D2_v2_RR1.wav",
+   "midi": 49.99,
+   "sha256": "c647723304b5f4b2d3af02739017e38bc4e85244c15355ebd6f8443c1445b5ab"
+  },
+  {
+   "group": "spic",
+   "lib": "VSCO",
+   "path": "Strings/Cello Section/spic/spic_A2_v2_RR1.wav",
+   "midi": 57.06,
+   "sha256": "a0f0d6a225e5a31debd902b518b96987b322e064bd38c29f891196c06ed4b7be"
+  },
+  {
+   "group": "horn",
+   "lib": "VSCO",
+   "path": "Brass/F Horn/sus/MOHorn_sus_G1_v1_1.wav",
+   "midi": 42.97,
+   "sha256": "f26c86c4ed934343c37291c33324c4797db1de62f5030dee1670d2d6e64dcb65"
+  },
+  {
+   "group": "horn",
+   "lib": "VSCO",
+   "path": "Brass/F Horn/sus/MOHorn_sus_D2_v1_1.wav",
+   "midi": 49.99,
+   "sha256": "c8a320cff7c6d19f7089c374e3041b1cbbc73718ba9de37149a82a1117866015"
+  },
+  {
+   "group": "horn",
+   "lib": "VSCO",
+   "path": "Brass/F Horn/sus/MOHorn_sus_F2_v1_1.wav",
+   "midi": 52.97,
+   "sha256": "d3dcfb6c90cb76954887eb56a85041d5e758bad21234ec0ed11e476d6f05352b"
+  },
+  {
+   "group": "horn",
+   "lib": "VSCO",
+   "path": "Brass/F Horn/sus/MOHorn_sus_C3_v1_1.wav",
+   "midi": 60.02,
+   "sha256": "d96bc1821e46352e620fc0e3eaa9bbc415824e0f84f19aac6373c54c6aaa34da"
+  },
+  {
+   "group": "trombone",
+   "lib": "VSCO",
+   "path": "Brass/Tenor Trombone/sus/tenortbn_sus_A#1_v2_1.wav",
+   "midi": 46.0,
+   "sha256": "09d6fff28ec8d8a3ac83505c61cf4e2e95fce5b232f3ae4f7adfefddb7af56e1"
+  },
+  {
+   "group": "trombone",
+   "lib": "VSCO",
+   "path": "Brass/Tenor Trombone/sus/tenortbn_sus_D2_v2_1.wav",
+   "midi": 50.0,
+   "sha256": "f71a6d3914ac0daa656553cbd2b50af560897fd31920fb578ac85313d2787b36"
+  },
+  {
+   "group": "trombone",
+   "lib": "VSCO",
+   "path": "Brass/Tenor Trombone/sus/tenortbn_sus_F2_v2_1.wav",
+   "midi": 53.0,
+   "sha256": "9d4d0eeef23a823416724e150deebb141f85d5ff1a90226e947bc4ba13c00597"
+  },
+  {
+   "group": "trombone",
+   "lib": "VSCO",
+   "path": "Brass/Tenor Trombone/sus/tenortbn_sus_C3_v2_1.wav",
+   "midi": 60.0,
+   "sha256": "6858987188e6e87a24ea6b37d0f3c07921e8f891adafbdbd2c72bb8f7241e8ab"
+  },
+  {
+   "group": "tuba",
+   "lib": "VSCO",
+   "path": "Brass/Tuba/sus/Tuba3_sus_F1_v2_rr1_Mid.wav",
+   "midi": 41.01,
+   "sha256": "e31fda8c91f586ec2c873406efd4c67b0d052e2d82af154667cc0a17aaf91674"
+  },
+  {
+   "group": "tuba",
+   "lib": "VSCO",
+   "path": "Brass/Tuba/sus/Tuba3_sus_A#1_v2_rr1_Mid.wav",
+   "midi": 46.0,
+   "sha256": "64fba4c0bcdc36c82e48ec63d6820940b9c7074af096f4dac417147acd8d3a26"
+  },
+  {
+   "group": "tuba",
+   "lib": "VSCO",
+   "path": "Brass/Tuba/sus/Tuba3_sus_D2_v2_rr1_Mid.wav",
+   "midi": 49.94,
+   "sha256": "005cd575e2d12b54a5a8f305b859cb6ae89cdbc010027b32fa0091aad39fffab"
+  },
+  {
+   "group": "bd_mid",
+   "lib": "VCSL",
+   "path": "Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v5_rr1_Sum.wav",
+   "midi": null,
+   "sha256": "642aaf3375eaff1307973f7de3ccbf74d18e71fb3cf9412e021b08fc3bf1981c"
+  },
+  {
+   "group": "bd_hard",
+   "lib": "VCSL",
+   "path": "Membranophones/Struck Membranophones/Bass Drum 1/BDrumNew_hit_v7_rr1_Sum.wav",
+   "midi": null,
+   "sha256": "7024054e68261d2cca0ee58fdf9d6f23b54370792d04aa2c1ccf41acc090bd2b"
+  },
+  {
+   "group": "tom",
+   "lib": "VCSL",
+   "path": "Membranophones/Struck Membranophones/Tom 2/Mallet/TomL_HitM_v3_rr1_Mid.wav",
+   "midi": null,
+   "sha256": "d882ba9eb8b094519f7d4defd832c375b49fa12f2c094979a7ed3b559ba25b21"
+  },
+  {
+   "group": "tom2",
+   "lib": "VCSL",
+   "path": "Membranophones/Struck Membranophones/Tom 2/Mallet/TomL_HitM_v3_rr2_Mid.wav",
+   "midi": null,
+   "sha256": "d0aecf41b4af5f164e4900858a975c79a73455ccad90c64a709722d5baaf11f1"
+  },
+  {
+   "group": "frame",
+   "lib": "VCSL",
+   "path": "Membranophones/Struck Membranophones/Frame Drum/HDrumL_Hit_v3_rr1_Sum.wav",
+   "midi": null,
+   "sha256": "e0fa5a60d459df12fa2e79080fc2db514e58a70a47d3300c5363d6ad113dfd0c"
+  },
+  {
+   "group": "muted",
+   "lib": "VCSL",
+   "path": "Membranophones/Struck Membranophones/Frame Drum/HDrumL_HitMuted_v3_rr1_Sum.wav",
+   "midi": null,
+   "sha256": "3ebcbac4dbb1ecf73af211f07f3adcbf0100f40150f4043caf574d760a7bb1d7"
+  },
+  {
+   "group": "muted2",
+   "lib": "VCSL",
+   "path": "Membranophones/Struck Membranophones/Frame Drum/HDrumL_HitMuted_v2_rr2_Sum.wav",
+   "midi": null,
+   "sha256": "f9ed09653a870811a2f2843e0fa7fa860293a206629d47414bb7ae7039d3bcef"
+  },
+  {
+   "group": "bell_d3",
+   "lib": "VCSL",
+   "path": "Idiophones/Struck Idiophones/Tubular Bells 1/chimes_D3_ff_rr1.wav",
+   "midi": null,
+   "sha256": "ca1c64961ce8e96f6ea3ed3bf67bde09c0beb723b0fe346881b317695b1ce84f"
+  },
+  {
+   "group": "bell_d4",
+   "lib": "VCSL",
+   "path": "Idiophones/Struck Idiophones/Tubular Bells 1/chimes_D4_p_rr1.wav",
+   "midi": null,
+   "sha256": "7cae9c07be76951f643ae92370c6af0735dfdd776508b2b0ae76ae7ea3ebcd9d"
+  },
+  {
+   "group": "cresc",
+   "lib": "VCSL",
+   "path": "Idiophones/Struck Idiophones/Suspended Cymbal 1/susCymb1_cresc_4s.wav",
+   "midi": null,
+   "sha256": "bb3b6b251b0b9dac23b7b0fae47aab84a70abbefa4a110b05c9f4ad733e70741"
+  },
+  {
+   "group": "wood",
+   "lib": "VCSL",
+   "path": "Idiophones/Struck Idiophones/Woodblock/wood_click_mp.wav",
+   "midi": null,
+   "sha256": "00b76f9fe96c118f29dfc69866c12ec11f2e1264f6cb9c0b36912c2210b015fe"
+  },
+  {
+   "group": "slap",
+   "lib": "VCSL",
+   "path": "Idiophones/Struck Idiophones/Slapstick/slapstick_quiet_rr1.wav",
+   "midi": null,
+   "sha256": "e183168c1b9085ba2ab922e9e93eecbfc8f37a43803634827f37826cbe773325"
+  },
+  {
+   "group": "chime_A4",
+   "lib": "VCSL",
+   "path": "Idiophones/Struck Idiophones/Hand Chimes/sus_A4_r01_main.wav",
+   "midi": 81,
+   "sha256": "43604b3b049f3d7c60c6e5c8601d7027045ded1f124debcd65c2ccef723daaa1"
+  },
+  {
+   "group": "chime_D5",
+   "lib": "VCSL",
+   "path": "Idiophones/Struck Idiophones/Hand Chimes/sus_D5_r01_main.wav",
+   "midi": 86,
+   "sha256": "d3c2f3b6bd954993f6a45db8860c4a37d0c3468770d775c743bd10842191e486"
+  },
+  {
+   "group": "chime_C5",
+   "lib": "VCSL",
+   "path": "Idiophones/Struck Idiophones/Hand Chimes/sus_C5_r01_main.wav",
+   "midi": 84,
+   "sha256": "836f13d448c9d6d685da634368615c2f7c03b6fb5b99ac93627e1fbb40368e58"
+  }
+ ]
+}

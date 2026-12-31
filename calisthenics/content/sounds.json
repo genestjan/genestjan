@@ -1,0 +1,18 @@
+{
+  "home": {"files": ["media/sound/home.mp3"], "loop": {"start": 0.5, "end": 24.5}, "gain": 1},
+  "prologue": {"files": ["media/sound/prologue.mp3"], "loop": {"start": 0.5, "end": 28.5}, "gain": 1},
+  "slab": {"files": ["media/sound/slab-1.mp3", "media/sound/slab-2.mp3", "media/sound/slab-3.mp3"], "loop": {"start": 0.5, "end": 29.3}, "gain": 1, "layers": 3},
+  "lift": {"files": ["media/sound/lift.mp3"], "gain": 1},
+  "gift": {"files": ["media/sound/gift.mp3"], "gain": 1},
+  "jab": {"files": ["media/sound/jab-1.mp3", "media/sound/jab-2.mp3", "media/sound/jab-3.mp3"], "gain": 1},
+  "hit": {"files": ["media/sound/hit-1.mp3", "media/sound/hit-2.mp3", "media/sound/hit-3.mp3"], "gain": 1},
+  "heavy": {"files": ["media/sound/heavy-1.mp3", "media/sound/heavy-2.mp3", "media/sound/heavy-3.mp3"], "gain": 1},
+  "sweep": {"files": ["media/sound/sweep-1.mp3", "media/sound/sweep-2.mp3"], "gain": 1},
+  "duck": {"files": ["media/sound/duck-1.mp3", "media/sound/duck-2.mp3"], "gain": 1},
+  "crack": {"files": ["media/sound/crack-1.mp3", "media/sound/crack-2.mp3", "media/sound/crack-3.mp3"], "gain": 1},
+  "fall": {"files": ["media/sound/fall.mp3"], "gain": 1},
+  "one": {"files": ["media/sound/one.mp3"], "gain": 1},
+  "page": {"files": ["media/sound/page.mp3"], "gain": 1},
+  "tap": {"files": ["media/sound/tap.mp3"], "gain": 1},
+  "ready": {"files": ["media/sound/ready.mp3"], "gain": 1}
+}

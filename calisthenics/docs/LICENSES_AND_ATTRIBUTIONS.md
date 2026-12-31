@@ -16,6 +16,47 @@ Licence files read on 2026-12-30. "Planned" means nothing has been copied in yet
 | [wod-timer](https://github.com/gaoryan86/wod-timer) | MIT | Reference for timer modes; no code copied | None unless code is copied |
 | [Kalimory](https://github.com/wildebeast2521/Kalimory), openGym, LiftLog, Feeel, wger | GPL or AGPL | Ideas only; no code, text or tables | None needed |
 
+## Sound
+
+Every file in `public/media/sound/` was made for this app by `art/sound/make.py` (composition, mixing and synthesis are ours). Licence files read
+on 2026-12-31. The source recordings are not committed; `art/sound/sources.json` lists each with its address and sha256. No credit is required.
+
+| Source | Licence | Commit | What the files say |
+|---|---|---|---|
+| [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios | CC0 1.0 Universal | `52ceb8232052f43e60090dbdccc6eff7d0252ac2` | `LICENSE` is the CC0 1.0 text. The older `Readme.txt` also says: "You are permitted to use these samples for ANY purpose. We ask that you do not sell the samples directly" and "Please provide credit to Versilian Studios/ Sam Gossner, and/or Ivy Audio/Simon Dalzell where applicable, and link to the VSCO: CE homepage." These are requests; we credit them here |
+| [Versilian Community Sample Library](https://github.com/sgossner/VCSL), Versilian Studios | CC0 1.0 Universal | `7f9e4b50cf48d03092cbcb8091c77bc67cd81409` | `LICENSE` is the CC0 1.0 text. `README.md`: "you can do whatever you want with these sounds (even make commercial software), no royalties, no credit, no special terms." |
+
+| File in `public/media/sound/` | Made from | Outside recordings | Licence of the file |
+|---|---|---|---|
+| `home.mp3` | Harp, strings, horn, plucked bass | Recordings from VSCO 2 CE | Ours |
+| `prologue.mp3` | Drone, heartbeat and air (synthesised), cello, far bell | Recordings from VSCO 2 CE and VCSL | Ours |
+| `slab-1.mp3` | Plucked bass, short cellos, synthesised bass | Recordings from VSCO 2 CE | Ours |
+| `slab-2.mp3` | Bass drum, tom, frame drum | Recordings from VCSL | Ours |
+| `slab-3.mp3` | Tuba, trombone, horn, violas, synthesised bass | Recordings from VSCO 2 CE | Ours |
+| `lift.mp3` | Strings, horn, tuba, harp, cymbal, bass drum | Recordings from VSCO 2 CE and VCSL | Ours |
+| `gift.mp3` | Harp, cello, hand chimes | Recordings from VSCO 2 CE and VCSL | Ours |
+| `jab-1.mp3` | Synthesised | None | Ours |
+| `jab-2.mp3` | Synthesised | None | Ours |
+| `jab-3.mp3` | Synthesised | None | Ours |
+| `hit-1.mp3` | Frame drum and synthesis | Recordings from VCSL | Ours |
+| `hit-2.mp3` | Frame drum and synthesis | Recordings from VCSL | Ours |
+| `hit-3.mp3` | Frame drum and synthesis | Recordings from VCSL | Ours |
+| `heavy-1.mp3` | Bass drum and synthesis | Recordings from VCSL | Ours |
+| `heavy-2.mp3` | Bass drum and synthesis | Recordings from VCSL | Ours |
+| `heavy-3.mp3` | Bass drum and synthesis | Recordings from VCSL | Ours |
+| `sweep-1.mp3` | Synthesised | None | Ours |
+| `sweep-2.mp3` | Synthesised | None | Ours |
+| `duck-1.mp3` | Synthesised | None | Ours |
+| `duck-2.mp3` | Synthesised | None | Ours |
+| `crack-1.mp3` | Woodblock, slapstick and synthesis | Recordings from VCSL | Ours |
+| `crack-2.mp3` | Woodblock, slapstick and synthesis | Recordings from VCSL | Ours |
+| `crack-3.mp3` | Woodblock, slapstick and synthesis | Recordings from VCSL | Ours |
+| `fall.mp3` | Bass drum and synthesis | Recordings from VCSL | Ours |
+| `one.mp3` | Tubular bell, an octave down | Recordings from VCSL | Ours |
+| `page.mp3` | Synthesised | None | Ours |
+| `tap.mp3` | Woodblock | Recordings from VCSL | Ours |
+| `ready.mp3` | Two hand chimes | Recordings from VCSL | Ours |
+
 Artwork under CC BY-SA stays in its own folder with its licence, and our edits of it stay under the same
 licence: `public/media/by-sa/LICENCE.txt`. The exact credit and changes for every file are in `content/media.json`
 and are shown in the app under the picture.
