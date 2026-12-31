@@ -24,16 +24,21 @@ const shot = (name) => ps(`Add-Type -A System.Windows.Forms,System.Drawing; ${US
 $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$PWD\\shots\\${name}.png")`);
 
 async function open() {
-  spawn(exe, [], { detached: true, stdio: 'ignore', env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' } }).unref();
-  for (let i = 0; i < 40; i++) {
+  spawn(exe, [], { detached: true, stdio: 'ignore', env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333' } }).unref();
+  let last;
+  for (let i = 0; i < 30; i++) {
     await wait(1000);
     try {
-      const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
+      const browser = await chromium.connectOverCDP('http://127.0.0.1:9333');
       const page = browser.contexts()[0].pages().find((p) => p.url().includes('/mymtv/watch/'));
       if (page) return { browser, page };
       await browser.close();
-    } catch (e) { /* not up yet */ }
+      last = 'no MyMTV page';
+    } catch (e) { last = e; }
   }
+  console.log('last problem:', last);
+  try { console.log(await (await fetch('http://127.0.0.1:9333/json')).text()); } catch (e) { console.log('port:', e.cause || e); }
+  console.log(ps("(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Select-Object -First 1).CommandLine; reg query HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge 2>$null; $global:LASTEXITCODE = 0; exit 0"));
   shot('did-not-open');
   throw new Error('MyMTV did not open');
 }

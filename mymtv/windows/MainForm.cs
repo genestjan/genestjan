@@ -34,6 +34,8 @@ namespace MyMtv
             BackColor = Color.Black;
             ForeColor = Color.White;
             StartPosition = FormStartPosition.CenterScreen;
+            var room = Screen.PrimaryScreen?.WorkingArea.Size ?? Size;
+            if (room.Width < Width || room.Height < Height) WindowState = FormWindowState.Maximized;
             BuildOffline();
             Controls.Add(web);
             Controls.Add(offline);
