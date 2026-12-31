@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<!--
+  CSP. Chromium older than about 97 does not know 'wasm-unsafe-eval' and refuses to compile
+  WebAssembly under a CSP without 'unsafe-eval', so both are listed for old car WebViews.
+  No inline scripts are allowed either way. 'unsafe-inline' styles: the core sets the
+  karaoke animation delays with style attributes.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.youtube.com https://s.ytimg.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.ytimg.com; font-src 'self'; frame-src https://www.youtube.com; connect-src 'self' https://lrclib.net; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b12">
+<title>MyMTV</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<!-- iPhone and iPad: Share, Add to Home Screen opens this like an app. -->
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="MyMTV">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+  html, body { margin: 0; background: #0b0b12; color: #fff; font-family: sans-serif; }
+  #boot { text-align: center; padding: 20vh 24px; font-size: 24px; }
+  /* Taps must reach the app, not YouTube. style.css loads later and may restyle these. */
+  #stage { position: relative; }
+  #shield { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 1; }
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <div id="player"></div>
+  <div id="shield" data-act="stage"></div>
+</div>
+<div id="lyrics"></div>
+<div id="osd"></div>
+<nav id="nav"></nav>
+<main id="guide"></main>
+<aside id="side"></aside>
+<div id="cover"></div>
+<div id="sheet"></div>
+<div id="toast" aria-live="polite"></div>
+<div id="boot">
+  <h1>MyMTV</h1>
+  <!-- noscript stays inside the paragraph: a hidden last child would break the centring of #boot -->
+  <p id="boot-msg">Loading...<noscript> MyMTV needs JavaScript to play videos.</noscript></p>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
