@@ -59,6 +59,8 @@ jobs:
           Get-ChildItem $app.InstallLocation -Recurse | Select-Object FullName, Length | Format-Table -AutoSize
           npm init -y | Out-Null
           npm install --no-save --no-audit --no-fund playwright-core@1.66.1
+          # Only on this throwaway test machine: lets the test look inside the window (the variable is ignored for administrators).
+          New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' -Force | New-ItemProperty -Name 'MyMTV.exe' -Value '--remote-debugging-port=9333' -Force | Out-Null
           node smoke.cjs "$($app.InstallLocation)MyMTV.exe"
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $u = Start-Process "$($app.InstallLocation)unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -Wait -PassThru
