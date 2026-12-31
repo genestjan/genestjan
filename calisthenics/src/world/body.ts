@@ -35,6 +35,7 @@ export class Body {
   /** rest position of every bone, then of the tips */ joints: Vector3[] = []
   names: string[]; parent: number[]; id: Record<string, number> = {}; tip: Record<string, Vector3> = {}
   parts: Record<string, BufferGeometry> = {}
+  /** for creatures: moves any point before the bones are measured; gets shoulder and neck height */ mould?: (p: Vector3, shoulder: Vector3, neck: Vector3) => void
   constructor(pack: Pack) {
     this.pack = pack; this.src = pack.get('base') as Float32Array; const all = this.src.length + pack.get('extra.n').length * 3; this.pts = new Float32Array(all); this.nrm = new Float32Array(all); this.soft = new Float32Array(all)
     this.names = pack.head.bones.map((b: [string, number]) => b[0]); this.parent = pack.head.bones.map((b: [string, number]) => b[1]); this.names.forEach((n, i) => { this.id[n] = i })
@@ -70,7 +71,8 @@ export class Body {
       this.add(`${g}-${look.height > 0 ? 'tall' : 'short'}`, k * Math.abs(look.height)); this.add(`${g}-ideal`, k * .6)
     }
     for (const [n, v] of Object.entries(look.sliders)) if (n.startsWith('head-')) this.add(n, Math.max(0, v)); else this.add(`${n}${v < 0 ? '-' : '+'}`, Math.abs(v))
-    this.bigHead(1.09); this.joint(); this.patch(); this.smooth(); for (const p of ['body', 'pants', 'top']) this.fill(p); for (const p in this.parts) if (this.parts[p]!.userData['pack']) this.fit(this.parts[p]!)
+    if (this.mould) { this.joint(); const v = new Vector3(), a = this.joints[this.id['armL']!]!.clone(), k = this.joints[this.id['neck']!]!.clone(); for (let i = 0; i < this.src.length; i += 3) { v.fromArray(this.pts, i); this.mould(v, a, k); v.toArray(this.pts, i) } } else this.bigHead(1.09)
+    this.joint(); this.patch(); this.smooth(); for (const p of ['body', 'pants', 'top']) this.fill(p); for (const p in this.parts) if (this.parts[p]!.userData['pack']) this.fit(this.parts[p]!)
   }
   /** Drawings have larger heads than people. Grows everything above the neck about the top of the spine. */
   private bigHead(k: number) {

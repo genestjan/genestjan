@@ -4,7 +4,7 @@ import { NOISE } from './aura.ts'
 import { light } from './ink.ts'
 
 export interface Sky { top: string; mid: string; low: string; glow: string }
-export const NIGHT: Sky = { top: '#0d0a2b', mid: '#33208a', low: '#0a0718', glow: '#7a4dff' }
+export const NIGHT: Sky = { top: '#050414', mid: '#170d45', low: '#040309', glow: '#4b25c9' }
 export const backdrop = (s: Sky = NIGHT, aspect = { value: .5 }) => {
   const c = (x: string) => ({ value: new Color(x) })
   const m = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: light.time, asp: aspect, top: c(s.top), mid: c(s.mid), low: c(s.low), glow: c(s.glow), /** 0 calm, 1 lines of speed */ rush: { value: 0 }, at: { value: [.5, .56] } },
@@ -13,8 +13,8 @@ export const backdrop = (s: Sky = NIGHT, aspect = { value: .5 }) => {
     float cut(float x, float a){ float w = fwidth(x) + .004; return smoothstep(a - w, a + w, x); }
     void main(){ vec2 p = (u - at) * vec2(asp, 1.); float d = length(p), y = u.y; vec3 c = mix(mid, top, smoothstep(.45, 1., y)); c = mix(low, c, smoothstep(.02, .42, y));
       float q = fbm(vec2(p.x * 2.2 + t * .015, p.y * 5.) + 3.), r = fbm(vec2(p.x * 3.4 - t * .02, p.y * 9.) + 9.);          // brush strokes, in three flat tones
-      c = mix(c, c * 1.45 + glow * .05, cut(q, .52)); c = mix(c, c * .62, cut(r, .58)); c = mix(c, glow * .8 + c * .4, cut(q * .6 + r * .5 - d * .55, .40) * .55);
-      c += glow * .55 * exp(-d * d * 7.); float ring = abs(d - .40 - .012 * (noise(vec2(atan(p.y, p.x) * 6., t * .4)) - .5)); c = mix(c, mix(glow, vec3(1.), .35), (1. - cut(ring, .004)) * .55); c = mix(c, glow, (1. - cut(abs(ring - .018), .0016)) * .4);
+      c = mix(c, c * 1.45 + glow * .05, cut(q, .52)); c = mix(c, c * .62, cut(r, .58)); c = mix(c, glow * .45 + c * .5, cut(q * .6 + r * .5 - d * .55, .40) * .55);
+      c += glow * .38 * exp(-d * d * 9.); float ring = abs(d - .40 - .012 * (noise(vec2(atan(p.y, p.x) * 6., t * .4)) - .5)); c = mix(c, mix(glow, vec3(1.), .35), (1. - cut(ring, .004)) * .55); c = mix(c, glow, (1. - cut(abs(ring - .018), .0016)) * .4);
       if (rush > 0.) { float a = atan(p.y, p.x), k = step(.80, hash(vec2(floor(a * 34.), floor(t * 14.)))) * smoothstep(.22, .5, d + .1 * hash(vec2(floor(a * 34.), 3.))); c = mix(c, vec3(1.), k * rush * .8); }
       gl_FragColor = vec4(c, 1.);
       #include <colorspace_fragment>

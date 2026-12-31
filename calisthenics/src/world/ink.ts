@@ -1,5 +1,5 @@
 /** The drawn look: one hard shadow, a bright rim on one side, ink outlines, a face made of lines, and muscles that light up. */
-import { BackSide, Color, CustomBlending, DoubleSide, EqualStencilFunc, FrontSide, IncrementStencilOp, ReplaceStencilOp, ShaderMaterial, SrcColorFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
+import { BackSide, Color, CustomBlending, DoubleSide, EqualStencilFunc, FrontSide, IncrementStencilOp, type Matrix4, ReplaceStencilOp, ShaderMaterial, SrcColorFactor, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
 
 /** Shared by every character on screen, so one change of light changes all of them. */
 export const light = {
@@ -8,6 +8,8 @@ export const light = {
   /** strength per muscle, in the order of the pack */ glow: { value: new Float32Array(24) }, glowCol: { value: new Color('#ff5a2a') }, ink: { value: .0026 }, inkCol: { value: new Color('#0b0818') },
   /** neck height and depth, shoulder height and width: where the vest is cut */ collar: { value: new Vector4(-20, 0, -24, 16) },
 }
+/** The light stands where the camera wants it, as a painter would place it: never a face lost in shadow. `side` 1 is light from the right. */
+export const lightFrom = (cam: { matrixWorld: Matrix4 }, side = 1, high = .55, depth = .72) => { light.key.value.set(.62 * side, high, depth).transformDirection(cam.matrixWorld); light.rimDir.value.set(-.85 * side, .3, -.35).transformDirection(cam.matrixWorld) }
 /** What the face is doing. Lengths are centimetres on the head. */
 export const face = () => ({
   iris: { value: new Color('#58d8ff') }, eyeAt: { value: new Vector2(2.93, 0) }, size: { value: 1 }, sharp: { value: 1 }, brow: { value: 1 },
@@ -102,6 +104,14 @@ void main(){
   { vec2 q = vD.xy; bool fr = vD.z > collar.y; float dy = collar.x + 1.6 - q.y, nk = (length(vec2(q.x / 7.4, max(0., dy) / (fr ? 6.4 : 3.2))) - 1.) * 5.; if (dy < 0.) nk = abs(q.x) - 7.4; float ar = collar.w - 1.6 + 2.6 * clamp((collar.z + 1. - q.y) / 12., 0., 1.) - abs(q.x); hem = min(nk, ar); if (hem < 0.) discard; }
 #endif
   vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec3 c = base; if (hem < .75) c = accent * .75; else if (hem < 1.05) c = base * .4; if (vMark > .86) c = accent * .85; else if (vMark > .79) c = base * .35;
+  float s = 9., ax = abs(vD.x);   // seams, drawn where a tailor would sew them
+#ifdef VEST
+  s = min(abs(ax - 5.2 - .010 * (vD.y - collar.z) * (vD.y - collar.z)), abs(vD.x + .0) + step(vD.z, 0.) * 9.); s = min(s, abs(vD.y - collar.z + 9. - ax * .5) + step(vD.z, 0.) * 9.); if (vD.z < 0.) s = min(s, abs(vD.y - collar.z + 6. + ax * .35));
+#endif
+#ifdef PANTS
+  float leg = vD.y; s = min(abs(leg + 112. + 1.2 * cos(vD.x)), abs(leg + 124. + 1.2 * cos(vD.x))); s = min(s, abs(leg + 118.) + step(vD.z, 1.) * 9.); if (ax > 11.5 && abs(vD.z + .8) < 1.5 && leg > -112.) c = accent * .55; s = min(s, ax > 11.5 ? abs(abs(vD.z + .8) - 1.8) : 9.);
+#endif
+  c = mix(c, base * .28, 1. - smoothstep(.16, .30, s));
   float l = dot(n, key) + .035 * sin(vD.y * .9 - vD.x * .5);   // folds break the edge of the shadow
   vec3 col = mix(mix(c * shade * .9, shade * .10, .35), c * sun, band(l, .16)); col += (c * .7 + .03) * band(l, .74);
   col = finish(col, n, 1.);
@@ -115,11 +125,27 @@ void main(){
   float w = fwidth(x) * 1.4, e = min(x, 1. - x); col = mix(col, inkCol, smoothstep(w * 1.6, w * .5, e) * smoothstep(.12, .55, tip) * step(w, .3));   // ink runs in from the points
   col = finish(col, n, 1.);
 ${TAIL}`
+/** Bosses: almost black, split by burning cracks, edged with their own colour. */
+const DARK = /* glsl */`${LIGHT}
+uniform vec3 fire, edgeCol; uniform float heat, seams, blink;
+float h1(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); } float noise1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); }
+vec2 h2(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+void main(){
+  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float l = dot(n, key);
+  vec3 col = mix(base * .35, base, band(l, .10)); col = mix(col, base * 1.7 + edgeCol * .05, band(l, .66));
+  vec2 q = vec2(vD.x + vD.z * .55, vD.y + vD.z * .2) / seams, c = floor(q), f = fract(q); float d1 = 9., d2 = 9.;
+  for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(float(x), float(y)); vec2 r = g + .15 + .7 * h2(c + g) - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; } else d2 = min(d2, d); }
+  float e = sqrt(d2) - sqrt(d1), pulse = .75 + .25 * sin(time * 2.2 + vD.y * .05), w = (.05 + .05 * sin(vD.y * .09 + vD.x * .13)) * (.6 + heat);
+  float open = smoothstep(.45, .80, noise1(vD.xy * .035 + 7.) * .9 + heat * .55 - .10);   // cracks run in patches, never all over
+  col = mix(col, fire * .55, cut(e - w * 2.2 * open) * .55 * open); col = mix(col, mix(fire, vec3(1., .8, .6), .16 + .5 * clamp(heat - .6, 0., 1.)) * pulse * 1.25, cut(e - w * open) * open);
+  float v = max(0., dot(n, vV)), side = dot(n, rimDir); col = mix(col, edgeCol, band((1. - v) * smoothstep(-.5, .5, side), .60)); col += edgeCol * .16 * smoothstep(.55, 1., 1. - v); col = mix(col, vec3(1.), blink);
+${TAIL}`
+export const dark = (base: string, fire: string, edge: string, seams = 9) => new ShaderMaterial({ vertexShader: VERT, fragmentShader: DARK, side: DoubleSide, uniforms: { ...light, base: { value: new Color(base) }, accent: { value: new Color(edge) }, fire: { value: new Color(fire) }, edgeCol: { value: new Color(edge) }, heat: { value: .4 }, seams: { value: seams }, blink: { value: 0 } } })
 export type Paint = 'skin' | 'cloth' | 'hair'
 export type Face = ReturnType<typeof face>
-export const paint = (kind: Paint | 'vest', base: string, trim = '#46d7ff', f?: Face) => new ShaderMaterial({
-  defines: kind === 'vest' ? { VEST: 1 } : {},
-  vertexShader: VERT, fragmentShader: { skin: SKIN, cloth: CLOTH, vest: CLOTH, hair: HAIR }[kind], side: kind === 'skin' ? FrontSide : DoubleSide,
+export const paint = (kind: Paint | 'vest' | 'pants', base: string, trim = '#46d7ff', f?: Face) => new ShaderMaterial({
+  defines: kind === 'vest' ? { VEST: 1 } : kind === 'pants' ? { PANTS: 1 } : {},
+  vertexShader: VERT, fragmentShader: { skin: SKIN, cloth: CLOTH, vest: CLOTH, pants: CLOTH, hair: HAIR }[kind], side: kind === 'skin' ? FrontSide : DoubleSide,
   stencilWrite: kind === 'skin', stencilRef: 1, stencilZPass: ReplaceStencilOp,
   uniforms: { ...light, ...(f ?? {}), base: { value: new Color(base) }, accent: { value: new Color(trim) } },
 })
