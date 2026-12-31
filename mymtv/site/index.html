@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0b0b12">
 <title>MyMTV: for Android, Windows, iPhone, iPad, TV boxes and cars</title>
 <meta name="description" content="Over 142,000 music videos in ready-made playlists, with videoke lyrics.">
@@ -44,6 +44,7 @@
     <figure class="shot shot-phone"><img src="shot-phone.webp" width="824" height="1464" alt="MyMTV on a phone: the words light up on the picture, with the lyrics settings under it"></figure>
   </div>
   <nav aria-label="On this page">
+    <a href="#videos">Videos</a>
     <a href="#new">What's new</a>
     <a href="#phone">Android phones and tablets</a>
     <a href="#windows">Windows computers</a>
@@ -55,6 +56,7 @@
     <a href="#tv">TV box</a>
     <a href="#other">Other screens</a>
     <a href="#share">Share</a>
+    <a href="#contact">Contact</a>
     <a href="#questions">Questions</a>
     <a href="#driving">Driving</a>
   </nav>
@@ -64,10 +66,24 @@
 
 <main class="wrap">
 
+<section id="videos" aria-labelledby="vid-h">
+  <h2 id="vid-h">Songs you only hear? Watch them.</h2>
+  <p>Miss the days when you switched on the TV and the music videos just played? Bring your playlist from Spotify as a file, and watch your songs with their videos.</p>
+  <div class="films">
+    <figure class="film">
+      <video controls playsinline preload="none" width="1920" height="1080" poster="tutorial.jpg" aria-label="How to install and use MyMTV, step by step.">
+        <source src="MyMTV-tutorial.mp4" type="video/mp4">
+        <track kind="captions" src="tutorial.vtt" srclang="en" label="English">
+      </video>
+      <figcaption><b>How to install and use MyMTV, step by step.</b> 5 minutes, with every part explained. <a href="MyMTV-tutorial.mp4" download>Save the video</a></figcaption>
+    </figure>
+  </div>
+</section>
+
 <section id="new" aria-labelledby="new-h">
   <h2 id="new-h">What's new</h2>
   <dl class="how">
-    <div><dt>MyMTV for Windows</dt><dd>An app for Windows 10 and 11. <a href="#windows">Install it, step by step</a>.</dd></div>
+    <div><dt>MyMTV for Windows</dt><dd>An app for Windows 10 and 11. If it showed an "incorrect format" error, download it again: that is fixed. <a href="#windows">Install it, step by step</a>.</dd></div>
     <div><dt>Buy me a can of Coke</dt><dd>MyMTV is free. If you like it, you can <a href="support.html">support me with GCash, Maya, MariBank or your bank</a>.</dd></div>
     <div><dt>Goes on where you stopped</dt><dd>Close MyMTV and open it again: the same video goes on at the same place.</dd></div>
     <div><dt>No repeats</dt><dd>A song does not come back until the whole list has played, also with shuffle. Tap the song or the <b>Repeat</b> button to hear it again.</dd></div>
@@ -333,6 +349,13 @@
   <h2 id="share-h">Love MyMTV? Pass it on!</h2>
   <p>Send it to a friend who misses music videos. It is free.</p>
   <p class="row"><button type="button" class="btn btn-main" data-share hidden>Share MyMTV</button> <a class="btn" href="share.html">Facebook, WhatsApp, X and more</a> <button type="button" class="btn" data-copy="https://genestjanramirez.com/mymtv/" hidden>Copy the link</button></p>
+</section>
+
+<section id="contact" class="share" aria-labelledby="con-h">
+  <h2 id="con-h">Do you have an idea?</h2>
+  <p>Tell me how to make MyMTV better. Or do you have an app idea of your own, or need software made for your business? Email me and I will help you.</p>
+  <p class="row"><a class="btn btn-main" href="mailto:genestjan@genestjanramirez.com?subject=Hello%20from%20MyMTV">Email me</a> <button type="button" class="btn" data-copy="genestjan@genestjanramirez.com" hidden>Copy the email address</button></p>
+  <p>genestjan@genestjanramirez.com</p>
 </section>
 
 <section id="questions" aria-labelledby="q-h">

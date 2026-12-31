@@ -139,3 +139,9 @@ main a { overflow-wrap: anywhere; }
 button.btn { font: inherit; font-weight: 700; color: var(--paper); background: var(--set); cursor: pointer; }
 button.btn-main { background: var(--air); color: var(--ink); }
 .actions + .actions { margin-top: 14px; }
+
+.films { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 22px; }
+.film { margin: 0; }
+.film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 2px solid var(--edge); border-radius: 18px; background: #000; }
+.film figcaption { margin-top: 10px; }
+#contact { margin-top: 26px; }
