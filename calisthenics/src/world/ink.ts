@@ -43,7 +43,7 @@ void main(){
 /** How far inside the vest a point of the body is, in centimetres; below 0 there is no cloth. The neck is an oval, the armhole one round line that lies on the ribs. */
 const VEST = /* glsl */`
 float vest(vec3 d, vec4 collar, out float nk){ vec2 q = d.xy; float dy = collar.x + 1.6 - q.y, ax = abs(q.x); nk = dy < 0. ? ax - 7.4 : (length(vec2(q.x / 7.4, dy / (d.z > collar.y ? 6.4 : 3.2))) - 1.) * 5.;
-  float ar = collar.w - 4.2 + 4.8 * clamp((collar.z + 1. - q.y) / 12., 0., 1.) - ax; if (ax > collar.w - 9.) ar = min(ar, (length(vec2((q.y - collar.z + 4.5) / 10.5, (d.z - collar.y - .7) / 8.8)) - 1.) * 9.); return min(nk, ar); }`
+  float ar = collar.w - 4.2 + 4.8 * clamp((collar.z + 1. - q.y) / 12., 0., 1.) - ax; if (ax > collar.w - 9.) ar = min(ar, (length(vec2((q.y - collar.z + 6.8) / 8.4, (d.z - collar.y - .7) / 8.)) - 1.) * 8.); return min(nk, ar); }`
 const LIGHT = /* glsl */`
 uniform vec3 key, rimDir, sun, shade, rim, glowCol, base, accent, inkCol; uniform float rimK, time; uniform vec4 collar;
 varying vec3 vN, vV, vP, vD; varying vec2 vUv2; varying float vGlow, vEdge, vMark, vHead;
@@ -103,8 +103,8 @@ void main(){
   float leg = vD.y; s = min(abs(leg + 112. + 1.2 * cos(vD.x)), abs(leg + 124. + 1.2 * cos(vD.x))); s = min(s, abs(leg + 118.) + step(vD.z, 1.) * 9.); if (ax > 11.5 && abs(vD.z + .8) < .55) c = accent * .5; s = min(s, ax > 11.5 ? abs(abs(vD.z + .8) - .8) : 9.);
 #endif
   c = mix(c, base * .28, 1. - smoothstep(.16, .30, s));
-  float l = dot(n, key) + .035 * sin(vD.y * .9 - vD.x * .5);   // folds break the edge of the shadow
-  vec3 col = mix(mix(c * shade * .9, shade * .10, .35), c * sun, band(l, .16)); col += (c * .7 + .03) * band(l, .74) * sun.r;
+  float lit = dot(n, key), l = lit + .05 * sin(vD.y * .17 - vD.x * .10);   // long, slow folds: the edge of the shadow bends, it never ripples
+  vec3 col = mix(mix(c * shade * .9, shade * .10, .35), c * sun, band(l, .16)); col += (c * .7 + .03) * band(lit, .74) * sun.r;
   col = finish(col, n, 1., .80);
 ${TAIL}`
 const HAIR = /* glsl */`${LIGHT}

@@ -70,6 +70,7 @@ def mixarm(a,b,w):
 BALL=np.array([0,0,.155])   # from the ankle to the ball of the foot, in leg lengths
 # round kick: the standing foot turns away from the target before the hips do, or the knee is twisted
 TURN={'G15_RoundhouseBodyRight':dict(step=-10,push=15,lift=38,knee=54,turn=66,contact=72,sink=72,fold=64,down=48,land=30)}
+MADE={}
 STANCE=[np.array([.045,0,.25]),np.array([-.215,0,-.41])]   # ankles in guard: front (left) and back (right), about two feet of length apart
 def rm(q): x,y,z,w=q; return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
 def toes(l):
@@ -88,6 +89,16 @@ def aim(l,yaw):
 def ball_first(bones,i,lean=25):
     """Front kick: toes up and pulled back, so that the ball of the foot lands."""
     l=bones['legs'][i]; h=bones['at']+[0,1,0]+rm(bones['spine'][0])@[.105*(1-2*i),-.02,0]; w=u(l['to']-h); up=ortho(w,np.array([0,1.,0])); t=np.radians(lean); z=up*np.cos(t)+w*np.sin(t); y=up*np.sin(t)-w*np.cos(t); l['foot']=quat(np.array([np.cross(y,z),y,z]).T); c,q=np.cos(np.radians(-35)),np.sin(np.radians(-35)); l['toe']=quat(np.array([[1,0,0],[0,c,-q],[0,q,c]]))
+def pin(l,at):
+    """Keeps the ball of a planted foot on one spot; the heel may turn round it."""
+    d=at-(l['to']+rm(l['foot'])@BALL)[[0,2]]; l['to']=l['to']+[d[0],0,d[1]]
+def spot(l): return (l['to']+rm(l['foot'])@BALL)[[0,2]]
+def raise_(a,up,out=0):
+    """Lifts a whole arm by some degrees, and turns it out to his left, in chest terms."""
+    t,o=np.radians(up),np.radians(out); X=np.array([[1,0,0],[0,np.cos(t),np.sin(t)],[0,-np.sin(t),np.cos(t)]]); Y=Ry(o); return dict(a,**{k:u(Y@X@np.array(a[k])) for k in('up','fore','pole')})
+def nearly(bones,i,deg=157):   # our own legs reach a little less far, which makes it about 166 on them
+    """The kicking leg ends just short of locked."""
+    l=bones['legs'][i]; h=bones['at']+[0,1,0]+rm(bones['spine'][0])@[.105*(1-2*i),-.02,0]; d=l['to']-h; m=np.sin(np.radians(deg/2)); l['to']=h+d*min(1,m/np.linalg.norm(d))
 def soft(bones):
     """A leg that carries weight is never locked: the hips come down until the knee is bent."""
     R=rm(bones['spine'][0]); worst=0
@@ -127,7 +138,28 @@ def move(c,a,b,limb,keys,mir,raw_=False):
     # the recorded man lifts his knee less than a coach asks for, and swings his arm across his own face on the way back
     if c=='G2_FrontKick': i=0 if left else 1; chamber(B['knee'],i,8,72); chamber(B['fold'],i,6,78); [ball_first(B[k],i,v) for k,v in(('out',38),('contact',22),('sink',28))]
     if c=='G15_RoundhouseBodyRight':
-        for k,w in(('fold',.45),('down',.75),('land',.92)): B[k]['arms'][1]=mixarm(B['sink']['arms'][1],jaw(1),w)
+        for k,w in(('fold',.88),('down',.95),('land',.97)): B[k]['arms'][1]=mixarm(B['sink']['arms'][1],jaw(1),w)
+        # over the standing foot, not behind it
+        for k,w in(('push',.02),('lift',.05),('knee',.08),('turn',.10),('contact',.11),('sink',.11),('fold',.09),('down',.05)):
+            B[k]['at']=B[k]['at']+[0,0,w]; B[k]['legs'][1]['to']=B[k]['legs'][1]['to']+np.array([0,0,w])*(B[k]['legs'][1]['to'][1]>.09)
+        nearly(B['contact'],1)
+        for k,w in(('step',12),('push',8),('fold',14),('down',14),('land',12)): B[k]['arms'][0]=raise_(B[k]['arms'][0],2,w)
+    if c=='G2_FrontKick': nearly(B['contact'],i); B['push']['arms'][0]=mixarm(B['push']['arms'][0],g['arms'][0],.7); B['step']['arms'][0]=mixarm(B['step']['arms'][0],g['arms'][0],.6)
+    front,back=spot(g['legs'][0]),spot(g['legs'][1])
+    if c=='E1_JabLeft':
+        for o in out[1:]: pin(o['bones']['legs'][1],back)
+        pin(B['back']['legs'][0],spot(B['contact']['legs'][0]))
+    if c=='E3_CrossLeft':
+        # thrown from where the jab's step ended, so that one runs into the other without a slide
+        step=spot(MADE['jab']['contact']['legs'][0])
+        for o in out[1:]: pin(o['bones']['legs'][0],step); pin(o['bones']['legs'][1],back); soft(o['bones']); o['bones']['arms'][0]=raise_(o['bones']['arms'][0],11,10 if o['name'] in('load','launch','go') else 4)
+        out.insert(1,dict(name='step',frame=None,bones=mixb(g,B['load'],.5,[(.6,.05),(1,0)])))
+    # the forearm of a straight punch turns one way only: slowly at first, and over in the last third
+    if 'Hand' in limb:
+        i=0 if left else 1; r0,r1=g['arms'][i]['roll'],B['contact']['arms'][i]['roll']
+        for k,w in(('step',0),('load',0),('launch',.08),('go',.35),('near',.72),('back',.45),('after',.2)):
+            if k in B or k=='step' and out[1]['name']=='step': b=B.get(k) or out[1]['bones']; b['arms'][i]=dict(b['arms'][i],roll=r0+(r1-r0)*w)
+    MADE['jab' if c=='E1_JabLeft' else c]=B
     # and home again: a foot that has to go back is lifted, it does not slide; the back foot first
     z=out[-1]['bones']; far=[np.linalg.norm((z['legs'][i]['to']-g['legs'][i]['to'])[[0,2]]) for i in(0,1)]; up=[.05 if d>.05 else 0 for d in far]
     if far[1]>.05: out.append(dict(name='home1',frame=None,bones=mixb(z,g,.35,[(0,0),(.5,up[1])])))

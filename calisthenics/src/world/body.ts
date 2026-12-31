@@ -156,6 +156,13 @@ export class Body {
       }
       D[i * 3] = this.pts[k]!; D[i * 3 + 1] = this.pts[k + 1]! - ey; D[i * 3 + 2] = this.pts[k + 2]!
       for (let j = 0; j < 3; j++) { P[i * 3 + j] = this.pts[k + j]! + this.nrm[k + j]! * off; N[i * 3 + j] = this.soft[k + j]! }
+      // Cloth is lit like a drawing too: a leg as one smooth pipe and the trunk as one smooth barrel, so a shadow has one clean edge and no spots.
+      if (cloth) {
+        const b = this.names[si[i * 4]!]!, limb = b.replace(/[LR]$/, ''), x = this.pts[k]!, y = this.pts[k + 1]!, z = this.pts[k + 2]!, leg = limb === 'thigh' || limb === 'shin' || limb === 'foot', q = [0, 0, 0]; let w = 0
+        if (leg) { const e = b.slice(-1), hip = this.joints[this.id['thigh' + e]!]!, kn = this.joints[this.id['shin' + e]!]!, an = this.joints[this.id['foot' + e]!]!, up = y > kn.y, A = up ? hip : kn, B = up ? kn : an, t = Math.max(0, Math.min(1.1, (A.y - y) / (A.y - B.y))); q[0] = x - A.x - (B.x - A.x) * t; q[2] = z - A.z - (B.z - A.z) * t; w = up ? ease(t / .35) : 1 }
+        else if (limb === 'hips' || limb.startsWith('spine') || limb === 'chest') { const c = this.joints[this.id['spine2']!]!; q[0] = x / .030; q[2] = (z - c.z - .02) / .014; w = .75 * ease((chestY + .16 - y) / .16) }
+        if (w > 0) { const l = Math.hypot(q[0]!, q[2]!) || 1; let m = 0; for (let j = 0; j < 3; j++) { N[i * 3 + j] = N[i * 3 + j]! * (1 - w) + q[j]! / l * w; m += N[i * 3 + j]! ** 2 } m = Math.sqrt(m) || 1; for (let j = 0; j < 3; j++) N[i * 3 + j]! /= m }
+      }
       // The face is lit like a drawing: one smooth egg, so nose and cheeks throw no stray shadows.
       if (!cloth && si[i * 4] === head) { const x = D[i * 3]!, y = D[i * 3 + 1]!, z = D[i * 3 + 2]!, k = ease((z - .035) / .035) * ease((y - chin + .004) / .02), l = Math.hypot(x * 1.15, y * .25, z + .02) || 1; for (const [j, e] of [[0, x * 1.15 / l], [1, y * .25 / l], [2, (z + .02) / l]] as const) N[i * 3 + j] = N[i * 3 + j]! * (1 - k) + e * k }
       if (!cloth) { const x = D[i * 3]!, y = D[i * 3 + 1]!, z = D[i * 3 + 2]! - neck.z + .02, k = ease((y - low + .01) / .03) * ease((chin + .012 - y) / .02) * (Math.abs(x) < .1 ? 1 : 0), l = Math.hypot(x, z) || 1; if (k > 0) { N[i * 3] = N[i * 3]! * (1 - k) + x / l * k; N[i * 3 + 1] = N[i * 3 + 1]! * (1 - k); N[i * 3 + 2] = N[i * 3 + 2]! * (1 - k) + z / l * k } }

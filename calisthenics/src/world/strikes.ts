@@ -24,7 +24,7 @@ export type Sheet = [number, string, number?][]
 /** Taught speed. The way out takes as long as it took the fighter; the finished pose stays, because that is the one people read and copy. */
 export const SHEETS: Record<Strike, Sheet> = {
   jab: [[.10, 'load'], [.067, 'launch'], [.033, 'go'], [.033, 'near'], [.30, 'contact'], [.067, 'contact', .5], [.10, 'back'], [.10, 'home2'], [.10, 'home']],
-  cross: [[.10, 'load'], [.133, 'launch'], [.033, 'go'], [.033, 'near'], [.34, 'contact'], [.10, 'contact', .5], [.133, 'back'], [.10, 'after'], [.10, 'home1'], [.10, 'home2'], [.10, 'home']],
+  cross: [[.10, 'step'], [.10, 'load'], [.133, 'launch'], [.033, 'go'], [.033, 'near'], [.34, 'contact'], [.10, 'contact', .5], [.133, 'back'], [.10, 'after'], [.10, 'home1'], [.10, 'home2'], [.10, 'home']],
   round: [[.10, 'step'], [.10, 'push'], [.067, 'lift'], [.167, 'knee'], [.033, 'turn'], [.32, 'contact'], [.10, 'sink'], [.133, 'fold'], [.10, 'down'], [.10, 'land'], [.10, 'home1'], [.10, 'home2'], [.10, 'home']],
   front: [[.10, 'step'], [.133, 'push'], [.20, 'knee'], [.033, 'out'], [.32, 'contact'], [.10, 'sink'], [.133, 'fold'], [.10, 'down'], [.10, 'land'], [.133, 'home1'], [.10, 'home2'], [.10, 'home']],
 }

@@ -28,7 +28,8 @@ for (const id of moves) for (const other of [false, true]) test(`${id}${other ? 
     for (const s of ['L', 'R'] as const) {
       const x = m[s], say = `${id} ${name} ${s}`, landing = hit === `hand${s}` && name === 'contact'
       assert.ok(x.wrist < 8, `${say}: wrist bent ${x.wrist.toFixed(0)} degrees`)
-      if (landing) assert.ok(x.palm.y < -.85, `${say}: a straight punch lands palm down`); else assert.ok(x.inward > .35, `${say}: the palm faces out (${x.inward.toFixed(2)})`)
+      const turning = hit === `hand${s}` && (name === 'go' || name === 'near')
+      if (landing) assert.ok(x.palm.y < -.85, `${say}: a straight punch lands palm down`); else if (turning) assert.ok(x.palm.y < -.1 && x.inward > -.1, `${say}: on the way the palm goes from in to down, never up or out`); else assert.ok(x.inward > .35, `${say}: the palm faces out (${x.inward.toFixed(2)})`)
       assert.ok(x.elbow < 172, `${say}: elbow locked at ${x.elbow.toFixed(0)}`)
       if (x.ball.y < .06) { assert.ok(x.knee < 168, `${say}: standing knee locked at ${x.knee.toFixed(0)}`); if (x.knee < 158) assert.ok(x.off < 25, `${say}: knee ${x.off.toFixed(0)} degrees off its toes`) }
       assert.ok(x.ball.y > 0, `${say}: foot through the floor`)
@@ -38,8 +39,8 @@ for (const id of moves) for (const other of [false, true]) test(`${id}${other ? 
 test('round kick: the standing foot turns away before the kick lands', () => {
   assert.ok(measure({ bones: keysOf('round').find(k => k.name === 'contact')!.bones }).L.yaw > 55)
 })
-test('no hand turns over in one drawing, except where a punch lands', () => {
-  for (const id of moves) { const k = keysOf(id); for (let i = 1; i < k.length; i++) for (const s of ['L', 'R'] as const) { if (limb(id) === `hand${s}` && [k[i]!.name, k[i - 1]!.name].includes('contact')) continue; const a = measure(k[i - 1]!)[s].palm, b = measure(k[i]!)[s].palm; assert.ok(a.angleTo(b) * DEG < 100, `${id} ${k[i - 1]!.name} to ${k[i]!.name} ${s}: ${(a.angleTo(b) * DEG).toFixed(0)}`) } }
+test('no hand turns over in one drawing', () => {
+  for (const id of moves) { const k = keysOf(id); for (let i = 1; i < k.length; i++) for (const s of ['L', 'R'] as const) { const a = measure(k[i - 1]!)[s].palm, b = measure(k[i]!)[s].palm; assert.ok(a.angleTo(b) * DEG < 70, `${id} ${k[i - 1]!.name} to ${k[i]!.name} ${s}: ${(a.angleTo(b) * DEG).toFixed(0)}`) } }
 })
 test('every move starts and ends in one guard, so moves join up', () => {
   const first = new Vector3().copy(measure({ bones: keysOf('jab')[0]!.bones }).L.foot)
