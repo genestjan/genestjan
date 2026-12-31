@@ -757,12 +757,14 @@ pub fn side(n: Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>) -> str {
     s.push(play_button(n.playing, "btn-round btn-white btn-play"))
     s.push(button("btn-round", "next", "", "next", "", "Next video"))
     s.push(fav_button(n.fav, "btn-round"))
-    s.push(button("btn-round", "plist", "", "plist", "", "Add to playlist"))
+    s.push(button("btn-round add-row", "plist", "", "plist", "", "Add to playlist"))
     s.push("</div><div class=\"modes\"><div class=\"switch\">")
     choice(mut s, "audio", "0", "Video", !n.audio)
     choice(mut s, "audio", "1", "Audio", n.audio)
     s.push("</div>")
     s.push(button("btn-text", "sheet", "1", "lyrics", "Lyrics", "Lyrics settings"))
+    // The narrow "now playing" column has no room for a sixth round button: CSS shows this one there.
+    s.push(button("btn-round add-mode", "plist", "", "plist", "", "Add to playlist"))
     s.push("</div>")
     if chips.len() > 0 {
         s.push("<div class=\"chips scroller\">")
@@ -799,6 +801,17 @@ fn cassette() -> str {
     s
 }
 
+/// The lower half of the shell on upright windows, under a window as wide as the screen.
+fn cassette_low() -> str {
+    let s: str = r##"<svg class="cassette-low" viewBox="0 0 400 110" aria-hidden="true" focusable="false"><g fill="none" stroke-width="3" stroke-linejoin="round">"##
+    s.push(r##"<path class="cy" d="M14 6h372M96 108l12-30h184l12 30"/><path class="pk" d="M14 14h372"/>"##)
+    for x in [56u64, 344] {
+        s.push("<circle class=\"cy\" cx=\"$x\" cy=\"48\" r=\"26\"/><circle class=\"pk\" cx=\"$x\" cy=\"48\" r=\"15\" stroke-dasharray=\"6 6\" stroke-width=\"7\"/>")
+    }
+    s.push(r##"<circle class="pk" cx="140" cy="94" r="6"/><circle class="pk" cx="260" cy="94" r="6"/><circle class="cy" cx="200" cy="92" r="5"/></g></svg>"##)
+    s
+}
+
 pub fn cover(n: Now) -> str {
     let cls: str = if n.driving { "cover-in is-drive" } else { "cover-in" }
     let s: str = "<div class=\"$cls\"><header class=\"chead\">"
@@ -812,6 +825,7 @@ pub fn cover(n: Now) -> str {
     s.push("<div class=\"deck\">")
     equaliser(mut s, "left")
     s.push(cassette())
+    s.push(cassette_low())
     equaliser(mut s, "right")
     s.push("</div><div class=\"ctext\">")
     s.push(tag("h2", "cover-title", n.title))
@@ -1030,19 +1044,13 @@ fn link(href: str, label: str) -> str {
 }
 
 pub fn settings(v: SettingsView) -> str {
-    let s: str = "<div class=\"settings\"><h2 class=\"sec-title\">Settings</h2>"
+    let s: str = "<div class=\"settings\"><header class=\"crate-head\"><h2>Settings</h2></header>"
     if v.app {
         s.push("<h3>While driving</h3>")
         drive_choices(mut s, v.drive_rule)
     }
     s.push(lyric_panel(v.lyric))
     s.push("<h3>Skip unavailable videos</h3><div class=\"choices\">")
-    choice(mut s, "skipmissing", "1", "Skip them", v.skip_missing)
-    choice(mut s, "skipmissing", "0", "Show them", !v.skip_missing)
-    let videos = v.videos
-    let channels = v.channels
-    let hidden = v.hidden
-    s.push("</div><h3>Skip unavailable videos</h3><div class=\"choices\">")
     choice(mut s, "skipmissing", "1", "Skip them", v.skip_missing)
     choice(mut s, "skipmissing", "0", "Show them", !v.skip_missing)
     let videos = v.videos

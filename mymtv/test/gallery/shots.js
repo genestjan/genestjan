@@ -67,6 +67,8 @@ function paint(screen) {
   document.querySelectorAll('input.seek').forEach(e => e.value = 333);
   root.style.setProperty('--p', '0.333');
   ['--ly-size', '--ly-from', '--ly-to'].forEach((v, i) => screen.ly && screen.ly[i] ? root.style.setProperty(v, screen.ly[i]) : root.style.removeProperty(v));
+  // Safe-area insets cannot be produced here, so the variables are set as an iPhone would.
+  ['--sat', '--sar', '--sab', '--sal'].forEach((v, i) => screen.safe ? root.style.setProperty(v, screen.safe[i] + 'px') : root.style.removeProperty(v));
   const player = document.getElementById('player');
   player.style.background = 'repeating-linear-gradient(35deg,#e8e0c8 0 40px,#c0392b 40px 70px,#2e86ab 70px 120px,#ffd23f 120px 135px,#111 135px 170px)';
   if (screen.dark) player.style.background = 'radial-gradient(circle at 30% 40%,#3a2b55,#07040c 70%)';
@@ -118,6 +120,11 @@ const SCREENS = {
   'playlist-empty': guide('playlist-empty', 'crate'),
   'panel-live': live('is-sheet', { sheet: 'plpanel' }),
   'panel-guide': scr('is-guide is-sheet', { guide: 'list', nav: 'nav-channels', side: 'side', lyrics: 'k35', sheet: 'plpanel' }),
+  'blocked': live('is-blocked', {}),
+  'blocked-controls': live('is-blocked is-controls', { osd: 'osd', lyrics: 'kcount' }),
+  'panel-audio': scr('is-tv is-audio is-sheet', { cover: 'cover-audio', nav: 'nav-live', side: 'side', lyrics: 'k35', sheet: 'plpanel' }),
+  'panel-drive': scr('is-tv is-audio is-driving is-sheet', { cover: 'cover-drive', nav: 'nav-live', side: 'side', lyrics: 'k35', sheet: 'plpanel' }),
+  'audio-toast': scr('is-tv is-audio', { cover: 'cover-audio', nav: 'nav-live', side: 'side', lyrics: 'k35', toast: 'toast' }),
   'pip': live('is-pip', {}),
   'pip-long': live('is-pip', { lyrics: 'klong' }),
   'pip-drive': scr('is-tv is-driving is-pip', { cover: 'cover-drive', lyrics: 'k35' })
@@ -125,6 +132,7 @@ const SCREENS = {
 const sty = (name, cls, lyr, size, at) => { SCREENS[name] = scr('is-tv ' + cls, { lyrics: lyr || 'kes', side: 'side', nav: 'nav-live' }, { dark: at === 'dark', ly: size ? [size] : null }); };
 for (const fx of ['wipe', 'fade', 'pop', 'glow', 'line']) sty('fx-' + fx, 'lx-' + fx, 'kes', null, 'dark');
 for (const f of ['easy', 'tall', 'marker', 'comic', 'vhs', 'retro', 'script']) sty('lf-' + f, 'lf-' + f, 'kes', '1.5');
+for (const fx of ['wipe', 'fade', 'pop', 'glow', 'line']) sty('fx-' + fx + '-wait', 'lx-' + fx, 'kcount', null, 'dark');
 sty('le-shadow', 'le-shadow'); sty('le-box', 'le-box'); sty('neon', 'lt-neon'); sty('buffering', 'is-buffering', 'k35');
 const FX = Object.keys(SCREENS).filter(k => /^(fx|lf|le)-|^neon|^buffering/.test(k));
 
@@ -145,6 +153,11 @@ function audit() {
     return bad;
   }
   if (document.documentElement.scrollWidth > W) bad.push('page scrolls sideways');
+  if (B.contains('is-blocked')) {
+    const r = R($('#stage'));
+    for (const [fx, fy] of [[.5, .5], [.4, .45], [.6, .55]]) { const t = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy); if (!t || t.id !== 'player') bad.push('centre of the picture is covered by ' + (t && name(t))); }
+  }
+  document.querySelectorAll('input[type=text], input[type=search]').forEach(e => { if (vis(e) && parseFloat(getComputedStyle(e).fontSize) < 16) bad.push('input under 16px'); });
   const min = big ? 76 : 48;
   // A target counts when its centre is really on screen and not under something else.
   const onTop = e => { const r = R(e), x = r.left + r.width / 2, y = r.top + r.height / 2; const t = document.elementFromPoint(x, y); return t && (t === e || e.contains(t)); };
@@ -153,9 +166,9 @@ function audit() {
   ['#nav', '#guide', '#side', '#sheet', '#boot', '#cover'].forEach(s => { const e = $(s); if (vis(e) && e.scrollWidth > e.clientWidth + 1) bad.push(s + ' overflows sideways by ' + (e.scrollWidth - e.clientWidth)); });
   // Nothing may sit across the picture that is not meant to.
   const stage = $('#stage');
-  if ((B.contains('is-guide') || B.contains('is-audio')) && !B.contains('is-sheet') && !B.contains('is-driving')) {
+  if ((B.contains('is-guide') || B.contains('is-audio')) && !(B.contains('is-guide') && B.contains('is-sheet')) && !B.contains('is-driving')) {
     const r = R(stage); if (r.width < 199.5 || r.height < 199.5) bad.push('player ' + Math.round(r.width) + 'x' + Math.round(r.height));
-    ['#nav', '#guide', '#side', '.chead', '.ctext', '.cover-btns', '.chtab'].forEach(s => document.querySelectorAll(s).forEach(e => { if (vis(e) && hit(stage, e)) bad.push(s + ' covers the player'); }));
+    ['#nav', '#guide', '#side', '.chead', '.ctext', '.cover-btns', '.chtab', '#sheet'].forEach(s => document.querySelectorAll(s).forEach(e => { if (vis(e) && hit(stage, e)) bad.push(s + ' covers the player'); }));
   }
   if (vis($('#cover'))) {
     const parts = [].filter.call(document.querySelectorAll('.chead > *, .ctext, .cover-btns .btn, .chtab, .deck'), vis);
@@ -177,7 +190,7 @@ function audit() {
 
 (async () => {
   const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
-  const sizes = (process.env.SIZES || '1920x1080,1280x720,1080x1920,960x1080,800x1280,412x915,360x800,915x412,480x270,240x135').split(',').map(s => s.split('x').map(Number));
+  const sizes = (process.env.SIZES || '1920x1080,1280x720,1080x1920,960x1080,800x1280,412x915,360x800,915x412,480x270,240x135,390x844,844x390').split(',').map(s => s.split('x').map(Number));
   let problems = 0, shots = 0;
   for (const [w, h] of sizes) {
     const b = await open('file://' + shellFile, { w, h });
@@ -186,7 +199,8 @@ function audit() {
     for (const [name, sc] of Object.entries(SCREENS)) {
       if (pip !== /^pip/.test(name)) continue;
       if (only ? !only.includes(name) && !(only.includes('FX') && FX.includes(name)) : FX.includes(name) && !(w === 1920 || w === 412)) continue;
-      await b.eval('(' + paint.toString() + ')(' + JSON.stringify(sc) + ')');
+      const safe = process.env.SAFE ? (w > h ? [0, 47, 21, 47] : [47, 0, 34, 0]) : null;
+      await b.eval('(' + paint.toString() + ')(' + JSON.stringify(Object.assign({ safe }, sc)) + ')');
       await b.shot(path.join(out, name + '-' + w + 'x' + h + '.png'));
       shots++;
       const bad = await b.eval('(' + audit.toString() + ')()');
@@ -205,7 +219,7 @@ function audit() {
   fs.unlinkSync(shellFile);
   // Things Chromium 74 does not have.
   const css = fs.readFileSync(path.join(web, 'style.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  const banned = /(^|[\s;{])(inset|aspect-ratio|translate|rotate|scale|margin-inline|padding-inline|text-wrap|backdrop-filter|content-visibility)\s*:|clamp\(|(^|[^-\w])(min|max)\(|:is\(|:where\(|:has\(|focus-visible|dvh|color-mix|@container|(^|[^-.\w])gap\s*:/g;
+  const banned = /(^|[\s;{])(inset|aspect-ratio|translate|rotate|scale|margin-inline|padding-inline|text-wrap|backdrop-filter|content-visibility)\s*:|overflow\s*:\s*[a-z]+\s+[a-z]+|clamp\(|(^|[^-\w])(min|max)\(|:is\(|:where\(|:has\(|focus-visible|dvh|color-mix|@container|(^|[^-.\w])gap\s*:/g;
   const hits = css.match(banned) || [];
   console.log('old-Chromium CSS violations: ' + (hits.length ? hits.join(' | ') : 'none'));
   console.log(shots + ' shots, layout problems: ' + problems);

@@ -95,6 +95,7 @@ test "settings holds the lyric panel and only the web links out" {
     assert(web.contains("target=\"_blank\" rel=\"noopener\""))
     assert(!web.contains("data-act=\"driving\""))
     assert(web.contains("--ly-size:1.25"))
+    assert(web.split("Skip unavailable videos").len() == 2)
     assert(web.contains("lf-vhs le-box lx-line lt-neon"))
     let app = settings(settings_view(true))
     assert(!app.contains("<a "))
