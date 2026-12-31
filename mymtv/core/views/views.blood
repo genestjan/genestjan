@@ -1064,12 +1064,13 @@ pub fn settings(v: SettingsView) -> str {
         s.push(esc(v.built))
         s.push(".")
     }
-    s.push("</p><p class=\"credits\">Videos play from YouTube. Catalogue: MTV Rewind (wantmymtv.org), MIT licence. Lyrics: LRCLIB. MyMTV is a personal, independent app and is not affiliated with MTV, Paramount or YouTube.</p>")
+    s.push("</p><p class=\"credits\">Videos play from YouTube. Channels and video list: MTV Rewind (wantmymtv.org), MIT licence. Support them at buymeacoffee.com/flexasaurusrex. Lyrics: LRCLIB. MyMTV is a personal, independent app and is not affiliated with MTV, Paramount or YouTube.</p>")
     if !v.app {
         s.push("<p class=\"links\">")
         s.push(link("https://wantmymtv.org", "MTV Rewind"))
         s.push(link("https://buymeacoffee.com/flexasaurusrex", "Support MTV Rewind"))
         s.push(link("https://lrclib.net", "LRCLIB"))
+        s.push(link("licences.txt", "Licences"))
         s.push("</p>")
     }
     s.push("</div>")

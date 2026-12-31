@@ -44,6 +44,7 @@ export function readConfig(source) {
 export function clean(value) {
   return String(value ?? '')
     .normalize('NFC')
+    .replace(/[\w.%+-]+@[\w-]+(\.[\w-]+)+/g, '') // some titles hold somebody's email address
     .replace(/[\p{Cc}\s]+/gu, ' ')
     .trim();
 }

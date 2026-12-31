@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import {
-  SOURCES, blurb, build, check, headerCount, icon, loadSources, localFile,
+  SOURCES, blurb, build, check, clean, headerCount, icon, loadSources, localFile,
   readConfig, songYear, splitTitle, toRanges,
 } from './build-catalog.mjs';
 
@@ -98,6 +98,11 @@ test('helpers', () => {
   assert.ok(long.length <= 160 && long.endsWith('word…'));
   assert.deepEqual(splitTitle('A: B - C'), ['A', 'B - C']);
   assert.deepEqual(splitTitle('plain'), ['', 'plain']);
+});
+
+test('no email addresses', () => {
+  assert.equal(clean('Song (ask me: some.one+x@mail.example.com )'), 'Song (ask me: )');
+  assert.equal(clean('Live @ Wembley'), 'Live @ Wembley');
 });
 
 test('song years, not upload years', () => {

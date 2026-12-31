@@ -198,7 +198,7 @@ describe('boot', () => {
     const page = await boot({
       init: () => {
         localStorage.setItem('mymtv.favs', 'a\nb\tc\\d');
-        localStorage.setItem('gendrive.token', 'no');
+        localStorage.setItem('another.token', 'no');
         window.addEventListener('DOMContentLoaded', () => window.mymtvMotion(true));
       },
     });

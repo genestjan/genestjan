@@ -11,7 +11,7 @@ var VERSION = '9705ab5f305c';
 var CACHE = 'mymtv-app-' + VERSION;
 var ASSETS = [
   'index.html', 'app.js', 'style.css', 'mymtv.wasm', 'catalog.gz', 'manifest.webmanifest',
-  'logo.webp', 'logo-small.webp', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
+  'logo.webp', 'logo-small.webp', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'licences.txt',
   // Every web/fonts/*.woff2 (the tests compare this list with the folder).
   'fonts/atkinson-hyperlegible-400-latin-ext.woff2',
   'fonts/atkinson-hyperlegible-400-latin.woff2',
