@@ -1,5 +1,5 @@
 [
-  { "id": "slab", "name": "The Slab", "place": "The stairs of Block Nine", "hint": "It swings wide and slow. Get under it, then hit back.", "gift": "docker-guards", "end": "free-slab",
+  { "id": "slab", "name": "The Slab", "place": "Dado's gym, under Block Nine", "hint": "It swings wide and slow. Get under it, then hit back.", "gift": "docker-guards", "end": "free-slab",
     "fight": { "rounds": 3, "restSec": 60, "items": [{ "exerciseId": "duck-under", "target": 6, "restSec": 20 }, { "exerciseId": "push-up", "target": 5, "restSec": 25 }, { "exerciseId": "jab-cross", "target": 10, "restSec": 20 }] } },
   { "id": "stilts", "name": "Stilts", "place": "St Orrin's hospital", "hint": "Four metres of leg, and a lamp for a head." },
   { "id": "undertow", "name": "The Undertow", "place": "The drowned underpass", "hint": "It only ever comes back for one more." },

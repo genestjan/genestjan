@@ -35,7 +35,7 @@ test('a beginner starts, trains twice, once offline, and moves to a new phone wi
 
   // first launch: one real push-up on the knees, two full push-ups in the check, everything else unknown
   await button(page, 'Begin').click()
-  await button(page, 'Skip').click()
+  await button(page, 'Skip to the push-up').click()
   await button(page, 'I am down and ready').click()
   await page.getByRole('button', { name: /^Down\. Then up\./ }).click()
   await page.clock.fastForward(2000)

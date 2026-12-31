@@ -17,7 +17,7 @@ import { Out, PrivacyText, SafetyText, TERMS } from '../more/text.tsx'
 import { BaselineFields, noAnswers, placement, saveSetup, unanswered } from './setup.tsx'
 import './onboarding.css'
 
-type Step = 'begin' | 'read' | 'floor' | 'push' | 'title' | 'look' | 'safety' | 'ability'
+type Step = 'begin' | 'origins' | 'read' | 'floor' | 'push' | 'awake' | 'title' | 'look' | 'safety' | 'ability'
 /** The three pages after the title, which can be walked back and forth. */
 const FORM = { look: 'Who are you?', safety: 'Safety', ability: 'What you can do now' } as const, FORMS = ['look', 'safety', 'ability'] as const
 const HOW: Record<string, string> = { 'push-up': 'On your hands and toes', 'knee-push-up': 'On your hands and knees', 'wall-push-up': 'Standing, hands on a wall. The easiest' }
@@ -40,14 +40,15 @@ export default function Onboarding() {
   if (step === 'begin') return <main class="page dark-page begin">
     <div class="star" aria-hidden="true" />
     <h1 ref={heading} tabIndex={-1}>The sky fell seven years ago. It never went back up.</h1>
-    <button class="btn main big" onClick={() => { unlockSound(); to('read') }}>Begin</button>
+    <button class="btn main big" onClick={() => { unlockSound(); to(sceneOf('origins') ? 'origins' : 'read') }}>Begin</button>
     <p class="soft small">Best with sound. You need no equipment, only your body, a floor and a wall.</p>
     <button class="btn" aria-pressed={!app.settings.sound} onClick={() => void setSettings({ sound: !app.settings.sound })}><Icon name={app.settings.sound ? 'sound' : 'mute'} />{app.settings.sound ? 'Sound is on' : 'Sound is off'}</button>
     <details><summary>Used the app before?</summary><Restore onDone={() => setRestored(true)} />{restored && <p role="status">Your data is back. Carry on to finish setting up.</p>}</details>
     {links}{sheet}
   </main>
 
-  if (step === 'read') return <Reader scene={sceneOf('prologue')!} look={null} onSkip={() => to('floor')}><button class="btn main big" onClick={() => { unlockSound(); to('floor') }}>Get up</button></Reader>
+  if (step === 'origins') return <Reader key="origins" scene={sceneOf('origins')!} look={null} skipTo="Skip to today" onSkip={() => to('read')}><p>Seven years later.</p><button class="btn main big" onClick={() => to('read')}>Next: Get up</button></Reader>
+  if (step === 'read') return <Reader key="read" scene={sceneOf('prologue')!} look={null} skipTo="Skip to the push-up" onSkip={() => to('floor')}><button class="btn main big" onClick={() => { unlockSound(); to('floor') }}>Get up</button></Reader>
 
   if (step === 'floor') return <main class="page dark-page floor">
     <h1 ref={heading} tabIndex={-1}>One <span class="whole">push-up.</span> A real one.</h1>
@@ -57,7 +58,9 @@ export default function Onboarding() {
     <button class="btn" onClick={() => { unlockSound(); void setSettings({ scenesRead: 1 }); to('title') }}>Skip the push-up</button>
   </main>
 
-  if (step === 'push') return <First id={push} onDone={() => to('title')} onBack={() => to('floor')} />
+  if (step === 'push') return <First id={push} onDone={() => to(sceneOf('awake') ? 'awake' : 'title')} onBack={() => to('floor')} />
+  // only after a real push-up: these pictures say that it was done
+  if (step === 'awake') return <Reader key="awake" scene={sceneOf('awake')!} look={null} onSkip={() => to('title')}><button class="btn main big" onClick={() => to('title')}>Stand up</button></Reader>
   if (step === 'title') return <Title did={didOne()} onNext={() => to('look')} />
 
   const n = FORMS.indexOf(step), last = n === FORMS.length - 1

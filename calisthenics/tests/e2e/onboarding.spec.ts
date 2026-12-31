@@ -99,7 +99,7 @@ test('the whole first launch works from the keyboard, and nothing is skipped sil
 /** From a fresh start to the character maker, without the push-up. */
 async function toMaker(page: Page) {
   await button(page, 'Begin').click()
-  await button(page, 'Skip').click()
+  await button(page, 'Skip to the push-up').click()
   await button(page, 'Skip the push-up').click()
   await button(page, 'Next').click()
   await expect(heading(page, 'Who are you?')).toBeVisible()
@@ -169,11 +169,11 @@ test('closing the app part way comes back to the right place', async ({ page }) 
   await begin.click()
   await expect(heading(page, 'Get up')).toBeVisible()
   await page.reload(); await expect(begin).toBeVisible()
-  await begin.click(); await button(page, 'Skip').click()
+  await begin.click(); await button(page, 'Skip to the push-up').click()
   await expect(floor(page)).toBeVisible()
   await page.reload(); await expect(begin).toBeVisible()
 
-  await begin.click(); await button(page, 'Skip').click()
+  await begin.click(); await button(page, 'Skip to the push-up').click()
   await button(page, 'I am down and ready').click()
   await page.getByRole('button', { name: /^Down\. Then up\./ }).click()
   await expect.poll(async () => (await saved(page, 'sets')).length).toBe(1)
@@ -296,7 +296,7 @@ for (const theme of ['dark', 'light'] as const) {
   })
   test(`the title page after a skipped push-up is readable and reachable, ${theme}`, async ({ page }) => {
     await openApp(page, '', { settings: fresh })
-    await button(page, 'Begin').click(); await button(page, 'Skip').click(); await button(page, 'Skip the push-up').click()
+    await button(page, 'Begin').click(); await button(page, 'Skip to the push-up').click(); await button(page, 'Skip the push-up').click()
     await expect(page.getByText('Get up when you are ready.')).toBeVisible(); await readable(page)
   })
 }

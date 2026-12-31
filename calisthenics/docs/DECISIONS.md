@@ -86,3 +86,17 @@ YouTube's own title and logo inside the player can still lead to YouTube. Removi
 Service link stays, as those rules ask for it.
 
 **Rejected.** YouTube's IFrame API script (third-party code in the page, and nothing plays if it is blocked).
+
+## ADR-008: The owner's webtoon is the reference for story and look (2026-12-31)
+
+**Decision.** The owner made the whole season as a webtoon of his own. Where older notes in `STORY.md`, `GAME.md` or `SLICE.md`
+differ from it, the webtoon wins. The app follows it like this:
+- **Story.** A panel is either a finished picture (`art`) or a live shot (`shot`), with his lettering: white bubbles with a name,
+  dark narration boxes, dashed thoughts, blue system windows, large sound words, a cover for each chapter.
+- **Fight.** Stays live, with the player's own character, drawn to match: a grey cracked-stone Slab with one red slit, his gym flooded
+  under a violet sky (`world/hall.ts`), blue lightning on the hero (`world/bolts.ts`). A picture may cut in the first time a move
+  comes up (a scene called `<keeper>-cards`). It never covers the count or a button.
+- **Colours.** Black and electric blue instead of red. Gold still means earned.
+
+**His pictures are not in this repository.** It is public, so they go in only when he says so. Without them the story shows its live
+panels and the fight has no cut-in pictures; nothing else changes.

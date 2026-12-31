@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import { music, sfx, type SfxId } from '../../device/sound.ts'
 import { state } from '../../state.ts'
-import { type Now as FoeNow, foeNow, worn } from '../../story.ts'
+import { type Now as FoeNow, type Panel, cardOf, foeNow, worn } from '../../story.ts'
 import { Bar } from '../../ui/Game.tsx'
+import { Plate } from '../../ui/Reader.tsx'
 import { Stage } from '../../ui/Stage.tsx'
 import type { Beat, Now } from '../../world/duel.ts'
 import type { Stage as Open } from '../../world/open.ts'
@@ -33,11 +34,19 @@ export function Arena({ now, saves, children }: { now(): Omit<Now, 'left' | 'foe
     void open.current.duel.play('blow').then(() => { land(); if (foe?.fallen && state.live?.session.status !== 'Finished') { sfx('fall'); return open.current?.duel.play('fall') } })
     return () => clearTimeout(late)
   }, [saves])
+  // the first time a move comes up, its picture from the comic cuts in. It lies over the fight only: the count and every button stay in reach
+  const doing = now(), move = doing.act === 'move' && foe && !foe.fallen ? doing.move : '', shown = useRef(new Set<string>()), [card, setCard] = useState<Panel | null>(null)
+  useEffect(() => {
+    if (!move || shown.current.has(move)) return
+    const c = cardOf(foe!.keeper.id, move), wait = shown.current.size || saves ? 0 : 2000; shown.current.add(move); if (!c) return
+    const a = setTimeout(() => { setCard(c); if (c.sfx) sfx(c.sfx as SfxId) }, wait), b = setTimeout(() => setCard(null), wait + 2300); return () => { clearTimeout(a); clearTimeout(b); setCard(null) }
+  }, [move])
   return <div class="arena">
     <Stage look={state.settings.look} gifts={worn()} keeper={foe?.keeper.id ?? null} frame={(s, dt) => s.duel.frame({ ...now(), left: latest.current.share, foe: latest.current.here }, dt)}
       onOpen={s => { open.current = s; s.theatre.drop = foe ? .16 : 0; s.duel.onBeat = b => { sfx(SOUND[b][0], { gain: SOUND[b][1] }); if (b === 'heavy') landed.current?.() }; if (latest.current.here && !saves) void s.duel.play('meet') }} />
     {bar && <div class="foe-hud"><p><b>{bar.keeper.name}</b><span class="num">{bar.fallen ? 0 : bar.left} / {bar.fallen ? '0' : bar.health}</span></p><Bar value={bar.left / bar.health} label={`${bar.keeper.name}: health left`} /></div>}
     {hit && <p class="blow" key={hit.key} aria-hidden="true">{hit.n}{hit.weak && <small>Weak spot</small>}</p>}
+    {card && <div class="cut-in in" key={card.art} onClick={() => setCard(null)}><Plate p={card} eager /></div>}
     <div class="count">{children}</div>
   </div>
 }

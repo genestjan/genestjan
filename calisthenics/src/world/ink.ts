@@ -121,22 +121,24 @@ void main(){
   float w = fwidth(x) * 1.4, e = min(x, 1. - x); col = mix(col, inkCol, smoothstep(w * 1.6, w * .5, e) * smoothstep(.12, .55, tip) * step(w, .3));   // ink runs in from the points
   col = finish(col, n, 1., .975);
 ${TAIL}`
-/** Bosses: almost black, split by burning cracks, edged with their own colour. */
-const DARK = /* glsl */`${LIGHT}
+/** Living rock, drawn as stone is in a comic: three greys, thick black cracks, and light in the cracks the hero has opened. */
+const STONE = /* glsl */`${LIGHT}
 uniform vec3 fire, edgeCol; uniform float heat, seams, blink;
-float h1(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); } float noise1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1., 0.)), f.x), mix(h1(i + vec2(0., 1.)), h1(i + 1.), f.x), f.y); }
 vec2 h2(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+float n1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i).x, h2(i + vec2(1., 0.)).x, f.x), mix(h2(i + vec2(0., 1.)).x, h2(i + 1.).x, f.x), f.y); }
+vec2 cell(vec2 q){ vec2 c = floor(q), f = fract(q); float a = 9., b = 9., id = 0.; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(float(x), float(y)), o = h2(c + g), r = g + .12 + .76 * o - f; float d = dot(r, r); if (d < a) { b = a; a = d; id = o.y; } else b = min(b, d); } return vec2(sqrt(b) - sqrt(a), id); }
 void main(){
-  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float l = dot(n, key);
-  vec3 col = mix(base * .35, base, band(l, .10)); col = mix(col, base * 1.7 + edgeCol * .05, band(l, .66));
-  vec2 q = vec2(vD.x + vD.z * .55, vD.y + vD.z * .2) / seams, c = floor(q), f = fract(q); float d1 = 9., d2 = 9.;
-  for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(float(x), float(y)); vec2 r = g + .15 + .7 * h2(c + g) - f; float d = dot(r, r); if (d < d1) { d2 = d1; d1 = d; } else d2 = min(d2, d); }
-  float e = sqrt(d2) - sqrt(d1), pulse = .75 + .25 * sin(time * 2.2 + vD.y * .05), w = (.05 + .05 * sin(vD.y * .09 + vD.x * .13)) * (.6 + heat);
-  float open = smoothstep(.45, .80, noise1(vD.xy * .035 + 7.) * .9 + heat * .55 - .10);   // cracks run in patches, never all over
-  col = mix(col, fire * .55, cut(e - w * 2.2 * open) * .55 * open); col = mix(col, mix(fire, vec3(1., .8, .6), .16 + .5 * clamp(heat - .6, 0., 1.)) * pulse * 1.25, cut(e - w * open) * open);
-  float v = max(0., dot(n, vV)), side = dot(n, rimDir); col = mix(col, edgeCol, band((1. - v) * smoothstep(-.5, .5, side), .60)); col += edgeCol * .16 * smoothstep(.55, 1., 1. - v); col = mix(col, vec3(1.), blink);
+  vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; vec2 q = vec2(vD.x + vD.z * .55, vD.y + vD.z * .2); vec2 A = cell((q + 2.2 * vec2(n1(q * .21), n1(q * .21 + 7.))) / seams), B = cell(q / seams * 2.3 + 3.);
+  float l = dot(n, key) + (A.y - .5) * .30;                                                       // every block turns its own way to the light
+  vec3 dark_ = mix(base * .22, shade * .16, .45), mid = mix(base * .52, base * shade * 1.1, .40), col = mix(dark_, mid, band(l, -.12)); col = mix(col, base * sun, band(l, .34)); col = mix(col, base * sun * 1.38, band(l, .84));
+  col *= .90 + .16 * step(.52, n1(q * .5));                                                       // worn patches
+  float v = max(0., dot(n, vV)), side = dot(n, rimDir); col = mix(col, edgeCol * .9, band((1. - v) * smoothstep(-.35, .6, side), .52) * .42);
+  float w = .085 + .07 * n1(q * .13), some = step(.46, n1(q * .11 + 4.)), a = cut(A.x - w), b = cut(B.x - .055) * some; col = mix(col, inkCol, max(a, b * .85));
+  col = mix(col, base * sun * 1.25, cut(abs(A.x - w - .045) - .018) * step(.1, l) * .55);                    // a lit lip along each crack
+  float open = smoothstep(.70, .80, n1(q * .055 + 7.) * .62 + heat * .62); col = mix(col, fire * .8, cut(A.x - w * 1.25) * open); col = mix(col, vec3(.92, .99, 1.), cut(A.x - w * .55) * open); 
+  col = mix(col, vec3(1.), blink);
 ${TAIL}`
-export const dark = (base: string, fire: string, edge: string, seams = 9) => new ShaderMaterial({ vertexShader: VERT, fragmentShader: DARK, side: DoubleSide, uniforms: { ...light, base: { value: new Color(base) }, accent: { value: new Color(edge) }, fire: { value: new Color(fire) }, edgeCol: { value: new Color(edge) }, heat: { value: .4 }, seams: { value: seams }, blink: { value: 0 } } })
+export const stone = (base: string, fire: string, edge: string, seams = 9) => new ShaderMaterial({ vertexShader: VERT, fragmentShader: STONE, side: DoubleSide, uniforms: { ...light, base: { value: new Color(base) }, accent: { value: new Color(edge) }, fire: { value: new Color(fire) }, edgeCol: { value: new Color(edge) }, heat: { value: .3 }, seams: { value: seams }, blink: { value: 0 } } })
 export type Paint = 'skin' | 'cloth' | 'hair'
 export type Face = ReturnType<typeof face>
 export const paint = (kind: Paint | 'vest' | 'pants', base: string, trim = '#46d7ff', f?: Face) => new ShaderMaterial({

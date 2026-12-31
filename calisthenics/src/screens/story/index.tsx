@@ -12,13 +12,15 @@ export default function Story({ id }: { id?: string }) {
   const app = useApp(), at = EPISODES.indexOf(id ?? '')
   if (id === 'look') return <Character />
   // a scene that follows a fight can be read again once the fight is won
-  const open = at < 0 ? app.settings.freed.length > 0 : at < storyNow().episodes
+  const open = id === 'origins' || (at < 0 ? app.settings.freed.length > 0 : at < storyNow().episodes)
   return id && sceneOf(id) && open ? <Episode key={id} id={id} /> : <List />
 }
 
+/** Read again, the prologue runs straight on through the push-up. */
+const whole = (id: string) => { const s = sceneOf(id)!, more = id === 'prologue' && sceneOf('awake'); return more ? { ...s, panels: [...s.panels, ...more.panels] } : s }
 function Episode({ id }: { id: string }) {
-  const app = useApp(), scene = sceneOf(id)!, at = EPISODES.indexOf(id), foe = foeNow(), day = foe && !foe.fallen ? fightDay(foe.keeper) : null, tale = storyNow()
-  const read = () => (at >= app.settings.scenesRead ? setSettings({ scenesRead: at + 1 }) : Promise.resolve(true))
+  const app = useApp(), scene = whole(id), at = EPISODES.indexOf(id), foe = foeNow(), day = foe && !foe.fallen ? fightDay(foe.keeper) : null, tale = storyNow()
+  const read = () => (at >= 0 && at >= app.settings.scenesRead ? setSettings({ scenesRead: at + 1 }) : Promise.resolve(true))
   // the fight is offered after the newest episode only, and never when today's hits have all landed
   const fight = day && at === EPISODES.length - 1 && !app.live && tale.today.hits < tale.today.most
   return <Reader scene={scene} look={app.settings.look} gifts={worn()}>
@@ -30,7 +32,7 @@ function Episode({ id }: { id: string }) {
 function List() {
   const app = useApp(), open = storyNow().episodes
   return <main class="page"><div class="top"><a class="btn plain" href={href('')} aria-label="Back to Today">Back</a><h1>The story</h1></div>
-    <ol class="picks" style="list-style:none;margin:0;padding:0">{EPISODES.map((id, i) => <li>{i < open ? <a class="btn big" href={href('story', id)}>{i + 1}. {sceneOf(id)!.title}{i >= app.settings.scenesRead ? ' (new)' : ''}</a> : <p class="soft">{i + 1}. Not open yet</p>}</li>)}
+    <ol class="picks" style="list-style:none;margin:0;padding:0">{sceneOf('origins') && <li><a class="btn big" href={href('story', 'origins')}>Before: {sceneOf('origins')!.title}</a></li>}{EPISODES.map((id, i) => <li>{i < open ? <a class="btn big" href={href('story', id)}>{i + 1}. {sceneOf(id)!.title}{i >= app.settings.scenesRead ? ' (new)' : ''}</a> : <p class="soft">{i + 1}. Not open yet</p>}</li>)}
       {app.settings.freed.length > 0 && <li><a class="btn big" href={href('story', 'free-slab')}>{sceneOf('free-slab')!.title}</a></li>}</ol>
     <a class="btn" href={href('story', 'look')}>Change my character</a>
   </main>

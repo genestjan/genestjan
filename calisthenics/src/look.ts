@@ -2,7 +2,7 @@
 import type { Look } from './contract.ts'
 
 export const HAIR = ['tousled', 'spike', 'swept', 'wild', 'long', 'bob', 'ponytail', 'afro', 'buzz'] as const
-export const LOOK: Look = { frame: 1, muscle: .75, weight: -.55, height: .2, face: [1, .6, 1], sliders: { 'nose-wide': -.8, 'nose-long': -.4, 'jaw-wide': -.4, 'mouth-wide': -.4, 'face-full': -.35, neck: .1, shoulders: .45, lats: .7, waist: -.8, thighs: -.7, calves: -.2, hips: -.7, taper: .9, chest: .4, 'head-invertedtriangular': .35 }, skin: '#e2b08c', hair: 'tousled', hairColour: '#1b1a2e', eyes: '#58d8ff', top: '#1a1c2b', trousers: '#23263a', trim: '#46d7ff', drawn: { size: 1.50, sharp: 1, brow: 1 } }
+export const LOOK: Look = { frame: 1, muscle: .75, weight: -.55, height: .2, face: [1, .6, 1], sliders: { 'nose-wide': -.8, 'nose-long': -.4, 'jaw-wide': -.4, 'mouth-wide': -.4, 'face-full': -.35, neck: .1, shoulders: .45, lats: .7, waist: -.8, thighs: -.7, calves: -.2, hips: -.7, taper: .9, chest: .4, 'head-invertedtriangular': .35 }, skin: '#e2b08c', hair: 'tousled', hairColour: '#15151f', eyes: '#58d8ff', top: '#16171f', trousers: '#1b1c27', trim: '#34507e', drawn: { size: 1.50, sharp: 1, brow: 1 } }
 
 const part = (v: unknown, low: number, high: number, other: number) => typeof v === 'number' && Number.isFinite(v) ? Math.min(high, Math.max(low, v)) : other
 const colour = (v: unknown, other: string) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : other

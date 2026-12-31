@@ -7,6 +7,8 @@ check, and a proper trademark search is needed before money is spent on one.
 A manhwa you scroll, drawn live, with the player's own character as the hero. One season, ten Keepers, an ending that was planned
 before the first page. World, names, creatures and pictures are ours.
 
+> Since 31 Dec 2026 the owner's own webtoon is the reference for this story (DECISIONS, last entry). Where this page differs, the webtoon wins.
+
 ## In one breath
 Seven years ago the sky dropped. For nine minutes everyone alive was pressed to the floor. Then most of the world got up again, heavier,
 and a number appeared above the clouds: **0**. Some places never let go. Inside those **Wells** people are still lying down, and nobody
@@ -73,7 +75,7 @@ fight rounds. A missed day does nothing: *the Count holds its breath when you do
 
 | Ch. | Place | Keeper | Its body | The fight (ids from the exercise library) | Who it is |
 |---|---|---|---|---|---|
-| 1 | The stairs of Block Nine | **The Slab** | Stacked stone, arms to the floor, one slit of light for a face | `duck-under` the sweep, `jab-cross` to the chest | A docker who held up a falling wall for forty people |
+| 1 | Dado's gym, flooded, under Block Nine | **The Slab** | Grey cracked stone, arms to the floor, one red slit for a face | `duck-under` the sweep, `jab-cross` to the chest | A docker who held up a falling wall for forty people |
 | 2 | St Orrin's hospital | **Stilts** | Four metres of leg, a lamp for a head, white cloth | `front-kick`, `knee-strike`, `duck-under` to get out from below | A night nurse who never sat down |
 | 3 | The drowned underpass | **The Undertow** | A long black eel made of tram cables and water light | `slip` left and right, `hook` as it passes | A ferry pilot who went back for one more, and one more |
 | 4 | Hallow Street School | **The Choir** | A wall of plaster faces, all singing | Hold a `plank` or `dead-bug` while it sings, breathe with it, `jab-cross` in the silence | A teacher who answered every question |

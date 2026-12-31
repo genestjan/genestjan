@@ -1,5 +1,6 @@
 # Blood Calisthenics: rules for this folder
 
+- No tools, ever: every exercise, programme, quest and boss works with a floor and a wall. Swords and other gear exist on screen only.
 - Training rules live only in the Blood engine (`engine/`). Screens ask the engine; they never work a rule out again.
 - `src/contract.ts`, `src/ui/**`, `src/state.ts`, `src/storage/db.ts`, `src/content.ts`, `src/app.tsx`, `src/router.ts` and `package.json` belong to the lead. Ask before changing them.
 - Blood is pinned to 0.0.28. Read `~/.blood-0.0.28/share/skill/SKILL.md` before writing it. Never guess syntax: run `blood check`.

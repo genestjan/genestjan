@@ -1,0 +1,44 @@
+/* The comic: finished pictures in frames on a black page, in the owner's own design (his Skyweight webtoon). The same in light and dark. */
+@font-face{font-family:Bangers;font-display:swap;src:url(../brand/fonts/bangers.woff2) format("woff2")}
+.cover{--tone:#00b4ff;--hint:#67e8f9;padding:calc(96px + env(safe-area-inset-top)) 24px 40px;text-align:center;background:radial-gradient(circle at 50% 0,color-mix(in srgb,var(--tone) 34%,#0000),color-mix(in srgb,var(--tone) 9%,#0000) 48%,#0000 84%);border-bottom:2px solid var(--tone)}
+.cover.org{--tone:#a855f7;--hint:#d8b4fe}.cover.pro{--tone:#38bdf8;--hint:#e2e8f0}
+.cover .kicker{font:700 .875rem/1.2 Barlow,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--hint);margin:0 0 10px}
+.cover h2{font-size:clamp(2.75rem,13vw,4.25rem);line-height:.95;letter-spacing:.03em;color:#fff;text-shadow:0 0 26px color-mix(in srgb,var(--tone) 70%,#0000)}
+.cover p:last-child{margin:12px 0 0;color:#b6c2d3}
+.strip.comic{display:grid;gap:28px;width:min(100%,620px);margin:0 auto;padding:28px 10px 48px;background:#05060a}
+.comic.bare{padding-top:calc(72px + env(safe-area-inset-top))}.comic .near{margin-top:-20px}.comic .nest{margin-top:calc(-10.6% - 20px)}
+.comic .plate{position:relative;margin:0 auto;width:100%;container-type:inline-size;filter:drop-shadow(0 18px 26px #000)}
+.comic .plate.narrow{width:90%}
+.plate .cel{position:relative;overflow:hidden;background:#090b12;outline:3px solid #0f172a;outline-offset:-1px}.plate.tall .cel{outline-color:#3b2a6d}.plate .cel[style*=clip-path]{outline:0}
+.plate img{display:block;width:100%;height:100%;object-fit:cover}
+/* Lettering. Every size follows the picture and never falls below what can be read on a phone. */
+.l{position:absolute;z-index:2;margin:0;width:max-content;font:600 clamp(.9375rem,4.1cqw,1.1875rem)/1.3 "Trebuchet MS",Barlow,system-ui,sans-serif;white-space:pre-line;text-wrap:pretty;overflow-wrap:normal;opacity:0;transform:translateY(10px);transition:opacity .3s calc(.3s + var(--i)*.45s),transform .4s calc(.3s + var(--i)*.45s) cubic-bezier(.2,.9,.3,1.25)}
+.in .l{opacity:1;transform:none}.l.mid{--mid:-50%;transform:translate(-50%,10px)}.in .l.mid{transform:translate(-50%)}
+.l.cap{padding:9px 13px;background:#07090fe6;color:#f1f5f9;border:1.5px solid #ffffff47;box-shadow:0 8px 20px #0009;font-weight:500}
+.l.say{padding:9px 15px;background:#fff;color:#09090b;border:2.5px solid #09090b;border-radius:20px;text-align:center;text-wrap:balance}
+.l .spk{display:block;font:700 .8125rem/1.2 Barlow,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#0369a1;margin-bottom:2px}
+.l[class*=tail]::before,.l[class*=tail]::after{content:"";position:absolute;width:0;height:0;border:solid #0000}
+.l.say.tail-bottom::before{top:100%;left:26px;border-width:14px 10px 0;border-top-color:#09090b}.l.say.tail-bottom::after{top:calc(100% - 3px);left:29px;border-width:10px 7px 0;border-top-color:#fff}
+.l.say.tail-top::before{bottom:100%;left:34px;border-width:0 10px 14px;border-bottom-color:#09090b}.l.say.tail-top::after{bottom:calc(100% - 3px);left:37px;border-width:0 7px 10px;border-bottom-color:#fff}
+.l.say.tail-left::before{right:100%;top:38%;border-width:9px 14px 9px 0;border-right-color:#09090b}.l.say.tail-left::after{right:calc(100% - 3px);top:calc(38% + 3px);border-width:6px 10px 6px 0;border-right-color:#fff}
+.l.say.tail-right::before{left:100%;top:38%;border-width:9px 0 9px 14px;border-left-color:#09090b}.l.say.tail-right::after{left:calc(100% - 3px);top:calc(38% + 3px);border-width:6px 0 6px 10px;border-left-color:#fff}
+.l.shout{padding:16px 24px;font-size:clamp(1.25rem,6cqw,1.75rem);font-weight:900;font-style:italic;line-height:1.1;color:#09090b;text-align:center;isolation:isolate}
+.l.shout::before,.l.shout::after{content:"";position:absolute;z-index:-1;inset:0;background:#09090b;clip-path:polygon(4% 12%,18% 0,34% 10%,52% 0,68% 12%,86% 2%,96% 18%,100% 42%,94% 62%,100% 84%,82% 96%,64% 88%,48% 100%,30% 88%,12% 98%,2% 76%,6% 52%,0 30%)}.l.shout::before{z-index:-2}.l.shout::after{inset:4px;background:#fffdf0}
+.l.think{padding:9px 14px;background:#0f172aeb;color:#e2e8f0;border:2px dashed #94a3b8cc;border-radius:18px;font-style:italic}
+.l.readout{padding:8px 13px;max-width:92%;background:#021024f0;color:#bae6fd;border:1.5px solid #00b4ff;box-shadow:0 0 18px #00b4ff73,inset 0 0 10px #00b4ff2e;font:700 clamp(.8125rem,3.5cqw,1rem)/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.05em;text-wrap:balance;clip-path:inset(-20px 50% -20px 50%);transform:none;transition:opacity .1s calc(.25s + var(--i)*.45s),clip-path .35s calc(.25s + var(--i)*.45s) ease-out}.in .l.readout{clip-path:inset(-20px)}
+.l.sfx{--tilt:0deg;--size:1;z-index:1;font:400 calc(clamp(2.25rem,12.5cqw,4.25rem)*var(--size))/.95 Bangers,Impact,sans-serif;letter-spacing:.03em;white-space:nowrap;-webkit-text-stroke:.13em #05060a;paint-order:stroke fill;text-shadow:0 0 .45em #00b4ff80;transform:rotate(var(--tilt)) scale(1.8);transition:opacity .1s .12s,transform .2s .12s cubic-bezier(.2,.9,.3,1.4)}.in .l.sfx{transform:rotate(var(--tilt))}
+/* How a picture arrives. One movement each, and no quick flashing. */
+@media(prefers-reduced-motion:no-preference){
+.plate .cel{opacity:.25;transition:opacity .35s}.in .plate .cel{opacity:1}.in .push img{animation:push 7s ease-out both}.in .float img{animation:float 7s ease-in-out infinite alternate}.in .slam .cel{animation:slam .45s cubic-bezier(.2,.9,.3,1) both}.in .shake .cel{animation:shake .7s .15s both}
+.pulse .cel::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,#46c8ff66,#0000 70%);mix-blend-mode:screen;opacity:0}.in .pulse .cel::after{animation:pulse 3.2s ease-in-out infinite}
+.flash .cel::after{content:"";position:absolute;inset:0;background:#fff;opacity:0}.in .flash .cel::after{animation:white 1.1s ease-out both}}
+@keyframes push{from{transform:scale(1.1)}to{transform:scale(1)}}@keyframes float{from{transform:scale(1.07) translateY(2%)}to{transform:scale(1.07) translateY(-2%)}}
+@keyframes slam{0%{transform:scale(1.16)}45%{transform:scale(.985) translate(-3px,3px)}65%{transform:translate(4px,-3px)}82%{transform:translate(-2px,1px)}to{transform:none}}
+@keyframes shake{0%,to{transform:none}15%{transform:translate(-5px,3px)}35%{transform:translate(5px,-3px)}55%{transform:translate(-3px,-2px)}75%{transform:translate(2px,2px)}}
+@keyframes pulse{0%,to{opacity:.1}50%{opacity:.75}}@keyframes white{from{opacity:.9}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.l,.in .l{transform:none}.l.mid,.in .l.mid{transform:translate(-50%)}.l.sfx,.in .l.sfx{transform:rotate(var(--tilt))}.l.readout{clip-path:none}}
+/* A picture that cuts into the fight. */
+.cut-in{position:absolute;inset:0;z-index:3;background:#05060a;animation:cut-in 2.3s both}.cut-in .plate{position:absolute;inset:0;margin:0;container-type:inline-size;filter:none}.cut-in .cel{width:100%;height:100%;aspect-ratio:auto!important;clip-path:none!important;outline:0}.cut-in .l.readout{top:58px!important}.cut-in img{object-position:50% 40%}
+@keyframes cut-in{0%{clip-path:polygon(0 46%,100% 38%,100% 54%,0 62%)}7%,90%{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}100%{clip-path:polygon(0 46%,100% 38%,100% 38%,0 46%)}}
+.last-blow{display:grid;place-content:center;gap:20px;min-height:100svh;padding:16px 10px;background:#05060a}.last-blow .plate{position:relative;margin:0;width:min(100vw - 20px,62svh,560px);container-type:inline-size}.last-blow .btn{justify-self:center;min-width:140px}
+@media(prefers-reduced-motion:reduce){.cut-in{animation:none}}

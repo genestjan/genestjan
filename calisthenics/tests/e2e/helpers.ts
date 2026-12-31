@@ -47,7 +47,7 @@ export const settle = (page: Page) => page.evaluate(async () => { await Promise.
 /** The first launch by the shortest honest way: no push-up, the usual character, nothing known. Ends on the episode "The stairs". */
 export async function firstLaunch(page: Page) {
   await page.getByRole('button', { name: 'Begin', exact: true }).click()
-  await page.getByRole('button', { name: 'Skip', exact: true }).click()
+  await page.getByRole('button', { name: 'Skip to the push-up', exact: true }).click()
   await page.getByRole('button', { name: 'Skip the push-up' }).click()
   await page.getByRole('button', { name: 'Next', exact: true }).click()
   await page.getByRole('button', { name: 'This is me' }).click()

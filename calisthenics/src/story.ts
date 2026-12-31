@@ -5,9 +5,17 @@ import keepers from '../content/keepers.json'
 import scenes from '../content/story.json'
 import { state, storyNow, treeStates } from './state.ts'
 
-export interface Word { as: 'cap' | 'say' | 'shout' | 'think' | 'count' | 'sfx' | 'call' | 'name'; text: string; who?: string; sub?: string; /** percent of the picture */ x: number; y: number; w: number; size?: number; tilt?: number; tail?: 'up' | 'down' | 'left' | 'right' }
-export interface Panel { shot: string; /** height for a width of 1 */ tall: number; gap?: number; cut?: 'up' | 'down'; page: 'black' | 'white'; sfx?: string; alt: string; words: Word[] }
-export interface Scene { id: string; title: string; music: 'home' | 'prologue' | 'slab'; panels: Panel[] }
+export interface Word {
+  as: 'cap' | 'say' | 'shout' | 'think' | 'count' | 'sfx' | 'call' | 'name' | 'sys'; text: string; who?: string; sub?: string; size?: number; tilt?: number; tail?: 'up' | 'down' | 'left' | 'right' | 'top' | 'bottom'
+  /** on a drawn shot: percent of the picture */ x?: number; y?: number; w?: number | string
+  /** on a finished picture: the edges it holds on to, so that longer text grows into the picture and never out of it */ at?: { t?: string; b?: string; l?: string; r?: string; c?: string }; ink?: string
+}
+export interface Panel {
+  /** a shot the app draws itself, with the player's own character */ shot?: string
+  /** or a finished picture, under `media/` */ art?: string; frame?: 'full' | 'narrow' | 'wide' | 'tall' | 'slanted'; /** how the picture arrives */ fx?: 'slam' | 'shake' | 'flash' | 'pulse' | 'push' | 'float'; /** a card in a fight: the move it belongs to, or `last` for the blow that ends it */ move?: string; /** close to the one before it, or slotted into its slanted edge */ tight?: 'near' | 'nest'
+  /** height for a width of 1 */ tall: number; gap?: number; cut?: string; page: 'black' | 'white'; sfx?: string; alt: string; words: Word[]
+}
+export interface Scene { id: string; title: string; music: 'home' | 'prologue' | 'slab'; /** the cover of a chapter */ head?: { kicker: string; title: string; sub: string; tone: string }; panels: Panel[] }
 interface Fight { rounds: number; restSec: number; items: { exerciseId: string; target: number; restSec: number }[] }
 export interface Keeper { id: string; name: string; place: string; hint: string; gift?: string; end?: string; fight?: Fight }
 
@@ -15,6 +23,8 @@ export const SCENES = scenes as Scene[], KEEPERS = keepers as Keeper[]
 /** In the order they are read. The engine counts them. Scenes after a fight are not in it. */
 export const EPISODES = ['prologue', 'stairs']
 export const sceneOf = (id: string) => SCENES.find(s => s.id === id)
+/** The picture a Keeper's fight shows the first time a move comes up. A knee push-up is still a push-up. */
+export const cardOf = (keeper: string, move: string) => sceneOf(`${keeper}-cards`)?.panels.find(p => p.move && (move === p.move || move.endsWith(`-${p.move}`)))
 /** The set that opens the story, one single push-up, is logged under this workout. */
 export const OPENING = 'prologue'
 export const PUSHES = ['push-up', 'knee-push-up', 'wall-push-up'] as const

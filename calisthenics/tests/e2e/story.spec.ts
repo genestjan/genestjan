@@ -37,7 +37,7 @@ test('the story reader shows real words and described pictures, and Skip goes on
   await expect(heading(page, scene('prologue').title)).toBeVisible()
   await wordsAndPictures(page, 'prologue')
   await page.evaluate(() => scrollTo(0, 0))
-  await button(page, 'Skip').click()
+  await button(page, 'Skip to the push-up').click()
   await expect(heading(page, /^One push-up\./)).toBeFocused()
 })
 
@@ -77,7 +77,7 @@ for (const motion of ['reduce', 'no-preference'] as const) test(`the story ${mot
 
 test('the first push-up logs exactly one rep, however often the screen is tapped', async ({ page }) => {
   await openApp(page, '', { settings: newcomer })
-  await button(page, 'Begin').click(); await button(page, 'Skip').click()
+  await button(page, 'Begin').click(); await button(page, 'Skip to the push-up').click()
   await page.getByRole('radio', { name: /^Wall push-up/ }).check()
   await button(page, 'I am down and ready').click()
   // Back from the floor keeps the way that was picked
@@ -98,7 +98,7 @@ test('the first push-up logs exactly one rep, however often the screen is tapped
 
 test('skipping the first push-up logs nothing and never says it was done', async ({ page }) => {
   await openApp(page, '', { settings: newcomer })
-  await button(page, 'Begin').click(); await button(page, 'Skip').click()
+  await button(page, 'Begin').click(); await button(page, 'Skip to the push-up').click()
   await button(page, 'Skip the push-up').click()
   await expect(page.getByText('Get up when you are ready.')).toBeVisible()
   await expect(page.getByText('...One.')).toHaveCount(0)
@@ -107,7 +107,7 @@ test('skipping the first push-up logs nothing and never says it was done', async
 
 test('the character that is made is saved and is still there after the app is closed', async ({ page }) => {
   await openApp(page, '', { settings: newcomer })
-  await button(page, 'Begin').click(); await button(page, 'Skip').click(); await button(page, 'Skip the push-up').click(); await button(page, 'Next').click()
+  await button(page, 'Begin').click(); await button(page, 'Skip to the push-up').click(); await button(page, 'Skip the push-up').click(); await button(page, 'Next').click()
   await button(page, 'Tall').click()
   await button(page, 'Hair').click(); await button(page, 'Afro').click(); await button(page, 'Hair colour 9').click()
   await button(page, 'Clothes').click(); await button(page, 'Top 3').click()

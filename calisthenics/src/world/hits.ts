@@ -1,6 +1,6 @@
 /** What a hit looks like: a crescent behind the fist, a star where it lands, rock that flies. */
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector3, type Camera } from 'three'
-import { dark } from './ink.ts'
+import { stone } from './ink.ts'
 import { rock } from './boss.ts'
 
 export class Trail {
@@ -35,7 +35,8 @@ export class Star {
 }
 /** Dust that rolls away from a place on the ground: round, two flat tones, soft only at the rim. */
 export class Dust {
-  group = new Group(); private u: { k: { value: number }; s: { value: number } }[] = []
+  group = new Group(); private u: { k: { value: number }; s: { value: number }; a: { value: Color }; b: { value: Color } }[] = []
+  /** Dust on dry ground, spray in water. */ tint(tone: string, lit: string) { for (const u of this.u) { u.a.value.set(tone); u.b.value.set(lit) } }
   constructor(n = 9, tone = '#3a3350', lit = '#8d84b4') {
     for (let i = 0; i < n; i++) { const u = { k: { value: 1 }, s: { value: i * 7.3 }, a: { value: new Color(tone) }, b: { value: new Color(lit) } }; this.u.push(u)
       const m = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: 'varying vec2 p; void main(){ p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float k, s; uniform vec3 a, b; varying vec2 p; float h(vec2 x){ return fract(sin(dot(x, vec2(12.9, 78.2)) + s) * 43758.5); } float no(vec2 x){ vec2 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + 1.), f.x), f.y); }
@@ -47,7 +48,7 @@ export class Dust {
 /** Stone that breaks off and falls upwards: gravity is awake here. */
 export class Chips {
   group = new Group(); private v: Vector3[] = []; private spin: Vector3[] = []; private from = new Vector3()
-  constructor(n = 18, base = '#120e26', fire = '#ff2238', edge = '#7a4dff') { const m = dark(base, fire, edge, 6); for (let i = 0; i < n; i++) { const r = (k: number) => { const x = Math.sin((i + 1) * k) * 43758.5453; return x - Math.floor(x) }, s = .04 + .12 * r(3.3) ** 2, o = new Mesh(rock(80 + i, s, s * (.7 + r(9.1)), s), m), g = o.geometry; g.setAttribute('draw', g.getAttribute('position').clone()); const d = g.getAttribute('draw').array as Float32Array; d.forEach((_, j) => { d[j] = d[j]! * .5 + i }); this.v.push(new Vector3((r(12.9) - .5) * 5, (r(78.2) - .2) * 4.5, (r(37.7) - .35) * -5)); this.spin.push(new Vector3(r(5.5) * 14, r(6.6) * 14, r(7.7) * 14)); this.group.add(o) } this.group.visible = false }
+  constructor(n = 18, base = '#8f8b94', fire = '#49bfff', edge = '#b79cff') { const m = stone(base, fire, edge, 6); for (let i = 0; i < n; i++) { const r = (k: number) => { const x = Math.sin((i + 1) * k) * 43758.5453; return x - Math.floor(x) }, s = .04 + .12 * r(3.3) ** 2, o = new Mesh(rock(80 + i, s, s * (.7 + r(9.1)), s), m), g = o.geometry; g.setAttribute('draw', g.getAttribute('position').clone()); const d = g.getAttribute('draw').array as Float32Array; d.forEach((_, j) => { d[j] = d[j]! * .5 + i }); this.v.push(new Vector3((r(12.9) - .5) * 5, (r(78.2) - .2) * 4.5, (r(37.7) - .35) * -5)); this.spin.push(new Vector3(r(5.5) * 14, r(6.6) * 14, r(7.7) * 14)); this.group.add(o) } this.group.visible = false }
   show(at: Vector3, t: number) { this.group.visible = t >= 0; this.from.copy(at); const k = (1 - Math.exp(-t * 3.2)) / 3.2; this.group.children.forEach((o, i) => { o.position.copy(this.from).addScaledVector(this.v[i]!, k); o.position.y += t * t * .5; o.rotation.set(this.spin[i]!.x * k, this.spin[i]!.y * k, this.spin[i]!.z * k) }) }
 }
 /** A ring of force that runs along the ground. `k` runs 0 to 1. */

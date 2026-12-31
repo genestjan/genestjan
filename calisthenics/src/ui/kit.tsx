@@ -30,7 +30,7 @@ export function Ring({ value, size = 260, children, tone }: { value: number; siz
   const v = Math.max(0, Math.min(1, value)), stroke = tone ?? 'url(#ring-fire)', dash = `${v * ROUND} ${ROUND}`
   return <div class="hud" style={`width:min(100%,${size}px)`}>
     <svg viewBox="0 0 100 100" aria-hidden="true">
-      <defs><linearGradient id="ring-fire" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb347" /><stop offset=".45" stop-color="#ff5a2b" /><stop offset="1" stop-color="#e5162a" /></linearGradient></defs>
+      <defs><linearGradient id="ring-fire" x1="0" y1="0" x2="1" y2="1"><stop stop-color="var(--l)" /><stop offset=".45" stop-color="var(--e)" /><stop offset="1" stop-color="var(--b1)" /></linearGradient></defs>
       <path d={TICKS} stroke={tone ?? 'var(--red)'} stroke-width=".7" opacity=".55" />
       <circle cx="50" cy="50" r={R} fill="none" stroke="var(--panel2)" stroke-width="7" /><circle cx="50" cy="50" r="37.5" fill="none" stroke="var(--line)" stroke-width=".5" />
       {v > 0 && <g transform="rotate(-90 50 50)" fill="none" stroke-linecap="round" stroke-dasharray={dash}><circle cx="50" cy="50" r={R} stroke={stroke} stroke-width="11" opacity=".22" /><circle cx="50" cy="50" r={R} stroke={stroke} stroke-width="7" /></g>}

@@ -1,7 +1,7 @@
 /** The character on the stage: meshes, colours, the face and the pose of the moment. */
 import { DetachedBindMode, Bone, BufferGeometry, Group, type Material, Matrix4, Quaternion, Skeleton, SkinnedMesh, type ShaderMaterial, Vector3, Vector4 } from 'three'
 import { Body, Frame, LOOK, readPack, type Look } from './body.ts'
-import { dark, face, hairShadow, inkLine, light, paint, through, view } from './ink.ts'
+import { face, hairShadow, inkLine, light, paint, stone, through, view } from './ink.ts'
 import { Rig, type Pose } from './pose.ts'
 import { FEELINGS, TALK, Visage, blend, type Feeling, type Mood, type Traits } from './visage.ts'
 
@@ -39,7 +39,7 @@ export class Hero {
     B.shape(look); const t = B.tip, y = t['eye']!.y, cm = (n: string) => (t[n]!.y - y) * 100, neck = B.joints[B.id['neck']!]!, arm = B.joints[B.id['armL']!]!
     f.lip.value = cm('lip'); f.nose.value = cm('nose'); f.chin.value.set(cm('chin'), t['chin']!.z * 100); this.collar.value.set((neck.y - y) * 100, neck.z * 100, (arm.y - y) * 100, arm.x * 100)
     this.traits = { eyeX: t['eye']!.x * 100, nose: cm('nose'), lip: cm('lip'), chin: cm('chin'), size: look.drawn.size, sharp: look.drawn.sharp, brow: look.drawn.brow, iris: look.eyes, hair: look.hairColour, skin: look.skin, frame: look.frame, shorn: look.hair === 'buzz' || look.hair === 'ponytail' }
-    if (this.beast) { const k = this.beast, m = dark(k.base, k.fire, k.edge, k.seams); for (const n of ['body', 'pants', 'top']) this.put(n, B.parts[n]!, m); return }
+    if (this.beast) { const k = this.beast, m = stone(k.base, k.fire, k.edge, k.seams); for (const n of ['body', 'pants', 'top']) this.put(n, B.parts[n]!, m, inkLine()); return }
     this.put('body', B.parts['body']!, paint('skin', look.skin, look.trim, f), inkLine('skin', f)); this.put('pants', B.parts['pants']!, paint('pants', look.trousers, look.trim), inkLine()); this.put('top', B.parts['top']!, paint('vest', look.top, look.trim), inkLine('vest'))
     this.put('hair', B.parts['hair'] ?? null, hairShadow(), paint('hair', look.hairColour), inkLine('hair'))
     this.put('eyes', hair ? strip(B.parts['body']!) : null, through(f)); for (const m of this.meshes.get('eyes')!) m.renderOrder = 6

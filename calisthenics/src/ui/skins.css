@@ -1,6 +1,6 @@
-/* One look = eight colours. b1 and b2: the button, white text on both. a: glow. ad, al: text on dark and on light. e, l: the hot end of bars. */
-:root{--b1:#e5162a;--b2:#a60014;--a:#ff2a33;--ad:#ff6d72;--al:#b3000f;--e:#ff6a2b;--l:#ffb347;--sys:255 42 51}
-:root[data-skin=azure]{--b1:#1267d8;--b2:#083a94;--a:#2f9bff;--ad:#6db9ff;--al:#0b4fae;--e:#27c4ff;--l:#b5f0ff;--sys:47 140 255}
+/* One look = eight colours. b1 and b2: the button, white text on both. a: glow. ad, al: text on dark and on light. e, l: the hot end of bars. The first one is Skyweight's own: black and electric blue. */
+:root{--b1:#0a68d4;--b2:#04348c;--a:#00b4ff;--ad:#67cdff;--al:#0b4fae;--e:#22c9ff;--l:#d6f6ff;--sys:0 150 255}
+:root[data-skin=crimson]{--b1:#e5162a;--b2:#a60014;--a:#ff2a33;--ad:#ff6d72;--al:#b3000f;--e:#ff6a2b;--l:#ffb347;--sys:255 42 51}
 :root[data-skin=violet]{--b1:#7a35e0;--b2:#46149c;--a:#a05cff;--ad:#c39bff;--al:#5f1fc0;--e:#e05cff;--l:#ffc2fb;--sys:150 80 255}
 :root[data-skin=jade]{--b1:#0a7d4f;--b2:#034c33;--a:#18d186;--ad:#4fe3a6;--al:#04633d;--e:#7ef06a;--l:#e8ffb0;--sys:24 200 130}
 :root[data-skin=gold]{--b1:#98660a;--b2:#5e3a00;--a:#ffbe3b;--ad:#ffcf6b;--al:#7a4c00;--e:#ffd75e;--l:#fff6cf;--sys:240 170 40}
