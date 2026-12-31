@@ -169,6 +169,7 @@ body.is-keys :focus { outline: 4px solid #fff; outline-offset: 3px; box-shadow: 
 .btn-flat { background: transparent; border-color: transparent; padding: 0; }
 .btn-round { width: var(--tap); height: var(--tap); padding: 0; border-radius: 50%; }
 .btn-white { background: #fff; border-color: #fff; color: #0b0b12; box-shadow: 0 0 22px rgba(255,255,255,.35); }
+.btn.is-on { background: var(--cyan); border-color: var(--cyan); color: #04121a; } /* a switch that is on, such as shuffle */
 .is-fav .ic-heartfull, .row .ic-heartfull { color: var(--pink); }
 .chip { -webkit-flex: none; flex: none; display: inline-block; min-height: var(--tap); min-width: var(--tap); padding: 0 1.2em; margin: 0 10px 0 0; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-weight: 600; white-space: nowrap; }
 .chip.is-on { background: var(--cyan); border-color: var(--cyan); color: #04121a; }
@@ -219,8 +220,25 @@ body.is-guide #guide { display: block; position: fixed; z-index: 3; overflow-x: 
 .banner-text { position: relative; z-index: 1; width: 100%; padding: 18px; }
 .banner-title { font-size: 1.9em; font-weight: 800; line-height: 1.15; overflow-wrap: break-word; word-wrap: break-word; }
 .banner-sub { max-width: 30em; margin-top: 4px; color: #d5d5e3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.banner-btns { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-top: 12px; }
-.banner-btns .btn { margin: 0 12px 6px 0; }
+.banner-btns { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 12px -10px 0 0; }
+.banner-btns .btn { margin: 0 10px 8px 0; }
+/* a phone held upright: three buttons make two even lines */
+@media (max-width: 480px) { .banner-btns .btn { -webkit-flex: 1 1 auto; flex: 1 1 auto; padding-left: 16px; padding-right: 16px; } }
+
+/* ---------- shelves: a row of cards that scrolls sideways, out to the edges of the page ---------- */
+.shelf-row { --edge-pad: 14px; display: -webkit-flex; display: flex; overflow-x: auto; overflow-y: hidden; margin: -10px calc(0px - var(--edge-pad)); padding: 10px var(--edge-pad);
+  -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scroll-padding: 0 var(--edge-pad); }
+.shelf-row > * { -webkit-flex: 0 0 150px; flex: 0 0 150px; width: 150px; min-width: 0; margin-right: 12px; scroll-snap-align: start; }
+.shelf-row::after { content: ""; -webkit-flex: 0 0 2px; flex: 0 0 2px; } /* the right padding of a scroller is lost without it */
+/* no bar under a finger; a mouse gets one, as it has no other way along */
+@media (hover: hover) and (pointer: fine) { .shelf-row::-webkit-scrollbar { height: 8px; } }
+/* a 150 px card has no room for the word beside the picture's name */
+@media (max-width: 999px) {
+  .shelf-row .card-songs { padding: 0; min-width: 48px; }
+  .shelf-row .card-songs .lb { display: none; }
+}
+@media (min-width: 1000px) { .shelf-row > * { -webkit-flex-basis: 210px; flex-basis: 210px; width: 210px; margin-right: 14px; } }
+@media (min-width: 1600px) { .shelf-row > * { -webkit-flex-basis: 290px; flex-basis: 290px; width: 290px; margin-right: 18px; } }
 
 .channels > .chips { margin-bottom: 14px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-gap: 12px; }
@@ -257,7 +275,7 @@ body.is-guide #guide { display: block; position: fixed; z-index: 3; overflow-x: 
 .row > .ic-heartfull { color: var(--pink); }
 .gone { color: var(--dim); font-size: .85em; }
 .btn-more { display: -webkit-flex; display: flex; width: 100%; margin-top: 12px; }
-.side-in .btn-songs { width: calc(100% - 28px); margin: 4px 14px 12px; }
+.side-in .btn-songs, .side-in .btn-all { width: calc(100% - 28px); margin: 4px 14px 12px; }
 
 /* crate: cassettes drawn in CSS, a detail panel */
 .crate-head h2 { display: inline-block; font-size: 1.7em; font-weight: 800; text-transform: uppercase; margin-right: 14px; }
@@ -563,7 +581,7 @@ body.is-offline::after { content: "No internet"; position: fixed; z-index: 19; t
   body.is-guide #side { display: block; position: fixed; z-index: 3; top: calc(var(--sy) + var(--sh) + 4px); right: 0; bottom: 0; width: var(--mw); }
   /* the small picture beside a page is too small for words you can read from a car seat */
   body.is-guide #lyrics { display: none; }
-  #side .phead, #side .chips, #side .rows-title, #side .rows, #side .btn-songs, #side .modes .btn-text { display: none; }
+  #side .phead, #side .chips, #side .rows-title, #side .rows, #side .btn-songs, #side .btn-all, #side .modes .btn-text { display: none; }
   .side-in .seekrow { padding: 0 8px; }
   .side-in .seek { margin: 0 6px; }
   .rounds { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
@@ -642,8 +660,8 @@ body.is-offline::after { content: "No internet"; position: fixed; z-index: 19; t
 /* the smallest phones on their side: narrower columns, so the page keeps some room */
 @media (orientation: landscape) and (min-width: 560px) and (max-width: 699px) {
   body { --mwb: 216px; --nwb: 104px; }
-  /* four round buttons fit this column; "shuffle everything" is on the Channels page */
-  .side-in .rounds [data-act="shuffleall"] { display: none; }
+  /* four round buttons fit this column; shuffle is in the controls over the picture */
+  .side-in .rounds [data-act="shuffle"] { display: none; }
   .side-in .switch .btn { padding-left: 10px; padding-right: 10px; }
   .ctrl-mid .btn { margin: 0 1px; }
   .ctrl-end .btn { margin-left: 4px; }
@@ -662,6 +680,7 @@ body.is-offline::after { content: "No internet"; position: fixed; z-index: 19; t
   .tab { min-height: 84px; font-size: 20px; }
   .tab .ic { width: 38px; height: 38px; }
   body.is-guide #guide { padding: 22px 22px 50px; }
+  .shelf-row { --edge-pad: 22px; }
   .cards { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); grid-gap: 14px; }
   .side-in .rounds .btn { margin: 0 0 4px; }
   .side-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 1.15em; }
@@ -747,6 +766,12 @@ body.is-offline::after { content: "No internet"; position: fixed; z-index: 19; t
 
   body.is-guide { --sy: var(--sat); --sh: 56.25vw; }
   body.is-guide #guide { left: 0; right: 0; top: calc(var(--sat) + var(--sh)); bottom: var(--nh); padding: 12px 12px 30px; }
+  .shelf-row { --edge-pad: 12px; }
+  .modes { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .modes .btn-full { width: var(--tap); padding: 0; margin-left: 6px; }
+  .modes .btn-full .lb { display: none; }
+  .modes .btn-full .ic { margin: 0; }
+  .modes .switch { margin-right: 6px; }
   body.is-guide #lyrics { --base: 4.8vw; }
   .cards, .tapes, .grid { grid-template-columns: 1fr 1fr; }
   .detail { left: 6px; right: 6px; bottom: calc(var(--nh) + 6px); }
@@ -939,4 +964,87 @@ body.is-sheet.is-audio #lyrics, body.is-sheet.is-driving #lyrics { display: none
 }
 @media (max-width: 340px) {
   .detail-btns .btn { padding: 4px 6px; margin-right: 6px; font-size: .8em; }
+}
+
+/* ---------- wide windows: the bar also holds shuffle and full screen ---------- */
+@media (orientation: landscape) and (min-width: 560px) {
+  .bar .ctrls .btn { -webkit-flex: none; flex: none; }
+  .bar .btn-full .lb { display: none; } /* the picture of it is enough; its name is in aria-label */
+  .bar .btn-full .ic { margin: 0; }
+  .bar .ctrl-end .btn-full { padding: 0; width: var(--tap); }
+}
+/* narrow ones: the seek bar already goes back, and the buttons stand closer */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 999px) {
+  .bar .ctrls [data-act="seekby"] { display: none; }
+  .bar .ctrl-mid .btn { margin: 0; }
+  .bar .ctrl-end .btn { margin-left: 2px; padding-left: 8px; padding-right: 8px; }
+  .bar .ctrl-end .btn-full { padding: 0; }
+}
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 699px) {
+  .bar .ctrl-end .btn-text { font-size: .75em; }
+  .bar .ctrl-end .btn:not(.btn-full) { padding-left: 4px; padding-right: 4px; }
+}
+@media (orientation: landscape) and (min-width: 1000px) and (max-width: 1279px) and (min-height: 600px) {
+  .bar .ctrls { --tap: 64px; font-size: .85em; }
+  .bar .ctrl-mid .btn { margin: 0 1px; }
+  .bar .ctrl-mid .btn-play { width: 80px; height: 80px; }
+  .bar .ctrl-end .btn { margin-left: 4px; padding-left: 14px; padding-right: 14px; }
+  .bar .ctrl-end .btn-full { padding: 0; }
+}
+
+/* a phone: video or audio, lyrics, add and full screen stay on one line */
+@media (orientation: portrait) and (max-width: 480px), (max-width: 480px) {
+  .modes .switch .btn { padding-left: 12px; padding-right: 12px; }
+  .modes > .btn-text:not(.btn-full) { padding-left: 14px; padding-right: 14px; margin-right: 6px; }
+  .modes > .btn-text:not(.btn-full) .ic { display: none; }
+  .modes > .btn-text .ic + .lb { margin: 0; }
+}
+
+/* ---------- full screen. Wide windows are full already; upright, the picture takes the whole width on black ---------- */
+@media (orientation: portrait), (max-width: 559px) {
+  body.is-full.is-tv:not(.is-driving):not(.is-pip) { background: #000; --pic: 56.25vw; }
+  body.is-full.is-tv:not(.is-driving):not(.is-pip) #side, body.is-full.is-tv:not(.is-driving):not(.is-pip) #nav { display: none; }
+  body.is-full.is-tv:not(.is-driving):not(.is-pip) #stage { left: 0; top: 0; width: 100%; height: 100%; border: 0; border-radius: 0; box-shadow: none; }
+  /* #shield stays over all of it, so a tap on the black counts too */
+  body.is-full.is-tv:not(.is-driving):not(.is-pip) #player, body.is-full.is-tv:not(.is-driving):not(.is-pip) #stage iframe,
+  body.is-full.is-tv:not(.is-driving):not(.is-pip) #stage video { top: 0; bottom: 0; margin: auto 0; height: 56.25vw; max-height: 100%; }
+  body.is-full.is-tv:not(.is-driving):not(.is-pip):not(.is-blocked) #stage::after {
+    content: ""; position: absolute; z-index: 3; left: 0; right: 0; bottom: var(--sab); height: 4px; pointer-events: none;
+    background: linear-gradient(90deg, var(--pink), var(--cyan)) left center / calc(var(--p, 0) * 100%) 100% no-repeat, rgba(255,255,255,.28);
+  }
+  /* words on the lower part of the picture; "under": right below it */
+  body.is-full.is-tv:not(.is-driving):not(.is-pip) #lyrics { left: 0; width: 100%; top: calc(50% - var(--pic) / 2); height: var(--pic); -webkit-justify-content: flex-end; justify-content: flex-end; padding: 0 3% 2%; background: none; }
+  body.is-full.is-tv.lyrics-under:not(.no-lyrics):not(.is-driving):not(.is-pip) #lyrics { top: calc(50% + var(--pic) / 2); height: 96px; -webkit-justify-content: center; justify-content: center; padding: 0 3%; }
+
+  body.is-full.is-tv.is-controls:not(.is-driving):not(.is-pip):not(.is-sheet) #osd { display: block; }
+  body.is-full #osd .clockpill, body.is-full #osd .brand { display: none; }
+  body.is-full #osd .osd-in { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: auto; background: rgba(12,12,18,.92); border-top: 1px solid var(--line);
+    padding: 8px var(--sar) calc(10px + var(--sab)) var(--sal); }
+  body.is-full #osd .titlecard, body.is-full #osd .bar { position: static; width: auto; height: auto; }
+  body.is-full #osd .titlecard { margin: 0 10px 4px; padding: 0 0 0 10px; border-radius: 0; background: none; }
+  body.is-full #osd .card-title { font-size: 1.1em; -webkit-line-clamp: 1; }
+  body.is-full #osd .card-year, body.is-full #osd .titlecard .kicker, body.is-full #osd .titlecard .note { display: none; }
+  body.is-full #osd .bar { padding: 0; border: 0; background: none; }
+  body.is-full #osd .seekrow { padding: 0 12px; }
+  body.is-full #osd .ctrls { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-justify-content: center; justify-content: center; }
+  body.is-full #osd .ctrls .btn { margin: 0 4px; }
+  body.is-full #osd .btn-full { width: var(--tap); padding: 0; }
+  body.is-full #osd .btn-full .lb { display: none; }
+  body.is-full #osd .btn-full .ic { margin: 0; }
+  body.is-full #osd .ctrls [data-act="seekby"], body.is-full #osd .ctrls [data-act="fav"], body.is-full #osd .ctrls [data-act="plist"],
+  body.is-full #osd .ctrls [data-act="sheet"], body.is-full #osd .ctrls [data-act="guide"], body.is-full #osd .ctrls [data-act="audio"] { display: none; }
+  body.is-full #toast { top: calc(14px + var(--sat)); bottom: auto; }
+}
+/* short upright screens: the controls would sit on the words below the picture, so those move up onto it */
+@media (orientation: portrait) and (max-height: 760px), (max-width: 559px) and (max-height: 760px) {
+  body.is-full.is-tv.is-controls.lyrics-under:not(.no-lyrics):not(.is-driving):not(.is-pip) #lyrics { top: calc(50% - var(--pic) / 2); height: var(--pic); -webkit-justify-content: flex-end; justify-content: flex-end; padding: 0 3% 2%; }
+}
+
+/* ---------- "a new version is ready" (browser only): at the top, clear of the seek bar and the menus ---------- */
+#update { position: fixed; z-index: 30; top: calc(8px + var(--sat)); left: 8px; right: 8px; max-width: 420px; margin: 0 auto; padding: 8px 8px 8px 16px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; border: 2px solid var(--cyan); border-radius: 20px; background: #14141e; box-shadow: 0 0 18px rgba(0,229,255,.4); font-size: 16px; }
+#update[hidden], body.is-full #update, body.is-audio #update, body.is-pip #update, body.is-driving #update { display: none; }
+#update p { -webkit-flex: 1; flex: 1; min-width: 0; margin-right: 10px; font-weight: 700; }
+#update .btn { -webkit-flex: none; flex: none; min-height: 48px; }
+@media (orientation: landscape) and (min-width: 560px) {
+  body.is-guide #update { left: calc(var(--nw) + 8px); right: calc(var(--mw) + 8px); }
 }

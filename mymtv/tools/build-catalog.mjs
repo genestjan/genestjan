@@ -259,8 +259,13 @@ export function build(sources, builtISO, extra = {}) {
     if (!byYear.has(y)) byYear.set(y, { key: y, ids: [] });
     byYear.get(y).ids.push(id);
   }
-  const allYears = [...byYear.values()].sort((a, b) => a.key.localeCompare(b.key));
+  // Videos that cannot be played any more stay findable but are not offered by the year lists.
+  const dead = new Set(extra.dead ?? []);
+  for (const [key, y] of byYear) byYear.set(key, { ...y, ids: y.ids.filter((id) => !dead.has(id)) });
+  const allYears = [...byYear.values()].filter((y) => y.ids.length).sort((a, b) => a.key.localeCompare(b.key));
   if (sound.length) days.push({ key: 'sound', ids: sound });
+  const away = listed(extra.dead);
+  if (away.length) days.push({ key: 'dead', ids: away }); // a found or imported song never points at one
 
   const untitled = [];
   const videos = [...index.keys()].map((id) => {

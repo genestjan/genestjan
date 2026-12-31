@@ -1,0 +1,293 @@
+namespace mmimport
+
+// Comparable words. Everything here reads text already folded by
+// mmcatalog.fold_text (lower case, no Latin accents) and works on bytes.
+
+priv fn alnum(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') }
+
+priv fn gap(mut out: Vec<u8>) {
+    if !out.is_empty() && out[out.len() - 1] != ' ' { out.push(' ') }
+}
+
+priv fn open_bracket(c: u8) -> bool { c == '(' || c == '[' || c == '{' }
+
+priv fn close_bracket(c: u8) -> bool { c == ')' || c == ']' || c == '}' }
+
+// The end of the bracket opened at `i`: the byte after its closer, or the end.
+priv fn bracket_end(s: [u8], i: u64) -> u64 {
+    loop (j: u64 = i + 1, depth: u64 = 1) {
+        if j >= s.len() { break j }
+        if open_bracket(s[j]) { continue(j + 1, depth + 1) }
+        if close_bracket(s[j]) {
+            if depth == 1 { break j + 1 }
+            continue(j + 1, depth - 1)
+        }
+        continue(j + 1, depth)
+    }
+}
+
+// "(Part 2)" names another song, so it stays.
+priv fn names_a_part(inner: [u8]) -> bool {
+    let w: Vec<u8> = []
+    norm(inner, true, mut w)
+    for x in spaced(w.view_of()).split(" ") {
+        if x == "part" || x == "pt" { return true }
+    }
+    false
+}
+
+// Words of `s` joined by one space, appended to `out`. Brackets and what they hold
+// are dropped unless `keep`.
+priv fn norm(s: [u8], keep: bool, mut out: Vec<u8>) {
+    let n = s.len()
+    loop (i: u64 = 0) {
+        if i >= n { break }
+        let c = s[i]
+        if alnum(c) {
+            out.push(c)
+            continue(i + 1)
+        }
+        if c >= 128 {
+            let wide: u64 = if c >= 240 { 4 } else if c >= 224 { 3 } else { 2 }
+            let end = std.num.min(i + wide, n)
+            let d: u8 = if i + 1 < n { s[i + 1] } else { 0 }
+            let e: u8 = if i + 2 < n { s[i + 2] } else { 0 }
+            // Acute accent and curly quotes used as apostrophes vanish.
+            if (c == 194 && d == 180) || (c == 226 && d == 128 && (e == 152 || e == 153)) { continue(end) }
+            // Other symbols, wide punctuation and emoji split words.
+            if c == 194 || c == 226 || c == 239 || c >= 240 || (c == 227 && d == 128) {
+                gap(mut out)
+            } else {
+                for k in i..end {
+                    out.push(s[k])
+                }
+            }
+            continue(end)
+        }
+        if c == '\'' || c == '`' { continue(i + 1) }
+        if !keep && open_bracket(c) {
+            let end = bracket_end(s, i)
+            if !names_a_part(s[i + 1..end]) {
+                gap(mut out)
+                continue(end)
+            }
+        }
+        let before = i > 0 && alnum(s[i - 1])
+        let after = i + 1 < n && alnum(s[i + 1])
+        if c == '&' || c == '+' {
+            gap(mut out)
+            out.push('a')
+            out.push('n')
+            out.push('d')
+            gap(mut out)
+        } else if c == '$' && (before || after) {
+            out.push('s')
+        } else if c == '!' && before && after {
+            out.push('i')
+        } else {
+            gap(mut out)
+        }
+        continue(i + 1)
+    }
+    if !out.is_empty() && out[out.len() - 1] == ' ' { out.truncate(out.len() - 1) }
+}
+
+priv fn spaced(w: [u8]) -> str { std.text.from_utf8_slice(w) ?? "" }
+
+// Upload wording that can end a title, longest first.
+const TAILS: str = "official music video,official lyric video,official video,official audio,official mv,music video,lyric video,lyrics video,with lyrics,full video,official,lyrics,remastered,remaster,hd,hq,4k,mv"
+
+priv fn ends(w: [u8], to: u64, from: u64, tail: str) -> bool {
+    if to < from + tail.len() + 2 || w[to - tail.len() - 1] != ' ' { return false }
+    for i in 0..tail.len() {
+        if w[to - tail.len() + i] != tail.byte(i) { return false }
+    }
+    true
+}
+
+priv fn starts(w: [u8], at: u64, to: u64, head: str) -> bool {
+    if at + head.len() > to { return false }
+    for i in 0..head.len() {
+        if w[at + i] != head.byte(i) { return false }
+    }
+    true
+}
+
+// The part of normalised words that names the thing: no leading "the", nothing
+// from "feat" on, no upload wording at the end.
+priv fn core_range(w: [u8]) -> (u64, u64) {
+    let from: u64 = if starts(w, 0, w.len(), "the ") { 4 } else { 0 }
+    let to = w.len()
+    for i in from..w.len() {
+        if w[i] == ' ' && (starts(w, i, to, " feat ") || starts(w, i, to, " ft ") || starts(w, i, to, " featuring ")) {
+            to = i
+            break
+        }
+    }
+    let again = true
+    while again {
+        again = false
+        for tail in TAILS.split(",") {
+            if ends(w, to, from, tail) {
+                to -= tail.len() + 1
+                // "2011 Remaster"
+                if tail.starts_with("remaster") && to > from + 5 && w[to - 5] == ' ' && (starts(w, to - 4, to, "19") || starts(w, to - 4, to, "20")) {
+                    to -= 5
+                }
+                again = true
+                break
+            }
+        }
+    }
+    (from, to)
+}
+
+
+// The words from..to with the spaces taken out, so "R.E.M." meets "REM".
+priv fn squash(w: [u8], from: u64, to: u64) -> str {
+    let out: Vec<u8> = []
+    for i in from..to {
+        if w[i] != ' ' { out.push(w[i]) }
+    }
+    spaced(out.view_of())
+}
+
+// The key of one piece of folded text.
+priv fn key_of(s: [u8], keep: bool) -> str {
+    let w: Vec<u8> = []
+    norm(s, keep, mut w)
+    let (from, to) = core_range(w.view_of())
+    squash(w.view_of(), from, to)
+}
+
+priv fn words(s: [u8]) -> Vec<str> {
+    let w: Vec<u8> = []
+    norm(s, true, mut w)
+    let out: Vec<str> = []
+    for x in spaced(w.view_of()).split(" ") {
+        if !x.is_empty() { out.push(x.clone()) }
+    }
+    out
+}
+
+priv fn count(w: Vec<str>, x: str) -> u64 {
+    let n: u64 = 0
+    for y in w {
+        if y == x { n += 1 }
+    }
+    n
+}
+
+priv fn holds(set: Vec<str>, x: str) -> bool {
+    for y in set {
+        if y == x { return true }
+    }
+    false
+}
+
+priv fn put_new(mut set: Vec<str>, x: str) {
+    if !x.is_empty() && !holds(set, x) { set.push(x.clone()) }
+}
+
+priv fn meets(a: Vec<str>, b: Vec<str>) -> bool {
+    for x in a {
+        if holds(b, x) { return true }
+    }
+    false
+}
+
+// The stretches of a title: split at " - ", dashes, "|", "~", ": " and quotes,
+// never inside brackets. Ranges with no words in them are left out.
+priv fn segments(s: [u8]) -> Vec<(u64, u64)> {
+    let out: Vec<(u64, u64)> = []
+    let n = s.len()
+    loop (i: u64 = 0, from: u64 = 0) {
+        let cut: u64 = if i >= n {
+            1
+        } else if s[i] == '|' || s[i] == '"' || s[i] == '~' {
+            1
+        } else if s[i] == '-' && ((i > 0 && s[i - 1] == ' ') || (i + 1 < n && s[i + 1] == ' ')) {
+            1
+        } else if s[i] == ':' && i + 1 < n && s[i + 1] == ' ' {
+            1
+        } else if i + 2 < n && s[i] == 226 && s[i + 1] == 128 && (s[i + 2] == 146 || s[i + 2] == 147 || s[i + 2] == 148 || s[i + 2] == 162) {
+            3
+        } else {
+            0
+        }
+        if cut > 0 {
+            let to = std.num.min(i, n)
+            let w: Vec<u8> = []
+            norm(s[from..to], true, mut w)
+            if !w.is_empty() { out.push((from, to)) }
+            if i >= n { break }
+            continue(i + cut, i + cut)
+        }
+        if open_bracket(s[i]) { continue(bracket_end(s, i), from) }
+        continue(i + 1, from)
+    }
+    out
+}
+
+// An artist's name without "- Topic", "VEVO" and the like.
+priv fn artist_key(w: [u8]) -> str {
+    let (from, end) = core_range(w)
+    let to = end
+    for tail in "topic,vevo,official,official music".split(",") {
+        if ends(w, to, from, tail) { to -= tail.len() + 1 }
+    }
+    let k = squash(w, from, to)
+    if k.len() > 4 && k.ends_with("vevo") { k[0..k.len() - 4].clone() } else { k }
+}
+
+// The artists in one stretch of a name, split at the words that join two of them.
+priv fn joined_names(piece: [u8], featured_only: bool, mut out: Vec<str>) {
+    let part: Vec<u8> = []
+    norm(piece, true, mut part)
+    let list = spaced(part.view_of()).split(" ")
+    let first: u64 = 0
+    if featured_only {
+        // Of a bracket, only "(feat. X)" and "(with X)" name an artist.
+        if list.len() < 2 || !(list[0] == "feat" || list[0] == "ft" || list[0] == "featuring" || list[0] == "with") { return }
+        first = 1
+    }
+    let name = ""
+    for k in first..list.len() {
+        let w = list[k].clone()
+        let joins = w == "and" || w == "feat" || w == "ft" || w == "featuring" || w == "with" || w == "x" || w == "vs"
+        if joins && k > first && k + 1 < list.len() {
+            put_new(mut out, artist_key(std.bytes.of_str(name)))
+            name = ""
+            continue
+        }
+        if !name.is_empty() { name.push(" ") }
+        name.push(w)
+    }
+    put_new(mut out, artist_key(std.bytes.of_str(name)))
+}
+
+// Every name an artist string can be known by: the whole of it and each artist
+// listed in it.
+priv fn artist_keys(s: [u8]) -> Vec<str> {
+    let out: Vec<str> = []
+    let whole: Vec<u8> = []
+    norm(s, false, mut whole)
+    put_new(mut out, artist_key(whole.view_of()))
+    loop (i: u64 = 0, from: u64 = 0) {
+        let end = i >= s.len()
+        if end || s[i] == ',' || s[i] == ';' || s[i] == '/' {
+            let part: Vec<u8> = []
+            norm(s[from..i], false, mut part)
+            joined_names(part.view_of(), false, mut out)
+            if end { break }
+            continue(i + 1, i + 1)
+        }
+        if open_bracket(s[i]) {
+            let past = bracket_end(s, i)
+            joined_names(s[i + 1..past], true, mut out)
+            continue(past, from)
+        }
+        continue(i + 1, from)
+    }
+    out
+}

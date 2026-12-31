@@ -126,3 +126,10 @@ main li { margin-bottom: 4px; }
   .shots > * { margin: 0 6px; }
   .steps > li > input { margin-right: 14px; }
 }
+
+/* add-playlist.html */
+.hero h1 { font-size: clamp(1.9rem, 7vw, 2.6rem); margin-top: 14px; }
+.logo-small { width: 190px; }
+main > section.part { margin-top: 0; }
+main a { overflow-wrap: anywhere; }
+.steps code.big { white-space: normal; overflow-wrap: anywhere; }

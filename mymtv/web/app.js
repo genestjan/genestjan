@@ -139,20 +139,22 @@
     });
   }
 
+  var TEXT_BOX = 'textarea, input:not([type=file])';
+
   // The text box of the same form (or the search box) after its region was drawn again.
   function sameBox(root, box) {
     if (box.id === 'q') return root.querySelector('#q');
     var form = box.form;
     var next = form && sameAct(root, form.getAttribute('data-act'), form.getAttribute('data-arg'))
       .filter(function (n) { return n.tagName === 'FORM'; })[0];
-    return next ? next.querySelector('input') : null;
+    return next ? next.querySelector(TEXT_BOX) : null;
   }
 
   function setHtml(el, html) {
     var a = doc.activeElement;
     // #lyrics is animated by inline delays from the core: apply at once, touch nothing else.
     if (el.id === 'lyrics' || !a || a === el || !el.contains(a)) { el.innerHTML = html; return; }
-    var isText = a.tagName === 'INPUT' && (a.id === 'q' || a.type === 'text');
+    var isText = a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && (a.id === 'q' || /^(text|password|search|url)$/.test(a.type)));
     var value = a.value, from = a.selectionStart, to = a.selectionEnd;
     var act = a.getAttribute('data-act'), arg = a.getAttribute('data-arg');
     var index = act === null ? 0 : sameAct(el, act, arg).indexOf(a);
@@ -258,13 +260,27 @@
     observers[region.id] = observer;
   }
 
+  // A shelf is drawn again when the song changes: each row stays where it was scrolled to.
+  function shelfRows(root) {
+    var seen = {};
+    return Array.prototype.map.call(root.querySelectorAll('.shelf-row'), function (row) {
+      var title = row.parentNode.querySelector('h2, h3');
+      var key = title ? title.textContent : '';
+      seen[key] = (seen[key] || 0) + 1;
+      return { row: row, key: key + '\t' + seen[key] };
+    });
+  }
+
   var toastTimer = 0;
 
   function renderRegion(id, html) {
     var el = byId(id);
     if (held && el.contains(held)) { waiting[id] = html; return; }
     delete waiting[id];
+    var at = {};
+    shelfRows(el).forEach(function (s) { at[s.key] = s.row.scrollLeft; });
     setHtml(el, html);
+    shelfRows(el).forEach(function (s) { if (at[s.key]) s.row.scrollLeft = at[s.key]; });
     if (id === 'lyrics') { fitLyrics(); return; }
     if (id === 'toast') {
       // A timer, not only CSS: with reduced motion there is no animation to hide it.
@@ -317,12 +333,68 @@
     try { player.unloadModule('captions'); } catch (e) { /* this player has no captions module */ }
   }
 
+  // ---- full screen
+
+  var fullWanted = false, fullAsked = false; // the last command; a request the browser has not answered
+
+  function fullElement() { return doc.fullscreenElement || doc.webkitFullscreenElement || null; }
+
+  // Errors are ignored: a desktop cannot turn its screen, an iPhone has none of this.
+  function quietly(fn) {
+    try {
+      var result = fn();
+      if (result && result.catch) result.catch(noop);
+    } catch (e) { /* unsupported */ }
+  }
+
+  function leaveFullscreen() {
+    quietly(function () { return screen.orientation.unlock(); });
+    var exit = doc.exitFullscreen || doc.webkitExitFullscreen;
+    if (exit && fullElement()) quietly(function () { return exit.call(doc); });
+  }
+
+  function lockLandscape() {
+    if (fullWanted) quietly(function () { return screen.orientation.lock('landscape'); });
+  }
+
+  // Runs inside the tap that asked for it (act, pump, apply), which is what requestFullscreen wants.
+  function setFull(on) {
+    fullWanted = on;
+    if (bridge) { if (bridge.fullscreen) bridge.fullscreen(on); return; } // older apps have no such method
+    if (!on) { leaveFullscreen(); return; }
+    var root = doc.documentElement;
+    var request = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!request) return; // the stylesheet does what it can
+    if (fullElement()) { lockLandscape(); return; }
+    fullAsked = true;
+    try {
+      var done = request.call(root);
+      if (done && done.then) done.then(lockLandscape, function () { fullAsked = false; });
+      else lockLandscape();
+    } catch (e) { fullAsked = false; }
+  }
+
+  function onFullChange() {
+    if (bridge) return;
+    var real = !!fullElement(), asked = fullAsked;
+    fullAsked = false;
+    if (real && asked && !fullWanted) { leaveFullscreen(); return; } // switched off before it arrived
+    if (real === fullWanted) return;
+    fullWanted = real; // Escape or a system gesture
+    if (!real) quietly(function () { return screen.orientation.unlock(); });
+    send('full\t' + (real ? 1 : 0));
+  }
+  doc.addEventListener('fullscreenchange', onFullChange);
+  doc.addEventListener('webkitfullscreenchange', onFullChange);
+
+  var laterTimer = 0, saveFailed = false; // private mode or a full device: said once
+
   var COMMANDS = {
     html: renderRegion,
     progress: function (at, now, length) { place = { at: at, now: now, length: length }; paintProgress(doc); },
     text: function (id, text) { byId(id).textContent = text; },
     captions: function (on) { noCaptions = on === '0'; dropCaptions(); },
-    cls: function (id, name, on) { byId(id).classList.toggle(name, on === '1'); if (/^(is-controls|is-tv|is-pip|is-guide|is-sheet|is-audio|lyrics-|l[fe]-)/.test(name)) fitLyrics(); },
+    cls: function (id, name, on) { byId(id).classList.toggle(name, on === '1'); if (/^(is-controls|is-tv|is-pip|is-guide|is-sheet|is-audio|is-full|lyrics-|l[fe]-)/.test(name)) fitLyrics(); },
     var: function (name, value) { if (name.indexOf('--') === 0) { doc.documentElement.style.setProperty(name, value); fitLyrics(); } },
     scroll: function (id, where) { scrollRegion(byId(id), where); },
     load: function (id, start) { loadVideo(id, parseFloat(start) || 0); },
@@ -330,11 +402,30 @@
     pause: function () { playPause(false); },
     seek: function (seconds) { seekTo(parseFloat(seconds) || 0); },
     fetch: function (id, url) { getUrl(id, url); },
-    save: function (key, value) { try { localStorage.setItem('mymtv.' + key, value); } catch (e) { /* private mode or full */ } },
+    save: function (key, value) { try { localStorage.setItem('mymtv.' + key, value); } catch (e) { if (!saveFailed) { saveFailed = true; send('oops\tnosave'); } } },
     media: function (title, artist, playing) { setMedia(title, artist, playing === '1'); },
     watch: function (on) { if (bridge && bridge.watchMotion) bridge.watchMotion(on === '1'); },
-    open: function (url) { if (!bridge && /^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener'); }
+    open: function (url) { if (!bridge && /^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener'); },
+    full: function (on) { setFull(on === '1'); },
+    later: function (ms) {
+      clearTimeout(laterTimer);
+      laterTimer = setTimeout(send, parseInt(ms, 10) || 0, 'later');
+    }
   };
+
+  // YouTube search, keys, song files and sharing live in import.js. The app starts without it.
+  var imp = null;
+  try {
+    if (window.MyMTVImport) {
+      imp = window.MyMTVImport(send, bridge);
+      ['ytfind', 'ytinfo', 'goto'].forEach(function (name) {
+        if (imp.commands[name]) COMMANDS[name] = imp.commands[name];
+      });
+    }
+  } catch (e) { console.warn('import.js', e); }
+
+  // Text shared into the app. Safe to call before the core is ready: events queue.
+  window.mymtvShare = function (text) { if (imp) imp.share(String(text)); };
 
   function apply(line) {
     if (!line) return;
@@ -474,6 +565,7 @@
   }
 
   function loadVideo(id, start) {
+    running = true;
     noCaptions = false;
     clearLoadTimers();
     stopPoll();
@@ -491,6 +583,7 @@
   }
 
   function playPause(play) {
+    running = play;
     if (!play) { clearLoadTimers(); clearTimeout(stallTimer); }
     if (pending) pending.play = play;
     else if (playerReady) { if (play) player.playVideo(); else player.pauseVideo(); }
@@ -501,6 +594,7 @@
     else if (playerReady) player.seekTo(seconds, true);
   }
 
+  var running = false; // playing, or about to
   var STATES = { 0: 'ended', 1: 'playing', 2: 'paused', 3: 'buffering', 5: 'cued' };
 
   function onState(e) {
@@ -511,6 +605,7 @@
     if (code === -1 || code === 5) sawUnstarted = true;
     else clearLoadTimers();
     if (code === 1) { startPoll(); keepAwake(); dropCaptions(); } else stopPoll();
+    if (code !== -1) running = code === 1 || code === 3;
     if (STATES[code]) send('state\t' + STATES[code]);
   }
 
@@ -578,7 +673,7 @@
   window.mymtvBack = function () {
     var c = doc.body.classList;
     // Never while driving: Back then leaves the app.
-    var open = ['is-guide', 'is-controls', 'is-sheet', 'is-audio'].some(function (name) { return c.contains(name); });
+    var open = ['is-guide', 'is-controls', 'is-sheet', 'is-audio', 'is-full'].some(function (name) { return c.contains(name); });
     if (dead || !open || c.contains('is-driving')) return false;
     send('act\tback\t');
     return true;
@@ -593,23 +688,97 @@
   window.addEventListener('resize', fitLyrics);
   window.addEventListener('online', function () { send('online\t1'); });
   window.addEventListener('offline', function () { send('online\t0'); });
-  // Playback is never stopped when hidden; only the wake lock needs asking for again.
+  // YouTube's rules: no playing out of sight. The Android app does this for itself (and has its small window).
+  var pausedByHiding = false;
+  function pauseWhenHidden() {
+    if (bridge) return;
+    if (doc.visibilityState === 'hidden') {
+      if (pausedByHiding || !running) return;
+      pausedByHiding = true;
+      window.mymtvMedia('pause');
+    } else if (pausedByHiding) {
+      pausedByHiding = false;
+      window.mymtvMedia('play');
+    }
+  }
   doc.addEventListener('visibilitychange', function () {
+    pauseWhenHidden();
+    checkForUpdate();
     if (pollTimer) keepAwake();
     release();
     tick(); // timers sleep in the background
     if (doc.visibilityState === 'visible') send('resync\t');
   });
 
+  // ---------------------------------------------------------------- a new version (browser only)
+
+  var registration = null, checkedAt = 0, updateTapped = false;
+
+  // Only when an older build runs this page: the first install has nothing to replace.
+  function offerUpdate(worker) {
+    var bar = doc.getElementById('update');
+    if (bar && worker && navigator.serviceWorker.controller) bar.hidden = false;
+  }
+
+  function watchWorker(worker) {
+    if (!worker) return;
+    worker.addEventListener('statechange', function () { if (worker.state === 'installed') offerUpdate(worker); });
+  }
+
+  function watchUpdates() {
+    checkedAt = Date.now(); // registering looks for a new build
+    var workers = navigator.serviceWorker, reloading = false;
+    workers.register('sw.js').then(function (made) {
+      registration = made;
+      offerUpdate(made.waiting); // downloaded during an earlier visit
+      watchWorker(made.installing);
+      made.addEventListener('updatefound', function () { watchWorker(made.installing); });
+    }).catch(noop);
+    workers.addEventListener('controllerchange', function () {
+      // Also fires when the first worker takes the page over: only the tap reloads.
+      if (!updateTapped || reloading) return;
+      reloading = true;
+      location.reload();
+    });
+    var button = doc.querySelector('#update button');
+    if (button) button.addEventListener('click', function () {
+      updateTapped = true;
+      var next = registration && registration.waiting;
+      if (next) next.postMessage('mymtv-update');
+      else location.reload(); // another tab has already switched
+    });
+  }
+
+  function checkForUpdate() {
+    if (!registration || doc.visibilityState !== 'visible' || Date.now() - checkedAt < 3600000) return;
+    checkedAt = Date.now();
+    registration.update().catch(noop);
+  }
+
   // ---------------------------------------------------------------- input
 
   function act(action, arg) {
+    // Keys stay in the host: nothing about them ever reaches the core.
+    if (action === 'setkey') return;
+    if (action === 'delkey') { if (imp) imp.delKey(arg || ''); return; }
     if (action === 'power') ensureApi();
     if (action === 'openlist' && doc.getElementById('guide')) left = doc.getElementById('guide').scrollTop;
     send('act\t' + action + '\t' + (arg || ''));
   }
 
+  // A list of songs picked as a file is read by import.js; the core hears nothing of the input.
+  function isFileBox(n) { return n.tagName === 'INPUT' && n.type === 'file'; }
+  doc.addEventListener('change', function (e) {
+    var input = e.target;
+    if (!isFileBox(input)) return;
+    var file = input.files && input.files[0];
+    // A refused file (too big, not text) is shared empty: the core then says no songs were found.
+    if (file && imp && imp.readFile) imp.readFile(file).then(function (ok) { if (!ok) imp.share(''); });
+    input.value = ''; // the same file can be chosen again
+  });
+
   doc.addEventListener('click', function (e) {
+    if (isFileBox(e.target)) return;
     var el = e.target.closest && e.target.closest('[data-act]');
     // A form acts on submit, not when someone taps into it.
     if (el && el.tagName !== 'FORM') act(el.getAttribute('data-act'), el.getAttribute('data-arg'));
@@ -632,13 +801,20 @@
   }
 
   function moveFocus(panel, key) {
-    var items = Array.prototype.filter.call(panel.querySelectorAll('button, a[href], input, [data-act]'), function (n) {
-      return n.id !== 'shield' && !n.disabled && shown(n);
-    });
     var from = doc.activeElement, next = null, best = Infinity;
+    var page = doc.getElementById('guide');
+    var fromRow = from && from.closest && from.closest('.shelf-row');
+    var items = Array.prototype.filter.call(panel.querySelectorAll('button, a[href], input, textarea, [data-act]'), function (n) {
+      // A form is not a place to stop: its box and button are.
+      if (n.id === 'shield' || n.tagName === 'FORM' || n.disabled || !shown(n)) return false;
+      // What another shelf has scrolled out of sight is not a place to jump to.
+      var row = n.closest('.shelf-row');
+      if (!row || row === fromRow) return true;
+      var b = n.getBoundingClientRect(), box = row.getBoundingClientRect(), middle = b.left + b.width / 2;
+      return middle > box.left && middle < box.right;
+    });
     if (items.indexOf(from) < 0) {
       // Nothing is chosen, or the page under it changed: start in the page, not in the menu.
-      var page = doc.getElementById('guide');
       next = page && items.filter(function (n) { return page.contains(n); })[0] || items[0];
     }
     else {
@@ -652,7 +828,13 @@
         var gap = across ? Math.max(0, b.top - a.bottom, a.top - b.bottom) : Math.max(0, b.left - a.right, a.left - b.right);
         var score = ahead + 3 * gap + 0.3 * Math.abs(across ? dy : dx);
         // Its own row first; and something above or below is not to the side of it, or the other way round.
-        if (across && !gap && n.parentNode === from.parentNode) score -= 1e5;
+        // A shelf is one row, though each card sits in its own cell.
+        var mate = fromRow ? n.closest('.shelf-row') === fromRow : n.parentNode === from.parentNode;
+        // Past the end of a shelf is the menu or the column beside the page, never something else on the page.
+        if (across && fromRow && !mate && page && page.contains(n)) return;
+        if (across && !gap && mate) score -= 1e5;
+        // Down a page goes on down it: what is still below the fold comes before the menu at the foot.
+        if (!across && page && page.contains(from) && !page.contains(n)) score += 1e5;
         var level = across ? b.left < a.right - 1 && b.right > a.left + 1 : b.top < a.bottom - 1 && b.bottom > a.top + 1;
         var seek = across && isSeekBar(n); // reached from above or below: sideways would go on to skip the song
         if (n !== from && ahead > 1 && !(gap && level) && !seek && score < best) { best = score; next = n; }
@@ -661,7 +843,20 @@
     if (!next) return;
     if (next.tabIndex < 0) next.setAttribute('tabindex', '-1');
     next.focus(); // scrolls it into view
+    reveal(next);
     send('act\twake\t'); // the buttons must not fade away under a remote control
+  }
+
+  // focus() leaves a card that only peeks in from the side where it is: bring the whole of it in.
+  function reveal(n) {
+    var row = n.closest('.shelf-row');
+    if (!row) return;
+    var box = row.getBoundingClientRect(), b = n.getBoundingClientRect();
+    var pad = parseFloat(getComputedStyle(row).paddingLeft) || 0;
+    if (b.left >= box.left && b.right <= box.right - pad) return;
+    var cell = n;
+    while (cell.parentNode !== row) cell = cell.parentNode;
+    row.scrollLeft += cell.getBoundingClientRect().left - box.left - pad; // to the start, where the row snaps
   }
 
   // Left and right on a focused seek bar: 2% a press.
@@ -672,7 +867,7 @@
     send('act\twake\t');
   }
 
-  var KEYS = { k: 'toggle', ' ': 'toggle', arrowleft: 'prev', arrowright: 'next', g: 'guide', escape: 'back', l: 'lyricscycle' };
+  var KEYS = { k: 'toggle', ' ': 'toggle', arrowleft: 'prev', arrowright: 'next', g: 'guide', escape: 'back', l: 'lyricscycle', f: 'full' };
 
   doc.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -681,14 +876,18 @@
     var panel = arrow || key === 'enter' ? openPanel() : null;
     if (e.repeat && !(arrow && (panel || isSeekBar(t)))) return;
     var typing = t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable ||
-      (t.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|range)$/.test(t.type));
+      (t.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|range|file)$/.test(t.type));
     if (isSeekBar(t) && shown(t) && (key === 'arrowleft' || key === 'arrowright')) {
       e.preventDefault();
       nudge(t, key === 'arrowleft' ? -20 : 20);
       return;
     }
-    // Up and down leave the search box; left and right move its cursor.
-    if (typing && key !== 'escape' && !(panel && (key === 'arrowup' || key === 'arrowdown'))) return;
+    // Up and down leave a text box; left and right move its cursor. A box with several lines
+    // is left upwards from its very start and downwards from its very end.
+    var area = t.tagName === 'TEXTAREA';
+    var leaves = panel && ((key === 'arrowup' && (!area || t.selectionEnd === 0)) ||
+      (key === 'arrowdown' && (!area || t.selectionStart === t.value.length)));
+    if (typing && key !== 'escape' && !leaves) return;
     var power = key === 'enter' && doc.querySelector('#boot [data-act="power"]');
     if (power && shown(power) && !panel.contains(t)) { e.preventDefault(); power.click(); return; }
     if (panel && (arrow || !panel.contains(t))) { e.preventDefault(); moveFocus(panel, key); return; }
@@ -704,12 +903,8 @@
       if (t.hasAttribute && t.hasAttribute('data-act')) { e.preventDefault(); t.click(); return; }
       if (key === 'enter') return;
     }
-    if (key === 'f') {
-      if (bridge) return;
-      if (doc.fullscreenElement) doc.exitFullscreen();
-      else if (doc.documentElement.requestFullscreen) doc.documentElement.requestFullscreen().catch(noop);
-    } else if (Object.prototype.hasOwnProperty.call(KEYS, key)) act(KEYS[key]);
-    else return;
+    if (!Object.prototype.hasOwnProperty.call(KEYS, key)) return;
+    act(KEYS[key]);
     e.preventDefault();
   });
 
@@ -726,12 +921,19 @@
   });
   doc.addEventListener('submit', function (e) {
     e.preventDefault(); // Enter in a form must not reload the page
-    var form = e.target, input = form.querySelector('input');
+    var form = e.target, input = form.querySelector(TEXT_BOX);
     if (!input) return;
     if (input.id === 'q') { search(input); return; }
     var text = input.value.trim(), action = form.getAttribute('data-act'), arg = form.getAttribute('data-arg');
     if (!text || !action) return;
+    // A list of songs keeps its lines and tabs as they are.
+    if (input.tagName === 'TEXTAREA') text = input.value;
     input.blur(); // done typing: the keyboard closes, and the next drawing starts with its own text
+    if (action === 'setkey') {
+      input.value = ''; // a key does not stay on screen
+      if (imp && !imp.setKey(arg, text)) send('oops\tbadkey');
+      return;
+    }
     act(action, arg ? arg + '\t' + text : text);
   });
 
@@ -799,10 +1001,12 @@
       return loadCatalog();
     }).then(function (bytes) {
       if (!withBytes(bytes, function (p, n) { return core.mm_catalog(handle, p, n); })) throw new Error('mm_catalog rejected the file');
-      // boot goes first, ahead of anything raised while loading.
-      var first = [bootEvent()];
-      if (navigator.onLine === false) first.push('online\t0');
-      queue = first.concat(queue);
+      // boot goes first, then what import.js has to say, then anything raised while loading.
+      var early = queue;
+      queue = [bootEvent()];
+      if (navigator.onLine === false) queue.push('online\t0');
+      try { if (imp) imp.boot(); } catch (e) { console.warn('import.js', e); }
+      queue = queue.concat(early);
       ready = true;
       pump();
       if (bridge && bridge.ready && !dead) bridge.ready();
@@ -812,8 +1016,21 @@
       fatal('MyMTV could not start. Check the internet connection, then reload.' + (chrome ? ' (' + chrome[0] + ')' : ''), e);
     });
 
-    if (!bridge && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(noop);
+    if (!bridge && navigator.serviceWorker) watchUpdates();
   }
 
+  // The browser's Share menu opens ./?text=...&url=... (manifest share_target).
+  function takeShared() {
+    var params = new URLSearchParams(location.search);
+    if (!params.has('text') && !params.has('url') && !params.has('title')) return;
+    var text = params.get('text') || '', url = params.get('url') || '';
+    ['text', 'url', 'title'].forEach(function (name) { params.delete(name); });
+    var rest = params.toString();
+    history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    if (url && text.indexOf(url) < 0) text = text ? text + '\n' + url : url;
+    if (text) window.mymtvShare(text);
+  }
+
+  takeShared();
   start();
 })();

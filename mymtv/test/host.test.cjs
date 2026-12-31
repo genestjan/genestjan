@@ -37,6 +37,21 @@ const YT_STUB = `
   window.onYouTubeIframeAPIReady();
 `;
 
+// Stands in for import.js, so the host is tested by itself: it notes what it is asked.
+const IMPORT_STUB = `
+  window.MyMTVImport = function (send, bridge) {
+    var calls = []; window.__imp = { calls: calls, bridge: !!bridge };
+    function note(name) { return function () { calls.push([name].concat([].slice.call(arguments))); }; }
+    return {
+      commands: { ytfind: note('ytfind'), ytinfo: note('ytinfo'), goto: note('goto') },
+      setKey: note('setKey'), delKey: note('delKey'),
+      share: function (text) { calls.push(['share', text]); send('share\\t' + text); },
+      readFile: function (file) { calls.push(['readFile', file.name, file.size]); return Promise.resolve(file.name !== 'bad.bin'); },
+      boot: function () { calls.push(['boot']); if (window.__impKeys) send('keys\\t0'); }
+    };
+  };
+`;
+
 let server, base, browser, down = false, catalogText = 'MYMTV1 one';
 const override = {}; // served name -> body, a status code or 'cut': a new deploy, or a broken one
 
@@ -67,6 +82,7 @@ before(async () => {
     else if (name === 'catalog.gz') { body = zlib.gzipSync(catalogText); type = 'application/gzip'; }
     else if (name === 'mymtv.wasm') { body = EMPTY_WASM; type = 'text/plain'; } // wrong MIME on purpose
     else if (name === 'style.css') body = ''; // the host must not depend on the stylesheet
+    else if (name === 'import.js') body = IMPORT_STUB;
     else if (fs.existsSync(path.join(WEB, name))) body = fs.readFileSync(path.join(WEB, name));
     else { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
@@ -95,6 +111,9 @@ async function boot(o = {}) {
     const loader = `if (!window.YT || !window.YT.loading) { window.YT = { loading: 1 }; ${lost ? '' : YT_STUB} }`;
     return route.fulfill({ contentType: 'text/javascript', body: loader });
   });
+  if (o.css) await page.route('**/style.css', (route) => route.fulfill({ contentType: 'text/css', body: fs.readFileSync(path.join(WEB, 'style.css')) }));
+  if (o.realImport) await page.route('**/import.js', (route) => route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(WEB, 'import.js')) }));
+  if (o.noImport) await page.route('**/import.js', (route) => route.fulfill({ status: 404, body: '' }));
   if (o.clock) await page.clock.install(o.clock === true ? {} : { time: o.clock });
   await page.addInitScript({ path: FAKE });
   if (o.app) {
@@ -110,7 +129,7 @@ async function boot(o = {}) {
     });
   }
   if (o.init) await page.addInitScript(o.init);
-  await page.goto(base);
+  await page.goto(base + (o.query || ''));
   await page.waitForFunction(() => __mymtvTestCore.events.length > 0);
   return page;
 }
@@ -561,6 +580,25 @@ describe('youtube', () => {
     assert.deepStrictEqual(await page.evaluate(() => __yt.calls.slice(1)), [['pauseVideo', undefined], ['seekTo', 30]]);
   });
 
+  it('a hidden browser tab pauses, and only what it paused goes on again', async () => {
+    const page = await boot({});
+    const hide = (hidden) => page.evaluate((h) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+    await hide(true); await hide(false);
+    assert.deepStrictEqual(await sent(page, 'media'), []);
+    await load(page);
+    await hide(true);
+    await saw(page, 'media\tpause');
+    await hide(false);
+    await saw(page, 'media\tplay');
+    await commands(page, 'pause');
+    const soFar = (await sent(page, 'media')).length;
+    await hide(true); await hide(false);
+    assert.strictEqual((await sent(page, 'media')).length, soFar);
+  });
+
   it('reports a missing API and retries on the next load', async () => {
     const page = await boot({ apiFails: 1 });
     await commands(page, 'load\tabcdefghijk\t0');
@@ -797,6 +835,248 @@ describe('screen helpers', () => {
   });
 });
 
+const calls = (page) => page.evaluate(() => __imp.calls);
+const hideBoot = (page) => page.evaluate(() => { document.getElementById('boot').hidden = true; });
+// The fake core answers `act full` as the real one does.
+const fullCore = (page) => page.evaluate(() => {
+  let on = false;
+  __mymtvTestCore.respond = (e) => {
+    if (e === 'act\tfull\t') on = !on; else if (e.startsWith('full\t')) on = e === 'full\t1'; else return '';
+    return `full\t${on ? 1 : 0}\ncls\tbody\tis-full\t${on ? 1 : 0}`;
+  };
+});
+
+describe('full screen', () => {
+  async function withButton(o) {
+    const page = await boot(o);
+    await hideBoot(page);
+    await fullCore(page);
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<button id="f" data-act="full" style="position:fixed;z-index:50;left:0;top:0;width:60px;height:60px">f</button>');
+      window.__turns = [];
+      if (screen.orientation) {
+        screen.orientation.lock = (how) => { __turns.push(how); return Promise.reject(new Error('not on a desktop')); };
+        screen.orientation.unlock = () => __turns.push('unlock');
+      }
+    });
+    return page;
+  }
+
+  it('a real tap is enough for the browser, and it asks for landscape', async () => {
+    const page = await withButton();
+    await page.mouse.click(30, 30);
+    await page.waitForFunction(() => document.fullscreenElement === document.documentElement);
+    await page.waitForFunction(() => __turns.includes('landscape'));
+    assert.deepStrictEqual(await sent(page, 'full\t'), [], 'what was asked for is not news');
+    await page.mouse.click(30, 30);
+    await page.waitForFunction(() => !document.fullscreenElement);
+    assert.deepStrictEqual(await page.evaluate(() => __turns), ['landscape', 'unlock']);
+    assert.deepStrictEqual(await sent(page, 'full\t'), []);
+    assert.ok(!page.logs.some((l) => /failed|desktop/.test(l)), page.logs.join('\n'));
+  });
+
+  it('tells the core when the browser leaves by itself, once', async () => {
+    const page = await withButton();
+    await page.mouse.click(30, 30);
+    await page.waitForFunction(() => document.fullscreenElement);
+    await page.evaluate(() => document.exitFullscreen()); // Escape, or a swipe from the edge
+    await saw(page, 'full\t0');
+    await page.waitForTimeout(200);
+    assert.deepStrictEqual(await sent(page, 'full\t'), ['full\t0']);
+  });
+
+  it('F asks the core, as the button does', async () => {
+    const page = await withButton();
+    await page.keyboard.press('f');
+    await page.waitForFunction(() => document.fullscreenElement);
+    assert.deepStrictEqual(await sent(page, 'act\tfull'), ['act\tfull\t']);
+  });
+
+  it('uses the shell when it can, and nothing when the shell is old', async () => {
+    for (const has of [true, false]) {
+      const page = await withButton({ app: true, init: has ? () => { window.MyMTVHost.fullscreen = (on) => __bridge.push(['full', on]); } : () => {} });
+      await page.mouse.click(30, 30);
+      await page.mouse.click(30, 30);
+      await page.waitForTimeout(100);
+      const got = await page.evaluate(() => __bridge.filter((c) => c[0] === 'full'));
+      assert.deepStrictEqual(got, has ? [['full', true], ['full', false]] : []);
+      assert.strictEqual(await page.evaluate(() => !!document.fullscreenElement), false);
+      await page.keyboard.press('f');
+      assert.strictEqual((await sent(page, 'act\tfull')).length, 3);
+      assert.ok(!page.logs.some((l) => l.includes('failed')), page.logs.join('\n'));
+    }
+  });
+
+  it('does without where the browser has none (iPhone)', async () => {
+    const page = await withButton({ init: () => { delete Element.prototype.requestFullscreen; delete Element.prototype.webkitRequestFullscreen; delete Element.prototype.webkitRequestFullScreen; } });
+    await page.mouse.click(30, 30);
+    assert.strictEqual(await page.evaluate(() => document.body.classList.contains('is-full')), true);
+    assert.ok(!page.logs.some((l) => l.includes('failed')), page.logs.join('\n'));
+  });
+
+  it('Back leaves full screen first, but not while driving', async () => {
+    const page = await boot({ app: true });
+    const back = (c) => page.evaluate((n) => { document.body.className = n; return window.mymtvBack(); }, c);
+    assert.strictEqual(await back('is-tv is-full'), true);
+    assert.strictEqual(await back('is-full is-driving'), false);
+  });
+});
+
+describe('later', () => {
+  it('is one timer: a new one replaces the old one', async () => {
+    const page = await boot({ clock: true });
+    await commands(page, 'later\t1000\nlater\t5000');
+    await page.clock.runFor(4900);
+    assert.deepStrictEqual(await sent(page, 'later'), []);
+    await page.clock.runFor(200);
+    assert.deepStrictEqual(await sent(page, 'later'), ['later']);
+    await page.clock.runFor(10000);
+    assert.strictEqual((await sent(page, 'later')).length, 1);
+  });
+});
+
+// The forms as core/views/importing.blood writes them.
+const KEY_FORM = '<form class="plform im-key" data-act="setkey" data-arg="youtube"><input type="password" name="key" autocomplete="off"><button type="submit">Save</button></form>';
+const PASTE_FORM = '<form class="im-form" data-act="importtext"><input type="file" id="im-file"><textarea id="im-text" name="text" rows="5"></textarea><button type="submit">Continue</button></form>';
+
+describe('import wiring', () => {
+  it('hands its commands to import.js, and boots it right after the boot event', async () => {
+    const page = await boot({ init: () => { window.__impKeys = 1; window.addEventListener('DOMContentLoaded', () => window.mymtvShare('early')); } });
+    assert.deepStrictEqual((await events(page)).map((e) => e.split('\t')[0]), ['boot', 'keys', 'share']);
+    await commands(page, 'ytfind\t1\ta b\nytinfo\t2\tabcdefghijk\ngoto\thttps://www.youtube.com/x');
+    assert.deepStrictEqual((await calls(page)).filter((c) => !['boot', 'share'].includes(c[0])),
+      [['ytfind', '1', 'a b'], ['ytinfo', '2', 'abcdefghijk'], ['goto', 'https://www.youtube.com/x']]);
+  });
+
+  it('starts without import.js', async () => {
+    const page = await boot({ noImport: true, query: '?text=hi' });
+    await hideBoot(page);
+    await page.evaluate((html) => { window.mymtvShare('x'); document.getElementById('guide').innerHTML = html; }, KEY_FORM + PASTE_FORM + '<button data-act="delkey" data-arg="youtube">d</button>');
+    await page.fill('input[type=password]', 'SECRET-never-to-the-core');
+    await page.press('input[type=password]', 'Enter');
+    await page.setInputFiles('#im-file', { name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from('x') });
+    await page.click('[data-act="delkey"]');
+    await commands(page, 'text\ttoast\talive');
+    assert.strictEqual(await page.evaluate(() => toast.textContent), 'alive');
+    assert.deepStrictEqual((await events(page)).filter((e) => !/^(boot|media)/.test(e)), []);
+  });
+
+  it('a saved key is in no event to the core and nowhere in the page', async () => {
+    const page = await boot({ realImport: true });
+    await hideBoot(page);
+    const key = 'AIzaSyTOPSECRETtopsecretTOPSECRET123';
+    await commands(page, 'html\tguide\t' + KEY_FORM + '<button data-act="delkey" data-arg="youtube">Remove</button><button data-act="goto-guide">g</button>');
+    await page.fill('input[type=password]', key);
+    await page.press('input[type=password]', 'Enter');
+    await saw(page, 'keys\t1');
+    const stored = await page.evaluate(() => Object.entries(localStorage));
+    assert.ok(stored.some(([k, v]) => k === 'mymtv-key.youtube' && v === key), JSON.stringify(stored));
+    assert.ok(stored.every(([k]) => !k.startsWith('mymtv.')));
+    assert.ok(!(await events(page)).join('\n').includes(key), 'event');
+    assert.ok(!(await page.evaluate(() => document.documentElement.outerHTML + [...document.querySelectorAll('input')].map((i) => i.value).join())).includes(key), 'page');
+    assert.ok(!page.logs.join('\n').includes(key), 'log');
+    await page.click('[data-act="delkey"]');
+    await saw(page, 'keys\t0');
+    await page.click('[data-act="goto-guide"]');
+    assert.deepStrictEqual((await events(page)).filter((e) => e.startsWith('act\t')), ['act\tgoto-guide\t']);
+  });
+
+  it('keeps a half-typed key and a half-written list over a redraw', async () => {
+    const page = await boot();
+    await hideBoot(page);
+    const html = 'html\tguide\t' + KEY_FORM + PASTE_FORM;
+    for (const box of ['input[type=password]', 'textarea']) {
+      await commands(page, html);
+      await page.locator(box).pressSequentially('abba');
+      await page.locator(box).evaluate((n) => n.setSelectionRange(2, 2));
+      await commands(page, html);
+      await page.keyboard.type('X');
+      assert.deepStrictEqual(await page.evaluate(() => [document.activeElement.tagName, document.activeElement.value]), [box === 'textarea' ? 'TEXTAREA' : 'INPUT', 'abXba']);
+    }
+  });
+
+  it('sends a pasted list with its lines and tabs; an empty one not at all', async () => {
+    const page = await boot();
+    await hideBoot(page);
+    await commands(page, 'html\tguide\t' + PASTE_FORM);
+    await page.fill('textarea', '  \n ');
+    await page.click('#guide button');
+    await page.fill('textarea', 'A - One\nB\tTwo\n');
+    await page.click('#guide button');
+    assert.deepStrictEqual(await sent(page, 'act\t'), ['act\timporttext\tA - One\nB\tTwo\n']);
+  });
+
+  it('hands a chosen file to import.js, and the same one again', async () => {
+    const page = await boot();
+    await hideBoot(page);
+    await commands(page, 'html\tsheet\t<div data-act="nothing">' + PASTE_FORM + '</div>');
+    const file = { name: 'songs.csv', mimeType: 'text/csv', buffer: Buffer.from('A - One') };
+    for (let i = 0; i < 2; i++) {
+      await page.setInputFiles('#im-file', file);
+      assert.strictEqual(await page.locator('#im-file').inputValue(), '');
+    }
+    await page.evaluate(() => document.getElementById('im-file').click());
+    assert.deepStrictEqual((await calls(page)).filter((c) => c[0] === 'readFile'), [['readFile', 'songs.csv', 7], ['readFile', 'songs.csv', 7]]);
+    assert.deepStrictEqual(await sent(page, 'act\t'), []);
+  });
+
+  it('a D-pad gets into a text box and out again', async () => {
+    const page = await boot({ app: true });
+    await hideBoot(page);
+    await page.evaluate((html) => { document.body.className = 'is-guide'; document.getElementById('guide').innerHTML = '<button id="up">u</button>' + html; },
+      PASTE_FORM.replace('<input type="file" id="im-file">', ''));
+    const press = async (key) => { await page.keyboard.press(key); return page.evaluate(() => document.activeElement.id || document.activeElement.textContent); };
+    await press('ArrowDown');
+    assert.strictEqual(await press('ArrowDown'), 'im-text');
+    await page.keyboard.type('one');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('two'); // the cursor is at the end
+    assert.strictEqual(await press('ArrowUp'), 'im-text', 'up inside the box moves the cursor');
+    await page.evaluate(() => document.querySelector('textarea').setSelectionRange(0, 0));
+    assert.strictEqual(await press('ArrowUp'), 'up');
+    await press('ArrowDown');
+    await page.evaluate(() => { const t = document.querySelector('textarea'); t.setSelectionRange(t.value.length, t.value.length); });
+    assert.strictEqual(await press('ArrowDown'), 'Continue');
+  });
+
+  it('takes text from the Share menu and cleans the address', async () => {
+    const page = await boot({ query: '?title=T&text=Look%0Ahere&url=https%3A%2F%2Fyoutu.be%2Fabc&other=keep#x' });
+    await saw(page, 'share\tLook\nhere\nhttps://youtu.be/abc');
+    assert.strictEqual(await page.evaluate(() => location.pathname.slice(-7) + location.search + location.hash), '/watch/?other=keep#x');
+    assert.deepStrictEqual((await events(page)).map((e) => e.split('\t')[0]), ['boot', 'share']);
+  });
+
+  it('the page may reach YouTube\'s services, and the manifest is in the Share menu', () => {
+    const html = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8');
+    assert.strictEqual(/connect-src ([^;]*);/.exec(html)[1],
+      "'self' https://lrclib.net https://sponsor.ajay.app https://www.googleapis.com https://www.youtube.com");
+    assert.ok(html.indexOf('src="import.js"') < html.indexOf('src="app.js"'));
+    assert.ok(html.indexOf('href="style.css"') < html.indexOf('href="import.css"'));
+    const sw = fs.readFileSync(path.join(WEB, 'sw.js'), 'utf8');
+    for (const name of ['import.js', 'import.css']) assert.ok(sw.includes(`'${name}'`), name);
+    const manifest = JSON.parse(fs.readFileSync(path.join(WEB, 'manifest.webmanifest'), 'utf8'));
+    assert.deepStrictEqual(manifest.share_target, { action: './', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } });
+  });
+});
+
+describe('shelves', () => {
+  const shelf = (name, n) => `<section class="sec shelf"><h2 class="sec-title">${name}</h2><div class="shelf-row">` +
+    Array.from({ length: n }, (_, i) => `<div class="cell"><button class="card" data-act="channel" data-arg="${name}${i}">${name}${i}</button></div>`).join('') + '</div></section>';
+
+  it('stay where they were scrolled to when the page is drawn again', async () => {
+    const page = await boot({ viewport: { width: 412, height: 915 }, css: true });
+    await hideBoot(page);
+    const html = 'cls\tbody\tis-guide\t1\nhtml\tguide\t' + shelf('a', 8) + shelf('b', 8);
+    await commands(page, html);
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('.shelf-row')].map((r) => Math.round(r.scrollLeft)));
+    await page.evaluate(() => { document.querySelectorAll('.shelf-row')[1].scrollLeft = 486; });
+    const set = await rows();
+    assert.ok(set[1] > 300, set.join());
+    await commands(page, html);
+    assert.deepStrictEqual(await rows(), set);
+  });
+});
+
 describe('service worker', () => {
   const read = (name) => fs.readFileSync(path.join(WEB, name), 'utf8');
   // A new deploy: another VERSION line, as tools/stamp-sw.mjs would write it, and new files.
@@ -900,6 +1180,56 @@ describe('service worker', () => {
     assert.strictEqual(await version(page), 'one one');
   });
 
+  const bar = (page) => page.locator('#update');
+
+  it('offers a new build and switches only on the tap', async () => {
+    override['style.css'] = read('style.css'); // for the size of the button
+    const context = await newContext();
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 412, height: 915 });
+    let loads = 0;
+    page.on('load', () => loads++);
+    await page.goto(base);
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.waitForTimeout(500);
+    assert.strictEqual(loads, 1, 'the first install does not reload');
+    assert.strictEqual(await bar(page).isVisible(), false, 'nothing to replace yet');
+    deploy();
+    assert.strictEqual(await update(page), 'waiting');
+    await bar(page).waitFor();
+    assert.strictEqual(await version(page), 'one one', 'not before the tap');
+    assert.ok((await page.locator('#update button').boundingBox()).height >= 48);
+    await Promise.all([page.waitForEvent('load'), page.click('#update button')]);
+    await started(page);
+    await page.waitForTimeout(500);
+    assert.strictEqual(loads, 2, 'once');
+    assert.strictEqual(await version(page), 'two two');
+    assert.strictEqual(await bar(page).isVisible(), false);
+  });
+
+  it('offers a build that was downloaded during an earlier visit', async () => {
+    const first = await firstStart();
+    deploy();
+    assert.strictEqual(await update(first.page), 'waiting');
+    await first.page.reload();
+    await bar(first.page).waitFor();
+  });
+
+  it('looks for a new build when the page is seen again, at most once an hour', async () => {
+    const context = await newContext();
+    await context.addInitScript(() => {
+      window.__later = 0; window.__looks = 0;
+      const now = Date.now, look = ServiceWorkerRegistration.prototype.update;
+      Date.now = () => now() + window.__later;
+      ServiceWorkerRegistration.prototype.update = function () { window.__looks++; return look.call(this); };
+    });
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    const seen = (minutes) => page.evaluate((m) => { window.__later = m * 60000; document.dispatchEvent(new Event('visibilitychange')); return window.__looks; }, minutes);
+    assert.deepStrictEqual([await seen(0), await seen(59), await seen(61), await seen(90), await seen(122)], [0, 0, 1, 1, 2]);
+  });
+
   it('the build tool gives changed files a new version', () => {
     const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'mymtv-'));
     try {
@@ -972,7 +1302,7 @@ describe('with the real core', () => {
       body: JSON.stringify([{ videoID: 'abcdefghij0', segments: [{ category: 'music_offtopic', segment: [0, INTRO], videoDuration: 220 }] }]) }));
     await page.route('**/mymtv.wasm', (route) => route.fulfill({ contentType: 'application/wasm', body: fs.readFileSync(path.join(WEB, 'mymtv.wasm')) }));
     await page.route('**/style.css', (route) => route.fulfill({ contentType: 'text/css', body: fs.readFileSync(path.join(WEB, 'style.css')) }));
-    await page.route('**/catalog.gz', (route) => route.fulfill({ body: zlib.gzipSync(CATALOGUE) }));
+    await page.route('**/catalog.gz', (route) => route.fulfill({ body: zlib.gzipSync(o.catalogue || CATALOGUE) }));
     await page.goto(base);
     page.act = (a, v) => page.evaluate(([act, arg]) => {
       const b = document.createElement('button');
@@ -1054,6 +1384,118 @@ describe('with the real core', () => {
       await bar.waitFor();
       const box = await bar.boundingBox();
       assert.ok(box.height >= 44 && box.y + box.height <= viewport.height, JSON.stringify(box));
+    });
+  }
+
+  // Every visible button of the bar: on screen, big enough, and not on top of another.
+  const barProblems = (page) => page.evaluate(() => {
+    const all = [...document.querySelectorAll('#osd .bar button, #osd .bar input')].filter((n) => n.getClientRects().length);
+    const boxes = all.map((n) => ({ name: n.getAttribute('data-act') || n.className, b: n.getBoundingClientRect() }));
+    const bad = [];
+    for (const { name, b } of boxes) {
+      if (b.left < -0.5 || b.right > innerWidth + 0.5 || b.top < 0 || b.bottom > innerHeight + 0.5) bad.push(name + ' off screen ' + Math.round(b.left) + '..' + Math.round(b.right));
+      if (b.height < 47.5 || b.width < 47.5) bad.push(name + ' small ' + Math.round(b.width) + 'x' + Math.round(b.height));
+    }
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((c) => {
+      if (a.b.left < c.b.right - 1 && c.b.left < a.b.right - 1 && a.b.top < c.b.bottom - 1 && c.b.top < a.b.bottom - 1) bad.push(a.name + ' over ' + c.name);
+    }));
+    for (const act of ['full', 'shuffle', 'toggle', 'prev', 'next']) if (!boxes.some((x) => x.name === act)) bad.push('no ' + act);
+    if (!boxes.some((x) => x.name === 'seek')) bad.push('no seek bar');
+    return bad;
+  });
+  const showControls = async (page) => {
+    if (!(await page.locator('#osd input.seek').isVisible())) await page.act('stage');
+    await page.locator('#osd input.seek').waitFor();
+  };
+
+  for (const viewport of [[560, 320], [640, 360], [700, 360], [740, 360], [999, 600], [1000, 600], [1024, 600], [1280, 720], [1600, 880], [1920, 1080]].map(([width, height]) => ({ width, height }))) {
+    it(`fits seek bar, shuffle and full screen in the bar at ${viewport.width}x${viewport.height}`, async () => {
+      const page = await watch(viewport);
+      await showControls(page);
+      assert.deepStrictEqual(await barProblems(page), []);
+      await page.click('#osd [data-act="full"]');
+      await page.waitForFunction(() => document.body.classList.contains('is-full') && document.fullscreenElement);
+      await showControls(page);
+      assert.deepStrictEqual(await barProblems(page), []);
+    });
+  }
+
+  for (const viewport of [{ width: 412, height: 915 }, { width: 360, height: 640 }]) {
+    it(`goes full screen upright at ${viewport.width}x${viewport.height}, and back`, async () => {
+      const page = await watch(viewport);
+      const box = (sel) => page.locator(sel).first().boundingBox();
+      await page.click('#side [data-act="full"]');
+      await page.waitForFunction(() => document.body.classList.contains('is-full') && document.fullscreenElement);
+      for (const hidden of ['#side', '#nav']) assert.strictEqual(await page.locator(hidden).isVisible(), false, hidden);
+      const picture = await box('#player');
+      assert.ok(Math.abs(picture.width - viewport.width) < 1 && Math.abs(picture.y + picture.height / 2 - viewport.height / 2) < 1, JSON.stringify(picture));
+      await page.locator('#osd').waitFor({ state: 'hidden', timeout: 12000 });
+      assert.strictEqual(await page.evaluate(() => getComputedStyle(document.getElementById('stage'), '::after').height), '4px');
+      await page.mouse.click(viewport.width / 2, 40); // on the black, above the picture
+      await page.locator('#osd input.seek').waitFor();
+      assert.deepStrictEqual(await barProblems(page), []);
+      for (const mode of ['over', 'under', 'off']) {
+        await page.act('lyrics', mode);
+        await showControls(page);
+        if (mode === 'off') { assert.strictEqual(await page.locator('#lyrics').isVisible(), false); continue; }
+        await page.waitForTimeout(400); // the line slides in
+        const words = await box('#lyrics .kl-now'), bar = await box('#osd .osd-in');
+        assert.ok(words.y >= picture.y && words.y + words.height <= bar.y + 1, mode + ' ' + JSON.stringify([words, bar]));
+        await page.locator('#osd').waitFor({ state: 'hidden', timeout: 12000 });
+        await page.waitForTimeout(400);
+        const alone = await box('#lyrics .kl-now');
+        assert.ok(mode === 'over' ? alone.y + alone.height <= picture.y + picture.height + 1 : alone.y >= picture.y + picture.height - 1, mode + ' ' + JSON.stringify([alone, picture]));
+      }
+      await showControls(page);
+      await page.click('#osd [data-act="full"]');
+      await page.waitForFunction(() => !document.body.classList.contains('is-full') && !document.fullscreenElement);
+      await page.locator('#side').waitFor();
+    });
+  }
+
+  // Three sections of nine playlists: three shelves on Home.
+  const SHELVES = CATALOGUE.replace('\t1\t1\n', '\t1\t27\n').replace('S\tshows\tShows\n', 'S\tshows\tShows\nS\tmood\tMoods\nS\topm\tOPM\n').replace('C\t80s\tshows\tThe 80s\t\t\t0\n',
+    ['shows', 'mood', 'opm'].map((s) => Array.from({ length: 9 }, (_, i) => `C\t${s}${i}\t${s}\t${s} list ${i + 1}\t\tA playlist for testing the shelves\t0\n`).join('')).join(''));
+
+  for (const viewport of [[412, 915], [360, 640], [740, 360], [1280, 720], [1920, 1080]].map(([width, height]) => ({ width, height }))) {
+    it(`Home has shelves a remote can walk at ${viewport.width}x${viewport.height}`, async () => {
+      const page = await watch(viewport, { catalogue: SHELVES });
+      await page.act('guide');
+      await page.act('tab', 'channels');
+      await page.locator('.shelf-row').first().waitFor();
+      const cell = viewport.width >= 1600 ? 290 : viewport.width >= 1000 ? 210 : 150;
+      assert.deepStrictEqual(await page.evaluate(() => [...new Set([...document.querySelectorAll('.shelf-row .cell')].map((c) => c.getBoundingClientRect().width))]), [cell]);
+      // "Made for you" comes first; the three sections follow.
+      const full = () => page.evaluate(() => [...document.querySelectorAll('.shelf-row')].filter((r) => r.children.length === 9).length);
+      assert.strictEqual(await full(), 3);
+      // Only the rows scroll sideways.
+      assert.ok(await page.evaluate(() => guide.scrollWidth <= guide.clientWidth && document.querySelectorAll('.shelf-row')[1].scrollWidth > document.querySelectorAll('.shelf-row')[1].clientWidth));
+      assert.ok(await page.evaluate(() => {
+        const shelf = document.querySelectorAll('.shelf-row')[1], row = shelf.getBoundingClientRect();
+        return [...shelf.children].some((c) => { const b = c.getBoundingClientRect(); return b.left < row.right - 20 && b.right > row.right + 20; });
+      }), 'a card peeks in at the edge');
+      await page.locator('.shelf-row').nth(1).locator('.card').first().focus();
+      const focus = () => page.evaluate(() => {
+        const a = document.activeElement, row = a.closest('.shelf-row');
+        if (!row) return { where: a.getAttribute('data-act') };
+        const b = a.getBoundingClientRect(), r = row.getBoundingClientRect();
+        return { where: [...document.querySelectorAll('.shelf-row')].indexOf(row), card: [...row.children].indexOf(a.parentNode), whole: b.left >= r.left - 0.5 && b.right <= r.right + 0.5 };
+      });
+      let at = await focus();
+      for (let i = 0; i < 20 && at.card < 8; i++) {
+        await page.keyboard.press('ArrowRight');
+        at = await focus();
+        assert.ok(at.where === 1 && at.whole, JSON.stringify(at));
+      }
+      assert.strictEqual(at.card, 8);
+      for (let i = 0; i < 3; i++) {
+        await page.keyboard.press('ArrowRight');
+        assert.ok(await page.evaluate(() => !guide.contains(document.activeElement) || !!document.activeElement.closest('.shelf-row')));
+      }
+      await page.locator('.shelf-row').nth(1).locator('.card').last().focus();
+      await page.keyboard.press('ArrowDown');
+      at = await focus();
+      assert.ok(at.where === 2 && at.whole, JSON.stringify(at));
     });
   }
 

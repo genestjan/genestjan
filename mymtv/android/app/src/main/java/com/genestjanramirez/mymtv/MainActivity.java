@@ -6,10 +6,14 @@ import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.UiModeManager;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.AssetManager;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.location.Location;
 import android.location.LocationListener;
@@ -18,6 +22,7 @@ import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -33,6 +38,7 @@ import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
 import android.webkit.ServiceWorkerWebSettings;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -43,6 +49,10 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.InputStream;
 
 /**
  * The whole app: one full-screen WebView plus what a web page cannot do by itself.
@@ -58,6 +68,7 @@ public class MainActivity extends Activity {
     private static final long READY_LIMIT_MS = 60_000;
     private static final int LOCATION_REQUEST = 1;
     private static final int MAX_TEXT = 200;
+    private static final int FILE_REQUEST = 2;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable loadTimeout = this::useBundledSite;
@@ -94,6 +105,17 @@ public class MainActivity extends Activity {
     private boolean loadFailed;
     /** "car" or "phone", for the page. */
     private String kind;
+    /** Only a phone or tablet is turned for full screen; a car or TV screen stays put. */
+    private boolean turns;
+    /** The page asked for full screen. */
+    private boolean wide;
+    /** Shared from another app, kept until the page can take it. */
+    private String pendingShare;
+    /** Counts shares, so a slow file read cannot replace a newer one. */
+    private int shares;
+    /** Waiting for the file picker; non-null while it is open. */
+    private ValueCallback<Uri[]> fileCallback;
+    private long openedAt = -1_000;
 
     // All methods are overridden: on Android 10 the last three have no default and would crash.
     private final LocationListener speedListener = new LocationListener() {
@@ -134,6 +156,11 @@ public class MainActivity extends Activity {
         locations = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         kind = deviceKind();
+        turns = "phone".equals(kind) && !isTv();
+        // A recreated or recents-launched activity would deliver the same text again.
+        if (state == null) {
+            takeShare(getIntent());
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 && getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
             pip = new Pip(this, this::media);
@@ -145,6 +172,13 @@ public class MainActivity extends Activity {
                 v.post(this::updatePip); // New shape: move the source rectangle.
             }
         });
+    }
+
+    private boolean isTv() {
+        UiModeManager modes = (UiModeManager) getSystemService(Context.UI_MODE_SERVICE);
+        return getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                || (modes != null
+                        && modes.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION);
     }
 
     private String deviceKind() {
@@ -208,7 +242,7 @@ public class MainActivity extends Activity {
         s.setSupportMultipleWindows(false);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setGeolocationEnabled(false);
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new Chrome());
         web.setWebViewClient(new Client());
         web.addJavascriptInterface(new Host(web), "MyMTVHost");
         root.addView(web, new FrameLayout.LayoutParams(
@@ -242,6 +276,7 @@ public class MainActivity extends Activity {
         pageReady = false;
         pageAlive = false;
         playing = false;
+        setWide(false);
         setWatching(false);
         updateSession("", "");
     }
@@ -256,6 +291,49 @@ public class MainActivity extends Activity {
         web.stopLoading();
         web.clearCache(false);
         web.loadUrl(WebFiles.START_URL);
+    }
+
+    private class Chrome extends WebChromeClient {
+        /** For the page's file input. Every callback is answered exactly once. */
+        @Override
+        public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                FileChooserParams params) {
+            if (view != web || fileCallback != null) {
+                callback.onReceiveValue(null);
+                return true;
+            }
+            // Phones label CSV files differently.
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, new String[] {"text/*", "text/csv",
+                            "text/comma-separated-values", "application/csv",
+                            "application/vnd.ms-excel", "application/octet-stream"});
+            fileCallback = callback;
+            updatePip(); // The picker must not send a playing video to the small window.
+            try {
+                startActivityForResult(intent, FILE_REQUEST);
+            } catch (ActivityNotFoundException e) {
+                answerFileChooser(null);
+            }
+            return true;
+        }
+    }
+
+    private void answerFileChooser(Uri[] files) {
+        if (fileCallback != null) {
+            fileCallback.onReceiveValue(files);
+            fileCallback = null;
+            updatePip();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == FILE_REQUEST) {
+            answerFileChooser(WebChromeClient.FileChooserParams.parseResult(result, data));
+        }
     }
 
     private class Client extends WebViewClient {
@@ -285,6 +363,15 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** Also a reload by the page itself, which forgetPage does not see. */
+        @Override
+        public void onPageStarted(WebView view, String url, Bitmap icon) {
+            if (view == web) {
+                pageReady = false;
+                setWide(false);
+            }
+        }
+
         @Override
         public void onPageFinished(WebView view, String url) {
             if (view == web) {
@@ -299,6 +386,7 @@ public class MainActivity extends Activity {
                 return true;
             }
             main.removeCallbacks(loadTimeout);
+            answerFileChooser(null);
             root.removeView(view);
             view.destroy();
             web = null;
@@ -329,8 +417,9 @@ public class MainActivity extends Activity {
 
     /**
      * window.MyMTVHost. Android also shows it to frames (YouTube), so the methods can do no harm:
-     * they change what is shown about our own playback, or switch the speed reading behind the
-     * driving cover (still gated by the Android permission). Lengths are capped.
+     * they change what is shown about our own playback, switch the speed reading behind the
+     * driving cover (still gated by the Android permission), turn the screen, or open a page on
+     * one of a few sites. None returns anything private. Lengths are capped.
      */
     private class Host {
         private final WebView owner;
@@ -399,7 +488,18 @@ public class MainActivity extends Activity {
                 } else if (resumeOnStart) {
                     MainActivity.this.media("play"); // Asked before the page could hear it.
                 }
+                deliverShare();
             });
+        }
+
+        @JavascriptInterface
+        public void fullscreen(boolean on) {
+            onPage(() -> setWide(on));
+        }
+
+        @JavascriptInterface
+        public void open(String url) {
+            onPage(() -> openOutside(url));
         }
 
         @JavascriptInterface
@@ -411,11 +511,108 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** At most one a second, and never while hidden. */
+    private void openOutside(String url) {
+        long now = SystemClock.elapsedRealtime();
+        if (!started || now - openedAt < 1_000 || !WebFiles.mayOpenOutside(url)) {
+            return;
+        }
+        openedAt = now;
+        // Intent filters match the scheme case-sensitively.
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url).normalizeScheme())
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            say(R.string.no_browser);
+        }
+    }
+
     private static String clip(String text) {
         if (text == null) {
             return "";
         }
         return text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) : text;
+    }
+
+    // ---- Shared text ----
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        takeShare(intent);
+        deliverShare();
+    }
+
+    /** Keeps the newest share; an intent without any leaves a waiting one alone. */
+    private void takeShare(Intent intent) {
+        if (intent == null
+                || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return;
+        }
+        CharSequence extra = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        Uri file = sharedFile(intent);
+        if (file != null && Shared.fileFirst(intent.getType(), extra)) {
+            pendingShare = null;
+            readShare(file, ++shares);
+            return;
+        }
+        String text = Shared.text(intent.getAction(), extra);
+        if (text != null) {
+            shares++;
+            pendingShare = text;
+        }
+    }
+
+    @SuppressWarnings("deprecation") // The typed getter needs API 33.
+    private static Uri sharedFile(Intent intent) {
+        Object stream = Intent.ACTION_SEND.equals(intent.getAction())
+                ? intent.getParcelableExtra(Intent.EXTRA_STREAM) : null;
+        return stream instanceof Uri && Shared.mayRead(((Uri) stream).getScheme())
+                ? (Uri) stream : null;
+    }
+
+    /** Off the UI thread: another app's provider can be slow. */
+    private void readShare(Uri file, int number) {
+        new Thread(() -> {
+            String text;
+            try (InputStream in = getContentResolver().openInputStream(file)) {
+                text = in == null ? null : Shared.read(in);
+            } catch (Exception e) {
+                return; // Whatever another app's provider throws: nothing to pass on.
+            }
+            main.post(() -> {
+                if (number == shares && text != null) {
+                    pendingShare = text;
+                    deliverShare();
+                }
+            });
+        }).start();
+    }
+
+    /** Once only: cleared before it is sent, so a reloaded page does not get it again. */
+    private void deliverShare() {
+        if (pendingShare != null && pageReady && started && web != null) {
+            String script = Shared.script(JSONObject.quote(pendingShare));
+            pendingShare = null;
+            js(script);
+        }
+    }
+
+    // ---- Full screen ----
+
+    private void setWide(boolean on) {
+        wide = on;
+        applyOrientation();
+    }
+
+    /** The small window is left alone; leaving it applies what was asked meanwhile. */
+    private void applyOrientation() {
+        if (turns && !inPip && !isInPictureInPictureMode()) {
+            setRequestedOrientation(wide ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                    : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
     }
 
     // ---- Steering wheel and media keys ----
@@ -485,7 +682,7 @@ public class MainActivity extends Activity {
 
     private void updatePip() {
         if (pip != null) {
-            pip.update(playing, playing && !askingPermission, web);
+            pip.update(playing, playing && !askingPermission && fileCallback == null, web);
         }
     }
 
@@ -498,7 +695,7 @@ public class MainActivity extends Activity {
         super.onUserLeaveHint();
         // From API 31 setAutoEnterEnabled does this.
         if (pip != null && Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-                && playing && !askingPermission) {
+                && playing && !askingPermission && fileCallback == null) {
             pip.enter(playing, web);
         }
     }
@@ -510,6 +707,7 @@ public class MainActivity extends Activity {
         inPip = isInPip;
         if (!isInPip) {
             pipLeftAt = SystemClock.elapsedRealtime();
+            applyOrientation();
         }
         sendPip();
     }
@@ -659,6 +857,7 @@ public class MainActivity extends Activity {
                 say(R.string.location_missing);
             }
         }
+        deliverShare();
     }
 
     @Override
@@ -687,6 +886,7 @@ public class MainActivity extends Activity {
             pip.release();
             pip = null;
         }
+        answerFileChooser(null);
         if (web != null) {
             root.removeView(web);
             web.destroy();

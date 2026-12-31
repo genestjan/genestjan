@@ -1,0 +1,178 @@
+namespace mmimport
+
+// Judges the hits of one YouTube search for one song.
+
+pub struct Hit { pub id: str, pub channel: str, pub title: str, pub secs: u64 }
+
+const SUFFIX: str = " official music video"
+const MOST_QUERY: u64 = 120
+
+/// "<artist> <title> official music video", cleaned, at most 120 characters.
+pub fn query(s: Song) -> str {
+    let c = mmlyrics.clean(s.artist, s.title)
+    let text = one_line("${c.artist} ${c.track}")
+    // A long list of artists must not push the song's name off the end.
+    let size: u64 = 0
+    for ch in text.chars() {
+        size += 1
+    }
+    if size + SUFFIX.len() > MOST_QUERY {
+        let first = c.artist.replace(";", ",").split(",")[0].clone()
+        text = one_line("$first ${c.track}")
+    }
+    let out = ""
+    let n: u64 = 0
+    for ch in text.chars() {
+        let u: u32 = ch
+        if u >= 128 && u < 160 { continue }
+        if n + SUFFIX.len() >= MOST_QUERY { break }
+        std.text.push_scalar(mut out, u)
+        n += 1
+    }
+    let head = out.trim().clone()
+    head.push(SUFFIX)
+    head
+}
+
+// Search results arrive HTML escaped.
+priv fn unescape(s: str) -> str { s.replace("&#39;", "'").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&") }
+
+// Words that may sit beside a song's name in a video title.
+const PADDING: str = "official video music lyric lyrics audio hd hq 4k 1080p 720p remastered remaster mv visualizer visualiser full song version original with on screen videoclip clip upgrade new the a and x by vs"
+
+priv fn padding(w: str, spare: Vec<str>) -> bool {
+    for x in PADDING.split(" ") {
+        if x == w { return true }
+    }
+    holds(spare, w) || (w.len() == 4 && (w.starts_with("19") || w.starts_with("20")))
+}
+
+// Is some stretch of the title the song's name, with only artists and padding
+// around it?
+priv fn says_title(piece: [u8], keep: bool, w: Want, spare: Vec<str>) -> bool {
+    let buf: Vec<u8> = []
+    norm(piece, keep, mut buf)
+    let list = spaced(buf.view_of()).split(" ")
+    let n = list.len()
+    for k in 0..n {
+        if list[k] == "feat" || list[k] == "ft" || list[k] == "featuring" {
+            n = k
+            break
+        }
+    }
+    for from in 0..n {
+        let run = ""
+        for to in from..n {
+            run.push(list[to])
+            if !holds(w.titles, run) { continue }
+            let clean = true
+            for k in 0..n {
+                if (k < from || k > to) && !padding(list[k], spare) { clean = false }
+            }
+            if clean { return true }
+        }
+    }
+    false
+}
+
+// Does a run of whole words spell one of the artists?
+priv fn names_artist(list: Vec<str>, artists: Vec<str>) -> bool {
+    for from in 0..list.len() {
+        let run = ""
+        for to in from..list.len() {
+            run.push(list[to])
+            if holds(artists, run) { return true }
+        }
+    }
+    false
+}
+
+// Higher is better; None for a hit that is not this song.
+priv fn judge(s: Song, w: Want, h: Hit) -> Option<i64> {
+    if h.id.len() != 11 || h.secs > 900 || (h.secs > 0 && h.secs < 60) { return .None }
+    let title = mmcatalog.fold_text(unescape(h.title))
+    let channel = mmcatalog.fold_text(unescape(h.channel))
+    let t = words(title.view_of())
+    let ch = words(channel.view_of())
+    for x in NOT_THE_SONG.split(" ") {
+        if adds(t, w.words, x) || adds(ch, w.words, x) { return .None }
+    }
+    if (!w.live && (adds(t, w.words, "live") || adds(t, w.words, "concert"))) || adds(t, w.words, "shorts") { return .None }
+    let spoken = " ${std.text.join(t, " ")} "
+    for x in " behind the scenes , making of , 1 hour , one hour , 10 hours ".split(",") {
+        if spoken.contains(x) { return .None }
+    }
+
+    let asked = " ${std.text.join(w.words, " ")} "
+    let shown = " ${std.text.join(t, " ")} ${std.text.join(ch, " ")} "
+    for x in " backing track , in the style of , originally performed by , made famous by , kidz bop ".split(",") {
+        if shown.contains(x) && !asked.contains(x) { return .None }
+    }
+
+    let joined = std.text.join(ch, " ")
+    let own = holds(w.artists, artist_key(std.bytes.of_str(joined)))
+    let vevo = joined.ends_with("vevo")
+    if !own && !names_artist(t, w.artists) && !names_artist(ch, w.artists) { return .None }
+
+    let spare: Vec<str> = []
+    for a in w.words {
+        spare.push(a.clone())
+    }
+    let found = says_title(title.view_of(), false, w, spare) || says_title(title.view_of(), true, w, spare)
+    let parts = segments(title.view_of())
+    for k in 0..parts.len() {
+        if found { break }
+        // "Song - Part 2" is another song.
+        if k + 1 < parts.len() && starts_part(title.view_of()[parts[k + 1].0..parts[k + 1].1]) { continue }
+        let p = parts[k]
+        let piece = title.view_of()[p.0..p.1]
+        found = says_title(piece, false, w, spare) || says_title(piece, true, w, spare)
+    }
+    if !found { return .None }
+
+    let lyric = holds(t, "lyric") || holds(t, "lyrics")
+    let audio = holds(t, "audio") || holds(ch, "topic")
+    let official = holds(t, "official") && (holds(t, "video") || holds(t, "mv")) && !lyric && !audio
+    let score: i64 = if official {
+        400
+    } else if (own || vevo) && !lyric && !audio {
+        300
+    } else if lyric && (holds(t, "official") || own) {
+        200
+    } else if audio {
+        100
+    } else {
+        0
+    }
+    if own || vevo { score += 10 }
+    for x in VERSIONS.split(" ") {
+        if (count(t, x) > 0) != (count(w.words, x) > 0) { score -= 500 }
+    }
+    if s.ms > 0 && h.secs > 0 {
+        let over = h.secs.to_i64() - s.ms / 1000
+        if over >= -10 && over <= 10 {
+            score += 25
+        } else if over > 10 && over <= 60 {
+            score -= 5
+        } else {
+            score -= 30
+        }
+    }
+    .Some(score)
+}
+
+/// The ids of the hits that are this song, best first.
+pub fn rank(s: Song, hits: Vec<Hit>) -> Vec<str> {
+    let w = want(s)
+    if w.titles.is_empty() || w.artists.is_empty() { return [] }
+    let good: Vec<(i64, u64)> = []
+    for i in 0..hits.len() {
+        if judge(s, w, hits[i]) is .Some(score) { good.push((score, i)) }
+    }
+    good.sort_by { a, b => if a.0 == b.0 { a.1.cmp(b.1) } else { b.0.cmp(a.0) } }
+    let out: Vec<str> = []
+    for g in good {
+        out.push(hits[g.1].id.clone())
+    }
+    out
+}

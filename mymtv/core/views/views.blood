@@ -43,6 +43,8 @@ pub struct Now {
     pub sync_ms: i64,
     pub driving: bool,
     pub audio: bool,
+    pub shuffled: bool = false,
+    pub full: bool = false,
 }
 
 pub struct Card {
@@ -52,6 +54,10 @@ pub struct Card {
     pub thumb: str,
     pub count: u64,
     pub on: bool,
+    /// For a card that is not a channel: the action that starts it, and the list it is.
+    /// Both empty = the channel `key`.
+    pub play: str = "",
+    pub kind: str = "",
 }
 
 pub struct CardGroup {
@@ -71,6 +77,9 @@ pub struct Banner {
     pub act2: str,
     pub arg2: str,
     pub button2: str,
+    pub act3: str = "",
+    pub arg3: str = "",
+    pub button3: str = "",
 }
 
 pub struct KWord {
@@ -148,6 +157,8 @@ fn icon_path(name: str) -> str {
         "back15" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5.5 8A8 8 0 1012 4.5H8"/><path d="M10 1.2L5.6 4.6 10 8z"/><text x="12" y="15.6" font-size="8" font-weight="700" text-anchor="middle">15</text>"#,
         "replay" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5.5 8A8 8 0 1012 4.5H8M10.5 2L8 4.5 10.5 7"/>"#,
         "shuffle" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 7h4l9 10h4M3 17h4l9-10h4M17 4l3 3-3 3M17 14l3 3-3 3"/>"#,
+        "full" => r#"<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>"#,
+        "unfull" => r#"<path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>"#,
         "live" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 10.4a1.6 1.6 0 110 3.2 1.6 1.6 0 010-3.2zM8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.5 5.5a9 9 0 000 13M18.5 5.5a9 9 0 010 13"/>"#,
         "home" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 11l9-8 9 8M5.5 9.5V20h13V9.5M10 20v-6h4v6"/>"#,
         "channels" => r#"<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 8h18v12H3zM8 3l4 5 4-5M7 12h2M11 12h2M15 12h2M7 16h2M11 16h2M15 16h2"/>"#,
@@ -276,6 +287,21 @@ fn fav_button(fav: bool, cls: str) -> str {
     }
 }
 
+fn shuffle_button(on: bool, cls: str) -> str {
+    let c: str = if on { " is-on" } else { "" }
+    let p: str = if on { "true" } else { "false" }
+    let i = icon("shuffle")
+    "<button type=\"button\" class=\"btn $cls btn-shuffle$c\" data-act=\"shuffle\" aria-label=\"Shuffle\" aria-pressed=\"$p\">$i</button>"
+}
+
+fn full_button(full: bool, cls: str) -> str {
+    if full {
+        button("$cls btn-full is-on", "full", "", "unfull", "Leave full screen", "Leave full screen")
+    } else {
+        button("$cls btn-full", "full", "", "full", "Full screen", "Full screen")
+    }
+}
+
 // ---------------------------------------------------------------- start, nav, messages
 
 pub fn boot(headline: str, detail: str, button_text: str) -> str {
@@ -358,6 +384,14 @@ pub fn toast(text: str) -> str {
 
 // ---------------------------------------------------------------- channels and lists
 
+fn banner_icon(act: str) -> str {
+    match act {
+        "openlist" => "songs",
+        "playshuf" | "shuffleall" | "mix" => "shuffle",
+        _ => "play",
+    }.clone()
+}
+
 fn banner_html(mut s: str, b: Banner) {
     if b.title.is_empty() { return }
     s.push("<div class=\"banner\">")
@@ -367,8 +401,9 @@ fn banner_html(mut s: str, b: Banner) {
     s.push(tag("h2", "banner-title", b.title))
     s.push(tag("p", "banner-sub", b.sub))
     s.push("<div class=\"banner-btns\">")
-    if !b.button.is_empty() { s.push(button("btn-main", b.act, b.arg, "play", b.button, b.button)) }
-    if !b.button2.is_empty() { s.push(button("", b.act2, b.arg2, if b.act2 == "openlist" { "songs" } else { "shuffle" }, b.button2, b.button2)) }
+    if !b.button.is_empty() { s.push(button("btn-main", b.act, b.arg, banner_icon(b.act), b.button, b.button)) }
+    if !b.button2.is_empty() { s.push(button("", b.act2, b.arg2, banner_icon(b.act2), b.button2, b.button2)) }
+    if !b.button3.is_empty() { s.push(button("", b.act3, b.arg3, banner_icon(b.act3), b.button3, b.button3)) }
     s.push("</div></div></div>")
 }
 
@@ -381,16 +416,25 @@ pub fn channels_page(banner: Banner, sections: Vec<(str, str)>, section: str, gr
     s.push("<span class=\"sep\"></span>")
     s.push(chip("tab", "years", "Years", false))
     s.push("</div>")
+    // Under "All" every section is one row that scrolls sideways; one section alone is a grid.
+    let shelf: str = if section.is_empty() { " shelf" } else { "" }
+    let row: str = if section.is_empty() { "shelf-row" } else { "cards" }
     for g in groups {
-        s.push("<section class=\"sec\">")
+        s.push("<section class=\"sec$shelf\">")
         s.push(tag("h2", "sec-title", g.title))
-        s.push("<div class=\"cards\">")
+        s.push("<div class=\"$row\">")
         for c in g.cards {
             let k = c.number % 6
             let on: str = if c.on { " is-on" } else { "" }
             let label = c.name.clone()
-            s.push("<div class=\"cell\"><button type=\"button\" class=\"card c$k$on\" data-act=\"channel\" data-arg=\"")
-            s.push(esc(c.key))
+            let own = !c.kind.is_empty()
+            let act: str = if own { c.play.clone() } else { "channel" }
+            let arg: str = if own { c.kind.clone() } else { c.key.clone() }
+            let songs: str = if own { c.kind.clone() } else { "channel:${c.key}" }
+            s.push("<div class=\"cell\"><button type=\"button\" class=\"card c$k$on\" data-act=\"")
+            s.push(esc(act))
+            s.push("\" data-arg=\"")
+            s.push(esc(arg))
             s.push("\" aria-label=\"")
             s.push(esc(label))
             if c.on { s.push(", playing now") }
@@ -399,7 +443,7 @@ pub fn channels_page(banner: Banner, sections: Vec<(str, str)>, section: str, gr
             if c.on { s.push("<span class=\"onair badge\">Playing</span>") }
             s.push(tag("span", "card-label", label))
             s.push("</button>")
-            s.push(button("card-songs", "openlist", "channel:${c.key}", "songs", "Songs", "Songs on $label"))
+            s.push(button("card-songs", "openlist", songs, "songs", "Songs", "Songs on $label"))
             s.push("</div>")
         }
         s.push("</div></section>")
@@ -563,7 +607,7 @@ pub fn crate_page(filter: str, rows: Vec<Row>, total: u64, sel: Row, sel_channel
 fn name_form(mut s: str, act: str, arg: str, value: str, label: str) {
     s.push("<form class=\"plform\" data-act=\"$act\"")
     if !arg.is_empty() { s.push(" data-arg=\"$arg\"") }
-    s.push("><input type=\"text\" name=\"name\" maxlength=\"40\" autocomplete=\"off\" placeholder=\"Name your playlist\" aria-label=\"Playlist name\" value=\"")
+    s.push("><input type=\"text\" name=\"name\" maxlength=\"60\" autocomplete=\"off\" placeholder=\"Name your playlist\" aria-label=\"Playlist name\" value=\"")
     s.push(esc(value))
     s.push("\"><button type=\"submit\" class=\"btn btn-main\">")
     s.push(esc(label))
@@ -727,6 +771,7 @@ pub fn osd(n: Now) -> str {
     s.push("</div><div class=\"bar\">")
     s.push(seek_row())
     s.push("<div class=\"ctrls\"><div class=\"ctrl-mid\">")
+    s.push(shuffle_button(n.shuffled, "btn-flat"))
     s.push(button("btn-flat", "prev", "", "prev", "", "Previous video"))
     s.push(button("btn-flat", "seekby", "-15000", "back15", "", "Back 15 seconds"))
     s.push(play_button(n.playing, "btn-main btn-play"))
@@ -737,6 +782,7 @@ pub fn osd(n: Now) -> str {
     s.push(button("btn-text", "sheet", "1", "", "Lyrics", "Lyrics settings"))
     s.push(button("btn-text", "guide", "", "", "Guide", "Open the guide"))
     s.push(button("btn-text", "audio", "1", "", "Audio", "Audio screen"))
+    s.push(full_button(n.full, "btn-text"))
     s.push("</div></div></div></div>")
     s
 }
@@ -770,7 +816,7 @@ pub fn side(n: Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>) -> str {
     s.push("</div>")
     s.push(seek_row())
     s.push("<div class=\"rounds\">")
-    s.push(button("btn-round", "shuffleall", "", "shuffle", "", "Shuffle every video"))
+    s.push(shuffle_button(n.shuffled, "btn-round"))
     s.push(button("btn-round btn-back", "seekby", "-15000", "back15", "", "Back 15 seconds"))
     s.push(button("btn-round", "prev", "", "prev", "", "Previous video"))
     s.push(play_button(n.playing, "btn-round btn-white btn-play"))
@@ -782,6 +828,7 @@ pub fn side(n: Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>) -> str {
     s.push("</div>")
     s.push(button("btn-text", "sheet", "1", "lyrics", "Lyrics", "Lyrics settings"))
     s.push(button("btn-round add-mode", "plist", "", "plist", "", "Add to playlist"))
+    s.push(full_button(n.full, "btn-text"))
     s.push("</div>")
     if chips.len() > 0 {
         s.push("<div class=\"chips scroller\">")
@@ -791,6 +838,7 @@ pub fn side(n: Now, chips: Vec<Card>, aired: Vec<Row>, next: Vec<Row>) -> str {
     row_block(mut s, "Up next", next, "play")
     s.push(button("btn-more btn-songs", "songs", "", "songs", "See all songs", "See all songs in this playlist"))
     row_block(mut s, "Previously aired", aired, "replay")
+    s.push(button("btn-more btn-all", "shuffleall", "", "shuffle", "Shuffle every video", "Shuffle every video"))
     s.push("</div>")
     s
 }
@@ -849,6 +897,7 @@ pub fn cover(n: Now) -> str {
     s.push(tag("h2", "cover-title", n.title))
     s.push(tag("p", "cover-artist", joined(n.artist, joined(n.year, n.channel))))
     s.push("</div><div class=\"cover-btns\">")
+    s.push(shuffle_button(n.shuffled, "btn-round"))
     s.push(button("btn-round", "prev", "", "prev", "", "Previous video"))
     s.push(play_button(n.playing, "btn-round btn-white btn-play"))
     s.push(button("btn-round", "next", "", "next", "", "Next video"))

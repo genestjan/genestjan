@@ -1,0 +1,359 @@
+namespace mmimport
+
+// Finds the catalogue video for a song. The index maps a hash of each title a
+// video could be asked for by to the video; `find` then reads only those videos
+// and insists on the same title and a matching artist.
+
+pub struct Index {
+    // Hash of a title key to its first entry + 1; entries chain through `next`.
+    priv head: Map<u64, u32>,
+    priv next: Vec<u32>,
+    priv row: Vec<u32>,
+    // Videos the catalogue had when the index was built.
+    priv built: u64,
+    priv ads: Set<u32>,
+}
+
+/// Title segments of a video that are indexed.
+const MOST_SEGMENTS: u64 = 3
+
+@overflow(wrap)
+priv fn hash(w: [u8], from: u64, to: u64) -> u64 {
+    let h: u64 = 14695981039346656037
+    for i in from..to {
+        if w[i] != ' ' { h = (h ^ w[i].to_u64()) * 1099511628211 }
+    }
+    h
+}
+
+priv fn note(mut seen: Vec<u64>, s: [u8], keep: bool, mut w: Vec<u8>) {
+    w.clear()
+    norm(s, keep, mut w)
+    let (from, to) = core_range(w.view_of())
+    if to <= from { return }
+    let h = hash(w.view_of(), from, to)
+    for x in seen {
+        if x == h { return }
+    }
+    seen.push(h)
+}
+
+priv fn plain(s: [u8]) -> bool {
+    for c in s {
+        if open_bracket(c) { return false }
+    }
+    true
+}
+
+pub fn Index.new(c: mmcatalog.Catalog) -> Index {
+    let total = c.video_count()
+    let head: Map<u64, u32> = Map.new()
+    let next: Vec<u32> = Vec.with_capacity(total * 2)
+    let row: Vec<u32> = Vec.with_capacity(total * 2)
+    let all = c.folded_all()
+    let seen: Vec<u64> = []
+    let w: Vec<u8> = []
+    // Still pictures with sound belong to the playlist they were picked for, so they
+    // are never found. Nor are videos that do not play any more.
+    let skip: Set<u32> = Set.new()
+    for i in c.day_list("sound") { skip.insert(i) }
+    for i in c.day_list("dead") { skip.insert(i) }
+    for i in 0..total {
+        if skip.contains(i.to_u32()) { continue }
+        let (from, to) = c.folded_span(i)
+        let start = std.bytes.find_byte(all, from, to, '\n') + 1
+        if start >= to { continue }
+        let song = all[start..std.bytes.find_byte(all, start, to, '\n')]
+        seen.clear()
+        note(mut seen, song, false, mut w)
+        if !plain(song) { note(mut seen, song, true, mut w) }
+        let parts = segments(song)
+        if parts.len() > 1 {
+            for k in 0..std.num.min(parts.len(), MOST_SEGMENTS) {
+                let piece = song[parts[k].0..parts[k].1]
+                note(mut seen, piece, false, mut w)
+                if !plain(piece) { note(mut seen, piece, true, mut w) }
+            }
+        }
+        for h in seen {
+            let first = head.get(h) ?? 0
+            next.push(first)
+            row.push(i.to_u32())
+            head.insert(h, row.len().to_u32())
+        }
+    }
+    let ads: Set<u32> = Set.new()
+    for i in c.day_list("ads") { ads.insert(i) }
+    Index { head: move head, next: move next, row: move row, built: total, ads: move ads }
+}
+
+// What one song asks for.
+struct Want {
+    titles: Vec<str>,
+    artists: Vec<str>,
+    // Every word of the artist and title as given.
+    words: Vec<str>,
+    live: bool,
+}
+
+const TAIL_WORDS: str = "remaster remastered radio edit version mix remix live mono stereo single from soundtrack bonus acoustic original anniversary feat featuring ft theme ost deluxe album explicit clean unplugged demo reprise session sessions"
+
+// " - Remastered 2009" and the like say which release, not which song.
+priv fn release_note(s: [u8]) -> bool {
+    let w = words(s)
+    for x in TAIL_WORDS.split(" ") {
+        if holds(w, x) { return true }
+    }
+    w.len() == 1 && w[0].len() == 4 && (w[0].starts_with("19") || w[0].starts_with("20"))
+}
+
+priv fn dashed(between: [u8]) -> bool {
+    for c in between {
+        if c == '-' || c >= 128 { return true }
+    }
+    false
+}
+
+// "Official Music Video" is what is left of a broken title, not the name of a song.
+priv fn upload_wording(t: [u8]) -> bool {
+    let w = words(t)
+    for x in w {
+        let known = false
+        for y in "official music video lyric lyrics audio full song hd hq 4k mv".split(" ") {
+            if x == y { known = true }
+        }
+        if !known { return false }
+    }
+    w.len() > 1
+}
+
+priv fn want(s: Song) -> Want {
+    let title = mmcatalog.fold_text(s.title)
+    let artist = mmcatalog.fold_text(s.artist)
+    let t = title.view_of()
+    let parts = segments(t)
+    // The first release note after a dash ends the name.
+    let keep = parts.len()
+    for k in 1..parts.len() {
+        if dashed(t[parts[k - 1].1..parts[k].0]) && release_note(t[parts[k].0..parts[k].1]) {
+            keep = k
+            break
+        }
+    }
+    let main: view [u8] = if keep == 0 { t } else { t[0..parts[keep - 1].1] }
+
+    let titles: Vec<str> = []
+    put_new(mut titles, key_of(main, false))
+    put_new(mut titles, key_of(main, true))
+    let cleaned = mmlyrics.clean(s.artist, s.title)
+    let track = mmcatalog.fold_text(cleaned.track)
+    // Only when it still ends where the song's own name does.
+    let k = key_of(track.view_of(), false)
+    if holds(titles, key_of(main, true)) && key_of(main, true).starts_with(k) && release_note(t) { put_new(mut titles, k) }
+
+    let all = words(artist.view_of())
+    for x in words(t) {
+        all.push(x.clone())
+    }
+    // "live" in a bracket or a release note asks for a live recording.
+    let named: Vec<u8> = []
+    norm(main, false, mut named)
+    let live = count(words(t), "live") > count(words(named.view_of()), "live")
+    if upload_wording(main) { titles = [] }
+    Want { titles: move titles, artists: artist_keys(artist.view_of()), words: move all, live }
+}
+
+priv fn has_date(s: [u8]) -> bool {
+    // 3/4/2020
+    loop (i: u64 = 0, slashes: u64 = 0) {
+        if i >= s.len() { break false }
+        if s[i] == '/' && i > 0 && s[i - 1] >= '0' && s[i - 1] <= '9' && i + 1 < s.len() && s[i + 1] >= '0' && s[i + 1] <= '9' {
+            if slashes == 1 { break true }
+            continue(i + 1, slashes + 1)
+        }
+        continue(i + 1, if s[i] >= '0' && s[i] <= '9' { slashes } else { 0 })
+    }
+}
+
+// Words that make a video something other than the song.
+const NOT_THE_SONG: str = "karaoke cover covers covered instrumental reaction reacts sped slowed nightcore 8d tutorial lesson teaser trailer interview preview snippet parody medley mashup tribute"
+
+const VERSIONS: str = "remix acoustic unplugged demo reprise piano orchestral"
+
+// Does `extra` say `x` more often than the song itself does?
+priv fn adds(row: Vec<str>, w: Vec<str>, x: str) -> bool { count(row, x) > count(w, x) }
+
+priv fn starts_part(s: [u8]) -> bool {
+    let w = words(s)
+    !w.is_empty() && (w[0] == "part" || w[0] == "pt")
+}
+
+priv fn is_title(s: [u8], w: Want) -> bool { holds(w.titles, key_of(s, false)) || holds(w.titles, key_of(s, true)) }
+
+// How the video's own words name the song: None when they do not, else whether
+// the artist had to be read out of the title.
+priv fn names(song: [u8], field: Vec<str>, w: Want) -> Option<bool> {
+    let direct = meets(field, w.artists)
+    let parts = segments(song)
+    let who: Vec<Vec<str>> = []
+    for p in parts {
+        who.push(artist_keys(song[p.0..p.1]))
+    }
+    // The title is the first stretch that is not an artist's name.
+    let at = parts.len()
+    for k in 0..parts.len() {
+        if !meets(who[k], w.artists) && !meets(who[k], field) {
+            at = k
+            break
+        }
+    }
+    let found = false
+    if at < parts.len() {
+        found = is_title(song[parts[at].0..parts[at].1], w) && !(at + 1 < parts.len() && starts_part(song[parts[at + 1].0..parts[at + 1].1]))
+    } else {
+        // Every stretch is an artist's name: a song called after its band.
+        for k in 0..parts.len() {
+            if (k > 0 || parts.len() == 1) && is_title(song[parts[k].0..parts[k].1], w) {
+                found = true
+                at = k
+                break
+            }
+        }
+    }
+    if found {
+        if direct { return .Some(false) }
+        for k in 0..parts.len() {
+            if k != at && meets(who[k], w.artists) { return .Some(true) }
+        }
+    }
+    if direct && is_title(song, w) { return .Some(false) }
+    // "Adele Hello", with nothing between the two.
+    let whole = key_of(song, false)
+    for a in w.artists {
+        for t in w.titles {
+            if whole.len() == a.len() + t.len() && whole.starts_with(a) && whole.ends_with(t) { return .Some(!direct) }
+        }
+    }
+    .None
+}
+
+// Lower is better. None when video `i` is not this song.
+priv fn grade(ix: Index, c: mmcatalog.Catalog, i: u32, w: Want) -> Option<u64> {
+    if ix.ads.contains(i) { return .None }
+    let .Some(v) = c.video(i.to_u64()) else { return .None }
+    let song = mmcatalog.fold_text(v.song)
+    let artist = mmcatalog.fold_text(v.artist)
+    let .Some(indirect) = names(song.view_of(), artist_keys(artist.view_of()), w) else { return .None }
+
+    let row = words(song.view_of())
+    let all = words(artist.view_of())
+    for x in row {
+        all.push(x.clone())
+    }
+    for x in NOT_THE_SONG.split(" ") {
+        if adds(all, w.words, x) { return .None }
+    }
+    let spoken = " ${std.text.join(row, " ")} "
+    for x in " behind the scenes , making of , 1 hour , 10 hours ".split(",") {
+        if spoken.contains(x) { return .None }
+    }
+    let live = (w.live && count(all, "live") >= count(w.words, "live")) || adds(all, w.words, "live") || adds(all, w.words, "concert") || adds(all, w.words, "session") || adds(all, w.words, "sessions") || has_date(song.view_of())
+    let other = false
+    for x in VERSIONS.split(" ") {
+        if (count(all, x) > 0) != (count(w.words, x) > 0) { other = true }
+    }
+    let lyric = holds(row, "lyric") || holds(row, "lyrics")
+    let official = holds(row, "official") && (holds(row, "video") || holds(row, "mv")) && !lyric && !holds(row, "audio") && !holds(row, "visualizer")
+    let kind: u64 = if official { 0 } else if lyric { 1 } else { 2 }
+
+    // Last of all, the plain name before one with something added to it.
+    let score: u64 = kind * 2
+    if !holds(w.titles, key_of(song.view_of(), true)) { score += 1 }
+    if indirect { score += 8 }
+    if other { score += 16 }
+    if live != w.live { score += 32 }
+    .Some(score)
+}
+
+// Some catalogue rows have the two fields the wrong way round: the song's name in
+// the artist field and the artist where the song should be.
+priv fn swapped(ix: Index, c: mmcatalog.Catalog, i: u32, w: Want) -> bool {
+    if ix.ads.contains(i) { return false }
+    let .Some(v) = c.video(i.to_u64()) else { return false }
+    let artist = mmcatalog.fold_text(v.artist)
+    let song = mmcatalog.fold_text(v.song)
+    holds(w.titles, key_of(artist.view_of(), false)) && holds(w.artists, key_of(song.view_of(), false))
+}
+
+priv fn chain(ix: Index, k: str, mut out: Vec<u32>) {
+    let b = std.bytes.of_str(k)
+    loop (e: u32 = ix.head.get(hash(b, 0, b.len())) ?? 0) {
+        if e == 0 { break }
+        out.push(ix.row[e.to_u64() - 1])
+        continue(ix.next[e.to_u64() - 1])
+    }
+}
+
+// Videos added after the index was built are few: read the ones whose row holds
+// the start of the title.
+priv fn added(c: mmcatalog.Catalog, from_row: u64, title: str, mut out: Vec<u32>) {
+    let t = mmcatalog.fold_text(title)
+    let w: Vec<u8> = []
+    let at: u64 = 0
+    while at < t.len() && !alnum(t[at]) && t[at] < 128 {
+        at += 1
+    }
+    // "The" would pick out half of what was added.
+    if starts(t.view_of(), at, t.len(), "the ") { at += 4 }
+    while at < t.len() && w.len() < 8 && (alnum(t[at]) || t[at] >= 128) {
+        w.push(t[at])
+        at += 1
+    }
+    let all = c.folded_all()
+    for i in from_row..c.video_count() {
+        let (from, to) = c.folded_span(i)
+        if w.is_empty() || std.bytes.find(all, from, to, w.view_of()) < to { out.push(i.to_u32()) }
+    }
+}
+
+/// The video that is this song, or None. Never a guess: the title must be the
+/// same and an artist must match.
+pub fn Index.find(ix: Index, c: mmcatalog.Catalog, s: Song) -> Option<u32> {
+    let w = want(s)
+    if w.titles.is_empty() || w.artists.is_empty() { return .None }
+    let keys: Vec<str> = []
+    for t in w.titles {
+        put_new(mut keys, t)
+        for a in w.artists {
+            let both = a.clone()
+            both.push(t)
+            put_new(mut keys, both)
+        }
+    }
+    let rows: Vec<u32> = []
+    for k in keys {
+        chain(ix, k, mut rows)
+    }
+    if c.video_count() > ix.built { added(c, ix.built, s.title, mut rows) }
+
+    let best: Option<u32> = .None
+    let low: u64 = 0
+    for i in rows {
+        if grade(ix, c, i, w) is .Some(score) {
+            let wins = if best is .Some(b) { score < low || (score == low && i < b) } else { true }
+            if wins {
+                best = .Some(i)
+                low = score
+            }
+        }
+    }
+    if best is .Some(_) { return best }
+    let by_artist: Vec<u32> = []
+    for a in w.artists {
+        chain(ix, a, mut by_artist)
+    }
+    for i in by_artist {
+        if swapped(ix, c, i, w) && (if best is .Some(b) { i < b } else { true }) { best = .Some(i) }
+    }
+    best
+}

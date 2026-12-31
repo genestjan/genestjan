@@ -9,7 +9,7 @@
   No inline scripts are allowed either way. 'unsafe-inline' styles: the core sets the
   karaoke animation delays with style attributes.
 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.youtube.com https://s.ytimg.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.ytimg.com; font-src 'self'; frame-src https://www.youtube.com; connect-src 'self' https://lrclib.net https://sponsor.ajay.app; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.youtube.com https://s.ytimg.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.ytimg.com; font-src 'self'; frame-src https://www.youtube.com; connect-src 'self' https://lrclib.net https://sponsor.ajay.app https://www.googleapis.com https://www.youtube.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b0b12">
@@ -30,6 +30,7 @@
   #shield { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 1; }
 </style>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="import.css">
 </head>
 <body>
 <div id="stage">
@@ -44,11 +45,17 @@
 <div id="cover"></div>
 <div id="sheet"></div>
 <div id="toast" aria-live="polite"></div>
+<!-- the host's own, browser only: a newer build is waiting -->
+<div id="update" role="status" hidden>
+  <p>A new version is ready</p>
+  <button type="button" class="btn btn-main">Update now</button>
+</div>
 <div id="boot">
   <h1>MyMTV</h1>
   <!-- noscript stays inside the paragraph: a hidden last child would break the centring of #boot -->
   <p id="boot-msg">Loading...<noscript> MyMTV needs JavaScript to play videos.</noscript></p>
 </div>
+<script src="import.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

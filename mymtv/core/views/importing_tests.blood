@@ -1,0 +1,135 @@
+namespace mmviews
+
+fn imp_view(step: str) -> ImportView {
+    ImportView { step: step.clone(), name: "", note: "", songs: 0, found: 0, waiting: 0, lost: 0, youtube: false }
+}
+
+fn imp_rows(n: u64) -> Vec<Missing> {
+    let rows: Vec<Missing> = []
+    for i in 0u64..n { rows.push(Missing { n: i, artist: "A & <b>", title: "T\"<x>", waiting: i == 0 }) }
+    rows
+}
+
+test "import text from outside is escaped once" {
+    for step in ["link", "working", "done"] {
+        let v = imp_view(step)
+        v.name = "<x> & \"y\""
+        v.note = "<i> & more"
+        let h = import_panel(v)
+        assert(!h.contains("<x>"))
+        assert(!h.contains("<i>"))
+        assert(h.contains("&lt;x&gt; &amp; &quot;y&quot;"))
+        assert(h.contains("<p class=\"im-note\" role=\"status\">&lt;i&gt; &amp; more</p>"))
+        assert(!h.contains("&amp;amp;"))
+    }
+    let box_html = missing_box(3, imp_rows(2), 2, 0, false)
+    assert(!box_html.contains("<x>"))
+    assert(!box_html.contains("<b>"))
+    assert(box_html.contains("A &amp; &lt;b&gt;"))
+    assert(!box_html.contains("&amp;amp;"))
+}
+
+test "import paste step has the box, the file chooser and their attributes" {
+    let h = import_panel(imp_view("paste"))
+    assert(h.contains("<h2>Add a playlist</h2>"))
+    assert(h.contains("<form class=\"im-form\" data-act=\"importtext\">"))
+    assert(h.contains("<textarea id=\"im-text\" class=\"im-text\" name=\"text\" rows=\"5\" autocomplete=\"off\" autocorrect=\"off\""))
+    assert(h.contains("Paste a list of songs</label>"))
+    assert(h.contains(">Continue</button></form>"))
+    assert(h.contains("<label class=\"btn btn-main im-file\">Choose a file<input type=\"file\" id=\"im-file\" accept=\".csv,.txt,text/csv,text/plain,text/comma-separated-values\"></label>"))
+    assert(h.contains("\"Artist - Song\""))
+    assert(h.contains("YouTube link"))
+    assert(h.contains("data-act=\"importstop\""))
+    assert(!h.contains("role=\"status\""))
+    assert(import_panel(imp_view("nonsense")).contains("data-act=\"importtext\""))
+}
+
+test "import link step explains how to bring a Spotify list" {
+    let h = import_panel(imp_view("link"))
+    assert(h.contains("Spotify does not let other apps read its playlists."))
+    assert(h.contains("data-act=\"goto-tune\""))
+    assert(h.contains("CSV file"))
+    assert(h.contains("id=\"im-file\""))
+    assert(h.contains("data-act=\"goto-guide\""))
+    assert(h.contains("data-act=\"importtext\""))
+    assert(!h.contains("spotlog"))
+    assert(!h.contains("importgo"))
+}
+
+test "import working step counts without dividing by zero or passing 100" {
+    let v = imp_view("working")
+    assert(import_panel(v).contains("style=\"width:0%\""))
+    v.songs = 150
+    v.found = 98
+    v.waiting = 20
+    v.lost = 2
+    let h = import_panel(v)
+    assert(h.contains("Found 98 of 150"))
+    assert(h.contains("aria-valuenow=\"80\""))
+    assert(h.contains("You can keep watching."))
+    v.found = 500
+    assert(import_panel(v).contains("style=\"width:100%\""))
+}
+
+test "import done step speaks in whole sentences" {
+    let v = imp_view("done")
+    v.found = 98
+    v.waiting = 40
+    v.lost = 12
+    let h = import_panel(v)
+    assert(h.contains("98 videos are ready."))
+    assert(h.contains("40 songs wait for tomorrow's searches."))
+    assert(h.contains("12 songs have no video yet."))
+    assert(h.contains("data-act=\"importopen\" aria-label"))
+    assert(h.contains("data-act=\"importstop\""))
+    v.found = 1
+    v.waiting = 1
+    v.lost = 1
+    let one = import_panel(v)
+    assert(one.contains("1 video is ready."))
+    assert(one.contains("1 song waits for tomorrow's searches."))
+    assert(one.contains("1 song has no video yet."))
+    let zero = import_panel(imp_view("done"))
+    assert(zero.contains("No videos are ready yet."))
+    assert(!zero.contains("tomorrow"))
+    assert(!zero.contains("no video yet."))
+}
+
+test "missing songs have find and remove, 30 rows at most" {
+    let h = missing_box(7, imp_rows(40), 45, 1, true)
+    assert(h.contains("Songs without a video"))
+    assert(h.contains("data-act=\"findone\" data-arg=\"7:0\""))
+    assert(h.contains("data-act=\"dropmissing\" data-arg=\"7:29\""))
+    assert(!h.contains("data-arg=\"7:30\""))
+    assert(h.contains("And 15 more."))
+    assert(h.contains("Searching tomorrow"))
+    assert(h.contains("It opens YouTube. Pick the video, tap Share, then MyMTV."))
+    assert(h.contains("data-act=\"findmore\" data-arg=\"7\""))
+    let without = missing_box(7, imp_rows(2), 0, 0, false)
+    assert(!without.contains("findmore"))
+    assert(!without.contains("more."))
+    assert(missing_box(7, imp_rows(0), 0, 0, true) == "")
+}
+
+test "the key form is a password box that never holds a value" {
+    let h = connections(false)
+    assert(h.contains("Find missing songs"))
+    assert(h.contains("data-act=\"setkey\" data-arg=\"youtube\"><input type=\"password\" name=\"key\" autocomplete=\"off\""))
+    assert(h.contains("data-act=\"goto-guide\""))
+    assert(!h.contains("value="))
+    assert(!h.contains("delkey"))
+    assert(!h.contains("Spotify"))
+    assert(!h.contains("spotify"))
+    let saved = connections(true)
+    assert(saved.contains("Saved on this device"))
+    assert(saved.contains("data-act=\"delkey\" data-arg=\"youtube\""))
+}
+
+test "the swap button asks for another video" {
+    assert(swap_button().contains("data-act=\"swap\""))
+    assert(swap_button().contains("Wrong video? Try another"))
+}
+
+test "the playlists page button opens the import panel" {
+    assert(import_button().contains("data-act=\"import\""))
+}

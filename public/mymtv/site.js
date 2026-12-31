@@ -20,7 +20,7 @@
     var list = Array.prototype.slice.call(lists[0].querySelectorAll('input'));
     var out = document.createElement('span');
     out.className = 'count';
-    part.querySelector('h3').appendChild(out);
+    part.querySelector('h2, h3').appendChild(out);
     return { list: list, out: out };
   }).filter(Boolean);
 
@@ -56,8 +56,8 @@
   }
 
   // iPadOS says it is a Mac, but a Mac has no touch screen.
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+  if (document.getElementById('get-ios') && (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) {
     var ios = document.getElementById('get-ios');
     var android = document.getElementById('get-android');
     ios.classList.add('btn-main');
@@ -80,6 +80,7 @@
     var date = new Date(info.date);
     if (!isNaN(date)) text += ', ' + date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
     var out = document.getElementById('release');
+    if (!out) return;
     out.textContent = text;
     out.hidden = false;
   }).catch(function () { /* no release file: the line stays hidden */ });

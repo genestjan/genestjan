@@ -38,6 +38,8 @@ pub struct Catalog {
     priv day_rows: Vec<Listed>,
     priv curator_rows: Vec<Curator>,
     priv curator_spans: Vec<Span>,
+    // Videos added on this device since the file was read.
+    priv added: u64,
 }
 
 const MAX_BYTES: u64 = 67108864
@@ -322,11 +324,14 @@ fn parse_bytes(move t: Vec<u8>) -> Catalog fails { Bad } {
         day_rows: move day_rows,
         curator_rows: move curator_rows,
         curator_spans: move curator_spans,
+        added: 0,
     }
 }
 
 pub fn Catalog.built(c: Catalog) -> str { c.built_at.clone() }
 
+/// Videos put in by `add_video`; they come last.
+pub fn Catalog.added_count(c: Catalog) -> u64 { c.added }
 pub fn Catalog.video_count(c: Catalog) -> u64 { c.rows.len() }
 
 /// In display order.
@@ -553,4 +558,91 @@ fn follows(hay: [u8], a: u64, a_end: u64, b: u64, b_end: u64, q: [u8]) -> bool {
     for i in 0..n { if hay[a + i] != q[i] { return false } }
     for i in n + 1..q.len() { if hay[b + i - n - 1] != q[i] { return false } }
     true
+}
+
+// ── For the playlist import ─────────────────────────────────────────────────
+
+/// Lower case, Latin accents removed: the folding the search buffer uses.
+pub fn fold_text(s: str) -> Vec<u8> {
+    let raw: Vec<u8> = Vec.with_capacity(s.len())
+    for i in 0..s.len() {
+        raw.push(s.byte(i))
+    }
+    let out: Vec<u8> = Vec.with_capacity(s.len())
+    fold_into(raw.view_of(), 0, raw.len(), mut out)
+    out
+}
+
+/// Every video as folded "artist NL song NL year NL"; `folded_span` gives one video's part.
+pub fn Catalog.folded_all(c: view Catalog) -> [u8] from { c } { c.folded.view_of() }
+
+pub fn Catalog.folded_span(c: Catalog, i: u64) -> (u64, u64) {
+    (c.folded_at[i].to_u64(), c.folded_at[i + 1].to_u64())
+}
+
+/// Videos a catalogue can gain on this device.
+const MOST_ADDED: u64 = 5000
+
+// A field of an added row: tabs, line breaks and other control characters become
+// spaces, and it is cut at a character boundary after `most` bytes.
+fn tame(s: str, most: u64) -> str {
+    let out = ""
+    for ch in s.chars() {
+        let u: u32 = ch
+        if out.len() + 4 > most { break }
+        std.text.push_scalar(mut out, if u < 32 || u == 127 { 32 } else { u })
+    }
+    out
+}
+
+fn put(mut t: Vec<u8>, s: str) {
+    for i in 0..s.len() {
+        t.push(s.byte(i))
+    }
+}
+
+/// The index of a video found on this device, adding it when it is new. It is found
+/// by `search`, `index_of` and `video`, and is in no channel or year. Indexes already
+/// handed out stay valid. None for a bad id, or when 5,000 have been added.
+pub fn Catalog.add_video(mut c: Catalog, id: str, artist: str, song: str, year: str) -> Option<u32> {
+    if id.len() != 11 { return .None }
+    for i in 0..11u64 {
+        if !id_byte(id.byte(i)) { return .None }
+    }
+    if c.index_of(id) is .Some(known) { return .Some(known.to_u32()) }
+    if c.added >= MOST_ADDED { return .None }
+
+    let at = c.rows.len()
+    let from = c.text.len()
+    let fields = [tame(artist, 200), tame(song, 300), tame(year, 8)]
+    put(mut c.text, "V\t")
+    put(mut c.text, id)
+    for f in fields {
+        c.text.push('\t')
+        put(mut c.text, f)
+        let folded = fold_text(f)
+        for b in folded {
+            c.folded.push(b)
+        }
+        c.folded.push('\n')
+    }
+    c.text.push('\n')
+    c.rows.push(from.to_u32())
+    c.folded_at.push(c.folded.len().to_u32())
+    c.added += 1
+
+    // The id table stays at most half full, or a lookup would never meet an empty slot.
+    if c.rows.len() * 2 > c.slots.len() {
+        // Every id in the table is different, so this cannot fail.
+        let spare: Vec<u32> = [0]
+        c.slots = id_table(c.text.view_of(), c.rows) ?? move spare
+    } else {
+        let mask = c.slots.len() - 1
+        let s = hash_id(c.text.view_of(), from + 2) & mask
+        while c.slots[s] != 0 {
+            s = (s + 1) & mask
+        }
+        c.slots[s] = (at + 1).to_u32()
+    }
+    .Some(at.to_u32())
 }

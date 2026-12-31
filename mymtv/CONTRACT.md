@@ -210,8 +210,8 @@ Each effect is another set of keyframes over the same word markup, delay and dur
 
 ## Playlists
 
-Kept on the device, key `lists`: `<n>~<name>~<id>,<id>` joined with `|`. At most 50 lists, 500 videos in each,
-names up to 40 characters without `~ | \` or control characters. `n` never changes, also after a rename.
+Kept on the device, key `lists`: `<n>~<name>~<id>,<id>` joined with `|`. At most 50 lists, 1000 videos in each,
+names up to 60 characters without `~ | \` or control characters. `n` never changes, also after a rename.
 `ideas` are ready-made names (`plnew <name>` buttons), so nothing has to be typed in the car.
 
 ## Videoke lyrics
@@ -273,3 +273,38 @@ YouTube's rules require a visible player.
 No calls to wantmymtv.org from the app: the catalogue is a snapshot taken when the website is built.
 Never use their Firebase, counters, chat or live channel. Credit MTV Rewind and link its support page.
 Lyrics are fetched when needed and never bundled. SponsorBlock data is not put in the catalogue.
+
+## Shuffle, full screen, Home (1.3)
+
+- `shuffle` (action, no arg) flips the order of what is playing; `playshuf <kind>` and `playorder <kind>` start a
+  list one way. Saved as `shuffle` = `1|0`. Ordered lists go on where they were left.
+- `full` (action) asks for full screen; the core sends `full <1|0>`, the host goes full screen (page or app) and
+  answers with the event `full <1|0>`, also when the person leaves it another way. `body.is-full` is the state.
+  A tap on the picture shows the seek bar and buttons.
+- Home is the section list: a big card, `MADE FOR YOU` (`mine:likes`, recent, own playlists, years), then each
+  catalogue section as a row that slides sideways.
+- Catalogue day keys that are not dates: `ads`, `sound` (only for the playlist they were picked for) and `dead`
+  (does not play any more, or not in the Philippines: no year list, never the answer to an import).
+
+## Playlists from outside (1.3)
+
+No Spotify API, sign-in or artwork: Spotify's rules do not let its data choose what YouTube plays. A shared Spotify
+link gets a friendly page about saving the list as a file. Songs come in as text, a CSV/TXT file, or a YouTube link.
+Nothing is ever downloaded.
+
+Events: `share <text>` (from another app, the paste box or a file), `keys <youtube 1|0>`, `later`,
+`ytfound <req> <ok|nokey|badkey|quota|offline> <searches left>` + lines `id \t channel \t title \t seconds`,
+`ytinfo <req> <ok|gone|offline> <title> <channel>`.
+Commands: `later <ms>`, `ytfind <req> <words>`, `ytinfo <req> <id>`, `goto <url>` (allow-list in the host).
+Actions: `import`, `importtext <text>`, `importstop`, `importopen`, `goto-tune`, `goto-guide`, `findmore <n>`,
+`findone <n>:<i>`, `dropmissing <n>:<i>`, `swap`; `setkey` and `delkey` are the host's own and never reach the core.
+
+- `mmimport` reads the text and finds songs in the catalogue; what is missing waits in `wants`
+  (`<list>~<artist>~<title>~<ms>~<after id>~<new|wait|lost>` joined with `|`, at most 2000).
+- With a YouTube key the core asks for one song at a time (`search.list`, 100 a day, then `videos.list`). `quota`
+  stops at once; the songs wait for the next start on a later Pacific day.
+- Videos found this way are kept in `added` (`<id>~<artist>~<title>~<day>~<other ids>~<own|>`, `own` = the words are the owner's), put into the catalogue at
+  boot with `add_video`, and looked at again after 25 days (YouTube's rule is 30). A lost one is missing again.
+  After 30 days without an answer YouTube's words and the other ids are forgotten; the id stays.
+- In a browser the video pauses while the page is hidden. Nothing starts before the first tap, `media play` neither.
+- Keys live in localStorage under `mymtv-key.*`. They are never in the core, the page's markup, a log or the bridge.

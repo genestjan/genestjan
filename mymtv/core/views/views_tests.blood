@@ -136,3 +136,19 @@ test "a playlist page asks before it deletes and keeps remove beside the row" {
     assert(!again.contains("plliked"))
     assert(again.contains("To add videos"))
 }
+
+test "shuffle and full screen buttons say what state they are in" {
+    let n = sample_now("a", false)
+    for h in [osd(n), side(n, [], [], []), cover(n)] {
+        assert(h.contains("btn-shuffle\" data-act=\"shuffle\" aria-label=\"Shuffle\" aria-pressed=\"false\""))
+    }
+    for h in [osd(n), side(n, [], [], [])] {
+        assert(h.contains("btn-full\" data-act=\"full\" aria-label=\"Full screen\""))
+        assert(h.contains("ic-full\""))
+    }
+    n.shuffled = true
+    n.full = true
+    assert(osd(n).contains("btn-shuffle is-on\" data-act=\"shuffle\" aria-label=\"Shuffle\" aria-pressed=\"true\""))
+    assert(osd(n).contains("btn-full is-on\" data-act=\"full\" aria-label=\"Leave full screen\""))
+    assert(side(n, [], [], []).contains("ic-unfull\""))
+}

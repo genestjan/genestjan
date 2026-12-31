@@ -1,0 +1,260 @@
+namespace mmapp
+
+// The test catalogue has Red Kites - Solar Song (0), Blue Door - Soft Rain (1), Green Sofa - So Long (2).
+
+const PASTED: str = "act\timporttext\tRed Kites - Solar Song\nNobody Known - Missing Tune\nGreen Sofa - So Long\nSomeone Else - Another One"
+
+fn ready(saved: str) -> Session {
+    let s = started(PHONE, saved)
+    if !s.on { s.on_event("act\tpower\t") }
+    s.on_event("state\tplaying\t1\t200")
+    s
+}
+
+/// Open the panel, paste, and let the app take the songs in.
+fn pasted(saved: str, youtube: bool) -> Session {
+    let s = ready(saved)
+    s.on_event(if youtube { "keys\t1" } else { "keys\t0" })
+    s.on_event("act\timport\t")
+    s.on_event(PASTED)
+    s.on_event("later")
+    s
+}
+
+fn mix_ids(s: Session) -> str { if s.mixes.len() == 0 { "" } else { std.text.join(s.mixes[0].ids, ",") } }
+
+test "a pasted list becomes a playlist, in its own order, and what is missing waits" {
+    let s = pasted("", false)
+    assert s.mixes.len() == 1
+    assert mix_ids(s) == "abcdefghij0,abcdefghij2"
+    assert s.wants.len() == 2
+    assert s.wants[0].artist == "Nobody Known" && s.wants[0].after == "abcdefghij0"
+    assert s.wants[1].title == "Another One" && s.wants[1].after == "abcdefghij2"
+    assert s.imp.step == "done" && s.imp.total == 4
+    assert s.find_req == 0
+}
+
+test "with a key the missing songs are searched one at a time and land in their own place" {
+    let s = ready("")
+    s.on_event("keys\t1")
+    s.on_event("act\timport\t")
+    s.on_event(PASTED)
+    let out = said(mut s, "later")
+    assert out.contains("ytfind\t1\t")
+    assert !out.contains("ytfind\t2\t")
+    let next = said(mut s, "ytfound\t1\tok\t99\nnewvideo-01\tNobody Known\tNobody Known - Missing Tune (Official Music Video)\t200")
+    assert mix_ids(s) == "abcdefghij0,newvideo-01,abcdefghij2"
+    assert next.contains("ytfind\t2\t")
+    assert next.contains("save\tadded\tnewvideo-01~Nobody Known~Missing Tune~")
+    assert s.wants.len() == 1
+    let last = said(mut s, "ytfound\t2\tok\t98")
+    assert !last.contains("ytfind")
+    assert s.wants[0].state == "lost"
+    assert s.imp.step == "done"
+}
+
+test "no searches left today stops at once, and tomorrow goes on" {
+    let s = pasted("", true)
+    let out = said(mut s, "ytfound\t1\tquota\t0")
+    assert !out.contains("ytfind")
+    assert s.wants[0].state == "wait" && s.wants[1].state == "wait"
+    assert !said(mut s, "later").contains("ytfind")
+    let saved = ""
+    for l in out.split("save\twants\t") { saved = l }
+    let kept = field(saved.split("\n"), 0)
+    let t = started(PHONE, "lists=1~My playlist~abcdefghij0,abcdefghij2\nwants=$kept")
+    if !t.on { t.on_event("act\tpower\t") }
+    assert t.wants.len() == 2
+    assert said(mut t, "keys\t1").contains("ytfind\t1\t")
+}
+
+test "an old answer is not taken for a new one" {
+    let s = pasted("", true)
+    let _ = said(mut s, "ytfound\t9\tok\t99\nnewvideo-01\tNobody Known\tNobody Known - Missing Tune\t200")
+    assert s.wants.len() == 2
+    assert s.find_req == 1
+}
+
+test "a playlist with found videos is whole again after a restart" {
+    let s = started(PHONE, "lists=1~Trip~abcdefghij0,newvideo-01\nadded=newvideo-01~Nobody Known~Missing Tune~754600~")
+    assert mix_ids(s) == "abcdefghij0,newvideo-01"
+    // Whatever order the host sends them in.
+    let t = started(PHONE, "added=newvideo-01~Nobody Known~Missing Tune~754600~\nlists=1~Trip~abcdefghij0,newvideo-01")
+    assert t.list_of("list:1").len() == 2
+    assert s.list_of("list:1").len() == 2
+}
+
+test "a Spotify link is answered with the way that works" {
+    let s = ready("")
+    let out = said(mut s, "share\thttps://open.spotify.com/playlist/3Qh8uQRENEynuUFrEMmcnw?si=x")
+    assert s.imp.step == "link"
+    assert !out.contains("spotify\t")
+    assert out.contains("html\tsheet")
+}
+
+test "a shared YouTube video fills the song it was looked up for" {
+    let s = pasted("", false)
+    let out = said(mut s, "act\tfindone\t1:0")
+    assert out.contains("goto\thttps://www.youtube.com/results?search_query=Nobody+Known+Missing+Tune")
+    let ask = said(mut s, "share\thttps://youtu.be/newvideo-01?si=abc")
+    assert ask.contains("ytinfo\t")
+    let _ = said(mut s, "ytinfo\t${s.link_req}\tok\tNobody Known - Missing Tune\tNobody Known")
+    assert mix_ids(s) == "abcdefghij0,newvideo-01,abcdefghij2"
+    assert s.wants.len() == 1
+}
+
+test "a shared YouTube video on its own asks for a playlist" {
+    let s = ready("lists=1~Trip~abcdefghij0")
+    let _ = said(mut s, "share\thttps://www.youtube.com/watch?v=newvideo-01")
+    let _ = said(mut s, "ytinfo\t${s.link_req}\tok\tNew Band - New Song (Official Video)\tNew Band")
+    assert s.sheet && s.adding == "newvideo-01"
+    let _ = said(mut s, "act\tpltoggle\t1")
+    assert mix_ids(s) == "abcdefghij0,newvideo-01"
+}
+
+test "sharing before the first tap waits for it" {
+    let s = started(WEB, "")
+    let _ = said(mut s, "share\thttps://open.spotify.com/playlist/3Qh8uQRENEynuUFrEMmcnw")
+    assert !s.sheet
+    let _ = said(mut s, "act\tpower\t")
+    assert s.sheet && s.imp.step == "link"
+}
+
+test "the wrong video can be changed for the next one" {
+    let s = ready("lists=1~Trip~abcdefghij0,newvideo-01\nadded=newvideo-01~A~B~754600~newvideo-02,newvideo-03")
+    s.adding = "newvideo-01"
+    let _ = said(mut s, "act\tswap\t")
+    assert mix_ids(s) == "abcdefghij0,newvideo-02"
+    assert std.text.join(s.added[0].alts, ",") == "newvideo-03,newvideo-01"
+}
+
+test "found videos are looked at again within the month, and a lost one is missing again" {
+    let s = ready("lists=1~Trip~abcdefghij0,newvideo-01\nadded=newvideo-01~A~B~1~~own")
+    let out = said(mut s, "later")
+    assert out.contains("ytinfo\t1\tnewvideo-01")
+    let _ = said(mut s, "ytinfo\t1\tgone")
+    assert mix_ids(s) == "abcdefghij0"
+    assert s.wants.len() == 1 && s.wants[0].after == "abcdefghij0"
+    let t = ready("added=newvideo-01~A~B~1~")
+    let _ = said(mut t, "later")
+    let _ = said(mut t, "ytinfo\t1\toffline")
+    assert t.added.len() == 1
+}
+
+test "deleting a playlist forgets its missing songs" {
+    let s = pasted("", false)
+    let _ = said(mut s, "act\tpldel\t1")
+    let _ = said(mut s, "act\tpldel\t1")
+    if s.mixes.len() == 0 { assert s.wants.len() == 0 }
+}
+
+/// Four songs; Aaa, Bbb and Ccc are missing and all come after Red Kites.
+fn four(saved: str) -> Session {
+    let s = ready(saved)
+    s.on_event("act\timport\t")
+    s.on_event("act\timporttext\tRed Kites - Solar Song\nXa - Aaa\nXb - Bbb\nXc - Ccc")
+    s.on_event("later")
+    s
+}
+
+/// Answer the running search with one video of the song asked for.
+fn answered(mut s: Session, id: str) {
+    let who = s.find_song.artist.clone()
+    let song = s.find_song.title.clone()
+    let _ = said(mut s, "ytfound\t${s.find_req}\tok\t50\n$id\t$who\t$who - $song (Official Video)\t200")
+}
+
+test "a search that finds a video already in the list keeps the others in order" {
+    let s = four("")
+    let _ = said(mut s, "keys\t1")
+    answered(mut s, "newvideo-0a")
+    answered(mut s, "abcdefghij0")
+    answered(mut s, "newvideo-0c")
+    assert mix_ids(s) == "abcdefghij0,newvideo-0a,newvideo-0c"
+}
+
+test "taking out or changing the video before a missing song keeps its place" {
+    let s = four("")
+    let _ = said(mut s, "keys\t1")
+    answered(mut s, "newvideo-0a")
+    let _ = said(mut s, "ytfound\t${s.find_req}\tok\t50")
+    answered(mut s, "newvideo-0c")
+    assert mix_ids(s) == "abcdefghij0,newvideo-0a,newvideo-0c"
+    // Bbb waits after Aaa. Change Aaa, then take it out.
+    s.added[0].alts = ["newvideo-0z"]
+    s.adding = "newvideo-0a"
+    let _ = said(mut s, "act\tswap\t")
+    assert s.wants[0].after == "newvideo-0z"
+    s.adding = "newvideo-0z"
+    let _ = said(mut s, "act\tpltoggle\t1")
+    assert s.wants[0].after == "abcdefghij0"
+    let _ = said(mut s, "act\tfindmore\t1")
+    answered(mut s, "newvideo-0b")
+    assert mix_ids(s) == "abcdefghij0,newvideo-0b,newvideo-0c"
+}
+
+test "a lost video is missing again in its own place among the missing" {
+    let s = ready("lists=1~Trip~abcdefghij0,newvideo-01,abcdefghij2\nadded=newvideo-01~A~B~1~~own\nwants=1~W~One~0~abcdefghij0~lost|1~W~Two~0~newvideo-01~lost")
+    let _ = said(mut s, "later")
+    let _ = said(mut s, "ytinfo\t1\tgone")
+    assert s.wants.len() == 3
+    assert s.wants[0].title == "One" && s.wants[1].title == "B" && s.wants[2].title == "Two"
+    assert s.wants[2].after == "abcdefghij0"
+}
+
+test "missing songs of a playlist that was never saved are forgotten" {
+    let s = started(PHONE, "wants=4~W~One~0~~lost")
+    assert s.wants.len() == 0
+}
+
+test "Find ends when the person goes on to something else" {
+    let s = pasted("", false)
+    let _ = said(mut s, "act\tfindone\t1:0")
+    let _ = said(mut s, "act\ttab\tsearch")
+    let _ = said(mut s, "share\thttps://youtu.be/newvideo-01")
+    let _ = said(mut s, "ytinfo\t${s.link_req}\tok\tNew Band - Other\tNew Band")
+    assert s.wants.len() == 2 && s.adding == "newvideo-01"
+}
+
+test "a shared link does not stop the waiting searches" {
+    let s = started(PHONE, "lists=1~Trip~abcdefghij0\nwants=1~W~One~0~~new")
+    let t = started(WEB, "lists=1~Trip~abcdefghij0\nwants=1~W~One~0~~new")
+    let _ = said(mut t, "share\thttps://youtu.be/newvideo-01")
+    assert said(mut t, "act\tpower\t").contains("later\t8000")
+    assert s.wants.len() == 1
+}
+
+test "what YouTube said is forgotten after 30 days without a new look" {
+    let s = ready("lists=1~Trip~newvideo-01,newvideo-02\nadded=newvideo-01~Chan~Clip~1~newvideo-08~|newvideo-02~My~Song~1~newvideo-09~own")
+    assert s.added[0].title == NO_NAME && s.added[0].artist == "" && s.added[0].alts.len() == 0
+    assert s.added[1].title == "Song" && s.added[1].artist == "My" && s.added[1].alts.len() == 0
+    let _ = said(mut s, "later")
+    let saved = said(mut s, "ytinfo\t1\tok\tRed Kites - Solar Song\tRed Kites")
+    assert s.added[0].title == "Solar Song" && s.added[0].artist == "Red Kites" && saved.contains("save\tadded\t")
+    // Gone and nameless: nothing to look for.
+    let u = ready("lists=1~Trip~newvideo-01\nadded=newvideo-01~Chan~Clip~1~~")
+    let _ = said(mut u, "later")
+    let _ = said(mut u, "ytinfo\t1\tgone")
+    assert u.wants.len() == 0 && u.added.len() == 0 && mix_ids(u) == ""
+}
+
+test "every old video gets its new look, and offline stops asking" {
+    let rows: Vec<str> = []
+    for i in 10..60u64 { rows.push("newvideo-$i~A~B$i~1~~own") }
+    let s = ready("added=${std.text.join(rows, "|")}")
+    let first = said(mut s, "later")
+    assert first.split("ytinfo\t").len() == 21
+    for i in 1..51u64 { let _ = said(mut s, "ytinfo\t$i\tok\tT\tC") }
+    for a in s.added { assert a.day == s.day_number() }
+    assert !said(mut s, "ytinfo\t50\tok\tT\tC").contains("ytinfo")
+    let t = ready("added=${std.text.join(rows, "|")}")
+    let _ = said(mut t, "later")
+    assert !said(mut t, "ytinfo\t1\toffline").contains("ytinfo")
+}
+
+test "another video keeps the day of the first look" {
+    let s = ready("lists=1~Trip~newvideo-01\nadded=newvideo-01~A~B~754050~newvideo-02~own")
+    s.adding = "newvideo-01"
+    let _ = said(mut s, "act\tswap\t")
+    assert s.added[0].id == "newvideo-02" && s.added[0].day == 754050
+}

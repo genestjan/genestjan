@@ -224,3 +224,44 @@ test "artist and song together put the real video first" {
     assert ids(c.search("a-ha", 10)) == "0,1,2,"
     assert ids(c.search("a-ha take on me 1985", 10)) == "1,"
 }
+
+test "an added video is found every way and old indexes stay" {
+    let c = loaded()?
+    let before = c.video_count()
+    let .Some(old) = c.video(2) else { fail Bad {} }
+    let .Some(n) = c.add_video("Zz-_added01", "Zebra\tOne", "Qu\nux Song\r", "2001") else { fail Bad {} }
+    assert n.to_u64() == before
+    assert c.video_count() == before + 1
+    assert c.index_of("Zz-_added01") is .Some(i) && i == before
+    let .Some(v) = c.video(before) else { fail Bad {} }
+    assert v.artist == "Zebra One" && v.song == "Qu ux Song " && v.year == "2001"
+    assert ids(c.search("zebra song", 10)) == "$n,"
+    let .Some(now) = c.video(2) else { fail Bad {} }
+    assert old.id == now.id
+    assert c.index_of(now.id) is .Some(k) && k == 2
+    assert c.add_video("Zz-_added01", "x", "y", "") is .Some(same) && same == n
+    assert c.video_count() == before + 1
+}
+
+test "bad ids are refused" {
+    let c = loaded()?
+    assert c.add_video("short", "a", "b", "") is .None
+    assert c.add_video("bad\tid00000", "a", "b", "") is .None
+    assert c.add_video("twelve_chars", "a", "b", "") is .None
+    assert c.video_count() == 6
+}
+
+test "the id table grows and at most 5000 are added" {
+    let c = loaded()?
+    for i in 0..5000u64 {
+        let id = "n${10000000 + i}AB"
+        assert c.add_video(id, "Artist", "Song $i", "") is .Some(_)
+    }
+    assert c.video_count() == 5006
+    assert c.index_of("n10000000AB") is .Some(a) && a == 6
+    assert c.index_of("n10004999AB") is .Some(b) && b == 5005
+    assert c.index_of("aaaaaaaaaa4") is .Some(_)
+    assert c.index_of("notthere000") is .None
+    assert c.add_video("overfull000", "a", "b", "") is .None
+    assert c.add_video("n10000000AB", "a", "b", "") is .Some(k) && k == 6
+}

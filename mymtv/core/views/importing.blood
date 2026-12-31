@@ -1,0 +1,177 @@
+namespace mmviews
+
+// Bringing in playlists: the import panel, the songs still without a video, and the Settings section.
+// Words are for a 7-year-old and never blame anyone. All outside text goes through `esc`
+// (`button` and `tag` already do).
+
+pub struct Missing {
+    pub n: u64,
+    pub artist: str,
+    pub title: str,
+    pub waiting: bool,
+}
+
+pub struct ImportView {
+    /// paste, link, working or done.
+    pub step: str,
+    /// Playlist name when known.
+    pub name: str,
+    /// One plain sentence, may be empty.
+    pub note: str,
+    pub songs: u64,
+    pub found: u64,
+    pub waiting: u64,
+    pub lost: u64,
+    pub youtube: bool,
+}
+
+/// The host sends the text of the box as `act importtext <text>` on submit.
+fn imp_paste_form(mut s: str) {
+    s.push("<form class=\"im-form\" data-act=\"importtext\"><label class=\"im-label\" for=\"im-text\">Paste a list of songs</label><textarea id=\"im-text\" class=\"im-text\" name=\"text\" rows=\"5\" autocomplete=\"off\" autocorrect=\"off\" autocapitalize=\"off\" spellcheck=\"false\"></textarea><button type=\"submit\" class=\"btn btn-main\">Continue</button></form>")
+}
+
+/// The host reads the chosen file.
+fn imp_file(mut s: str) {
+    s.push("<label class=\"btn btn-main im-file\">Choose a file<input type=\"file\" id=\"im-file\" accept=\".csv,.txt,text/csv,text/plain,text/comma-separated-values\"></label>")
+}
+
+fn imp_hints(mut s: str) {
+    s.push("<ul class=\"im-how\"><li>One song on each line, like \"Artist - Song\".</li><li>You can also paste a YouTube link.</li></ul>")
+}
+
+fn imp_paste(mut s: str) {
+    imp_paste_form(mut s)
+    imp_file(mut s)
+    imp_hints(mut s)
+}
+
+/// A Spotify link was shared.
+fn imp_link(mut s: str, name: str) {
+    s.push(tag("p", "im-name", name))
+    s.push("<p class=\"im-say\">Spotify does not let other apps read its playlists. You can still bring your songs in two minutes:</p><ol class=\"im-steps\"><li>Tap Open TuneMyMusic.")
+    s.push(button("btn-tunemymusic", "goto-tune", "", "", "Open TuneMyMusic", "Open TuneMyMusic"))
+    s.push("</li><li>Save your playlist as a CSV file there.</li><li>Come back here and tap Choose a file.</li></ol>")
+    imp_file(mut s)
+    s.push(button("btn-guide", "goto-guide", "", "", "Show me step by step", "Show me step by step"))
+    imp_paste_form(mut s)
+    imp_hints(mut s)
+}
+
+fn imp_working(mut s: str, v: ImportView) {
+    s.push(tag("p", "im-name", v.name))
+    let seen: u64 = v.found + v.waiting + v.lost
+    let part: u64 = if v.songs == 0 { 0 } else if seen >= v.songs { 100 } else { seen * 100 / v.songs }
+    let found = v.found
+    let songs = v.songs
+    s.push("<div class=\"im-bar\" role=\"progressbar\" aria-label=\"Songs looked at\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-valuenow=\"$part\"><i style=\"width:$part%\"></i></div>")
+    s.push("<p class=\"im-say\">Found $found of $songs</p><p class=\"im-say\">You can keep watching.</p>")
+}
+
+fn imp_done(mut s: str, v: ImportView) {
+    s.push(tag("p", "im-name", v.name))
+    s.push("<ul class=\"im-counts\">")
+    let ready: str = if v.found == 0 { "No videos are ready yet." } else if v.found == 1 { "1 video is ready." } else { "${v.found} videos are ready." }
+    s.push(tag("li", "im-ready", ready))
+    if v.waiting > 0 {
+        let later: str = if v.waiting == 1 { "1 song waits for tomorrow's searches." } else { "${v.waiting} songs wait for tomorrow's searches." }
+        s.push("<li>")
+        s.push(later)
+        s.push("</li>")
+    }
+    if v.lost > 0 {
+        let lost: str = if v.lost == 1 { "1 song has no video yet." } else { "${v.lost} songs have no video yet." }
+        s.push("<li>")
+        s.push(lost)
+        s.push("</li>")
+    }
+    s.push("</ul><div class=\"im-btns\">")
+    s.push(button("btn-main", "importopen", "", "play", "Open the playlist", "Open the playlist"))
+    s.push(button("", "importstop", "", "", "Close", "Close"))
+    s.push("</div>")
+}
+
+/// For `#sheet`. An unknown step shows the first one.
+pub fn import_panel(v: ImportView) -> str {
+    let s: str = "<div class=\"im-panel\"><header class=\"ly-head\"><h2>Add a playlist</h2>"
+    s.push(button("btn-round sheet-close", "importstop", "", "close", "", "Close"))
+    s.push("</header>")
+    if !v.note.is_empty() {
+        s.push("<p class=\"im-note\" role=\"status\">")
+        s.push(esc(v.note))
+        s.push("</p>")
+    }
+    let step = v.step.clone()
+    if step == "link" {
+        imp_link(mut s, v.name)
+    } else if step == "working" {
+        imp_working(mut s, v)
+    } else if step == "done" {
+        imp_done(mut s, v)
+    } else {
+        imp_paste(mut s)
+    }
+    s.push("</div>")
+    s
+}
+
+/// On the playlists page.
+pub fn import_button() -> str {
+    button("btn-main btn-import", "import", "", "plus", "Add a playlist", "Add a playlist from a list of songs or a file")
+}
+
+/// Under a playlist: the songs with no video. Empty when there are none.
+pub fn missing_box(key: u64, rows: Vec<Missing>, total: u64, waiting: u64, youtube: bool) -> str {
+    if rows.len() == 0 { return "" }
+    let s: str = "<section class=\"im-missing\"><h3>Songs without a video</h3><p class=\"im-say\">To find one, press Find. It opens YouTube. Pick the video, tap Share, then MyMTV.</p>"
+    if waiting > 0 {
+        let later: str = if waiting == 1 { "1 song will be searched tomorrow." } else { "$waiting songs will be searched tomorrow." }
+        s.push(tag("p", "im-say", later))
+    }
+    if youtube { s.push(button("btn-again", "findmore", "$key", "search", "Search again", "Search again for these songs")) }
+    s.push("<ul class=\"im-rows\">")
+    let shown: u64 = if rows.len() > 30 { 30 } else { rows.len() }
+    for i in 0u64..shown {
+        let n = rows[i].n
+        let arg = "$key:$n"
+        s.push("<li class=\"im-row\"><span class=\"im-song\">")
+        s.push(tag("span", "im-title", rows[i].title))
+        s.push(tag("span", "im-artist", rows[i].artist))
+        if rows[i].waiting { s.push("<span class=\"im-wait\">Searching tomorrow</span>") }
+        s.push("</span>")
+        s.push(button("im-find", "findone", arg, "search", "Find", "Find a video for ${rows[i].title}"))
+        s.push(button("btn-round im-drop", "dropmissing", arg, "close", "", "Remove from this list: ${rows[i].title}"))
+        s.push("</li>")
+    }
+    s.push("</ul>")
+    if total > shown {
+        let rest = total - shown
+        s.push("<p class=\"im-say\">And $rest more.</p>")
+    }
+    s.push("</section>")
+    s
+}
+
+/// A Settings section. `youtube` says whether the key is saved. The host keeps what is typed;
+/// it is never put back into the page.
+pub fn connections(youtube: bool) -> str {
+    let s: str = "<section class=\"im-connect\"><h3>Find missing songs</h3><p class=\"im-say\">A YouTube key lets MyMTV search for songs it does not have. It stays on this device. It is optional.</p>"
+    s.push(button("btn-guide", "goto-guide", "", "", "Show me step by step", "Show me the setup step by step"))
+    if youtube {
+        s.push("<div class=\"im-state\"><span>Saved on this device</span>")
+        s.push(button("", "delkey", "youtube", "close", "Remove", "Remove the YouTube key"))
+        s.push("</div>")
+    }
+    s.push("<form class=\"plform im-key\" data-act=\"setkey\" data-arg=\"youtube\"><input type=\"password\" name=\"key\" autocomplete=\"off\" autocorrect=\"off\" autocapitalize=\"off\" spellcheck=\"false\" placeholder=\"Paste your YouTube key\" aria-label=\"YouTube key\"><button type=\"submit\" class=\"btn btn-main\">Save</button></form></section>")
+    s
+}
+
+/// Under a video that was found by search.
+pub fn swap_button() -> str {
+    button("btn-swap", "swap", "", "next", "Wrong video? Try another", "Wrong video? Try another one of this song")
+}
+
+/// Under every video in "Add to playlist". Saving a video is something only YouTube's own app may do.
+pub fn youtube_button() -> str {
+    let b = button("btn-swap", "openyt", "", "play", "Open in YouTube", "Open this video in YouTube")
+    "$b<p class=\"im-hint\">With YouTube Premium you can download it there.</p>"
+}

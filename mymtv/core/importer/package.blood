@@ -1,0 +1,9 @@
+Package {
+    name: "mmimport"
+    src: "."
+    
+    deps: [Dep { name: "mmcatalog", source: .Path { path: "../catalog" }, caps: [] }, Dep { name: "mmlyrics", source: .Path { path: "../lyrics" }, caps: [] }]
+    caps: []
+    test_caps: []
+    
+}

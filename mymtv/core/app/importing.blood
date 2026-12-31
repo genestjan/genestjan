@@ -1,0 +1,603 @@
+namespace mmapp
+
+// Playlists brought in from outside: a shared link or a pasted list becomes a playlist of our own.
+// Songs are looked for in the catalogue first, then one by one with YouTube's official search
+// when the owner saved a key. What is still missing waits here for the next day or for a hand.
+
+/// A video found on this device. `alts` are the other hits of its search. `own`: artist and title
+/// are the words of the owner's own list; otherwise YouTube gave them, and they expire.
+struct Added { id: str, artist: str, title: str, day: u64, alts: Vec<str>, own: bool }
+
+/// A song of playlist `mix` without a video. `after` is the video it comes after, "" = first.
+/// state: new = to be searched, wait = no searches left today, lost = searched, nothing right.
+struct Want { mix: u64, artist: str, title: str, ms: i64, after: str, state: str }
+
+/// The import panel.
+struct Import { step: str, name: str, note: str, songs: Vec<mmimport.Song>, key: u64, total: u64 }
+
+fn Import.new(step: str) -> Import {
+    Import { step: step.clone(), name: "", note: "", songs: [], key: 0, total: 0 }
+}
+
+const MOST_WANTS: u64 = 2000
+/// YouTube's rules: what its API said is asked again within 30 days.
+const RECHECK_DAYS: u64 = 25
+/// Not confirmed for this long (offline): everything YouTube said is forgotten, the link stays.
+const EXPIRE_DAYS: u64 = 30
+const NO_NAME: str = "Video from YouTube"
+const RECHECK_AT_ONCE: u64 = 20
+
+/// One line, without the separators of the saved form.
+fn tidy(raw: str) -> str {
+    let out = ""
+    let n: u64 = 0
+    for c in raw.chars() {
+        if n >= 200 { break }
+        if c == '~' || c == '|' || c < ' ' { out.push(" ") } else { out.push_char(c) }
+        n += 1
+    }
+    out.trim().clone()
+}
+
+/// Days on a simple calendar of 31-day months: good enough to tell a month from a week.
+fn Session.day_number(s: Session) -> u64 {
+    let p = s.today.split("-")
+    let y = std.num.parse_u64(s.year) ?? 0
+    y * 372 + (std.num.parse_u64(field(p, 0)) ?? 1) * 31 + (std.num.parse_u64(field(p, 1)) ?? 1)
+}
+
+// ── Saved ───────────────────────────────────────────────────────────────────
+
+fn Session.read_added(mut s: Session, v: str) {
+    for part in v.split("|") {
+        let f = part.split("~")
+        if field(f, 0).len() != 11 { continue }
+        let a = Added {
+            id: field(f, 0), artist: field(f, 1), title: field(f, 2)
+            day: std.num.parse_u64(field(f, 3)) ?? 0, alts: ids(field(f, 4)), own: field(f, 5) == "own"
+        }
+        if s.day_number() >= a.day + EXPIRE_DAYS {
+            a.alts = []
+            if !a.own { a.artist = ""; a.title = NO_NAME }
+        }
+        if s.put_in_catalogue(a.id, a.artist, a.title) { s.added.push(move a) }
+    }
+}
+
+fn Session.put_in_catalogue(mut s: Session, id: str, artist: str, title: str) -> bool {
+    let taken = std.mem.take(mut s.cat)
+    let ok = false
+    match move taken {
+        .Some(c) => { ok = c.add_video(id, artist, title, "").is_some(); s.cat = .Some(move c) }
+        .None => {}
+    }
+    ok
+}
+
+fn Session.save_added(mut s: Session) {
+    let parts: Vec<str> = []
+    for a in s.added { parts.push("${a.id}~${a.artist}~${a.title}~${a.day}~${std.text.join(a.alts, ",")}~${if a.own { "own" } else { "" }}") }
+    s.cmd2("save", "added", std.text.join(parts, "|"))
+}
+
+fn read_wants(v: str) -> Vec<Want> {
+    let out: Vec<Want> = []
+    for part in v.split("|") {
+        let f = part.split("~")
+        let mix = std.num.parse_u64(field(f, 0)) ?? 0
+        let title = field(f, 2)
+        if mix == 0 || title.len() == 0 || out.len() >= MOST_WANTS { continue }
+        let state = match field(f, 5) { "wait" => "wait", "lost" => "lost", _ => "new" }
+        out.push(Want { mix, artist: field(f, 1), title, ms: int(field(f, 3), 0), after: field(f, 4), state: state.clone() })
+    }
+    out
+}
+
+fn Session.save_wants(mut s: Session) {
+    let parts: Vec<str> = []
+    for w in s.wants { parts.push("${w.mix}~${w.artist}~${w.title}~${w.ms}~${w.after}~${w.state}") }
+    s.cmd2("save", "wants", std.text.join(parts, "|"))
+}
+
+// ── The panel ───────────────────────────────────────────────────────────────
+
+fn Session.open_import(mut s: Session, move i: Import) {
+    s.imp = move i
+    s.importing = true
+    s.adding = ""
+    s.sheet = false
+    s.panel = true
+    s.show_sheet(true)
+}
+
+fn Session.draw_import(mut s: Session) {
+    if !s.sheet || !s.panel { return }
+    if !s.importing { return }
+    let i = s.imp.clone()
+    let found: u64 = 0
+    let waiting: u64 = 0
+    let lost: u64 = 0
+    if i.key > 0 {
+        for w in s.wants { if w.mix == i.key { if w.state == "lost" { lost += 1 } else { waiting += 1 } } }
+        found = if i.total > waiting + lost { i.total - waiting - lost } else { 0 }
+    }
+    // Without a key nothing is searched, tomorrow either.
+    if !s.has_youtube { lost += waiting; waiting = 0 }
+    let v = mmviews.ImportView {
+        step: i.step.clone(), name: i.name.clone(), note: i.note.clone(), songs: i.total, found, waiting, lost
+        youtube: s.has_youtube
+    }
+    s.html("sheet", mmviews.import_panel(v))
+}
+
+/// The panel says one thing; without a panel the words go in a toast.
+fn Session.tell(mut s: Session, step: str, note: str) {
+    let open = s.sheet && s.panel
+    if s.importing {
+        if step.len() > 0 { s.imp.step = step.clone() }
+        s.imp.note = note.clone()
+    }
+    if open { s.draw_import() } else if note.len() > 0 { s.toast(note) }
+}
+
+fn Session.on_keys(mut s: Session, rest: str) {
+    s.has_youtube = field(rest.split("\t"), 0) == "1"
+    // The host says this at the start and after every change: a new key gets a new try.
+    s.no_searches = false
+    s.draw_import()
+    if s.guide && s.tab == "settings" { s.draw_settings() }
+    if s.on { s.look_for_more() }
+}
+
+// ── What was shared ─────────────────────────────────────────────────────────
+
+fn Session.on_share(mut s: Session, text: str) {
+    // Shared into an app that is still asking its first question.
+    if !s.on { s.shared = text.clone(); return }
+    let what = mmimport.read_shared(text)
+    match what.kind {
+        "spotify" => {
+            let i = Import.new("link")
+            s.open_import(move i)
+        }
+        "youtube" => s.on_link(what.id),
+        "short" => {
+            let i = Import.new("paste")
+            i.step = "link"
+            s.open_import(move i)
+        }
+        "songs" => {
+            let i = Import.new("working")
+            i.name = mmimport.list_name(text)
+            i.songs = what.songs.clone()
+            s.open_import(move i)
+            s.take_in()
+        }
+        _ => {
+            let i = Import.new("paste")
+            i.note = "No playlist link and no songs were found in that. Try again with one song on each line."
+            s.open_import(move i)
+        }
+    }
+}
+
+/// The songs become a playlist. The drawing comes first: the big list takes a moment to read.
+fn Session.take_in(mut s: Session) {
+    if s.importing { s.imp.total = s.imp.songs.len() }
+    s.draw_import()
+    s.matching = true
+    s.cmd("later", "60")
+}
+
+fn Session.on_later(mut s: Session) {
+    if s.matching { s.matching = false; s.match_songs() }
+    else if s.on { s.look_for_more(); s.recheck() }
+}
+
+fn Session.match_songs(mut s: Session) {
+    if !s.importing { return }
+    let songs = s.imp.songs.clone()
+    let name = clean_name(s.imp.name)
+    if name.len() == 0 { name = "My playlist" }
+    if s.mixes.len() >= MOST_LISTS { s.tell("paste", "There is no room for another playlist. Delete one first."); return }
+    let key: u64 = 1
+    for m in s.mixes { if m.key >= key { key = m.key + 1 } }
+    let list: Vec<str> = []
+    let wants: Vec<Want> = []
+    if s.cat is .Some(c) {
+        let ix = mmimport.Index.new(c)
+        let after = ""
+        for song in songs {
+            if list.len() + wants.len() >= MOST_VIDEOS { break }
+            if ix.find(c, song) is .Some(k) {
+                if c.video(k.to_u64()) is .Some(v) {
+                    if !list.contains(v.id) { list.push(v.id.clone()); after = v.id.clone() }
+                    continue
+                }
+            }
+            wants.push(Want { mix: key, artist: tidy(song.artist), title: tidy(song.title), ms: song.ms, after: after.clone(), state: "new" })
+        }
+    }
+    let room = MOST_WANTS - std.num.min(s.wants.len(), MOST_WANTS)
+    let kept = std.num.min(wants.len(), room)
+    let total = list.len() + kept
+    let note = ""
+    if kept < wants.len() { note = "There was no room to remember ${wants.len() - kept} songs without a video." }
+    else if songs.len() >= MOST_VIDEOS { note = "A playlist holds 1000 songs, so these are the first 1000." }
+    s.mixes.push(Mix { key, name: name.clone(), ids: move list })
+    for w in wants { if s.wants.len() < MOST_WANTS { s.wants.push(w.clone()) } }
+    if s.importing { s.imp.key = key; s.imp.total = total; s.imp.songs = []; s.imp.name = name.clone(); s.imp.note = note.clone() }
+    s.save_wants()
+    s.mixes_changed()
+    s.look_for_more()
+    s.settle_panel()
+}
+
+/// Working while searches run, done when nothing more happens now.
+fn Session.settle_panel(mut s: Session) {
+    let busy = s.find_req > 0
+    let open = false
+    if s.importing {
+        if s.imp.key > 0 { s.imp.step = if busy { "working" } else { "done" }; open = true }
+    }
+    if open { s.draw_import() }
+}
+
+// ── Searching YouTube, one song at a time ───────────────────────────────────
+
+fn Session.look_for_more(mut s: Session) {
+    if s.find_req > 0 || !s.has_youtube || s.no_searches { return }
+    for n in 0..s.wants.len() {
+        if s.wants[n].state == "lost" { continue }
+        s.req_no += 1
+        s.find_req = s.req_no
+        s.find_song = s.wants[n].clone()
+        let q = mmimport.query(mmimport.Song { artist: s.find_song.artist.clone(), title: s.find_song.title.clone(), ms: s.find_song.ms })
+        s.cmd2("ytfind", "${s.find_req}", q)
+        return
+    }
+}
+
+fn Session.want_at(s: Session, w: Want) -> Option<u64> {
+    for n in 0..s.wants.len() {
+        if s.wants[n].mix == w.mix && s.wants[n].artist == w.artist && s.wants[n].title == w.title { return .Some(n) }
+    }
+    .None
+}
+
+fn Session.on_found(mut s: Session, rest: str) {
+    let lines = std.text.splitn(rest, "\n", 2)
+    let f = field(lines, 0).split("\t")
+    if s.find_req == 0 || (std.num.parse_u64(field(f, 0)) ?? 0) != s.find_req { return }
+    s.find_req = 0
+    let status = field(f, 1)
+    if status != "ok" {
+        // Nothing more to try until tomorrow, a new key or the next start.
+        s.no_searches = true
+        if status == "quota" {
+            for n in 0..s.wants.len() { if s.wants[n].state == "new" { s.wants[n].state = "wait" } }
+            s.save_wants()
+        }
+        let note = match status {
+            "quota" => "Today's searches are used up. MyMTV goes on tomorrow when you open it.",
+            "badkey" => "YouTube did not accept your key. Check it in Settings.",
+            "nokey" => "",
+            _ => "YouTube could not be reached. MyMTV tries again next time.",
+        }
+        if s.importing { s.imp.note = note.clone() }
+        s.settle_panel()
+        s.redraw_mix()
+        return
+    }
+    let song = s.find_song.clone()
+    let .Some(n) = s.want_at(song) else { s.look_for_more(); s.settle_panel(); return }
+    let hits: Vec<mmimport.Hit> = []
+    for l in field(lines, 1).split("\n") {
+        let p = l.split("\t")
+        if field(p, 0).len() == 11 { hits.push(mmimport.Hit { id: field(p, 0), channel: field(p, 1), title: field(p, 2), secs: std.num.parse_u64(field(p, 3)) ?? 0 }) }
+    }
+    let best = mmimport.rank(mmimport.Song { artist: song.artist.clone(), title: song.title.clone(), ms: song.ms }, hits)
+    if best.len() == 0 {
+        s.wants[n].state = "lost"
+        s.save_wants()
+    } else {
+        let alts: Vec<str> = []
+        for k in 1..best.len() { alts.push(best[k].clone()) }
+        s.fill_want(n, best[0], move alts)
+    }
+    s.look_for_more()
+    s.settle_panel()
+    s.redraw_mix()
+}
+
+/// Video `id` leaves playlist `m`, or `new` takes its place: the missing songs behind it keep their place.
+fn Session.let_go(mut s: Session, m: u64, id: str, new: str) {
+    let list = s.mixes[m].ids.clone()
+    let to = new.clone()
+    // A video that is in the list already does not come in twice.
+    let twice = new.len() > 0 && list.contains(new)
+    if new.len() == 0 || twice {
+        to = ""
+        for x in list { if x == id { break }; to = x.clone() }
+        s.mixes[m].ids = list.filter { x => x != id }
+    } else { s.mixes[m].ids = replaced(list, id, new) }
+    let changed = false
+    for k in 0..s.wants.len() {
+        if s.wants[k].mix == s.mixes[m].key && s.wants[k].after == id { s.wants[k].after = to.clone(); changed = true }
+    }
+    if changed { s.save_wants() }
+}
+
+/// Song `n` has its video now: into the playlist, at the song's own place.
+fn Session.fill_want(mut s: Session, n: u64, id: str, move alts: Vec<str>) {
+    let w = s.wants[n].clone()
+    if !s.put_in_catalogue(id, w.artist, w.title) { return }
+    s.note_added(id, w.artist, w.title, move alts, true)
+    let placed = false
+    if s.mix_at("${w.mix}") is .Some(m) {
+        let old = s.mixes[m].ids.clone()
+        if !old.contains(id) {
+            placed = true
+            let out: Vec<str> = []
+            if w.after.len() == 0 { out.push(id.clone()) }
+            for x in old { out.push(x.clone()); if x == w.after { out.push(id.clone()) } }
+            if !out.contains(id) { out.push(id.clone()) }
+            s.mixes[m].ids = move out
+        }
+    }
+    let left: Vec<Want> = []
+    for k in 0..s.wants.len() {
+        if k == n { continue }
+        let x = s.wants[k].clone()
+        // The songs behind it now come after this one.
+        if placed && k > n && x.mix == w.mix && x.after == w.after { x.after = id.clone() }
+        left.push(move x)
+    }
+    s.wants = move left
+    s.save_wants()
+    s.mixes_changed()
+}
+
+fn Session.note_added(mut s: Session, id: str, artist: str, title: str, move alts: Vec<str>, own: bool) {
+    for a in s.added { if a.id == id { return } }
+    // A video of the big list needs no record of its own.
+    if s.cat is .Some(c) { if c.index_of(id) is .Some(k) { if k < c.video_count() - c.added_count() { return } } }
+    let day = s.day_number()
+    s.added.push(Added { id: id.clone(), artist: tidy(artist), title: tidy(title), day, alts: move alts, own })
+    s.save_added()
+}
+
+fn Session.redraw_mix(mut s: Session) {
+    if s.guide && s.tab == "crate" && s.open_kind.starts_with("list:") { s.draw_browse() }
+}
+
+// ── By hand ─────────────────────────────────────────────────────────────────
+
+/// "3:7" = missing song 7 of playlist 3, as a place in `wants`.
+fn Session.pick_want(s: Session, arg: str) -> Option<u64> {
+    let p = arg.split(":")
+    let mix = std.num.parse_u64(field(p, 0)) ?? 0
+    let n = std.num.parse_u64(field(p, 1)) ?? NO_VIDEO
+    if n >= s.wants.len() || s.wants[n].mix != mix { return .None }
+    .Some(n)
+}
+
+fn plus_words(v: str) -> str {
+    let out = ""
+    for c in v.chars() {
+        if c == ' ' { out.push("+") }
+        else if c == '%' || c == '&' || c == '#' || c == '+' || c == '?' || c == '=' || c == '"' || c == '\\' { out.push("+") }
+        else { out.push_char(c) }
+    }
+    out
+}
+
+fn Session.find_by_hand(mut s: Session, arg: str) {
+    let .Some(n) = s.pick_want(arg) else { return }
+    s.hunting = .Some(s.wants[n].clone())
+    let q = plus_words("${s.wants[n].artist} ${s.wants[n].title} official music video")
+    s.cmd("goto", "https://www.youtube.com/results?search_query=$q")
+    s.toast("Pick the video, tap Share, then MyMTV")
+}
+
+fn Session.drop_want(mut s: Session, arg: str) {
+    let .Some(n) = s.pick_want(arg) else { return }
+    let left: Vec<Want> = []
+    for k in 0..s.wants.len() { if k != n { left.push(s.wants[k].clone()) } }
+    s.wants = move left
+    s.save_wants()
+    s.redraw_mix()
+}
+
+fn Session.find_more(mut s: Session, key: str) {
+    let mix = std.num.parse_u64(key) ?? 0
+    for n in 0..s.wants.len() { if s.wants[n].mix == mix { s.wants[n].state = "new" } }
+    s.no_searches = false
+    s.save_wants()
+    s.look_for_more()
+    s.toast(if s.find_req > 0 { "Searching..." } else { "Nothing to search for" })
+    s.redraw_mix()
+}
+
+/// A YouTube link was shared or pasted.
+fn Session.on_link(mut s: Session, id: str) {
+    let known = false
+    if s.cat is .Some(c) { known = c.index_of(id).is_some() }
+    if known { s.place_link(id, "", ""); return }
+    s.req_no += 1
+    s.link_req = s.req_no
+    s.link_id = id.clone()
+    s.cmd2("ytinfo", "${s.link_req}", id)
+    s.toast("Looking up the video...")
+}
+
+fn Session.on_info(mut s: Session, rest: str) {
+    let f = rest.split("\t")
+    let req = std.num.parse_u64(field(f, 0)) ?? 0
+    let status = field(f, 1)
+    if req == 0 { return }
+    if req == s.link_req {
+        s.link_req = 0
+        let id = s.link_id.clone()
+        match status {
+            "ok" => s.place_link(id, field(f, 3), field(f, 2)),
+            "gone" => s.toast("That video cannot be played in MyMTV"),
+            _ => s.toast("YouTube could not be reached"),
+        }
+        return
+    }
+    let id = s.checks.lookup("$req") ?? ""
+    if id.len() == 0 { return }
+    let _ = s.checks.remove("$req")
+    for k in 0..s.added.len() {
+        if s.added[k].id != id { continue }
+        if status == "ok" {
+            s.added[k].day = s.day_number()
+            s.added[k].alts = [] // nobody asked about these
+            if !s.added[k].own && field(f, 2).len() > 0 {
+                let (artist, name) = named(field(f, 3), field(f, 2))
+                s.added[k].artist = tidy(artist)
+                s.added[k].title = tidy(name)
+            }
+        }
+        if status == "gone" { s.lose(k) }
+        s.save_added()
+        // Every answer makes room for the next question. Offline asks no more until the next start.
+        if status == "ok" || status == "gone" { s.ask_again(1) }
+        return
+    }
+}
+
+/// The video of a link goes to the song it was looked up for, or the owner picks a playlist.
+/// Artist and song from what YouTube says about a video.
+fn named(channel: str, title: str) -> (str, str) {
+    // "Artist - Song" says more than the channel does.
+    let t = mmlyrics.clean("", title)
+    let artist = if t.artist.len() > 0 { t.artist.clone() } else { channel.clone() }
+    let name = if t.track.len() > 0 { t.track.clone() } else { title.clone() }
+    (artist, name)
+}
+
+fn Session.place_link(mut s: Session, id: str, channel: str, title: str) {
+    if s.hunting is .Some(w) {
+        let song = w.clone()
+        s.hunting = .None
+        if s.want_at(song) is .Some(n) {
+            s.fill_want(n, id, [])
+            s.toast("${song.title} has its video now")
+            s.redraw_mix()
+            return
+        }
+    }
+    if title.len() > 0 {
+        let (artist, name) = named(channel, title)
+        if !s.put_in_catalogue(id, artist, name) { s.toast("There is no room for more videos"); return }
+        s.note_added(id, artist, name, [], false)
+    }
+    s.toast("")
+    s.adding = id.clone()
+    s.panel = false
+    s.sheet = false
+    s.show_sheet(true)
+}
+
+/// The next choice of the search that found this video.
+fn Session.swap(mut s: Session, id: str) {
+    for k in 0..s.added.len() {
+        if s.added[k].id != id || s.added[k].alts.len() == 0 { continue }
+        let a = s.added[k].clone()
+        let next = a.alts[0].clone()
+        if !s.put_in_catalogue(next, a.artist, a.title) { return }
+        let alts: Vec<str> = []
+        for n in 1..a.alts.len() { alts.push(a.alts[n].clone()) }
+        alts.push(id.clone())
+        s.added[k].id = next.clone()
+        s.added[k].alts = move alts
+        // Its day stays: this video was looked at when the first one was.
+        for m in 0..s.mixes.len() { if s.mixes[m].ids.contains(id) { s.let_go(m, id, next) } }
+        s.favs = replaced(s.favs, id, next)
+        s.cmd2("save", "favs", std.text.join(s.favs, ","))
+        s.save_added()
+        s.adding = next.clone()
+        s.mixes_changed()
+        s.toast("Here is another video of this song")
+        return
+    }
+}
+
+fn replaced(list: Vec<str>, old: str, new: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for x in list { let y = if x == old { new.clone() } else { x.clone() }; if !out.contains(y) { out.push(y) } }
+    out
+}
+
+fn Session.has_other(s: Session, id: str) -> bool {
+    for a in s.added { if a.id == id && a.alts.len() > 0 { return true } }
+    false
+}
+
+// ── Once a month: is it still there? ────────────────────────────────────────
+
+fn Session.recheck(mut s: Session) {
+    if s.checked { return }
+    s.checked = true
+    s.ask_again(RECHECK_AT_ONCE)
+}
+
+fn Session.ask_again(mut s: Session, most: u64) {
+    let today = s.day_number()
+    let asked: Vec<str> = []
+    for (_, id) in s.checks.entries() { asked.push(id.clone()) }
+    let due: Vec<str> = []
+    for a in s.added { if due.len() < most && today >= a.day + RECHECK_DAYS && !asked.contains(a.id) { due.push(a.id.clone()) } }
+    for id in due {
+        s.req_no += 1
+        let key = "${s.req_no}"
+        s.checks.insert(key.clone(), id.clone())
+        s.cmd2("ytinfo", key, id)
+    }
+}
+
+/// A found video is gone from YouTube: its song is missing again.
+fn Session.lose(mut s: Session, k: u64) {
+    let a = s.added[k].clone()
+    for m in 0..s.mixes.len() {
+        let list = s.mixes[m].ids.clone()
+        if !list.contains(a.id) { continue }
+        if a.title == NO_NAME { s.let_go(m, a.id, ""); continue }
+        let after = ""
+        for x in list { if x == a.id { break }; after = x.clone() }
+        // Its song goes in front of the missing songs that came after it, behind those before it.
+        let key = s.mixes[m].key
+        let at = s.wants.len()
+        for k in 0..s.wants.len() { if s.wants[k].mix == key && s.wants[k].after == a.id { at = k; break } }
+        let all: Vec<Want> = []
+        let song = Want { mix: key, artist: a.artist.clone(), title: a.title.clone(), ms: 0, after, state: "new" }
+        for k in 0..s.wants.len() { if k == at { all.push(song.clone()) }; all.push(s.wants[k].clone()) }
+        if at == s.wants.len() { all.push(song.clone()) }
+        s.wants = move all
+        s.let_go(m, a.id, "")
+    }
+    let left: Vec<Added> = []
+    for n in 0..s.added.len() { if n != k { left.push(s.added[n].clone()) } }
+    s.added = move left
+    s.save_wants()
+    s.mixes_changed()
+}
+
+/// The box under an own playlist.
+fn Session.missing_html(s: Session, key: u64) -> str {
+    let rows: Vec<mmviews.Missing> = []
+    let total: u64 = 0
+    let waiting: u64 = 0
+    for n in 0..s.wants.len() {
+        let w = s.wants[n]
+        if w.mix != key { continue }
+        total += 1
+        let later = w.state == "wait" && s.has_youtube
+        if later { waiting += 1 }
+        if rows.len() < 30 { rows.push(mmviews.Missing { n, artist: w.artist.clone(), title: w.title.clone(), waiting: later }) }
+    }
+    if total == 0 { return "" }
+    mmviews.missing_box(key, rows, total, waiting, s.has_youtube)
+}

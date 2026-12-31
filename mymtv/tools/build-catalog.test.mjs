@@ -208,8 +208,9 @@ test('our playlists replace the source channels, keep every video and hide sound
     sections: [['videoke', 'Videoke']],
     channels: [{ key: 'mine', section: 'videoke', name: 'Mine', icon: '🎤', blurb: 'x', ids: [id(20), id(1), id(21), id(99)] }],
     videos: [[id(20), 'New', 'Song', '2024'], [id(21), 'Still', 'Picture', '2001'], [id(1), 'Repeat', 'Repeat', '1999']],
-    years: { [id(2)]: '1990' },
+    years: { [id(2)]: '1990', [id(3)]: '1990' },
     sound: [id(21)],
+    dead: [id(3)],
   };
   const before = parse(build(fixture(), 'T').text);
   const after = parse(build(fixture(), 'T', extra).text);
@@ -220,7 +221,8 @@ test('our playlists replace the source channels, keep every video and hide sound
   assert.deepEqual(after.C.get('mine'), [id(20), id(1), id(21)]);
   assert.equal(after.videos.filter((v) => v[1] === id(1)).length, 1);
   assert.deepEqual(after.Y.get('2024'), [id(20)]);
-  assert.deepEqual(after.Y.get('1990'), [id(2)]);
+  assert.deepEqual(after.Y.get('1990'), [id(2)]); // a dead video is in no year, but still findable
+  assert.deepEqual(after.D.get('dead'), [id(3)]);
   assert.equal(after.Y.has('2001'), false);
   assert.deepEqual(after.D.get('sound'), [id(21)]);
 });

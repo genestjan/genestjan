@@ -11,4 +11,5 @@
     <string name="pip_next">Next</string>
     <string name="location_missing">MyMTV cannot read the car\'s speed, so the picture stays on. To change this, switch on Location and allow precise location for MyMTV in the settings.</string>
     <string name="webview_missing">Update Android System WebView\n\nMyMTV needs it to run. Update it in your app store or in the system settings, then open MyMTV again.</string>
+    <string name="no_browser">No app on this device can open that link.</string>
 </resources>

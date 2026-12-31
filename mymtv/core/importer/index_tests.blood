@@ -1,0 +1,187 @@
+namespace mmimport
+
+fn rows() -> Vec<(str, str)> {
+    [
+        ("Mo Fake", "Tin Roof (Lyric Video)"),
+        ("Mo Fake", "Tin Roof | Warner Vault"),
+        ("Mo Fake", "Tin Roof (Official Music Video)"),
+        ("Mo Fake", "Harbour (Live at Nowhere)"),
+        ("Mo Fake", "Harbour"),
+        ("Some Label", "Mo Fake - Lantern"),
+        ("", "Jo Fake \"Paper Kite\""),
+        ("The Invented", "Don't Stop - 2011 Remaster"),
+        ("Cover Guy", "Snowfall"),
+        ("Jo Fake", "Snowfall (Karaoke Version)"),
+        ("Jo Fake", "Rain (Part 2)"),
+        ("Jo Fake", "Jo Fake | Meadow"),
+        ("Big Nothing", "Big Nothing - Chance"),
+        ("Orchard", "Lee Sample"),
+        ("Mo Fake", "Ad Jingle"),
+        ("Mo Fake", "Quiet"),
+        ("Florence + The Sample", "Été"),
+        ("Mo Fake", "Alive (Live)"),
+        ("Mo Fake", "Alive"),
+        ("Mo Fake", "Live Forever"),
+        ("Mo Fake", "Live Forever (Live)"),
+    ]
+}
+
+fn catalogue() -> mmcatalog.Catalog fails { mmcatalog.Bad } {
+    let r = rows()
+    let text = "MYMTV1\t2026-01-01T00:00:00Z\t${r.len()}\t0\n"
+    for i in 0..r.len() {
+        text.push("V\tvid${10000000 + i}\t${r[i].0}\t${r[i].1}\t\n")
+    }
+    text.push("D\tads\t14\nD\tsound\t15\n")
+    mmcatalog.parse_text(text)?
+}
+
+// The row found, or 99.
+fn at(ix: Index, c: mmcatalog.Catalog, artist: str, title: str) -> u32 {
+    ix.find(c, Song { artist: artist.clone(), title: title.clone(), ms: 0 }) ?? 99
+}
+
+test "official video before lyric video before the rest, studio before live" {
+    let c = catalogue()?
+    let ix = Index.new(c)
+    assert at(ix, c, "Mo Fake", "Tin Roof") == 2
+    assert at(ix, c, "Mo Fake", "Tin Roof - Radio Edit") == 2
+    assert at(ix, c, "Mo Fake", "Harbour") == 4
+    assert at(ix, c, "Mo Fake", "Harbour - Live") == 3
+}
+
+test "names are folded" {
+    let c = catalogue()?
+    let ix = Index.new(c)
+    assert at(ix, c, "Invented", "Dont Stop") == 7
+    assert at(ix, c, "Florence and the Sample", "Ete (2011 Remaster)") == 16
+    assert at(ix, c, "Nobody, Mo Fake", "Tin Roof (feat. X)") == 2
+    assert at(ix, c, "Mo Fake", "Lantern - From \"A Film\" Soundtrack") == 5
+}
+
+test "titles that carry the artist" {
+    let c = catalogue()?
+    let ix = Index.new(c)
+    assert at(ix, c, "Mo Fake", "Lantern") == 5
+    assert at(ix, c, "Jo Fake", "Paper Kite") == 6
+    assert at(ix, c, "Jo Fake", "Meadow") == 11
+    assert at(ix, c, "Big Nothing", "Chance") == 12
+    // Fields the wrong way round.
+    assert at(ix, c, "Lee Sample", "Orchard") == 13
+}
+
+test "never a near miss" {
+    let c = catalogue()?
+    let ix = Index.new(c)
+    assert at(ix, c, "Mo", "Tin Roof") == 99
+    assert at(ix, c, "Mo Fake", "Tin") == 99
+    assert at(ix, c, "Jo Fake", "Snowfall") == 99
+    assert at(ix, c, "Jo Fake", "Rain") == 99
+    assert at(ix, c, "Jo Fake", "Rain (Part 2)") == 10
+    assert at(ix, c, "Big Nothing", "Big Nothing") == 99
+    assert at(ix, c, "Mo Fake", "Ad Jingle") == 99
+    assert at(ix, c, "", "Tin Roof") == 99
+    assert at(ix, c, "Mo Fake", "???") == 99
+    // Sound only belongs to its own playlist, even when there is nothing else.
+    assert at(ix, c, "Mo Fake", "Quiet") == 99
+}
+
+test "a video added after the index was built is found" {
+    let c = catalogue()?
+    let ix = Index.new(c)
+    let .Some(n) = c.add_video("added000001", "New Fake", "Don't Look", "2020") else { fail mmcatalog.Bad {} }
+    assert at(ix, c, "New Fake", "Don't Look") == n
+    assert at(ix, c, "Mo Fake", "Tin Roof") == 2
+}
+
+fn hit(id: str, channel: str, title: str, secs: u64) -> Hit {
+    Hit { id: id.clone(), channel: channel.clone(), title: title.clone(), secs }
+}
+
+test "query is cleaned and short enough" {
+    assert query(Song { artist: "Mo Fake", title: "Tin Roof - 2011 Remaster", ms: 0 }) == "Mo Fake Tin Roof official music video"
+    assert query(Song { artist: "Mo\u{1}Fake", title: "A\nB", ms: 0 }) == "Mo Fake A B official music video"
+    let long = ""
+    for i in 0..50u64 {
+        long.push("la $i ")
+    }
+    let q = query(Song { artist: "Mo Fake", title: long, ms: 0 })
+    assert q.len() <= 120 && q.ends_with(" official music video")
+}
+
+test "rank puts the official video first and drops the wrong ones" {
+    let s = Song { artist: "Mo Fake", title: "Tin Roof", ms: 200000 }
+    let hits: Vec<Hit> = [
+        hit("aud00000000", "Mo Fake - Topic", "Tin Roof", 200),
+        hit("lyr00000000", "Mo Fake", "Mo Fake - Tin Roof (Official Lyric Video)", 200),
+        hit("own00000000", "MoFakeVEVO", "Tin Roof", 200),
+        hit("off00000000", "Label", "Mo Fake - Tin Roof (Official Music Video) ft. Jo", 230),
+        hit("cov00000000", "Zed", "Mo Fake - Tin Roof (Cover)", 200),
+        hit("kar00000000", "Karaoke Hits", "Mo Fake - Tin Roof", 200),
+        hit("liv00000000", "Mo Fake", "Mo Fake - Tin Roof (Live)", 200),
+        hit("sho00000000", "Mo Fake", "Mo Fake - Tin Roof", 40),
+        hit("lon00000000", "Mo Fake", "Mo Fake - Tin Roof", 3600),
+        hit("oth00000000", "Mo Fake", "Mo Fake - Tin Roof Rusting", 200),
+        hit("who00000000", "Zed", "Tin Roof", 200),
+        hit("tea00000000", "Mo Fake", "Mo Fake - Tin Roof (Teaser)", 90),
+        hit("hou00000000", "Zed", "Mo Fake - Tin Roof 1 Hour", 600),
+    ]
+    let got = std.text.join(rank(s, hits), " ")
+    assert got == "off00000000 own00000000 lyr00000000 aud00000000"
+}
+
+test "rank allows what the song itself says, and escaped titles" {
+    let s = Song { artist: "Mo & Jo", title: "Cover Me - Live", ms: 0 }
+    let hits: Vec<Hit> = [hit("yes00000000", "x", "Mo &amp; Jo - Cover Me (Live)", 200), hit("no000000000", "x", "Mo & Jo - Cover Me (Karaoke)", 200)]
+    assert std.text.join(rank(s, hits), " ") == "yes00000000"
+}
+
+test "rank prefers a length that fits" {
+    let s = Song { artist: "Mo Fake", title: "Tin Roof", ms: 200000 }
+    let hits: Vec<Hit> = [hit("far00000000", "x", "Mo Fake - Tin Roof", 400), hit("near0000000", "x", "Mo Fake - Tin Roof", 205)]
+    assert std.text.join(rank(s, hits), " ") == "near0000000 far00000000"
+}
+
+test "live is a word, not a part of one" {
+    let c = catalogue()?
+    let ix = Index.new(c)
+    assert at(ix, c, "Mo Fake", "Alive") == 18
+    assert at(ix, c, "Mo Fake", "Alive - Live") == 17
+    assert at(ix, c, "Mo Fake", "Live Forever") == 19
+    assert at(ix, c, "Mo Fake", "Live Forever - Live") == 20
+    assert read_songs("Mo Fake - Alive\nMo Fake - Alive - Live").len() == 2
+}
+
+test "a long artist list does not push the title out of the query" {
+    let artists = "First Fake, Second Fake, Third Fake, Fourth Fake, Fifth Fake, Sixth Fake, Seventh Fake, Eighth Fake"
+    assert query(Song { artist: artists, title: "Tin Roof", ms: 0 }) == "First Fake Tin Roof official music video"
+}
+
+test "rank refuses other parts and unlabelled covers" {
+    let s = Song { artist: "Mo Fake", title: "Tin Roof", ms: 0 }
+    let hits: Vec<Hit> = [
+        hit("par00000000", "x", "Mo Fake - Tin Roof - Part 2", 200),
+        hit("tri00000000", "x", "Mo Fake - Tin Roof (A Tribute)", 200),
+        hit("bac00000000", "x", "Mo Fake - Tin Roof Backing Track", 200),
+        hit("sty00000000", "x", "Tin Roof (In the Style of Mo Fake)", 200),
+        hit("ori00000000", "x", "Tin Roof (Originally Performed by Mo Fake)", 200),
+        hit("mad00000000", "x", "Tin Roof (Made Famous by Mo Fake)", 200),
+        hit("kid00000000", "Kidz Bop", "Mo Fake - Tin Roof", 200),
+    ]
+    assert rank(s, hits).len() == 0
+}
+
+test "words in brackets are not artists" {
+    assert artist_keys(mmcatalog.fold_text("One Song (Full Song) Film").view_of()).len() == 1
+    assert std.text.join(artist_keys(mmcatalog.fold_text("Mo Fake (feat. Jo Fake)").view_of()), " ") == "mofake jofake"
+    let c = catalogue()?
+    let ix = Index.new(c)
+    assert at(ix, c, "Mo Fake", "Official Music Video)") == 99
+}
+
+test "a video that does not play any more is never found" {
+    let c = mmcatalog.parse_text("MYMTV1\t2026-01-01T00:00:00Z\t2\t0\nV\tvid10000001\tMo Fake\tGone Song\t\nV\tvid10000002\tMo Fake\tHere Song\t\nD\tdead\t0\n")?
+    let ix = Index.new(c)
+    assert at(ix, c, "Mo Fake", "Gone Song") == 99
+    assert at(ix, c, "Mo Fake", "Here Song") == 1
+}

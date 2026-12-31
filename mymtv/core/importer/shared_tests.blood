@@ -1,0 +1,96 @@
+namespace mmimport
+
+fn read(text: str) -> str {
+    let s = read_shared(text)
+    "${s.kind} ${s.id} ${s.songs.len()}"
+}
+
+const LIST: str = "37i9dQZF1DXcBWIGoYBM5M"
+
+test "spotify playlist links anywhere in a text" {
+    assert read("https://open.spotify.com/playlist/$LIST") == "spotify $LIST 0"
+    assert read("Listen to this playlist: https://open.spotify.com/playlist/$LIST?si=abc&pt=1") == "spotify $LIST 0"
+    assert read("https://open.spotify.com/intl-de/playlist/$LIST.") == "spotify $LIST 0"
+    assert read("open.spotify.com/user/pete/playlist/$LIST") == "spotify $LIST 0"
+    assert read("(spotify:playlist:$LIST)") == "spotify $LIST 0"
+}
+
+test "youtube links" {
+    let id = "dQw4w9WgXcQ"
+    assert read("https://www.youtube.com/watch?v=$id") == "youtube $id 0"
+    assert read("https://youtube.com/watch?feature=share&v=$id#t=3") == "youtube $id 0"
+    assert read("look: https://youtu.be/$id?si=x") == "youtube $id 0"
+    assert read("https://music.youtube.com/watch?v=$id&list=RD") == "youtube $id 0"
+    assert read("https://m.youtube.com/watch?v=$id") == "youtube $id 0"
+    assert read("youtube.com/shorts/$id") == "youtube $id 0"
+}
+
+test "short links are left to the host" {
+    assert read("https://spotify.link/AbC123") == "short https://spotify.link/AbC123 0"
+    assert read("x https://spotify.app.link/AbC123?a=1") == "short https://spotify.app.link/AbC123?a=1 0"
+}
+
+test "look-alike hosts and bad ids are none" {
+    assert read("https://notopen.spotify.com/playlist/$LIST") == "none  0"
+    assert read("https://open.spotify.com.evil.com/playlist/$LIST") == "none  0"
+    assert read("https://open.spotify.com@evil.com/playlist/$LIST") == "none  0"
+    assert read("https://evil.com/open.spotify.com/playlist/$LIST") == "none  0"
+    assert read("https://notyoutube.com/watch?v=dQw4w9WgXcQ") == "none  0"
+    assert read("https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ") == "none  0"
+    assert read("ftp://youtu.be/dQw4w9WgXcQ") == "none  0"
+    assert read("https://youtu.be/dQw4w9WgXcQtoolong") == "none  0"
+    assert read("https://open.spotify.com/playlist/short") == "none  0"
+    assert read("https://open.spotify.com/track/$LIST") == "none  0"
+    assert read("hello\nthere") == "none  0"
+    assert read("") == "none  0"
+}
+
+test "songs as text" {
+    assert read("Adele - Hello\nBlur - Song 2") == "songs  2"
+    assert read("Adele - Hello") == "songs  1"
+    assert read("Adele\tHello") == "none  0"
+    assert read("Track name,Artist name\n\"Hello\",\"Adele\"") == "songs  1"
+}
+
+fn show(v: Vec<Song>) -> str {
+    let out = ""
+    for s in v {
+        out.push("${s.artist}=${s.title}=${s.ms};")
+    }
+    out
+}
+
+test "TuneMyMusic file with quotes, commas, line breaks, BOM and CRLF" {
+    let text = "\u{feff}Track name,Artist name,Album,Playlist name,Type,ISRC,Spotify - id\r\n\"Paper \"\"Boats\"\"\",\"The Invented, The Made Up\",\"A, B\",\"P\",\"Playlist\",\"X\",\"1\"\r\n\"Two\nLines\",\"Nobody\",\"\",\"P\",\"Playlist\",\"\",\"\"\r\n\r\n"
+    assert show(read_songs(text)) == "The Invented, The Made Up=Paper \"Boats\"=0;Nobody=Two Lines=0;"
+}
+
+test "Exportify files in either dialect" {
+    let app = "\"Track URI\",\"Track Name\",\"Artist URI(s)\",\"Artist Name(s)\",\"Album Artist Name(s)\",\"Track Duration (ms)\"\n\"u\",\"Tin Roof\",\"a\",\"Mo Fake, Jo Fake\",\"Someone Else\",\"201000\""
+    assert show(read_songs(app)) == "Mo Fake, Jo Fake=Tin Roof=201000;"
+    let net = "Track URI;ISRC;Track Name;Album Name;Artist Name(s);Release Date;Duration (ms)\nu;i;Tin Roof;Al;Mo Fake;2001;1000"
+    assert show(read_songs(net)) == "Mo Fake=Tin Roof=1000;"
+    let tabs = "Artist Name(s)\tTrack Name\nMo Fake\tTin Roof"
+    assert show(read_songs(tabs)) == "Mo Fake=Tin Roof=0;"
+}
+
+test "plain lines, numbering, tabs and repeats" {
+    let text = "My list:\n12. Mo Fake - Tin Roof\n3) Jo Fake – Rain - Part 2\n38 Fakes - Go\nMo Fake\tSnow\nmo fake - tin roof\nThe Mo Fake - Tin Roof (2011 Remaster)\nMo Fake - Tin Roof - Live\nhttps://a.com/b - c\n"
+    assert show(read_songs(text)) == "Mo Fake=Tin Roof=0;Jo Fake=Rain - Part 2=0;38 Fakes=Go=0;Mo Fake=Snow=0;Mo Fake=Tin Roof - Live=0;"
+}
+
+test "at most a thousand songs" {
+    let text = ""
+    for i in 0..1100u64 {
+        text.push("Mo Fake - Song $i\n")
+    }
+    assert read_songs(text).len() == 1000
+}
+
+test "a file knows the name of its playlist, unless it holds several" {
+    assert list_name("\u{feff}Track name,Artist name,Playlist name\nA,B,\"Hits, all of them\"\nC,D,\"Hits, all of them\"\n") == "Hits, all of them"
+    assert list_name("Track name,Artist name,Playlist name\nA,B,One\nC,D,Two") == ""
+    assert list_name("Track name,Artist name\nA,B") == ""
+    assert list_name("Red Kites - Solar Song") == ""
+    assert list_name("Track name;Artist name;Playlist name\nA;B;Mine, all") == "Mine, all"
+}

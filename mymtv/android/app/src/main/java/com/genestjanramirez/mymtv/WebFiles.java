@@ -2,7 +2,10 @@ package com.genestjanramirez.mymtv;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 /** URL rules: what may fill the screen, and which bundled file answers which request. Pure Java. */
 final class WebFiles {
@@ -10,6 +13,10 @@ final class WebFiles {
     static final String START_URL = "https://" + HOST + "/mymtv/watch/?app=1";
     private static final String APP_PATH = "/mymtv/";
     private static final String WATCH_PATH = "/mymtv/watch/";
+    private static final Set<String> OUTSIDE_HOSTS = new HashSet<>(Arrays.asList(
+            "www.youtube.com", "console.cloud.google.com", "www.tunemymusic.com"));
+    /** An enormous link would crash startActivity. */
+    private static final int MAX_OUTSIDE_URL = 4_000;
 
     private WebFiles() {
     }
@@ -32,6 +39,27 @@ final class WebFiles {
             return ours ? path : null;
         } catch (URISyntaxException e) {
             return null;
+        }
+    }
+
+    /** True if the page may have this link opened in another app (the browser). */
+    static boolean mayOpenOutside(String url) {
+        if (url == null || url.length() > MAX_OUTSIDE_URL) {
+            return false;
+        }
+        if (isOurs(url)) {
+            return true;
+        }
+        try {
+            URI uri = new URI(url);
+            String host = uri.getHost();
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && host != null
+                    && OUTSIDE_HOSTS.contains(host.toLowerCase(Locale.ROOT))
+                    && (uri.getPort() == -1 || uri.getPort() == 443)
+                    && uri.getRawUserInfo() == null;
+        } catch (URISyntaxException e) {
+            return false;
         }
     }
 

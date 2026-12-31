@@ -36,6 +36,31 @@ public class WebFilesTest {
     }
 
     @Test
+    public void onlyAFewSitesMayBeOpenedOutside() {
+        assertTrue(WebFiles.mayOpenOutside("https://www.youtube.com/watch?v=x"));
+        assertTrue(WebFiles.mayOpenOutside("https://console.cloud.google.com/apis"));
+        assertTrue(WebFiles.mayOpenOutside("https://www.tunemymusic.com/"));
+        assertTrue(WebFiles.mayOpenOutside("HTTPS://WWW.YouTube.COM/"));
+        assertTrue(WebFiles.mayOpenOutside("https://www.youtube.com:443/"));
+        assertTrue(WebFiles.mayOpenOutside("https://genestjanramirez.com/mymtv/help"));
+        String[] refused = {
+                null, "", "http://www.youtube.com/", "https://youtube.com/",
+                "https://m.youtube.com/", "https://accounts.spotify.com/",
+                "https://developer.spotify.com/", "https://genestjanramirez.com/",
+                "https://genestjanramirez.com/mymtv/../x",
+                "https://www.youtube.com.evil.com/", "https://www.youtube.com@evil.com/",
+                "https://evil.com@www.youtube.com/", "https://www.youtube.com:8443/",
+                "https://www.youtube.com./", "https://evil.com\\@www.youtube.com/",
+                "https://www.youtube.com\\.evil.com/", "https://evil.com/www.youtube.com",
+                "https:www.youtube.com", "//www.youtube.com/",
+                "intent://www.youtube.com#Intent;end", "javascript:alert(1)",
+                "https://www.youtube.com/" + new String(new char[4000]).replace('\0', 'a')};
+        for (String url : refused) {
+            assertFalse(url, WebFiles.mayOpenOutside(url));
+        }
+    }
+
+    @Test
     public void namesMimeTypes() {
         assertEquals("application/wasm", WebFiles.mime("watch/mymtv.wasm"));
         assertEquals("application/gzip", WebFiles.mime("watch/catalog.gz.bin"));

@@ -18,6 +18,8 @@ fn started(cfg: str, saved: str) -> Session {
     let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_text(CATALOGUE)
     if c is .Some(cat) { s.open_catalog(move cat) }
     s.on_event("boot\t$saved")
+    // The app's start button; the browser tests tap it themselves.
+    if s.app && (!s.car || s.drive.len() > 0) { s.on_event("act\tpower\t") }
     s
 }
 
@@ -244,8 +246,9 @@ test "leaving the app during the driving question starts nothing" {
     for key in ["pause", "next", "play"] { assert !said(mut s, "media\t$key").contains("load\t") }
     assert s.drive.len() == 0 && !s.on
     let w = started(WEB, "")
-    assert !said(mut w, "media\tpause").contains("load\t")
-    assert said(mut w, "media\tplay").contains("load\t")
+    // Android sends "play" when the app comes back. Only a tap may start the first video.
+    for key in ["pause", "play"] { assert !said(mut w, "media\t$key").contains("load\t") }
+    assert !w.on && said(mut w, "act\tpower\t").contains("load\t")
 }
 
 test "a dead video is passed in the direction the viewer was going" {
@@ -307,6 +310,7 @@ test "an ordered list goes on where it was left" {
     let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_text(text)
     if c is .Some(cat) { s.open_catalog(move cat) }
     s.on_event("boot\tlast=channel:chart-x\nrecent=abcdefghij1")
+    s.on_event("act\tpower\t")
     assert s.pos == 1 && s.queue[0] == 0 && s.queue[2] == 2
 }
 
@@ -878,8 +882,225 @@ test "sound-only uploads stay out of search and shuffle but play in their own ch
     let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_text(text)
     if c is .Some(cat) { s.open_catalog(move cat) }
     s.on_event("boot\tdrive=video")
+    s.on_event("act\tpower\t")
     assert s.list_of("all").len() == 2
     assert s.list_of("channel:80s").len() == 3
     s.on_event("act\ttab\tsearch")
     assert !said(mut s, "search\tso l").contains("So Long")
+}
+
+/// Twelve videos: artist Ann 0-3, Bob 4-6, nobody 7, an advert by Ann 8, others 9-11.
+fn many_text() -> str {
+    let t = "MYMTV1\t2026-12-31\t12\t2\nS\ta\tCHARTS\nS\tb\tOPM\n"
+    let who = ["Ann", "Ann", "Ann", "Ann", "Bob", "Bob", "Bob", "", "Ann", "Cat", "Dee", "Eve"]
+    for i in 0..12u64 { t.push("V\tvideo${two(i)}xxxx\t${who[i]}\tTune $i\t2000\n") }
+    t.push("C\tone\ta\tOne\t\t\t0-11\nC\ttwo\tb\tTwo\t\t\t4-6\nY\t2025\t1-2\nY\t2026\t3\nD\tads\t8\n")
+    t
+}
+
+fn many(saved: str) -> Session {
+    let s = Session.new(CAR)
+    let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_text(many_text())
+    if c is .Some(cat) { s.open_catalog(move cat) }
+    s.on_event("boot\tdrive=video\n$saved")
+    s.on_event("act\tpower\t")
+    s
+}
+
+fn in_order() -> Vec<u32> {
+    let out: Vec<u32> = []
+    for i in 0..12u32 { out.push(i) }
+    out
+}
+
+fn sorted(q: Vec<u32>) -> Vec<u32> {
+    let out = q.clone()
+    out.sort()
+    out
+}
+
+test "shuffle turns off and on in the middle of a song" {
+    let s = many("")
+    let o = said(mut s, "act\tplayorder\tchannel:one")
+    assert s.queue == in_order() && !s.shuffled && o.contains("save\tshuffle\t0") && o.contains("cls\tbody\tis-guide\t0")
+    for _ in 0..5 { s.on_event("act\tnext\t") }
+    let on = said(mut s, "act\tshuffle\t")
+    assert !on.contains("load\t") && !on.contains("html\tlyrics") && on.contains("save\tshuffle\t1")
+    assert on.contains("aria-pressed=\"true\"")
+    assert s.shuffled && s.pos == 0 && s.queue[0] == 5 && s.queue != in_order() && sorted(s.queue) == in_order()
+    s.on_event("act\tnext\t")
+    let cur = s.queue[s.pos]
+    let off = said(mut s, "act\tshuffle\t")
+    assert !off.contains("load\t") && off.contains("save\tshuffle\t0")
+    assert !s.shuffled && s.queue == in_order() && s.pos == cur.to_u64()
+}
+
+test "the end of a list wraps in order, or is mixed again" {
+    let s = many("")
+    s.on_event("act\tplayorder\tchannel:one")
+    for _ in 0..12 { s.on_event("act\tnext\t") }
+    assert s.pos == 0 && s.queue == in_order()
+    s.on_event("act\tplayshuf\tchannel:one")
+    let first = s.queue.clone()
+    assert s.shuffled && first != in_order()
+    for _ in 0..12 { s.on_event("act\tnext\t") }
+    assert s.pos == 0 && s.queue != first && sorted(s.queue) == in_order()
+}
+
+test "after a restart an ordered list goes on, a shuffled one starts anywhere" {
+    let ordered = many("last=channel:one\nshuffle=0\nrecent=video07xxxx")
+    assert ordered.pos == 7 && ordered.queue == in_order() && !ordered.shuffled
+    let mixed = many("last=channel:one\nshuffle=1\nrecent=video07xxxx")
+    assert mixed.shuffled && mixed.pos == 0 && mixed.queue != in_order()
+    // Saved before there was a switch: the list's usual way.
+    assert many("last=channel:one").shuffled
+    // A list that is gone: everything, shuffled, whatever was saved.
+    assert many("last=channel:nope\nshuffle=0").shuffled
+    let old = many("last=mix:4\nlists=4~Party~video00xxxx,video01xxxx,video02xxxx")
+    assert old.kind == "list:4" && old.shuffled && old.queue.len() == 3
+}
+
+test "a search keeps its order for the switch and is not saved" {
+    let s = many("")
+    s.on_event("act\ttab\tsearch")
+    s.on_event("search\ttune")
+    let found = s.browse.clone()
+    assert !said(mut s, "act\tplay\t4").contains("save\tshuffle")
+    let on = said(mut s, "act\tshuffle\t")
+    assert s.shuffled && !on.contains("save\t")
+    let off = said(mut s, "act\tshuffle\t")
+    assert s.queue == found && s.queue[s.pos] == 4 && !off.contains("save\t")
+}
+
+test "a song added from Previously aired, and a deleted playlist, keep their order" {
+    let s = many("lists=1~One~video00xxxx,video01xxxx,video02xxxx")
+    s.on_event("act\tplayorder\tlist:1")
+    s.on_event("act\ttv\t")
+    s.on_event("act\tplay\t9")
+    s.on_event("act\tshuffle\t")
+    s.on_event("act\tshuffle\t")
+    assert s.queue == [0, 9, 1, 2] && s.pos == 1
+    s.on_event("act\tguide\t")
+    s.on_event("act\tpldel\t1")
+    s.on_event("act\tpldel\t1")
+    let o = said(mut s, "act\tshuffle\t")
+    assert s.queue.len() == 4 && !o.contains("save\t")
+    s.on_event("act\tshuffle\t")
+    assert s.queue == [0, 9, 1, 2] && s.queue[s.pos] == 9
+}
+
+test "playshuf and playorder take every kind of list" {
+    let s = many("favs=video04xxxx\nrecent=video01xxxx\nlists=1~One~video00xxxx")
+    for k in ["channel:one", "year:2025", "crate:recent", "list:1", "mine:likes", "all"] {
+        assert said(mut s, "act\tplayshuf\t$k").contains("save\tlast\t$k\nsave\tshuffle\t1")
+        assert said(mut s, "act\tplayorder\t$k").contains("save\tshuffle\t0")
+        assert s.kind == k
+    }
+    s.on_event("act\tguide\t")
+    let o = said(mut s, "act\tplayorder\tchannel:nope")
+    assert o.contains("This list is empty") && s.guide && s.kind == "all"
+    assert !said(mut s, "act\tplayorder\tsearch").contains("load\t")
+}
+
+test "full screen closes the guide, the lyrics panel and the audio screen" {
+    let s = many("")
+    for open in ["act\tguide\t", "act\tsheet\t1", "act\taudio\t1", "act\tplist\t", "act\tsongs\t", "act\ttab\tcrate"] {
+        s.on_event(open)
+        let o = said(mut s, "act\tfull\t")
+        assert s.full && !s.guide && !s.sheet && !s.audio
+        assert o.contains("full\t1\n") && o.contains("cls\tbody\tis-full\t1") && o.contains("Leave full screen")
+        let left = said(mut s, open)
+        assert !s.full && left.contains("full\t0\n") && left.contains("cls\tbody\tis-full\t0")
+        s.on_event("act\ttv\t")
+    }
+}
+
+test "Back and the host leave full screen" {
+    let s = many("")
+    s.on_event("act\ttv\t")
+    s.on_event("act\tfull\t")
+    let o = said(mut s, "act\tback\t")
+    assert !s.full && s.controls && o.contains("full\t0\n")
+    let seen = said(mut s, "full\t1")
+    assert s.full && !s.guide && seen.contains("cls\tbody\tis-full\t1") && !seen.contains("full\t1\nhtml")
+    assert !seen.starts_with("full\t") && !seen.contains("\nfull\t")
+    let gone = said(mut s, "full\t0")
+    assert !s.full && !gone.starts_with("full\t") && !gone.contains("\nfull\t")
+    let toggled = said(mut s, "act\tfull\t")
+    assert toggled.starts_with("full\t1\n")
+    assert said(mut s, "act\tfull\t").starts_with("full\t0\n")
+}
+
+test "Home is shelves under All, with lists made for the viewer" {
+    let s = many("favs=video04xxxx\nrecent=video01xxxx\nlists=1~<Mine>~video00xxxx|2~Bare~")
+    let o = said(mut s, "act\ttab\tchannels")
+    assert o.contains("class=\"sec shelf\"") && o.contains("class=\"shelf-row\"") && !o.contains("class=\"cards\"")
+    let at = o.find("MADE FOR YOU") ?? 0
+    let opm = o.find("sec-title\">OPM<") ?? 0
+    assert at > 0 && at < opm
+    // One list, and it is the big card already: no row of its own.
+    assert !o.contains("sec-title\">CHARTS<")
+    for k in ["mine:likes", "crate:recent", "year:2026", "year:2025", "list:1"] {
+        assert o.contains("data-arg=\"$k\"")
+    }
+    assert !o.contains("list:2") && !o.contains("<Mine>") && o.contains("data-act=\"playshuf\" data-arg=\"mine:likes\"")
+    // The big card: Play, Shuffle and the songs.
+    assert o.contains("data-act=\"tv\"") || o.contains("data-act=\"playorder\" data-arg=\"channel:one\"")
+    assert o.contains("data-act=\"playshuf\" data-arg=\"channel:one\"") && o.contains("See the 12 songs")
+    let one = said(mut s, "act\tsection\tb")
+    assert !one.contains("shelf") && !one.contains("MADE FOR YOU") && one.contains("class=\"cards\"")
+    let songs = said(mut s, "act\topenlist\tmine:likes")
+    assert songs.contains("Your likes mix") && songs.contains("data-act=\"playorder\" data-arg=\"mine:likes\"")
+    assert songs.contains("data-act=\"playshuf\" data-arg=\"mine:likes\"")
+}
+
+test "the likes mix holds the likes and the same artists by turns" {
+    let s = many("favs=video07xxxx,video04xxxx,video00xxxx")
+    s.ready("mine:likes")
+    // Newest like first, then Ann and Bob in turn; no advert, and no artist means no match.
+    assert s.list_of("mine:likes") == [0, 4, 7, 1, 5, 2, 6, 3]
+    s.on_event("act\tfavof\t4")
+    s.on_event("act\tfavof\t0")
+    s.ready("mine:likes")
+    assert s.list_of("mine:likes") == [7]
+    s.on_event("act\tfavof\t7")
+    s.ready("mine:likes")
+    assert s.list_of("mine:likes").len() == 0
+    let again = many("last=mine:likes\nshuffle=0\nfavs=video04xxxx\nrecent=video05xxxx")
+    assert again.kind == "mine:likes" && again.queue == [4, 5, 6] && again.pos == 1
+}
+
+test "a playlist holds a thousand videos and a long name" {
+    let long = "x".repeat(70)
+    let s = many("")
+    s.on_event("act\tplnew\t$long")
+    assert s.mixes[0].name.len() == 60 && MOST_VIDEOS == 1000
+}
+
+test "Back from an own playlist opened on Home returns to Home" {
+    let s = many("lists=1~One~video00xxxx")
+    s.on_event("act\ttab\tchannels")
+    let o = said(mut s, "act\topenlist\tlist:1")
+    assert o.contains("html\tnav") && o.contains("tab is-on\" data-act=\"tab\" data-arg=\"crate\"")
+    let back = said(mut s, "act\tback\t")
+    assert s.tab == "channels" && s.open_kind == "" && back.contains("shelf-row") && back.contains("scroll\tguide\tback")
+}
+
+test "the app waits for a tap too" {
+    let s = Session.new(PHONE)
+    let c: Option<mmcatalog.Catalog> = try mmcatalog.parse_text(CATALOGUE)
+    if c is .Some(cat) { s.open_catalog(move cat) }
+    let out = said(mut s, "boot\t")
+    assert !out.contains("load\t")
+    assert out.contains("html\tboot")
+    assert said(mut s, "act\tpower\t").contains("load\t")
+}
+
+test "a video can be opened in YouTube, and ours goes quiet" {
+    let s = started(PHONE, "")
+    s.on_event("state\tplaying\t1\t200")
+    s.adding = "abcdefghij1"
+    let out = said(mut s, "act\topenyt\t")
+    assert out.contains("goto\thttps://www.youtube.com/watch?v=abcdefghij1")
+    assert out.contains("pause")
 }

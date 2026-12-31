@@ -1,0 +1,314 @@
+namespace mmimport
+
+// Reads what someone shares or pastes: a playlist link, a video link or songs.
+
+/// `ms` is 0 when the length is not known.
+pub struct Song { pub artist: str, pub title: str, pub ms: i64 }
+
+/// `kind`: spotify (id is the playlist), youtube (id is the video), short (id is the
+/// link, which only the host can follow), songs, or none.
+pub struct Shared { pub kind: str, pub id: str, pub songs: Vec<Song> }
+
+const MOST_SONGS: u64 = 1000
+
+// Longer artist or title fields are not song names.
+const LONGEST: u64 = 300
+
+priv fn letter_or_digit(c: u8) -> bool { alnum(c) || (c >= 'A' && c <= 'Z') }
+
+// The id at the start of `s`: exactly `n` of its characters, or "".
+priv fn id_at(s: str, n: u64, dashes: bool) -> str {
+    let k: u64 = 0
+    while k < s.len() && (letter_or_digit(s.byte(k)) || (dashes && (s.byte(k) == '-' || s.byte(k) == '_'))) {
+        k += 1
+    }
+    if k == n { s[0..n].clone() } else { "" }
+}
+
+priv fn after(s: str, head: str) -> Option<str> {
+    if s.starts_with(head) { .Some(s[head.len()..].clone()) } else { .None }
+}
+
+// One word of a shared text, read as a link. ("", "") when it is none of ours.
+priv fn link(token: str) -> (str, str) {
+    let low = std.text.ascii_lower_str(token)
+    let at = std.bytes.find(std.bytes.of_str(low), 0, low.len(), std.bytes.of_str("spotify:playlist:"))
+    if at < low.len() && (at == 0 || !letter_or_digit(low.byte(at - 1))) {
+        let id = id_at(token[at + 17..].clone(), 22, false)
+        return if id.is_empty() { ("", "") } else { ("spotify", id) }
+    }
+    let scheme = std.bytes.find(std.bytes.of_str(low), 0, low.len(), std.bytes.of_str("://"))
+    let from: u64 = 0
+    if scheme < low.len() {
+        let before = low[0..scheme].clone()
+        if !before.ends_with("http") && !before.ends_with("https") { return ("", "") }
+        from = scheme + 3
+    }
+    let slash = from
+    while slash < token.len() && token.byte(slash) != '/' && token.byte(slash) != '?' && token.byte(slash) != '#' {
+        slash += 1
+    }
+    let host = low[from..slash].clone()
+    if slash >= token.len() || token.byte(slash) != '/' { return ("", "") }
+    let path = token[slash + 1..].clone()
+
+    if host == "open.spotify.com" {
+        let p = path.clone()
+        if p.starts_with("intl-") || p.starts_with("user/") {
+            let skip: u64 = if p.starts_with("user/") { 5 } else { 0 }
+            let cut = std.bytes.find_byte(std.bytes.of_str(p), skip, p.len(), '/')
+            if cut >= p.len() { return ("", "") }
+            p = p[cut + 1..].clone()
+        }
+        if after(p, "playlist/") is .Some(rest) {
+            let id = id_at(rest, 22, false)
+            if !id.is_empty() { return ("spotify", id) }
+        }
+        return ("", "")
+    }
+    if host == "spotify.link" || host == "spotify.app.link" {
+        return if path.is_empty() { ("", "") } else { ("short", "https://$host/$path") }
+    }
+    let id = ""
+    if host == "youtu.be" {
+        id = id_at(path, 11, true)
+    } else if host == "youtube.com" || host == "www.youtube.com" || host == "m.youtube.com" || host == "music.youtube.com" {
+        if after(path, "shorts/") is .Some(rest) {
+            id = id_at(rest, 11, true)
+        } else if after(path, "watch?") is .Some(args) {
+            for arg in args.replace("&amp;", "&").split("#")[0].split("&") {
+                if after(arg, "v=") is .Some(v) { id = id_at(v, 11, true) }
+            }
+        }
+    }
+    if id.is_empty() { ("", "") } else { ("youtube", id) }
+}
+
+priv fn tokens(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    loop (i: u64 = 0, from: u64 = 0) {
+        let end = i >= text.len()
+        let stop = end || text.byte(i) <= ' ' || text.byte(i) == '<' || text.byte(i) == '>' || text.byte(i) == '"' || text.byte(i) == '\'' || text.byte(i) == '(' || text.byte(i) == ')' || text.byte(i) == '[' || text.byte(i) == ']' || text.byte(i) == ','
+        if stop {
+            if i > from { out.push(text[from..i].clone()) }
+            if end { break }
+            continue(i + 1, i + 1)
+        }
+        continue(i + 1, from)
+    }
+    out
+}
+
+pub fn read_shared(text: str) -> Shared {
+    // A playlist export holds no link we should follow.
+    if csv_songs(text) is .Some(songs) {
+        let kind = if songs.is_empty() { "none" } else { "songs" }
+        return Shared { kind, id: "", songs: move songs }
+    }
+    let video = ""
+    let short = ""
+    for t in tokens(text) {
+        let (kind, id) = link(t)
+        if kind == "spotify" { return Shared { kind: "spotify", id: move id, songs: [] } }
+        if kind == "youtube" && video.is_empty() { video = id.clone() }
+        if kind == "short" && short.is_empty() { short = id.clone() }
+    }
+    if !video.is_empty() { return Shared { kind: "youtube", id: move video, songs: [] } }
+    if !short.is_empty() { return Shared { kind: "short", id: move short, songs: [] } }
+    let songs = read_songs(text)
+    let kind = if songs.is_empty() { "none" } else if songs.len() > 1 || text.contains(" - ") || text.contains(" – ") || text.contains(" — ") { "songs" } else { "none" }
+    if kind == "none" { songs = [] }
+    Shared { kind, id: "", songs: move songs }
+}
+
+// The songs read so far, without repeats.
+struct Bag { songs: Vec<Song>, seen: Set<str> }
+
+// One line of text: no control characters, single spaces.
+priv fn one_line(s: str) -> str {
+    let out = ""
+    let space = false
+    for ch in s.chars() {
+        let u: u32 = ch
+        if u <= 32 || u == 127 || u == 0xFEFF {
+            space = !out.is_empty()
+            continue
+        }
+        if space { out.push(" ") }
+        space = false
+        std.text.push_scalar(mut out, u)
+    }
+    out
+}
+
+priv fn take(mut bag: Bag, artist: str, title: str, ms: i64) {
+    let a = one_line(artist)
+    let t = one_line(title)
+    if t.is_empty() || a.len() > LONGEST || t.len() > LONGEST || bag.songs.len() >= MOST_SONGS { return }
+    let w = want(Song { artist: a.clone(), title: t.clone(), ms: 0 })
+    let name = if w.titles.is_empty() { std.text.ascii_lower_str(t) } else { w.titles[w.titles.len() - 1].clone() }
+    let who = if w.artists.is_empty() { std.text.ascii_lower_str(a) } else { w.artists[0].clone() }
+    let key = "$who\t$name\t${if w.live { 1u64 } else { 0u64 }}"
+    if bag.seen.contains(key) { return }
+    bag.seen.insert(move key)
+    bag.songs.push(Song { artist: move a, title: move t, ms })
+}
+
+// The CSV record at `from`, and where the next one starts.
+priv fn record(t: [u8], from: u64, sep: u8) -> (Vec<str>, u64) {
+    let fields: Vec<str> = []
+    let cur: Vec<u8> = []
+    loop (i: u64 = from, quoted: bool = false) {
+        if i >= t.len() {
+            fields.push(spaced(cur.view_of()))
+            break (move fields, i)
+        }
+        let c = t[i]
+        if quoted {
+            if c != '"' {
+                cur.push(c)
+                continue(i + 1, true)
+            }
+            if i + 1 < t.len() && t[i + 1] == '"' {
+                cur.push(c)
+                continue(i + 2, true)
+            }
+            continue(i + 1, false)
+        }
+        if c == '"' && cur.is_empty() { continue(i + 1, true) }
+        if c == sep {
+            fields.push(spaced(cur.view_of()))
+            cur.clear()
+            continue(i + 1, false)
+        }
+        if c == '\n' {
+            fields.push(spaced(cur.view_of()))
+            break (move fields, i + 1)
+        }
+        if c != '\r' { cur.push(c) }
+        continue(i + 1, false)
+    }
+}
+
+priv fn milliseconds(s: str) -> i64 {
+    let t = s.trim()
+    if t.is_empty() || t.len() > 9 { return 0 }
+    let n: i64 = 0
+    for i in 0..t.len() {
+        let c = t.byte(i)
+        if c < '0' || c > '9' { return 0 }
+        n = n * 10 + (c - '0').to_i64()
+    }
+    n
+}
+
+// A TuneMyMusic or Exportify file, or None when the first line is not such a header.
+priv fn csv_songs(text: str) -> Option<Vec<Song>> {
+    let t = std.bytes.of_str(text)
+    let start: u64 = 0
+    // Byte order mark, blank lines and Excel's "sep=," line.
+    if t.len() >= 3 && t[0] == 239 && t[1] == 187 && t[2] == 191 { start = 3 }
+    while start < t.len() && t[start] <= ' ' {
+        start += 1
+    }
+    if start + 4 <= t.len() && std.text.ascii_lower_str(spaced(t[start..start + 4])) == "sep=" {
+        start = std.bytes.find_byte(t, start, t.len(), '\n') + 1
+    }
+    let seps: [u8; 3] = [',', ';', '\t']
+    for sep in seps {
+        let (head, body) = record(t, start, sep)
+        let title = head.len()
+        let artist = head.len()
+        let length = head.len()
+        for k in 0..head.len() {
+            let name = std.text.ascii_lower_str(one_line(head[k]))
+            if name == "track name" { title = k }
+            if name == "artist name" || name == "artist name(s)" { artist = k }
+            if name == "duration (ms)" || name == "track duration (ms)" { length = k }
+        }
+        if title == head.len() || artist == head.len() { continue }
+        let bag = Bag { songs: [], seen: Set.new() }
+        loop (p: u64 = body) {
+            if p >= t.len() || bag.songs.len() >= MOST_SONGS { break }
+            let (row, next) = record(t, p, sep)
+            if title < row.len() && artist < row.len() {
+                let ms = if length < row.len() { milliseconds(row[length]) } else { 0 }
+                take(mut bag, row[artist], row[title], ms)
+            }
+            continue(next)
+        }
+        let Bag { songs, seen } = move bag
+        return .Some(move songs)
+    }
+    .None
+}
+
+/// The playlist's own name in a TuneMyMusic file, or "" when there is none or more than one.
+pub fn list_name(text: str) -> str {
+    let t = std.bytes.of_str(text)
+    let start: u64 = if t.len() >= 3 && t[0] == 239 && t[1] == 187 && t[2] == 191 { 3 } else { 0 }
+    let sep: u8 = ','
+    let first = t[start..std.bytes.find_byte(t, start, t.len(), '\n')]
+    if std.bytes.find_byte(first, 0, first.len(), ',') == first.len() {
+        sep = if std.bytes.find_byte(first, 0, first.len(), ';') < first.len() { ';' } else { '\t' }
+    }
+    let (head, body) = record(t, start, sep)
+    let at = head.len()
+    for k in 0..head.len() { if std.text.ascii_lower_str(one_line(head[k])) == "playlist name" { at = k } }
+    if at == head.len() { return "" }
+    let name = ""
+    let p = body
+    while p < t.len() {
+        let (row, next) = record(t, p, sep)
+        if at < row.len() {
+            let n = one_line(row[at])
+            if name.is_empty() { name = n.clone() } else if !n.is_empty() && n != name { return "" }
+        }
+        p = next
+    }
+    name
+}
+
+// "12. Artist - Title" without the number.
+priv fn unnumbered(s: str) -> str {
+    let k: u64 = 0
+    while k < s.len() && k < 5 && s.byte(k) >= '0' && s.byte(k) <= '9' {
+        k += 1
+    }
+    if k > 0 && k <= 4 && k + 1 < s.len() && (s.byte(k) == '.' || s.byte(k) == ')') && (s.byte(k + 1) == ' ' || s.byte(k + 1) == '\t') {
+        return s[k + 2..].trim().clone()
+    }
+    s.clone()
+}
+
+/// A TuneMyMusic or Exportify CSV, or lines of "Artist - Title" or artist, tab, title.
+/// At most 1000 songs, repeats once.
+pub fn read_songs(text: str) -> Vec<Song> {
+    if csv_songs(text) is .Some(songs) { return songs.clone() }
+    let bag = Bag { songs: [], seen: Set.new() }
+    for raw in text.split("\n") {
+        if bag.songs.len() >= MOST_SONGS { break }
+        if raw.contains("://") || raw.contains("spotify:") { continue }
+        let line = unnumbered(one_line_keeping_tabs(raw))
+        if line.contains("\t") {
+            let f = line.split("\t")
+            if !f[0].trim().is_empty() { take(mut bag, f[0], f[1], 0) }
+            continue
+        }
+        // The first dash of any kind ends the artist.
+        let cut = line.len()
+        let wide: u64 = 0
+        for dash in " - , – , — ".split(",") {
+            let p = line.split(dash)
+            if p.len() > 1 && p[0].len() < cut {
+                cut = p[0].len()
+                wide = dash.len()
+            }
+        }
+        if wide > 0 && cut > 0 { take(mut bag, line[0..cut].clone(), line[cut + wide..].clone(), 0) }
+    }
+    let Bag { songs, seen } = move bag
+    songs
+}
+
+priv fn one_line_keeping_tabs(s: str) -> str { s.replace("\r", "").replace("\u{feff}", "").trim().clone() }

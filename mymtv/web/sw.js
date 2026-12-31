@@ -2,15 +2,16 @@
 // and only requests inside this folder. YouTube, ytimg and LRCLIB are never intercepted.
 //
 // One build is one cache. It is filled completely or not at all, every file of a page comes
-// from it, and a new build takes over at the next start (no skipWaiting over an open page).
+// from it, and a new build takes over at the next start, or at once when the viewer taps
+// "Update now" (never skipWaiting over an open page by itself).
 // VERSION is a fingerprint of the files: tools/stamp-sw.mjs writes it (tools/build.sh runs
 // it, and so must whatever publishes the site after it has made catalog.gz).
 'use strict';
 
-var VERSION = '5fbf98b7c900';
+var VERSION = '58c5e0ac03bb';
 var CACHE = 'mymtv-app-' + VERSION;
 var ASSETS = [
-  'index.html', 'app.js', 'style.css', 'mymtv.wasm', 'catalog.gz', 'manifest.webmanifest',
+  'index.html', 'app.js', 'import.js', 'style.css', 'import.css', 'mymtv.wasm', 'catalog.gz', 'manifest.webmanifest',
   'logo.webp', 'logo-small.webp', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'licences.txt',
   // Every web/fonts/*.woff2 (the tests compare this list with the folder).
   'fonts/atkinson-hyperlegible-400-latin-ext.woff2',
@@ -53,7 +54,11 @@ self.addEventListener('install', function (e) {
   }));
 });
 
-// Runs only when no page uses the previous build any more (or there was none).
+self.addEventListener('message', function (e) {
+  if (e.data === 'mymtv-update') self.skipWaiting(); // the tap on "Update now"
+});
+
+// Runs when no page uses the previous build any more, there was none, or the viewer asked.
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
     return Promise.all(keys.filter(function (k) { return k.indexOf('mymtv-') === 0 && k !== CACHE; })
