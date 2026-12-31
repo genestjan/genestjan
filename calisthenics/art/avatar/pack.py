@@ -260,17 +260,29 @@ def locks(name, mats, rings=9, bend=None, skip=None):
                 keep = np.unique(np.round(np.linspace(0, len(row) - 1, min(len(row), rings))).astype(int)); R = np.array([move(P[row[j]]) for j in keep])
                 t = keep / (len(row) - 1)
                 if bend is not None: R = bend(R, t)
+                kin = strands(R, t)
                 # which way round the ring runs decides which side is out
-                for j in range(len(keep)):
-                    for i in range(n): V.append(R[j, i]); T.append((i / (n - 1), 1 - t[j]))
+                for R in kin:
+                    for j in range(len(keep)):
+                        for i in range(n): V.append(R[j, i]); T.append((i / (n - 1), 1 - t[j]))
                 tr = np.array([t for t in I[np.isin(I[:, 0], ids)]]); W = move(P); nt = np.cross(W[tr[:, 1]] - W[tr[:, 0]], W[tr[:, 2]] - W[tr[:, 0]]); ct = W[tr].mean(1); G = np.array([move(P[row[j]]) for j in keep]); mid = max(0, len(keep) // 2 - 1)
                 q0 = np.cross(G[mid, 1] - G[mid, 0], G[mid + 1, 1] - G[mid, 0]); flip = q0 @ nt[np.argmin(((ct - (G[mid, 0] + G[mid + 1, 1]) / 2) ** 2).sum(1))] < 0   # the same side stays out
-                for j in range(len(keep) - 1):
-                    for i in range(n - 1): f = [base_ + j * n + i, base_ + j * n + i + 1, base_ + (j + 1) * n + i + 1, base_ + (j + 1) * n + i]; F.append([(x,) * 2 for x in (f[::-1] if flip else f)])
+                for s0 in range(base_, base_ + len(kin) * len(keep) * n, len(keep) * n):
+                  for j in range(len(keep) - 1):
+                    for i in range(n - 1): f = [s0 + j * n + i, s0 + j * n + i + 1, s0 + (j + 1) * n + i + 1, s0 + (j + 1) * n + i]; F.append([(x,) * 2 for x in (f[::-1] if flip else f)])
     V = np.array(V); cap_ = clumps([]); k = len(V); out = []
     for i0 in range(0, k, 512): out += [([tree_ids[j]] * 3, [1, 0, 0]) for j in np.argmin(((V[i0:i0 + 512, None] - ref[tree_ids][None]) ** 2).sum(2), 1)]
     rows = [(r, b, list((q - ref[r[0]]) / S)) for (r, b), q in zip(out, V)]
     return dict(T=np.concatenate([np.array(T), cap_['T']]), F=F + [[(a + k, b + k) for a, b in f] for f in cap_['F']], scale=[None] * 3, rows=rows + cap_['rows'])
+def strands(R, t):
+    """The fringe is drawn as many thin points, not a few wide ones: a lock that ends in front of the face is split into three of different lengths."""
+    c = R.mean(1); tip = c[-1]
+    if tip[2] < crown[2] + .045 or tip[1] > EY + .075 or abs(tip[0]) > .075: return [R]
+    a = R[np.arange(len(R)), R[:, :, 0].argmax(1)] - R[np.arange(len(R)), R[:, :, 0].argmin(1)]; half = np.linalg.norm(a, axis=1, keepdims=True) / 2; a = a / np.maximum(half * 2, 1e-6); late = np.clip((t - .25) / .75, 0, 1)[:, None]; out = []
+    short = np.clip((EY + .010 - tip[1]) / .05, 0, 1) * .75 * np.clip(1 - abs(tip[0]) / .035, 0, 1)   # nothing hangs over the nose
+    for k, (side, long, w) in enumerate(((-1, .80, .46), (0, 1., .50), (1, .88, .40))):
+        q = c[0] + (c - c[0]) * (1 - (1 - long * (1 - short * .45)) * late); q = q + a * half * side * (.50 + .10 * late) + np.array([side * .005, 0, .0012 * (k - 1)]) * late; out.append(q[:, None] + (R - c[:, None]) * ((w + .54 * (1 - np.clip(t / .25, 0, 1))) * (1 - .92 * late[:, 0] ** 3))[:, None, None])
+    return out
 def lift(up, away, back=0.):
     """Points the ends of the locks up and out, and lets the locks at the back grow longer. The fringe stays where the face needs it."""
     def f(R, t):

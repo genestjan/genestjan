@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import type { BackupData, Settings } from '../../src/contract.ts'
-import { aSet, looksRight, openApp, saved } from './helpers.ts'
+import { aSet, looksRight, openApp, saved, test } from './helpers.ts'
 
 const now = new Date('2026-12-30T10:00:00')
 const STORES = ['settings', 'sets', 'sessions', 'routines', 'favourites', 'overrides', 'checkins', 'breaths'] as const

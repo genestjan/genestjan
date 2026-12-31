@@ -4,6 +4,8 @@ import { type Limb, type Pose } from './pose.ts'
 const LEAD: Limb = { to: [.09, -.07, .36], byHead: 1, pole: [.45, -1, -.1], fingers: [-.3, .7, .65], palm: [-.85, .1, -.5], grip: 1 }, REAR: Limb = { to: [-.105, -.125, .17], byHead: 1, pole: [-.55, -1, .15], fingers: [.25, .9, .4], palm: [.9, 0, -.45], grip: 1 }
 /** On guard: left foot in front, fists under the eyes, chin down behind the front shoulder. Hands are counted from the head, so it fits any body. */
 export const GUARD: Pose = { hips: [6, -42, 0], back: [12, 0, 10], neck: [-10, 0, 32], at: [0, .95, -.03], knee: 24, legs: [{ to: [.13, .085, .28], pole: [.15, 0, 1], flat: 0, turn: -12 }, { to: [-.18, .12, -.28], pole: [-.6, 0, 1], flat: 24, turn: 42, toes: 24 }], arms: [LEAD, REAR] }
+/** Between rounds: the same feet, the hands dropped off the face so that you can see who it is. */
+export const READY: Pose = { ...GUARD, neck: [-6, 0, 26], arms: [{ ...LEAD, to: [.17, -.29, .30] }, { ...REAR, to: [-.15, -.30, .15] }] }
 /** Under a swing: knees and hips do the work, eyes stay up, hands never leave home. */
 export const DUCK: Pose = { hips: [30, -34, 0], back: [24, 0, 10], neck: [-34, 0, 24], at: [.04, .62, -.16], legs: [{ to: [.2, .085, .28], pole: [.35, 0, 1], flat: 0, turn: 0 }, { to: [-.2, .13, -.3], pole: [-.6, 0, 1], flat: 28, turn: 36, toes: 28 }], arms: [LEAD, REAR] }
 /** The back hand, loaded: hips and shoulders wound away from the blow. */

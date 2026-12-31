@@ -1,9 +1,9 @@
 /** The character on the stage: meshes, colours, the face and the pose of the moment. */
 import { DetachedBindMode, Bone, BufferGeometry, Group, type Material, Matrix4, Quaternion, Skeleton, SkinnedMesh, type ShaderMaterial, Vector3, Vector4 } from 'three'
 import { Body, Frame, LOOK, readPack, type Look } from './body.ts'
-import { dark, face, hairShadow, inkLine, light, paint, through } from './ink.ts'
+import { dark, face, hairShadow, inkLine, light, paint, through, view } from './ink.ts'
 import { Rig, type Pose } from './pose.ts'
-import { FEELINGS, Visage, blend, type Feeling, type Mood, type Traits } from './visage.ts'
+import { FEELINGS, TALK, Visage, blend, type Feeling, type Mood, type Traits } from './visage.ts'
 
 export { HAIR } from '../look.ts'
 
@@ -44,20 +44,27 @@ export class Hero {
     this.put('hair', B.parts['hair'] ?? null, hairShadow(), paint('hair', look.hairColour), inkLine('hair'))
     this.put('eyes', hair ? strip(B.parts['body']!) : null, through(f)); for (const m of this.meshes.get('eyes')!) m.renderOrder = 6
   }
-  /** What this person feels now. The face moves there by itself. */
-  feel(m: Mood | Feeling, look: [number, number] = [0, 0]) { this.want = typeof m === 'string' ? FEELINGS[m] : m; this.gaze = look }
-  /** Moves the face on: towards the feeling, a blink now and then, eyes that are never quite still. `px` is how tall the head is on the screen. */
+  /** What this person feels now. The face goes there by itself, in three drawings. `held` is how long each one stands, in frames of 24 a second: 3 at ease, 2 in a fight. */
+  feel(m: Mood | Feeling, look: [number, number] = [0, 0], held = 3) { this.want = typeof m === 'string' ? FEELINGS[m] : m; this.gaze = look; this.held = held }
+  /** Moves the mouth and nothing else, as drawings do: 0 shut, 1 half open, 2 open, null when not talking. */
+  mouth: 0 | 1 | 2 | null = null
+  /** Moves the face on. A drawing stands still until the next one; that is what makes it look drawn (docs/research/FACE_STUDY.md). `px` is how tall the head is on the screen. */
   live(now: number, px: number) {
     if (this.beast || !this.traits) return
     this.visage ??= new Visage(); this.face.plate.value = this.visage.texture
-    const gap = now - this.at; this.at = now; const k = gap < 0 || gap > .5 ? 1 : 1 - Math.exp(-gap * 16); this.now_ = blend(this.now_, this.want, k)
-    // drawn on twos, as the poses are
-    const t = Math.floor(now * 12) / 12, turn = Math.floor((t + this.seed) / 3.4), shut = (t + this.seed) - turn * 3.4 - (Math.sin(turn * 12.9) * .5 + .5) * 2.4, blink = shut >= 0 && shut < .26 && this.want.lid > .3 && now > .3 ? [.45, .04, .35][Math.min(2, Math.floor(shut * 12))]! : 1
-    const dart = Math.sin(Math.floor((t + this.seed) / 1.3) * 7.7) * .10, F = { ...this.now_, lid: this.now_.lid * blink }
-    const key = light.key.value, X = new Vector3(1, 0, 0).applyQuaternion(this.frame.rot[this.body.id['head']!]!).applyQuaternion(this.group.getWorldQuaternion(new Quaternion())), s = X.dot(key); if (Math.abs(s) > .12) this.side = s > 0 ? 1 : -1
-    this.face.jaw.value = F.jaw; this.visage.draw(F, this.traits, [this.gaze[0] + dart, this.gaze[1]], this.face.burn.value, this.side, Math.min(3, Math.max(1, Math.round(330 / Math.max(40, px) * 2) / 2)))
+    const gap = now - this.at; this.at = now; const jump = gap < 0 || gap > .5
+    if (this.want !== this.goal) { this.from = this.now_; this.goal = this.want; this.since = jump ? -9 : now }
+    const step = Math.floor((now - this.since) * 24 / this.held + 1e-3); this.now_ = step >= 2 ? this.goal : blend(this.from, this.goal, step < 1 ? .40 : .82)
+    // a blink is three drawings, once every 4 to 7 seconds, and never while talking
+    const t = Math.floor(now * 24 + 1e-3) / 24 + this.seed, turn = Math.floor(t / 5.5), since = t - turn * 5.5 - (Math.sin(turn * 12.9) * .5 + .5) * 3, blink = since >= 0 && since < .375 && this.mouth === null && this.goal.lid > .5 && this.goal.lid < 1.1 && this.goal.strain < .3 && now > .3 ? [.42, 0, .42][Math.min(2, Math.floor(since * 8))]! : 1
+    // the eyes rest on one thing for seconds, then move once, in six drawings of two frames
+    const beat = Math.floor(t / 4.3), place = (n: number) => (Math.abs(Math.sin(n * 7.7)) > .62 ? Math.sin(n * 3.1) * .42 : 0), g = Math.min(1, Math.floor((t - beat * 4.3) * 12) / 6), drift = this.goal.iris < .7 || this.mouth !== null ? 0 : place(beat - 1) + (place(beat) - place(beat - 1)) * g * g * (3 - 2 * g)
+    const F = { ...this.now_, ...(this.mouth === null ? {} : TALK[this.mouth]) }; F.lid *= blink
+    const q = this.group.getWorldQuaternion(new Quaternion()).multiply(this.frame.rot[this.body.id['head']!]!), X = new Vector3(1, 0, 0).applyQuaternion(q), s = X.dot(light.key.value), v = Math.max(-1, Math.min(1, X.dot(view))); if (Math.abs(s) > .12) this.side = s > 0 ? 1 : -1
+    if (Math.abs(v - this.turn) > .06) this.turn = v
+    this.face.jaw.value = F.jaw; this.visage.draw(F, this.traits, [this.gaze[0] + drift, this.gaze[1]], this.face.burn.value, this.side, Math.min(2.4, Math.max(1, Math.round(300 / Math.max(40, px) * 2) / 2)), this.turn, px < 110)
   }
-  private visage?: Visage; private traits?: Traits; private want: Feeling = FEELINGS.calm; private now_: Feeling = FEELINGS.calm; private gaze: [number, number] = [0, 0]; private at = -9; private side = 1; private seed = Math.random() * 3
+  private visage?: Visage; private traits?: Traits; private want: Feeling = FEELINGS.calm; private now_: Feeling = FEELINGS.calm; private gaze: [number, number] = [0, 0]; private at = -9; private side = 1; private goal: Feeling = FEELINGS.calm; private from: Feeling = FEELINGS.calm; private since = -9; private held = 3; private turn = 0; private seed = Math.random() * 3
   pose(p: Pose) { this.rig.solve(p, this.frame); this.frame.pos.forEach((_, i) => this.frame.matrix(i, this.body.joints[i]!, this.bones[i]!.matrixWorld)); if (this.headless) this.bones[this.body.id['head']!]!.matrixWorld.scale(new Vector3(0, 0, 0)) }
   /** Lights up muscles by name, 0 to 1. */
   glow(m: Record<string, number>) { const list = this.body.pack.head.muscles as string[]; light.glow.value.fill(0); for (const [k, x] of Object.entries(m)) for (const n of k === 'Core' ? ['Abs', 'Side abs', 'Lower back'] : [k]) { const i = list.indexOf(n); if (i > 0) light.glow.value[i] = Math.max(light.glow.value[i]!, x) } }

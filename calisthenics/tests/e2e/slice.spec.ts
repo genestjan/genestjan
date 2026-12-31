@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { looksRight, openApp, saved } from './helpers.ts'
+import { expect } from '@playwright/test'
+import { looksRight, openApp, saved, test } from './helpers.ts'
 
 /** Push-ups are open, as they are after the starting-point check. */
 const open = { overrides: [{ exerciseId: 'push-up', state: 'Training' as const, atMs: 1, reason: 'Baseline' as const }] }

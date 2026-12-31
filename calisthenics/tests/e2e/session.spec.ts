@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { Block, BlockKind, Item, Program, SetLog, Settings } from '../../src/contract.ts'
 import { createEngine } from '../../src/engine/client.ts'
-import { aSet, looksRight, openApp, saved } from './helpers.ts'
+import { aSet, looksRight, openApp, saved, test } from './helpers.ts'
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 

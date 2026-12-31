@@ -3,7 +3,7 @@ import type { Tempo } from '../contract.ts'
 import { calm } from './calm.ts'
 import { move, swap } from './moves.ts'
 import { mix, type Pose, type V3 } from './pose.ts'
-import { CROSS, DUCK, EASE, GUARD, JAB, KNEEL, LOAD, LOOM, PAST, PRESS, REEL, SWEEP, WIND, act, alive } from './stances.ts'
+import { CROSS, DUCK, EASE, GUARD, JAB, KNEEL, LOAD, LOOM, PAST, PRESS, READY, REEL, SWEEP, WIND, act, alive } from './stances.ts'
 import { type Theatre, lerp, out } from './theatre.ts'
 
 /** What the workout is doing now. `into`: milliseconds into the set. */
@@ -42,7 +42,7 @@ export class Duel {
   /** The character alone, for the maker. `near`: 0 the whole body, 1 the face. */
   portrait(dt: number, near: number, turn: number) {
     const T = this.t, y = T.hero.body.tip['eye']!.y, g = T.hero.group; T.quiet(); if (T.foe) T.foe.group.visible = false; T.hero.pose(alive(EASE, T.time, .7)); g.position.set(0, 0, 0); g.rotation.set(0, turn, 0); g.updateMatrixWorld()
-    T.look(lerp([.5, y * .72, 4.3], [.26, y - .02, 1.5], near), lerp([0, y * .535, 0], [0, y - .015, 0], near), 27 + 3 * near, 0); T.hero.feel('calm'); T.hero.face.burn.value = 0; T.fire.power = .3 * (1 - near); T.draw(dt, 1)
+    T.look(lerp([.5, y * .72, 4.3], [.20, y - .01, 1.02], near), lerp([0, y * .535, 0], [0, y - .01, 0], near), 27 + 3 * near, 0); T.hero.feel('calm'); T.hero.face.burn.value = 0; T.fire.power = .3 * (1 - near); T.draw(dt, 1)
   }
   /** The first push-up of the story: nobody has a face yet. `up` counts the seconds since the player got up. */
   first(dt: number, id: string, up: number) {
@@ -54,7 +54,7 @@ export class Duel {
   }
   private waiting(n: Now): number {
     const T = this.t, t = T.time, rest = n.act === 'rest', sway = Math.sin(t * .22) * .35
-    T.hero.pose(alive(GUARD, t, rest ? 1.8 : 1)); T.foe?.pose(alive(LOOM, t, 1.5)); T.look([1.7 + sway, 1.10, -3.0], [-.05, 1.36, .9], 46, -.02); T.fire.power = rest ? .28 : .55; if (T.dread) T.dread.power = rest ? .45 : .75; T.hero.face.burn.value = rest ? .2 : .6
+    T.hero.pose(alive(READY, t, rest ? 1.8 : 1)); T.foe?.pose(alive(LOOM, t, 1.5)); T.look([1.7 + sway, 1.10, -3.0], [-.05, 1.36, .9], 46, -.02); T.fire.power = rest ? .28 : .55; if (T.dread) T.dread.power = rest ? .45 : .75; T.hero.face.burn.value = rest ? .2 : .6
     return -1
   }
 
@@ -68,7 +68,7 @@ export class Duel {
   }
   private duck(t: number, P: number, rep: number): number {
     const T = this.t, u = t / P, L = rep % 2 ? -1 : 1, f = (p: Pose) => (L > 0 ? p : swap(p)), go = out((u - .34) / .3), x = L * (.10 - .22 * go)
-    const p = act([[0, GUARD, 'hold'], [.33, GUARD, 'snap'], [.42, DUCK, 'hold'], [.70, DUCK, 'soft'], [.90, GUARD, 'hold']], u, 0); T.hero.pose({ ...p, at: [p.at![0] + x, p.at![1], p.at![2]] })
+    const p = T.hero.rig.plain(act([[0, GUARD, 'hold'], [.33, GUARD, 'snap'], [.42, DUCK, 'hold'], [.70, DUCK, 'soft'], [.90, GUARD, 'hold']], u, 0)); T.hero.pose({ ...p, at: [p.at![0] + x, p.at![1], p.at![2]] })
     T.foe?.pose(act([[0, LOOM, 'soft'], [.26, f(WIND), 'in'], [.46, f(SWEEP), 'snap'], [.62, f(PAST), 'soft'], [.98, LOOM]], u, 0)); T.look([1.7, 1.02, -3.0], [0, 1.30, .9], 46, -.04 * L)
     if (T.foe && u > .30 && u < .66) { T.claw.add(T.bone(L > 0 ? 'f33L' : 'f33R', true), T.bone(L > 0 ? 'handL' : 'handR', true)); T.claw.mesh.visible = true } else T.claw.clear()
     if (u > .36) this.say('swing', rep); if (u > .42) this.say('duck', rep); T.lens.focus = u > .40 && u < .56 ? .5 : 0; T.shake(u > .44 ? .55 * (1 - (u - .44) * 5) : 0); T.fire.power = .5

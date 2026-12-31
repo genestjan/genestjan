@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-import { aSet, looksRight, openApp, saved } from './helpers.ts'
+import { expect, type Page } from '@playwright/test'
+import { aSet, looksRight, openApp, saved, test } from './helpers.ts'
 
 const nodes = (page: Page) => page.locator('.node')
 const mastered = [1, 2, 3].map(n => aSet('wall-push-up', 15, '2026-03-04', { atMs: n }))

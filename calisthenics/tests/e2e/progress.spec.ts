@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import type { Program, SessionLog, SetLog } from '../../src/contract.ts'
-import { aSet, looksRight, openApp, saved } from './helpers.ts'
+import { aSet, looksRight, openApp, saved, test } from './helpers.ts'
 
 const now = new Date('2026-12-30T10:00:00') // a Wednesday
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true })

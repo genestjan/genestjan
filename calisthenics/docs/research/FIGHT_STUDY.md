@@ -42,7 +42,7 @@ A fist that comes at the viewer takes 32 frames. It starts as a speck and covers
 - Calm is the resting face, even in danger. Teeth show for effort, mostly on one side. A full shout is rare, so it counts.
 - A shock is the iris shrinking in a large white eye.
 - Close-ups cut the face off: one eye and a cheek, or both eyes and no mouth.
-- When someone talks, only the mouth moves, in about three shapes that change every 4 to 6 frames. Something drifts in front so the picture never dies.
+- When someone talks, only the mouth moves, in about three shapes that change every 3 frames (measured again in FACE_STUDY.md). Something drifts in front so the picture never dies.
 - Power on: the iris goes pale, the whole eye glows, and two lines of light trail from the eyes for about two thirds of a second.
 
 ## Light
@@ -63,7 +63,7 @@ A fist that comes at the viewer takes 32 frames. It starts as a speck and covers
 | Contact marks | dashes from the body's edge, two rings, dust; never only a star |
 | Eyes | trail of 0.6 s while the glow is on |
 | Rest | calm face, breathing, nothing else |
-| Talking | three mouth shapes, 4 to 6 frames each, closed within 3 frames of the last sound |
+| Talking | three mouth shapes, 3 frames each, closed within 3 frames of the last sound |
 | Camera | a new angle every second rep, and the finishing blow in three shots |
 | Dark | the sky is dimmed in a fight; the aura is a thin edge and grows only on a blow |
 | Shout | only on the finishing blow; effort is bared teeth |

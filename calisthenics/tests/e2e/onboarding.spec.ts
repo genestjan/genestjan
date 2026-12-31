@@ -1,6 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { Override, SetLog, Settings } from '../../src/contract.ts'
-import { aSet, firstLaunch, looksRight, openApp, saved, settle } from './helpers.ts'
+import { aSet, firstLaunch, looksRight, openApp, saved, settle, test } from './helpers.ts'
 
 /** Moves focus with the Tab key alone until it reaches the target. */
 async function tabTo(page: Page, target: Locator) {

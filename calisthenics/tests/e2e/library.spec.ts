@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import type { Exercise, Program } from '../../src/contract.ts'
-import { aSet, looksRight, openApp, saved } from './helpers.ts'
+import { aSet, looksRight, openApp, saved, test } from './helpers.ts'
 
 const dir = new URL('../../content/exercises/', import.meta.url)
 const ALL = readdirSync(dir).filter(f => f.endsWith('.json')).flatMap(f => JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Exercise[])

@@ -1,5 +1,5 @@
 /** The drawn look: one hard shadow, a bright rim on one side, ink outlines, a face made of lines, and muscles that light up. */
-import { BackSide, Color, CustomBlending, DoubleSide, EqualStencilFunc, FrontSide, IncrementStencilOp, type Matrix4, ReplaceStencilOp, ShaderMaterial, SrcColorFactor, type Texture, Vector2, Vector3, Vector4, ZeroFactor } from 'three'
+import { BackSide, Color, CustomBlending, DoubleSide, EqualStencilFunc, FrontSide, IncrementStencilOp, type Matrix4, ReplaceStencilOp, ShaderMaterial, SrcColorFactor, type Texture, Vector2, Vector3, Vector4, ZeroFactor, ZeroStencilOp } from 'three'
 
 /** Shared by every character on screen, so one change of light changes all of them. */
 export const light = {
@@ -8,8 +8,10 @@ export const light = {
   /** strength per muscle, in the order of the pack */ glow: { value: new Float32Array(24) }, glowCol: { value: new Color('#ff5a2a') }, ink: { value: .0026 }, inkCol: { value: new Color('#0b0818') },
   /** neck height and depth, shoulder height and width: where the vest is cut */ collar: { value: new Vector4(-20, 0, -24, 16) },
 }
-/** The light stands where the camera wants it, as a painter would place it: never a face lost in shadow. `side` 1 is light from the right. */
-export const lightFrom = (cam: { matrixWorld: Matrix4 }, side = 1, high = .55, depth = .72) => { light.key.value.set(.62 * side, high, depth).transformDirection(cam.matrixWorld); light.rimDir.value.set(-.85 * side, .3, -.35).transformDirection(cam.matrixWorld) }
+/** `view` points from the scene to the camera: faces are drawn differently from the side.
+ * The light stands where the camera wants it, as a painter would place it: never a face lost in shadow. `side` 1 is light from the right. */
+export const view = new Vector3(0, 0, 1)
+export const lightFrom = (cam: { matrixWorld: Matrix4 }, side = 1, high = .55, depth = .72) => { view.set(0, 0, 1).transformDirection(cam.matrixWorld); light.key.value.set(.62 * side, high, depth).transformDirection(cam.matrixWorld); light.rimDir.value.set(-.85 * side, .3, -.35).transformDirection(cam.matrixWorld) }
 /** The face: a drawing (visage.ts) laid on the front of the head, and a jaw that really drops. Lengths are centimetres on the head. */
 export const face = () => ({ plate: { value: null as Texture | null }, /** eyes burning, 0 to 1 */ burn: { value: 0 }, jaw: { value: 0 }, lip: { value: -6.3 }, nose: { value: -4.4 }, chin: { value: new Vector2(-11.27, 14.6) } })
 /** How far a point of the face goes down with the jaw. */
@@ -20,13 +22,13 @@ float drop(vec3 d){ return jaw * 1.35 * smoothstep(lip + .1, lip - 1.6, d.y) * s
 const HEAD = /* glsl */`
 #include <common>
 #include <skinning_pars_vertex>
-attribute float zone, zk, edge, mark; attribute vec3 draw; uniform float glow[24];
-varying vec3 vN, vV, vP, vD; varying vec2 vUv2; varying float vGlow, vEdge, vMark;
+attribute float zone, zk, edge, mark, onhead; attribute vec3 draw; uniform float glow[24];
+varying vec3 vN, vV, vP, vD; varying vec2 vUv2; varying float vGlow, vEdge, vMark, vHead;
 #ifdef FACE${JAW}#endif
 `
 const VERT = /* glsl */`${HEAD}
 void main(){
-  vUv2 = uv; vEdge = edge; vMark = mark; vD = draw.xyz * 100.; int z = int(zone + .5); float g = 0.; for (int i = 0; i < 24; i++) if (i == z) g = glow[i]; vGlow = g * zk;
+  vUv2 = uv; vEdge = edge; vMark = mark; vHead = onhead; vD = draw.xyz * 100.; int z = int(zone + .5); float g = 0.; for (int i = 0; i < 24; i++) if (i == z) g = glow[i]; vGlow = g * zk;
   #include <beginnormal_vertex>
   #include <skinbase_vertex>
   #include <skinnormal_vertex>
@@ -40,13 +42,14 @@ void main(){
 }`
 const LIGHT = /* glsl */`
 uniform vec3 key, rimDir, sun, shade, rim, glowCol, base, accent, inkCol; uniform float rimK, time; uniform vec4 collar;
-varying vec3 vN, vV, vP, vD; varying vec2 vUv2; varying float vGlow, vEdge, vMark;
+varying vec3 vN, vV, vP, vD; varying vec2 vUv2; varying float vGlow, vEdge, vMark, vHead;
 float cut(float d){ return clamp(.5 - d / max(fwidth(d), 1e-5), 0., 1.); }                         // a crisp edge at any size
 float band(float x, float at){ float w = max(fwidth(x), .004); return smoothstep(at - w, at + w, x); }
 float stroke(vec2 p, vec2 a, vec2 b, float ra, float rb){ vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return cut(length(p - a - d * t) - mix(ra, rb, t)); }
+vec3 skinDusk(vec3 c){ return c * mix(vec3(.72, .64, .66), shade * 1.25, .16); }   // skin in shadow stays skin
 vec3 dusk(vec3 c){ return mix(c * shade * 1.15, shade * .34, .28); }
-vec3 finish(vec3 col, vec3 n, float k){
-  float v = max(0., dot(n, vV)), side = dot(n, rimDir); col = mix(col, rim * rimK, band((1. - v) * smoothstep(-.1, .45, side), .62) * k);
+vec3 finish(vec3 col, vec3 n, float k, float thin){
+  float v = max(0., dot(n, vV)), side = dot(n, rimDir); col = mix(col, rim * rimK, band((1. - v) * smoothstep(-.1, .45, side), thin) * k);
   if (vGlow > .001) { float p = .74 + .26 * sin(time * 5.), l = .84 + .16 * sin(vP.y * 420. + time * 6.); col = mix(col, glowCol * (1.1 + .5 * (1. - v)), clamp(vGlow * p * l, 0., .92)); }
   return col;
 }
@@ -63,20 +66,20 @@ void main(){
   vec3 n = normalize(vN), c = base; vec2 p = vD.xy; bool front = vD.z > 3.; float l = dot(n, key), lit = band(l, .12);
   bool wrapped = vMark > .5 && p.y < -20.;
   if (wrapped) { float w = fract((vD.y + vD.x * .35 + vD.z * .2) * .46); c = mix(vec3(.90, .89, .95), vec3(.48, .46, .60), cut(w - .10)); }
-  // the shadow the head throws on the neck
-  if (p.y < chin.x + 1.5 && p.y > collar.x - 6. && abs(p.x) < 9.) { float jawline = chin.x - 3.4 - .9 * cos(p.x * .42) + abs(p.x - 1.4) * .55 + (vD.z - collar.y) * .10; if (vD.z < chin.y - 1.6 && p.y > jawline) lit = 0.; }
-  vec3 col = mix(dusk(c), c * sun, lit);
-  if (!wrapped && lit > .5) col = mix(col, c * vec3(1., .72, .74), band(.17 - l, .0) * .55);     // a thin warm edge where the light ends
+  // Under the jaw: solid black that follows its edge, then the soft shadow of the head on the neck.
+  float ax = abs(p.x), under = 0.; bool neck = p.y < chin.x + 6. && p.y > collar.x - 6. && ax < 9. && vHead < .5;
+  if (neck) { if (p.y > chin.x - 3.9 + abs(p.x - 1.2) * .50 + (vD.z - collar.y) * .10) lit = 0.; under = cut(chin.x - 2.3 + ax * .86 - p.y); }
+  vec3 col = mix(skinDusk(c), c * sun, lit); if (wrapped) col = mix(dusk(c), c * sun, lit); col = mix(col, inkCol * .9, under);
   if (vD.z > 4.) {
     vec4 d = texture2D(plate, vec2(p.x / 18. + .5, (p.y - 6.5) / 18. + 1.)); vec3 ink = d.rgb; float out_ = max(max(abs(p.x) - 8.8, p.y - 6.4), -11.4 - p.y);
-    if (lit < .5) ink *= mix(mix(vec3(1.), shade * 1.25, .55), vec3(1.), burn);
+    if (lit < .5) ink *= mix(skinDusk(vec3(1.)), vec3(1.), burn);
     if (out_ < 0.) col = mix(col, ink * mix(sun, vec3(1.), burn * step(.35, max(d.g, d.b))), d.a);
   }
-  if (vD.z > 1. && p.y < chin.x - 2.) {   // collarbones and the two cords of the neck
-    vec3 ln = mix(dusk(c), inkCol, .35); float ax = abs(p.x);
+  if (vD.z > 1. && p.y < chin.x - 2. && under < .5) {   // collarbones and the two cords of the neck
+    vec3 ln = mix(skinDusk(c), inkCol, .35);
     col = mix(col, ln, stroke(vec2(ax, p.y), vec2(1.1, collar.x - 3.4), vec2(8.2, collar.x - 1.6), .05, .02)); col = mix(col, ln, stroke(vec2(ax, p.y), vec2(1.0, collar.x - 2.8), vec2(3.6, collar.x + 3.5), .05, .012));
   }
-  col = finish(col, n, (vD.z > 5. && p.y > chin.x + 1. ? .0 : 1.));
+  col = finish(col, n, (vD.z > 5. && p.y > chin.x + 1. ? .0 : 1.), .80);
 ${TAIL}`
 const CLOTH = /* glsl */`${LIGHT}
 void main(){
@@ -95,17 +98,19 @@ void main(){
   c = mix(c, base * .28, 1. - smoothstep(.16, .30, s));
   float l = dot(n, key) + .035 * sin(vD.y * .9 - vD.x * .5);   // folds break the edge of the shadow
   vec3 col = mix(mix(c * shade * .9, shade * .10, .35), c * sun, band(l, .16)); col += (c * .7 + .03) * band(l, .74) * sun.r;
-  col = finish(col, n, 1.);
+  col = finish(col, n, 1., .80);
 ${TAIL}`
 const HAIR = /* glsl */`${LIGHT}
 void main(){
   vec3 n = normalize(vN); float x = vUv2.x, tip = 1. - vUv2.y, l = dot(n, key);
-  vec3 col = mix(base * .55, base * 1.7, band(l + .10 * (x - .5), .10));
+  vec3 col = mix(base * .70, base * 1.05, band(l + .10 * (x - .5), -.42));
   float hair_ = abs(fract(x * 3. + .13 * sin(tip * 5.)) - .5); col = mix(col, col * .55, smoothstep(.10, .02, hair_) * smoothstep(.10, .5, tip) * .8);   // single hairs inside a lock
-  float zig = abs(fract(x * 2. + .25) - .5) * .13, h = n.y * .82 + n.z * .35;   // the ring of light round the head
-  col = mix(col, mix(base * 3.4, vec3(.45, .58, .95), .30), band(.030 - abs(h - .76 + zig), 0.) * band(l, .0)); col = mix(col, mix(base * 2.6, vec3(.4, .5, .9), .2), band(.010 - abs(h - .66 + zig * 1.4), 0.) * band(l, .05));
+  // the shine: a few short strokes in threes, each in its own lock, on hair that is otherwise flat and dark
+  float a = atan(n.x, n.z) * 5.2, g = floor(a), q = fract(a) - .5, h = n.y * .82 + n.z * .35, sit = .74 + .05 * sin(g * 2.4), dash = 0.;
+  for (int i = -1; i < 2; i++) { float u = q - float(i) * .15, up = sit + float(1 - abs(i)) * .012, len = i == 0 ? .075 : .050, e = (h - up) / len; dash = max(dash, cut((abs(u) - .034 * (1. - e * e)))* step(abs(e), 1.)); }
+  if (mod(g, 2.) < .5) col = mix(col, mix(base * 2.6, vec3(.40, .44, .66), .55), dash * band(l, .0));
   float w = fwidth(x) * 1.4, e = min(x, 1. - x); col = mix(col, inkCol, smoothstep(w * 1.6, w * .5, e) * smoothstep(.12, .55, tip) * step(w, .3));   // ink runs in from the points
-  col = finish(col, n, 1.);
+  col = finish(col, n, 1., .975);
 ${TAIL}`
 /** Bosses: almost black, split by burning cracks, edged with their own colour. */
 const DARK = /* glsl */`${LIGHT}
@@ -128,7 +133,7 @@ export type Face = ReturnType<typeof face>
 export const paint = (kind: Paint | 'vest' | 'pants', base: string, trim = '#46d7ff', f?: Face) => new ShaderMaterial({
   defines: kind === 'skin' ? { FACE: 1 } : kind === 'vest' ? { VEST: 1 } : kind === 'pants' ? { PANTS: 1 } : {},
   vertexShader: VERT, fragmentShader: { skin: SKIN, cloth: CLOTH, vest: CLOTH, pants: CLOTH, hair: HAIR }[kind], side: kind === 'skin' ? FrontSide : DoubleSide,
-  stencilWrite: kind === 'skin', stencilRef: 1, stencilZPass: ReplaceStencilOp,
+  stencilWrite: kind === 'skin' || kind === 'hair', stencilRef: 1, stencilZPass: kind === 'hair' ? ZeroStencilOp : ReplaceStencilOp,   // hair in front of skin takes no shadow of its own
   uniforms: { ...light, ...(f ?? {}), base: { value: new Color(base) }, accent: { value: new Color(trim) } },
 })
 /** The ink line: the same mesh, a little fatter, seen from inside. Hair uses the true shape of its locks. */
@@ -141,9 +146,9 @@ attribute float edge; attribute vec3 solid, draw; uniform float ink; varying flo
   #ifdef SKIN
 ${JAW}
   #endif
-void main(){ vEdge = edge; vD = draw * 100.; float k = 1.; vK = 1.;
+void main(){ vEdge = edge; vD = draw * 100.; float k = 1., deep = 0.; vK = 1.;
   #ifdef SKIN
-  bool mid = vD.z > 9. && abs(vD.x) < 4.6 && vD.y > -10. && vD.y < 6.;
+  bool mid = vD.z > 9. && abs(vD.x) < 4.6 && vD.y > -10. && vD.y < 6.; if (vD.y < -3. && vD.y > -16. && vD.z > 0.) deep = .010;   // no specks of ink along the fold of the jaw
   #endif
   #include <beginnormal_vertex>
   #ifdef HAIR
@@ -159,7 +164,7 @@ void main(){ vEdge = edge; vD = draw * 100.; float k = 1.; vK = 1.;
   #ifdef SKIN
   if (mid) k = smoothstep(.80, .45, dot(normalize(mat3(modelMatrix) * (skinMatrix * vec4(0., 0., 1., 0.)).xyz), normalize(cameraPosition - (modelMatrix * vec4(transformed, 1.)).xyz))); vK = k;
   #endif
-  vec4 m = modelViewMatrix * vec4(transformed, 1.); vec3 o = normalize(normalMatrix * objectNormal); m.xy += o.xy * ink * k * clamp(-m.z * .45, .5, 3.); m.z -= .0015 + (1. - k) * .02; gl_Position = projectionMatrix * m; }`,
+  vec4 m = modelViewMatrix * vec4(transformed, 1.); vec3 o = normalize(normalMatrix * objectNormal); m.xy += o.xy * ink * k * clamp(-m.z * .45, .5, 3.); m.z -= .0015 + (1. - k) * .02 + deep; gl_Position = projectionMatrix * m; }`,
   fragmentShader: /* glsl */`uniform vec3 inkCol; uniform vec4 collar; varying float vEdge, vK; varying vec3 vD; void main(){ if (vK < .5) discard;
 #ifdef VEST
   vec2 q = vD.xy; float dy = collar.x + 1.6 - q.y, nk = (length(vec2(q.x / 7.4, max(0., dy) / (vD.z > collar.y ? 6.4 : 3.2))) - 1.) * 5.; if (dy < 0.) nk = abs(q.x) - 7.4; if (min(nk, collar.w - 1.6 + 2.6 * clamp((collar.z + 1. - q.y) / 12., 0., 1.) - abs(q.x)) < 0.) discard;
@@ -182,7 +187,7 @@ void main(){
   #include <begin_vertex>
   #include <skinning_vertex>
   vec4 m = modelViewMatrix * vec4(transformed, 1.); m.xy += vec2(-.007, -.012); m.z += .012; gl_Position = projectionMatrix * m; }`,
-  fragmentShader: 'void main(){ gl_FragColor = vec4(.60, .50, .80, 1.); }',
+  fragmentShader: 'void main(){ gl_FragColor = vec4(.52, .42, .44, 1.); }',
 })
 /** Eyes and brows show faintly through the fringe, as they do in a drawing. The face again, only that strip of it, brought in front of the hair. */
 export const through = (f: Face) => new ShaderMaterial({

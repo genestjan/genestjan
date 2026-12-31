@@ -1,6 +1,6 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { Program } from '../../src/contract.ts'
-import { looksRight, openApp, saved } from './helpers.ts'
+import { looksRight, openApp, saved, test } from './helpers.ts'
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } })
 

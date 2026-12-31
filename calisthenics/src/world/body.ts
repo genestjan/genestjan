@@ -27,6 +27,8 @@ const LOOSE: Record<string, (t: number) => number> = {
   thigh: t => .012 + .018 * t, shin: t => .03 * Math.min(1, (1 - t) * 5) + .004,
 }
 
+const JAW = [[.2, 1.06], [.33, 1.02], [.5, .93], [.62, .80], [.72, .66], [.82, .49], [.90, .35], [.96, .25], [1.02, .19], [1.35, .19]]
+
 export class Body {
   pack: Pack; src: Float32Array; pts: Float32Array; nrm: Float32Array; soft: Float32Array
   /** rest position of every bone, then of the tips */ joints: Vector3[] = []
@@ -37,6 +39,7 @@ export class Body {
     this.pack = pack; this.src = pack.get('base') as Float32Array; const all = this.src.length + pack.get('extra.n').length * 3; this.pts = new Float32Array(all); this.nrm = new Float32Array(all); this.soft = new Float32Array(all)
     this.names = pack.head.bones.map((b: [string, number]) => b[0]); this.parent = pack.head.bones.map((b: [string, number]) => b[1]); this.names.forEach((n, i) => { this.id[n] = i })
     for (const p of ['body', 'pants', 'top']) this.parts[p] = this.skinned(p)
+    const h = this.headShare(), s = pack.get('body.src'); this.parts['body']!.setAttribute('onhead', new BufferAttribute(Float32Array.from(s, i => h[i]!), 1))
   }
   private skinned(name: string) {
     const g = new BufferGeometry(), k = this.pack, n = k.get(`${name}.src`).length
@@ -81,8 +84,27 @@ export class Body {
     for (let i = 0; i < n[j]!; i++) ey += this.pts[ids[at + i]! * 3 + 1]! / n[j]!
     for (let i = 0; i < this.src.length; i += 3) {
       const x = this.pts[i]!, d = ey - this.pts[i + 1]!, z = this.pts[i + 2]!; if (d < 0 || d > .2 || z < -.02 || Math.abs(x) > .12) continue
-      const front = ease((z + .02) / .09), hold = d < .13 ? 1 : 1 - ease((d - .13) / .07); this.pts[i] = x * (1 - .24 * ease(d / .125) * front * hold); this.pts[i + 1] = ey - d * (1 - .13 * front * hold)
+      const front = ease((z + .02) / .09), hold = d < .13 ? 1 : 1 - ease((d - .13) / .07); this.pts[i] = x * (1 - .12 * ease(d / .125) * front * hold); this.pts[i + 1] = ey - d * (1 - .13 * front * hold)
     }
+    this.jaw(ey, ids, n)
+  }
+  /** Cheek to chin as drawings have it: almost straight sides that run into a small chin (measured, docs/research/FACE_STUDY.md). Half widths, as a share of the face at the ear lobe. */
+  private jaw(ey: number, ids: ArrayLike<number>, n: ArrayLike<number>) {
+    const p = this.pts, tips = this.pack.head.tips as string[], j = this.names.length + tips.indexOf('chin'); let at = 0, cy = 0; for (let i = 0; i < j; i++) at += n[i]!
+    for (let i = 0; i < n[j]!; i++) cy += p[ids[at + i]! * 3 + 1]! / n[j]!
+    const E = ey - cy, H = this.onHead ??= this.headShare(); let own = 0
+    for (let i = 0; i < this.src.length / 3; i++) { const d = (ey - p[i * 3 + 1]!) / E; if (d > .28 && d < .38 && H[i]! > .9 && p[i * 3 + 2]! > .05) own = Math.max(own, Math.abs(p[i * 3]!)) }
+    for (let i = 0; i < this.src.length / 3; i++) {
+      const d = (ey - p[i * 3 + 1]!) / E, x = p[i * 3]!; if (d < .2 || d > 1.35 || !H[i]) continue
+      let k = 0; while (k < JAW.length - 2 && JAW[k + 1]![0]! < d) k++; const [d0, w0] = JAW[k]!, [d1, w1] = JAW[k + 1]!, w = own * (w0! + (w1! - w0!) * Math.max(0, Math.min(1, (d - d0!) / (d1! - d0!)))), r = Math.abs(x) / w
+      if (r > .6) p[i * 3] = x + (Math.sign(x) * w * (.6 + .4 * Math.tanh((r - .6) / .4)) - x) * ease(H[i]!) * ease((d - .2) / .2)
+    }
+  }
+  private onHead?: Float32Array
+  /** How far each point follows the head bone, 0 to 1. */
+  private headShare() {
+    const k = this.pack, s = k.get('body.src'), b = k.get('body.bone'), w = k.get('body.weight'), h = this.id['head']!, o = new Float32Array(this.pts.length / 3)
+    for (let i = 0; i < s.length; i++) { let t = 0; for (let j = 0; j < 4; j++) if (b[i * 4 + j] === h) t += w[i * 4 + j]! / 255; o[s[i]!] = t } return o
   }
   /** The smooth patches over the eye sockets hang from the rim round them. */
   private patch() {

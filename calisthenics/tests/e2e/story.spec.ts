@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import type { SetLog, Settings } from '../../src/contract.ts'
 import { LOOK } from '../../src/look.ts'
-import { looksRight, openApp, saved, settle } from './helpers.ts'
+import { looksRight, openApp, saved, settle, test } from './helpers.ts'
 
 interface Scene { id: string; title: string; panels: { alt: string; words: { as: string; text: string; sub?: string }[] }[] }
 const scenes = JSON.parse(readFileSync(new URL('../../content/story.json', import.meta.url), 'utf8')) as Scene[]
@@ -175,6 +175,13 @@ test('a whole fight takes the Slab to nothing, it says its piece, and its gift i
   await button(page, 'Finish').click()
   await expect(page.getByRole('region', { name: 'Story' })).toContainText('Something is coming')
   await expect.poll(() => saved(page, 'sessions')).toMatchObject([{ status: 'Done' }])
+})
+
+test('the duck and its counter play through several reps without a fault', async ({ page }) => {
+  await beforeTheFight(page)
+  await expect(page.getByRole('heading', { name: 'Duck under' })).toBeVisible()
+  await page.waitForTimeout(9_000)   // two whole reps of the moving picture; the shared check fails on any error it throws
+  await expect(button(page, 'Complete set')).toBeVisible()
 })
 
 test('ending the fight early saves it as stopped at once and still shows the last page', async ({ page }) => {

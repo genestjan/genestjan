@@ -1,8 +1,10 @@
-import type { Page } from '@playwright/test'
-import { expect } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import type { BackupData, SetLog, Settings } from '../../src/contract.ts'
 import { DB, KEYS, VERSION } from '../../src/storage/db.ts'
+
+/** Every test also fails when the app throws an error nobody caught, also inside a moving picture. */
+export const test = base.extend<{ calm: void }>({ calm: [async ({ page }, use) => { const faults: string[] = []; page.on('pageerror', e => faults.push(e.stack ?? e.message)); await use(); expect([...new Set(faults)]).toEqual([]) }, { auto: true }] })
 
 const settings: Settings = { id: 'main', theme: 'dark', units: 'kg', sound: false, haptics: false, autoRest: true, restSec: 90, onboardedAt: 1, safetyAcceptedAt: 1, lastBackupAt: 0, programId: '', programAt: 0, chestsOpened: 0, scenesRead: 0, skin: '', frame: '', spark: '', music: 0, effects: 0, look: null, relic: '', freed: [] }
 type Seed = Partial<Omit<BackupData, 'settings'>> & { settings?: Partial<Settings> }
